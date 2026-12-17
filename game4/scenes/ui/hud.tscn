@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/hud/base_background.png" id="2"]
@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" path="res://assets/hud/base.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/hud/healthy.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/hud/stamina_8.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/hud/hearts_3.png" id="7"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 4
@@ -30,9 +29,6 @@ texture = ExtResource("5")
 
 [node name="Stamina" type="Sprite2D" parent="Card"]
 texture = ExtResource("6")
-
-[node name="Hearts" type="Sprite2D" parent="Card"]
-texture = ExtResource("7")
 
 [node name="Hint" type="Label" parent="."]
 visible = false

@@ -103,7 +103,6 @@ def build_old_art():
         shutil.copy(OLD / f"UI_ANIMATIONS/health/{n}.png", out(f"hud/health_{n - 5:02d}.png"))
     for n in range(0, 9):
         shutil.copy(OLD / f"UI_ANIMATIONS/stamina/{n}.png", out(f"hud/stamina_{n}.png"))
-    shutil.copy(OLD / "UI_ANIMATIONS/lives/heart3.png", out("hud/hearts_3.png"))
 
     # Music.
     for f in ["stage1.mp3", "selecting.mp3"]:

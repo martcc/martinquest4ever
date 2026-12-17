@@ -84,10 +84,10 @@ sprite_frames = ExtResource("13")
 animation = &"c0_idle"
 
 [node name="Jake" type="Node2D" parent="."]
-position = Vector2(3150, 536)
+position = Vector2(2935, 536)
 script = ExtResource("10")
 max_health = 100
-art_facing = 1
+art_facing = -1
 body_offset = -17.0
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Jake"]

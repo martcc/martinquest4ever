@@ -9,9 +9,9 @@ extends Node2D
 ## Mary's lines live in data/prologue_dialogue.json. Timings are exported so they can be tuned
 ## from the editor's Inspector.
 
-@export var approach_distance := 520.0
+@export var approach_distance := 305.0
 ## The first punch after Mary's instructions counts as a "whiff" if Jake is farther than this.
-@export var whiff_distance := 300.0
+@export var whiff_distance := 200.0
 ## Seconds without starting the fight before each of Mary's three interruptions.
 @export var stall_times: Array[float] = [25.0, 20.0, 18.0]
 ## How long the camera lingers on a body before Mary speaks.
@@ -223,8 +223,8 @@ func _skinwalker_ending() -> void:
 	Game.change_scene("res://scenes/screensaver.tscn", 0.0, 2.5)
 
 
-## The "realistic" death shared by both fight endings: music cuts, the body drops, blood,
-## the colour drains out and the camera lingers.
+## The "realistic" death shared by both fight endings: music cuts, the body drops with the
+## gore sound and a pool of blood, then silence while the camera stays where it is.
 func _death_sequence(victim: Fighter, fall_dir: int) -> void:
 	music.stop()
 	hud.fade(false, 0.3)
@@ -232,20 +232,12 @@ func _death_sequence(victim: Fighter, fall_dir: int) -> void:
 	victim.fall_dead(fall_dir)
 	await victim.impact
 	gore.play()
-	_shake = 10.0
 	var pool := BloodPool.new()
 	pool.position = victim.head_position() - blood_layer.global_position
 	pool.position.y = victim.position.y - 4.0
 	blood_layer.add_child(pool)
-	create_tween().tween_method(_set_aura, 0.0, 0.85, 3.0)
-	drone.volume_db = -40.0
-	drone.play()
-	_fade_audio(drone, -10.0, 3.0)
-	_camera_locked = true
-	var body_center := (victim.position + victim.head_position()) * 0.5
-	_move_camera(Vector2(body_center.x, 420.0), 1.35, linger_time)
+	# No zoom, no filter, no drone: just silence while we look at the body.
 	await _wait(linger_time)
-	_move_camera(Vector2((body_center.x + mary.position.x) * 0.5, 400.0), 1.15, 1.5)
 
 
 func _cut_to_black_and_end(hold: float) -> void:

@@ -20,13 +20,13 @@ Same keys as the old game. The magic button (I / B) does nothing yet, on purpose
 
 ## What happens
 
-1. **Screensaver.** The MQ disc logo bounces around and changes colour on every bounce. "SCREENSAVER / PRESS ANY BUTTON" fades slowly in and out.
+1. **Screensaver.** The MQ disc logo bounces around and changes colour on every bounce. "PRESS ANY BUTTON" fades slowly in and out.
 2. **Title.** The old title screen: Martin and the logo slide in, "press any button to play" blinks. Idle for 30 s and it goes back to the screensaver.
 3. **Prologue.** Martin is lying in front of the school. Mary runs in, says her lines, he gets up and you can move. When you get close to Gangsta Jake she warns you and tells you to punch.
-   - **First punch from far away** (more than 300 px from Jake): the "the enemy is over there..." easter egg. It only checks the first punch after her instructions.
+   - **First punch from far away** (more than 200 px from Jake): the "the enemy is over there..." easter egg. It only checks the first punch after her instructions.
    - **Not fighting:** after 25 s she gets impatient (first hint: her colours dull, no shine in her eyes). After 20 s more the music stops and she says "Doctor. Start the fight." After 18 s more, the last straw: each line she gets worse (portrait and in-game sprite), steps closer and the screen darkens. "I want your skin", silence, the skinwalker, a hard cut to black, then back to the screensaver as if the game restarted.
    - **The fight** starts the moment you hit Jake; then he fights like in the old game.
-   - **You die:** music cuts, Martin drops like dead weight, gore sound, blood pool, colour drains, the camera lingers. Mary (slightly off) says her lines. Black.
+   - **You die:** music cuts, Martin drops like dead weight with the gore sound and a pool of blood, then silence. Mary (slightly off) says her lines. Black.
    - **Jake dies:** same treatment for him. Mary praises you, then the choice "Will you do whatever it takes to protect her?" with the YES and NO endings. Black.
 
 The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `martin_died`, `protect_yes` or `protect_no`) so later chapters can react to it.
@@ -53,7 +53,7 @@ Timings you may want to tune are exported on the `Tutorial` node: `approach_dist
 ### What changed from the old project
 
 - One sprite per character, flipped for left/right, instead of duplicated `_L` sprites, timers and scripts.
-- Each fighter is one script with a small state machine instead of chains of timers and signals. Attack and AI numbers are the old ones (punch 15 dmg, crouch punch 10, Martin 188 HP, Jake 100 HP, Jake's kick 10 dmg, same AI odds).
+- Each fighter is one script with a small state machine instead of chains of timers and signals. Attack and AI numbers are the old ones (punch 15 dmg, crouch punch 10, Martin 188 HP, Jake 100 HP, same AI odds), except Jake's kick, raised from 10 to 24 so you go down in 8 kicks and he goes down in 7 punches.
 - Sprite sheets are stored at half size (they were drawn at a quarter), so textures use about 4x less memory. Same look on screen.
 - GL Compatibility renderer, so the same project can export to PC, Android, iPhone and web.
 
@@ -82,7 +82,7 @@ Everything below was made by `tools/build_assets.py` as a stand-in. Drop your re
 
 **Mary in-game sprite** (`assets/mary/sprite/`): `c0_idle`, `c0_walk1`, `c0_walk2` ... up to `c8_*`, plus `skinwalker_idle`, `skinwalker_walk1`, `skinwalker_walk2`. About 120 x 190 px, feet at the bottom.
 
-**Sounds** (`assets/sfx/`): `gore_fall.wav` (the realistic body drop and blood splatter, most important), `drone.wav` (scary aura loop), `sting.wav` (skinwalker reveal), `hit.wav`, `whoosh.wav`, `blip.wav` (dialogue). Freesound.org has CC0 sounds for all of these.
+**Sounds** (`assets/sfx/`): `gore_fall.wav` (the realistic body drop and blood splatter, most important), `drone.wav` (low drone under the skinwalker ending), `sting.wav` (skinwalker reveal), `hit.wav`, `whoosh.wav`, `blip.wav` (dialogue). Freesound.org has CC0 sounds for all of these.
 
 **Martin's death** reuses his stun frame rotated to the floor. A real "falling" and "lying dead" frame would sell it better.
 

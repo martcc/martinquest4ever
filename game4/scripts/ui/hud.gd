@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Martin's health card from the original game (health, dash stamina, lives) plus a control hint.
+## Martin's health card from the original game (health and dash stamina) plus a control hint.
 
 @onready var card: Node2D = $Card
 @onready var health_sprite: Sprite2D = $Card/Health
