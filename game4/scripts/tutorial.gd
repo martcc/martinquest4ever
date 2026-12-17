@@ -187,7 +187,7 @@ func _on_martin_died(_f: Fighter) -> void:
 	jake.play_anim(&"idle")
 	await _death_sequence(martin, jake.facing)
 	# She comes to stand over his head.
-	await mary.walk_to(martin.head_position().x + 40.0 * signf(martin.rotation))
+	await mary.walk_to(martin.head_position().x + 40.0 * martin.down_side)
 	await _wait(0.6)
 	Game.set_prologue_outcome("martin_died")
 	await dialogue.play(_lines["martin_died"])

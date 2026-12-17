@@ -1,10 +1,11 @@
-[gd_resource type="SpriteFrames" load_steps=12 format=3]
+[gd_resource type="SpriteFrames" load_steps=26 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/jake/jake_idle.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/jake/jake_walking.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/jake/jake_attack.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/jake/jake_stun.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/jake/jake_falling2.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/jake/jake_knockdown.png" id="6"]
 
 [sub_resource type="AtlasTexture" id="walk_2_0"]
 atlas = ExtResource("2")
@@ -29,6 +30,58 @@ region = Rect2(604, 0, 302, 432)
 [sub_resource type="AtlasTexture" id="kick_3_5"]
 atlas = ExtResource("3")
 region = Rect2(906, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_0"]
+atlas = ExtResource("6")
+region = Rect2(0, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_1"]
+atlas = ExtResource("6")
+region = Rect2(704, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_2"]
+atlas = ExtResource("6")
+region = Rect2(1408, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_3"]
+atlas = ExtResource("6")
+region = Rect2(2112, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_4"]
+atlas = ExtResource("6")
+region = Rect2(2816, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_5"]
+atlas = ExtResource("6")
+region = Rect2(3520, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_6"]
+atlas = ExtResource("6")
+region = Rect2(4224, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_7"]
+atlas = ExtResource("6")
+region = Rect2(4928, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_8"]
+atlas = ExtResource("6")
+region = Rect2(5632, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_9"]
+atlas = ExtResource("6")
+region = Rect2(6336, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_10"]
+atlas = ExtResource("6")
+region = Rect2(7040, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_11"]
+atlas = ExtResource("6")
+region = Rect2(7744, 0, 704, 432)
+
+[sub_resource type="AtlasTexture" id="knockdown_12"]
+atlas = ExtResource("6")
+region = Rect2(8448, 0, 704, 432)
 
 [resource]
 animations = [{
@@ -55,5 +108,15 @@ animations = [{
 "frames": [{"duration": 1.0, "texture": ExtResource("5")}],
 "loop": true,
 "name": &"lying",
+"speed": 5.0
+}, {
+"frames": [{"duration": 2.0, "texture": SubResource("knockdown_0")}, {"duration": 1.0, "texture": SubResource("knockdown_1")}, {"duration": 1.0, "texture": SubResource("knockdown_2")}, {"duration": 1.0, "texture": SubResource("knockdown_3")}, {"duration": 1.0, "texture": SubResource("knockdown_4")}, {"duration": 1.0, "texture": SubResource("knockdown_5")}, {"duration": 1.0, "texture": SubResource("knockdown_6")}, {"duration": 1.0, "texture": SubResource("knockdown_7")}, {"duration": 1.0, "texture": SubResource("knockdown_8")}, {"duration": 1.0, "texture": SubResource("knockdown_9")}, {"duration": 2.0, "texture": SubResource("knockdown_10")}, {"duration": 1.0, "texture": SubResource("knockdown_11")}],
+"loop": false,
+"name": &"knockdown",
+"speed": 12.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("knockdown_12")}],
+"loop": true,
+"name": &"down",
 "speed": 5.0
 }]

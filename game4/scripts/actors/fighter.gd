@@ -18,12 +18,19 @@ signal impact
 @export var knockback_resistance := 0
 @export var min_x := 0.0
 @export var max_x := 100000.0
+## Texture pixels from the frame centre to the head in the "down" pose, measured in the art's
+## own direction. Used when the fighter has a drawn knockdown animation.
+@export var head_down_x := 0.0
+## Frame of "knockdown" where the body hits the floor.
+@export var knockdown_impact_frame := 11
 
 var health := 0
 var facing := 1
 var dead := false
 ## Set by cutscenes: stops all thinking and movement.
 var frozen := false
+## After fall_dead: +1 if the head ended up to the right of the feet, -1 if to the left.
+var down_side := 1
 
 var _knock_velocity := 0.0
 var _knock_time := 0.0
@@ -112,10 +119,16 @@ func flash() -> void:
 	_flash_tween.tween_property(self, "modulate", Color.WHITE, 0.05)
 
 
-## The "realistic" death: a dead-weight fall backwards, a small bounce, then stillness.
-## fall_dir: +1 falls to the right, -1 to the left. Emits `impact` when the body lands.
+## The "realistic" death. With a drawn "knockdown" animation the fighter falls over backwards,
+## away from fall_dir's attacker, then stays in the "down" pose. Without one the stun frame tips
+## over as dead weight. fall_dir: +1 falls to the right, -1 to the left. Emits `impact` when the
+## body lands.
 func fall_dead(fall_dir: int) -> void:
 	frozen = true
+	if sprite.sprite_frames.has_animation(&"knockdown"):
+		await _fall_animated(fall_dir)
+		return
+	down_side = fall_dir
 	play_anim(&"stun")
 	sprite.pause()
 	var target := deg_to_rad(88.0) * fall_dir
@@ -130,7 +143,22 @@ func fall_dead(fall_dir: int) -> void:
 	await bounce.finished
 
 
+func _fall_animated(fall_dir: int) -> void:
+	# Face the hit, so the backwards fall goes the way it was pushed.
+	set_facing(-fall_dir)
+	down_side = fall_dir
+	sprite.play(&"knockdown")
+	while sprite.animation == &"knockdown" and sprite.frame < knockdown_impact_frame:
+		await sprite.frame_changed
+	impact.emit()
+	if sprite.is_playing():
+		await sprite.animation_finished
+	sprite.play(&"down")
+
 
 ## Where the head ends up after fall_dead (for the blood pool).
 func head_position() -> Vector2:
+	if sprite.sprite_frames.has_animation(&"knockdown"):
+		var dir := -1.0 if sprite.flip_h else 1.0
+		return sprite.global_position + Vector2(head_down_x * dir * sprite.scale.x, -6.0)
 	return global_position + Vector2(sprite.scale.y * 380.0 * signf(rotation), -6.0)
