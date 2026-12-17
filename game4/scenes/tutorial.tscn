@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://scripts/tutorial.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/level/trees2.png" id="2"]
@@ -13,6 +13,8 @@
 [ext_resource type="SpriteFrames" path="res://assets/jake/jake_frames.tres" id="11"]
 [ext_resource type="Script" path="res://scripts/actors/mary.gd" id="12"]
 [ext_resource type="SpriteFrames" path="res://assets/mary/mary_frames.tres" id="13"]
+[ext_resource type="SpriteFrames" path="res://assets/mary/mary_human_frames.tres" id="mary_human"]
+[ext_resource type="SpriteFrames" path="res://assets/mary/crow_frames.tres" id="crow"]
 [ext_resource type="Shader" path="res://shaders/corruption.gdshader" id="14"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="16"]
@@ -79,9 +81,23 @@ script = ExtResource("12")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Mary"]
 material = SubResource("mary_mat")
+scale = Vector2(0.491, 0.491)
+sprite_frames = ExtResource("mary_human")
+animation = &"human_idle"
+offset = Vector2(0, -191)
+
+[node name="Legacy" type="AnimatedSprite2D" parent="Mary"]
+visible = false
 scale = Vector2(0.85, 0.85)
 sprite_frames = ExtResource("13")
-animation = &"c0_idle"
+animation = &"skinwalker_idle"
+
+[node name="Crow" type="AnimatedSprite2D" parent="Mary"]
+visible = false
+z_index = 2
+scale = Vector2(0.491, 0.491)
+sprite_frames = ExtResource("crow")
+animation = &"perch"
 
 [node name="Jake" type="Node2D" parent="."]
 position = Vector2(2935, 536)

@@ -17,6 +17,12 @@ extends Node2D
 ## How long the camera lingers on a body before Mary speaks.
 @export var linger_time := 6.0
 @export var level_right := 4400.0
+## Mary is a crow on Martin's shoulder and turns human to talk. Set this to keep her human
+## (walking behind him) after she talks instead of turning back into a crow.
+@export var mary_stays_human := false
+## The "pacifist" route: once Martin keeps refusing to fight, she stays human from her first
+## complaint on, and the corruption creeps in on her human form.
+@export var pacifist_stays_human := true
 
 enum Phase { INTRO, EXPLORE, WAIT_FIGHT, FIGHT, ENDING }
 var phase := Phase.INTRO
@@ -105,6 +111,8 @@ func _intro() -> void:
 	await _wait(0.4)
 	await _say("intro", false)
 	await martin.get_up()
+	if not mary_stays_human:
+		await mary.become_crow()
 	hud.fade(true)
 	music.play()
 	await _wait(0.15)
@@ -134,6 +142,8 @@ func _on_martin_attack(_kind: StringName) -> void:
 func _stall() -> void:
 	_stall_level += 1
 	Game.log_beat("stall %d" % _stall_level)
+	if pacifist_stays_human:
+		mary_stays_human = true
 	match _stall_level:
 		1:
 			_corruption_floor = 1
@@ -263,6 +273,8 @@ func _say(key: String, mary_comes := true) -> void:
 	if phase != Phase.INTRO and phase != Phase.ENDING:
 		hud.fade(true, 0.3)
 	mary.following = true
+	if not mary_stays_human and phase != Phase.INTRO and phase != Phase.ENDING:
+		mary.become_crow()  # back to his shoulder while he gets moving again
 	_stall_timer = 0.0
 	_in_cutscene = false
 	if phase != Phase.INTRO and phase != Phase.ENDING:

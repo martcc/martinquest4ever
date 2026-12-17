@@ -1,0 +1,215 @@
+[gd_resource type="SpriteFrames" load_steps=48 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/mary/crow.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="perch_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_1"]
+atlas = ExtResource("1")
+region = Rect2(220, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_2"]
+atlas = ExtResource("1")
+region = Rect2(440, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_3"]
+atlas = ExtResource("1")
+region = Rect2(660, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_4"]
+atlas = ExtResource("1")
+region = Rect2(880, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_5"]
+atlas = ExtResource("1")
+region = Rect2(1100, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_6"]
+atlas = ExtResource("1")
+region = Rect2(880, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_7"]
+atlas = ExtResource("1")
+region = Rect2(660, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_8"]
+atlas = ExtResource("1")
+region = Rect2(440, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="perch_9"]
+atlas = ExtResource("1")
+region = Rect2(220, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_0"]
+atlas = ExtResource("1")
+region = Rect2(1320, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_1"]
+atlas = ExtResource("1")
+region = Rect2(1760, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_2"]
+atlas = ExtResource("1")
+region = Rect2(2200, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_3"]
+atlas = ExtResource("1")
+region = Rect2(2420, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_4"]
+atlas = ExtResource("1")
+region = Rect2(2860, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_5"]
+atlas = ExtResource("1")
+region = Rect2(3080, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_6"]
+atlas = ExtResource("1")
+region = Rect2(3300, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_7"]
+atlas = ExtResource("1")
+region = Rect2(3520, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_8"]
+atlas = ExtResource("1")
+region = Rect2(3740, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_9"]
+atlas = ExtResource("1")
+region = Rect2(4180, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_10"]
+atlas = ExtResource("1")
+region = Rect2(4620, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="takeoff_11"]
+atlas = ExtResource("1")
+region = Rect2(5060, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_0"]
+atlas = ExtResource("1")
+region = Rect2(5060, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_1"]
+atlas = ExtResource("1")
+region = Rect2(4620, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_2"]
+atlas = ExtResource("1")
+region = Rect2(4180, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_3"]
+atlas = ExtResource("1")
+region = Rect2(3740, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_4"]
+atlas = ExtResource("1")
+region = Rect2(3520, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_5"]
+atlas = ExtResource("1")
+region = Rect2(3300, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_6"]
+atlas = ExtResource("1")
+region = Rect2(3080, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_7"]
+atlas = ExtResource("1")
+region = Rect2(2860, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_8"]
+atlas = ExtResource("1")
+region = Rect2(2420, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_9"]
+atlas = ExtResource("1")
+region = Rect2(2200, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_10"]
+atlas = ExtResource("1")
+region = Rect2(1760, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="land_11"]
+atlas = ExtResource("1")
+region = Rect2(1320, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="fly_0"]
+atlas = ExtResource("1")
+region = Rect2(5280, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="fly_1"]
+atlas = ExtResource("1")
+region = Rect2(5500, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="fly_2"]
+atlas = ExtResource("1")
+region = Rect2(5720, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="fly_3"]
+atlas = ExtResource("1")
+region = Rect2(5940, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="fly_4"]
+atlas = ExtResource("1")
+region = Rect2(6160, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="fly_5"]
+atlas = ExtResource("1")
+region = Rect2(6380, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="flap_0"]
+atlas = ExtResource("1")
+region = Rect2(1320, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="flap_1"]
+atlas = ExtResource("1")
+region = Rect2(1760, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="flap_2"]
+atlas = ExtResource("1")
+region = Rect2(2200, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="flap_3"]
+atlas = ExtResource("1")
+region = Rect2(2420, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="flap_4"]
+atlas = ExtResource("1")
+region = Rect2(2200, 0, 220, 180)
+
+[sub_resource type="AtlasTexture" id="flap_5"]
+atlas = ExtResource("1")
+region = Rect2(1760, 0, 220, 180)
+
+[resource]
+animations = [{
+"frames": [{"duration": 2.0, "texture": SubResource("perch_0")}, {"duration": 2.0, "texture": SubResource("perch_1")}, {"duration": 2.0, "texture": SubResource("perch_2")}, {"duration": 2.0, "texture": SubResource("perch_3")}, {"duration": 2.0, "texture": SubResource("perch_4")}, {"duration": 2.0, "texture": SubResource("perch_5")}, {"duration": 2.0, "texture": SubResource("perch_6")}, {"duration": 2.0, "texture": SubResource("perch_7")}, {"duration": 2.0, "texture": SubResource("perch_8")}, {"duration": 2.0, "texture": SubResource("perch_9")}],
+"loop": true,
+"name": &"perch",
+"speed": 12.0
+}, {
+"frames": [{"duration": 2.0, "texture": SubResource("takeoff_0")}, {"duration": 1.0, "texture": SubResource("takeoff_1")}, {"duration": 1.0, "texture": SubResource("takeoff_2")}, {"duration": 2.0, "texture": SubResource("takeoff_3")}, {"duration": 1.0, "texture": SubResource("takeoff_4")}, {"duration": 1.0, "texture": SubResource("takeoff_5")}, {"duration": 1.0, "texture": SubResource("takeoff_6")}, {"duration": 1.0, "texture": SubResource("takeoff_7")}, {"duration": 1.0, "texture": SubResource("takeoff_8")}, {"duration": 1.0, "texture": SubResource("takeoff_9")}, {"duration": 1.0, "texture": SubResource("takeoff_10")}, {"duration": 1.0, "texture": SubResource("takeoff_11")}],
+"loop": false,
+"name": &"takeoff",
+"speed": 12.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("land_0")}, {"duration": 1.0, "texture": SubResource("land_1")}, {"duration": 1.0, "texture": SubResource("land_2")}, {"duration": 1.0, "texture": SubResource("land_3")}, {"duration": 1.0, "texture": SubResource("land_4")}, {"duration": 1.0, "texture": SubResource("land_5")}, {"duration": 1.0, "texture": SubResource("land_6")}, {"duration": 1.0, "texture": SubResource("land_7")}, {"duration": 2.0, "texture": SubResource("land_8")}, {"duration": 1.0, "texture": SubResource("land_9")}, {"duration": 1.0, "texture": SubResource("land_10")}, {"duration": 2.0, "texture": SubResource("land_11")}],
+"loop": false,
+"name": &"land",
+"speed": 12.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("fly_0")}, {"duration": 1.0, "texture": SubResource("fly_1")}, {"duration": 1.0, "texture": SubResource("fly_2")}, {"duration": 1.0, "texture": SubResource("fly_3")}, {"duration": 1.0, "texture": SubResource("fly_4")}, {"duration": 1.0, "texture": SubResource("fly_5")}],
+"loop": true,
+"name": &"fly",
+"speed": 12.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("flap_0")}, {"duration": 1.0, "texture": SubResource("flap_1")}, {"duration": 1.0, "texture": SubResource("flap_2")}, {"duration": 1.0, "texture": SubResource("flap_3")}, {"duration": 1.0, "texture": SubResource("flap_4")}, {"duration": 1.0, "texture": SubResource("flap_5")}],
+"loop": true,
+"name": &"flap",
+"speed": 12.0
+}]

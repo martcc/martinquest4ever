@@ -1,31 +1,79 @@
 class_name Mary
 extends Node2D
-## Mary Love. Follows Martin from behind and never interacts with anything.
-## Her sprite set changes with `corruption` (0 normal ... 8 nearly gone), then `become_skinwalker()`.
+## Mary Love. She has three forms, and the director (tutorial.gd) picks which one she is in:
+##
+##   SHOULDER  a crow riding on Martin's shoulder. She sticks to the shoulder point of whatever
+##             frame he is showing (walk, punch, crouch...), so she bobs and turns with him.
+##             When he is knocked flat there is no shoulder, so she hops off and hovers nearby.
+##   FLYING    a crow flying a little behind and above him.
+##   HUMAN     the girl with the wing cloak, walking behind him like the old follower.
+##
+## Going between crow and human plays the smoke-and-feathers transform (and it in reverse).
+## `corruption` (0 normal ... 8 nearly gone) drives the glitch shader on her human form, and
+## `become_skinwalker()` is the stall ending.
 
 signal arrived
 
+enum Form { SHOULDER, FLYING, HUMAN }
+
 @export var follow_gap := 100.0
 @export var speed := 230.0
+@export var fly_speed := 520.0
+## Where the flying crow hangs around, relative to Martin's feet (x is behind him).
+@export var fly_offset := Vector2(-70.0, -250.0)
 
 var leader: Fighter
-## When false she stands still or walks to a spot given by walk_to().
+## Human form only: when false she stands still or walks to a spot given by walk_to().
 var following := true
 var corruption := 0
 var skinwalker := false
+var form := Form.HUMAN
 
+## Shoulder point of every frame of Martin's animations, in texture pixels from the frame's
+## centre. Made from the sprite sheets by tools; null means "no shoulder in this frame".
+var _shoulders: Dictionary = {}
 var _goto := 0.0
 var _going := false
 var _facing := 1
+var _busy := false          # a scripted crow move (takeoff, landing, transform) is running
+var _crow_target := Vector2.ZERO
 
 @onready var sprite: AnimatedSprite2D = $Sprite
+@onready var crow: AnimatedSprite2D = $Crow
+@onready var legacy: AnimatedSprite2D = $Legacy
+
+const CROW_FEET := Vector2(103.0, 133.0)   # crow's feet in its 220x180 frames
+const CROW_FRAME := Vector2(220.0, 180.0)
 
 
 func _ready() -> void:
+	process_priority = 100  # after Martin has moved this frame
+	var f := FileAccess.open("res://assets/martin/martin_shoulder.json", FileAccess.READ)
+	if f:
+		_shoulders = JSON.parse_string(f.get_as_text())
+	crow.top_level = true
+	legacy.visible = false
 	set_corruption(0)
+	_show_form()
 
 
 func _process(delta: float) -> void:
+	match form:
+		Form.HUMAN:
+			_process_human(delta)
+		Form.SHOULDER:
+			if not _busy:
+				_process_shoulder(delta)
+		Form.FLYING:
+			if not _busy:
+				_process_flying(delta)
+
+
+# ------------------------------------------------------------------ human
+
+func _process_human(delta: float) -> void:
+	if _busy:
+		return
 	var dx := 0.0
 	if _going:
 		dx = _goto - position.x
@@ -54,11 +102,14 @@ func _process(delta: float) -> void:
 		if leader and not skinwalker:
 			_facing = 1 if leader.position.x >= position.x else -1
 		_play(&"idle")
-	sprite.flip_h = _facing < 0
+	_flip_human()
 
 
-## Walks (or runs) to x and returns when she gets there.
+## Walks to x and returns when she gets there. A crow flies there and turns human first.
 func walk_to(x: float) -> void:
+	if form != Form.HUMAN:
+		await become_human(x)
+		return
 	following = false
 	if absf(x - position.x) <= 4.0:
 		position.x = x
@@ -70,11 +121,181 @@ func walk_to(x: float) -> void:
 
 ## Spot next to Martin on her current side, for talking.
 func talk_spot(distance := 95.0) -> float:
-	var side := signf(position.x - leader.position.x)
+	var here := crow.global_position.x if form != Form.HUMAN else position.x
+	var side := signf(here - leader.position.x)
 	if side == 0.0:
-		side = -1.0
+		side = -float(leader.facing)
 	return leader.position.x + side * distance
 
+
+# ------------------------------------------------------------------ crow
+
+func _process_shoulder(_delta: float) -> void:
+	var p: Variant = shoulder_point()
+	if p == null:
+		# He's down (or the frame has no shoulder): hover over him until there is one again.
+		crow.play(&"fly")
+		_fly_towards(leader.global_position + Vector2(-60.0 * leader.facing, -190.0), _delta)
+		return
+	var lflip := leader.sprite.flip_h
+	if leader.sprite.animation == &"stun":
+		crow.play(&"flap")
+	elif crow.animation != &"perch":
+		crow.play(&"perch")
+	crow.global_position = p
+	_set_crow_flip(lflip)
+
+
+func _process_flying(delta: float) -> void:
+	var target := leader.global_position + Vector2(fly_offset.x * leader.facing, fly_offset.y)
+	crow.play(&"fly")
+	_fly_towards(target, delta)
+
+
+func _fly_towards(target: Vector2, delta: float) -> void:
+	var d := target - crow.global_position
+	var bob := sin(Time.get_ticks_msec() / 180.0) * 0.6
+	if d.length() > 2.0:
+		var step := d.limit_length(fly_speed * delta * clampf(d.length() / 120.0, 0.3, 1.0))
+		crow.global_position += step + Vector2(0.0, bob)
+		if absf(d.x) > 6.0:
+			_set_crow_flip(d.x > 0.0)
+
+
+## Martin's shoulder in world space for the frame he is showing right now, or null.
+func shoulder_point() -> Variant:
+	if leader == null or leader.dead:
+		return null
+	var s := leader.sprite
+	var list: Array = _shoulders.get(String(s.animation), [])
+	if s.frame >= list.size() or list[s.frame] == null:
+		return null
+	var a: Array = list[s.frame]
+	var ax: float = a[0]
+	if s.flip_h:
+		ax = -ax
+	return s.to_global(s.offset + Vector2(ax, a[1]))
+
+
+## Crow art faces left, like Martin's.
+func _set_crow_flip(flip: bool) -> void:
+	crow.flip_h = flip
+	var off := CROW_FRAME * 0.5 - CROW_FEET
+	crow.offset = Vector2(-off.x if flip else off.x, off.y)
+
+
+# ------------------------------------------------------------------ changing form
+
+## Turn into a crow and go sit on his shoulder (or just fly, with `to_shoulder` false).
+func become_crow(to_shoulder := true) -> void:
+	if form != Form.HUMAN:
+		form = Form.SHOULDER if to_shoulder else Form.FLYING
+		return
+	_busy = true
+	_going = false
+	# The transform is drawn facing left; flip it the way she is facing.
+	sprite.flip_h = _facing > 0
+	_play_raw(&"untransform")
+	await sprite.animation_finished
+	crow.global_position = global_position
+	_set_crow_flip(sprite.flip_h)
+	form = Form.SHOULDER if to_shoulder else Form.FLYING
+	_show_form()
+	crow.play(&"takeoff")
+	if to_shoulder:
+		await _fly_to_shoulder()
+	_busy = false
+
+
+## Fly down to x on the ground and turn human there.
+func become_human(x := INF) -> void:
+	if form == Form.HUMAN:
+		return
+	_busy = true
+	if x == INF:
+		x = talk_spot()
+	var spot := Vector2(x, position.y)
+	if form == Form.SHOULDER:
+		crow.play(&"takeoff")
+		await _tween_crow(crow.global_position + Vector2(-40.0 * leader.facing, -70.0), 0.35)
+	crow.play(&"fly")
+	await _tween_crow(spot + Vector2(0.0, -60.0), _flight_time(spot))
+	crow.play(&"land")
+	await _tween_crow(spot, 0.3)
+	position.x = spot.x
+	_facing = 1 if leader and leader.position.x >= position.x else -1
+	form = Form.HUMAN
+	following = false
+	_show_form()
+	sprite.flip_h = _facing > 0
+	_play_raw(&"transform")
+	await sprite.animation_finished
+	_busy = false
+	_play(&"idle", true)
+
+
+func _fly_to_shoulder() -> void:
+	var p: Variant = shoulder_point()
+	var tries := 0
+	while p == null and tries < 120:
+		await get_tree().process_frame
+		p = shoulder_point()
+		tries += 1
+	if p == null:
+		form = Form.FLYING
+		return
+	crow.play(&"fly")
+	var start: Vector2 = crow.global_position
+	var t := 0.0
+	var dur := clampf(start.distance_to(p) / fly_speed, 0.35, 1.4)
+	while t < dur:
+		var dt := get_process_delta_time()
+		t += dt
+		p = shoulder_point()
+		if p == null:
+			p = crow.global_position
+		var k := t / dur
+		var arc := Vector2(0.0, -80.0 * sin(k * PI))
+		crow.global_position = start.lerp(p, k) + arc
+		_set_crow_flip((p as Vector2).x > start.x)
+		if k > 0.75 and crow.animation != &"land":
+			crow.play(&"land")
+		await get_tree().process_frame
+
+
+func _tween_crow(to: Vector2, time: float) -> void:
+	_set_crow_flip(to.x > crow.global_position.x)
+	var tw := create_tween()
+	tw.tween_property(crow, "global_position", to, time).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+func _flight_time(to: Vector2) -> float:
+	return clampf(crow.global_position.distance_to(to) / fly_speed, 0.3, 1.6)
+
+
+func _show_form() -> void:
+	var human := form == Form.HUMAN and not skinwalker
+	sprite.visible = human
+	legacy.visible = skinwalker
+	crow.visible = form != Form.HUMAN and not skinwalker
+
+
+## Put her straight into a form with no animation (scene setup).
+func set_form_now(f: Form) -> void:
+	form = f
+	_busy = false
+	_show_form()
+	if f == Form.SHOULDER and leader:
+		var p: Variant = shoulder_point()
+		crow.global_position = p if p != null else leader.global_position + fly_offset
+		crow.play(&"perch")
+	elif f == Form.FLYING and leader:
+		crow.global_position = leader.global_position + fly_offset
+		crow.play(&"fly")
+
+
+# ------------------------------------------------------------------ looks
 
 func set_corruption(c: int) -> void:
 	corruption = clampi(c, 0, 8)
@@ -82,23 +303,41 @@ func set_corruption(c: int) -> void:
 	if mat:
 		mat.set_shader_parameter(&"amount", corruption / 8.0 * 0.6)
 		mat.set_shader_parameter(&"jitter", clampf((corruption - 3) / 5.0, 0.0, 1.0))
-	_play(&"walk" if String(sprite.animation).ends_with("walk") else &"idle", true)
 
 
 func become_skinwalker() -> void:
 	skinwalker = true
-	var mat := sprite.material as ShaderMaterial
+	if form != Form.HUMAN:
+		position.x = crow.global_position.x
+		form = Form.HUMAN
+	legacy.material = sprite.material
+	var mat := legacy.material as ShaderMaterial
 	if mat:
 		mat.set_shader_parameter(&"amount", 0.8)
 		mat.set_shader_parameter(&"jitter", 1.0)
+	_show_form()
 	_play(&"idle", true)
 
 
 func _play(kind: StringName, force := false) -> void:
-	var prefix := "skinwalker" if skinwalker else "c%d" % corruption
-	var anim := StringName("%s_%s" % [prefix, kind])
-	if force or sprite.animation != anim:
+	if _busy:
+		return
+	if skinwalker:
+		var anim := StringName("skinwalker_%s" % kind)
+		if force or legacy.animation != anim:
+			legacy.play(anim)
+			var tex := legacy.sprite_frames.get_frame_texture(anim, 0)
+			legacy.offset.y = -tex.get_height() * 0.5 + 6.0
+		return
+	_play_raw(StringName("human_%s" % kind), force)
+
+
+func _play_raw(anim: StringName, force := false) -> void:
+	if force or sprite.animation != anim or not sprite.is_playing():
 		sprite.play(anim)
-		# Frames get taller as she changes; keep her feet on the ground.
-		var tex := sprite.sprite_frames.get_frame_texture(anim, 0)
-		sprite.offset.y = -tex.get_height() * 0.5 + 6.0
+
+
+func _flip_human() -> void:
+	# Her art faces left.
+	sprite.flip_h = _facing > 0
+	legacy.flip_h = _facing < 0
