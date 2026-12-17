@@ -1,0 +1,136 @@
+[gd_resource type="SpriteFrames" load_steps=32 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c0_walk1.png" id="101"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c0_walk2.png" id="102"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c1_walk1.png" id="103"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c1_walk2.png" id="104"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c2_walk1.png" id="105"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c2_walk2.png" id="106"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c3_walk1.png" id="107"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c3_walk2.png" id="108"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c4_walk1.png" id="109"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c4_walk2.png" id="110"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c5_walk1.png" id="111"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c5_walk2.png" id="112"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c6_walk1.png" id="113"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c6_walk2.png" id="114"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c7_walk1.png" id="115"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c7_walk2.png" id="116"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c8_walk1.png" id="117"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c8_walk2.png" id="118"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/skinwalker_walk1.png" id="119"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/skinwalker_walk2.png" id="120"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/skinwalker_idle.png" id="121"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c0_idle.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c1_idle.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c2_idle.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c3_idle.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c4_idle.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c5_idle.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c6_idle.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c7_idle.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/mary/sprite/c8_idle.png" id="9"]
+
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": ExtResource("101")}, {"duration": 1.0, "texture": ExtResource("102")}],
+"loop": true,
+"name": &"c0_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("103")}, {"duration": 1.0, "texture": ExtResource("104")}],
+"loop": true,
+"name": &"c1_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("105")}, {"duration": 1.0, "texture": ExtResource("106")}],
+"loop": true,
+"name": &"c2_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("107")}, {"duration": 1.0, "texture": ExtResource("108")}],
+"loop": true,
+"name": &"c3_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("109")}, {"duration": 1.0, "texture": ExtResource("110")}],
+"loop": true,
+"name": &"c4_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("111")}, {"duration": 1.0, "texture": ExtResource("112")}],
+"loop": true,
+"name": &"c5_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("113")}, {"duration": 1.0, "texture": ExtResource("114")}],
+"loop": true,
+"name": &"c6_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("115")}, {"duration": 1.0, "texture": ExtResource("116")}],
+"loop": true,
+"name": &"c7_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("117")}, {"duration": 1.0, "texture": ExtResource("118")}],
+"loop": true,
+"name": &"c8_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("119")}, {"duration": 1.0, "texture": ExtResource("120")}],
+"loop": true,
+"name": &"skinwalker_walk",
+"speed": 6.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("121")}],
+"loop": true,
+"name": &"skinwalker_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("1")}],
+"loop": true,
+"name": &"c0_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("2")}],
+"loop": true,
+"name": &"c1_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("3")}],
+"loop": true,
+"name": &"c2_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("4")}],
+"loop": true,
+"name": &"c3_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("5")}],
+"loop": true,
+"name": &"c4_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("6")}],
+"loop": true,
+"name": &"c5_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("7")}],
+"loop": true,
+"name": &"c6_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("8")}],
+"loop": true,
+"name": &"c7_idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("9")}],
+"loop": true,
+"name": &"c8_idle",
+"speed": 5.0
+}]

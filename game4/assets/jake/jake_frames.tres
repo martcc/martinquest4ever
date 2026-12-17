@@ -1,0 +1,59 @@
+[gd_resource type="SpriteFrames" load_steps=12 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/jake/jake_idle.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/jake/jake_walking.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/jake/jake_attack.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/jake/jake_stun.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/jake/jake_falling2.png" id="5"]
+
+[sub_resource type="AtlasTexture" id="walk_2_0"]
+atlas = ExtResource("2")
+region = Rect2(604, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="walk_1_1"]
+atlas = ExtResource("2")
+region = Rect2(302, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="kick_0_2"]
+atlas = ExtResource("3")
+region = Rect2(0, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="kick_1_3"]
+atlas = ExtResource("3")
+region = Rect2(302, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="kick_2_4"]
+atlas = ExtResource("3")
+region = Rect2(604, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="kick_3_5"]
+atlas = ExtResource("3")
+region = Rect2(906, 0, 302, 432)
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": ExtResource("1")}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("walk_2_0")}, {"duration": 1.0, "texture": SubResource("walk_1_1")}],
+"loop": true,
+"name": &"walk",
+"speed": 3.0
+}, {
+"frames": [{"duration": 2.0, "texture": SubResource("kick_0_2")}, {"duration": 2.0, "texture": SubResource("kick_1_3")}, {"duration": 3.0, "texture": SubResource("kick_2_4")}, {"duration": 4.0, "texture": SubResource("kick_3_5")}],
+"loop": false,
+"name": &"kick",
+"speed": 8.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("4")}],
+"loop": true,
+"name": &"stun",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("5")}],
+"loop": true,
+"name": &"lying",
+"speed": 5.0
+}]

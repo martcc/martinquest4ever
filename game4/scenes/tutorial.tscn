@@ -1,0 +1,159 @@
+[gd_scene load_steps=28 format=3]
+
+[ext_resource type="Script" path="res://scripts/tutorial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/level/trees2.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/level/cameratest1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/level/trees3.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/level/sun1.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/level/sun2.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/level/revision1.png" id="7"]
+[ext_resource type="Script" path="res://scripts/actors/martin.gd" id="8"]
+[ext_resource type="SpriteFrames" path="res://assets/martin/martin_frames.tres" id="9"]
+[ext_resource type="Script" path="res://scripts/actors/jake.gd" id="10"]
+[ext_resource type="SpriteFrames" path="res://assets/jake/jake_frames.tres" id="11"]
+[ext_resource type="Script" path="res://scripts/actors/mary.gd" id="12"]
+[ext_resource type="SpriteFrames" path="res://assets/mary/mary_frames.tres" id="13"]
+[ext_resource type="Shader" path="res://shaders/corruption.gdshader" id="14"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="16"]
+[ext_resource type="Shader" path="res://shaders/aura.gdshader" id="17"]
+[ext_resource type="AudioStream" path="res://assets/audio/stage1.mp3" id="18"]
+[ext_resource type="AudioStream" path="res://assets/sfx/drone.wav" id="19"]
+[ext_resource type="AudioStream" path="res://assets/sfx/gore_fall.wav" id="20"]
+[ext_resource type="AudioStream" path="res://assets/sfx/sting.wav" id="21"]
+[ext_resource type="AudioStream" path="res://assets/sfx/whoosh.wav" id="22"]
+[ext_resource type="AudioStream" path="res://assets/sfx/hit.wav" id="23"]
+
+[sub_resource type="SpriteFrames" id="level_frames"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": ExtResource("2")}, {"duration": 1.0, "texture": ExtResource("3")}, {"duration": 1.0, "texture": ExtResource("4")}, {"duration": 1.0, "texture": ExtResource("3")}],
+"loop": true,
+"name": &"default",
+"speed": 2.0
+}]
+
+[sub_resource type="SpriteFrames" id="sun_frames"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": ExtResource("5")}, {"duration": 1.0, "texture": ExtResource("6")}],
+"loop": true,
+"name": &"default",
+"speed": 2.0
+}]
+
+[sub_resource type="ShaderMaterial" id="mary_mat"]
+shader = ExtResource("14")
+shader_parameter/amount = 0.0
+shader_parameter/jitter = 0.0
+
+[sub_resource type="ShaderMaterial" id="aura_mat"]
+shader = ExtResource("17")
+shader_parameter/intensity = 0.0
+
+[node name="Tutorial" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Level" type="Node2D" parent="."]
+
+[node name="Background" type="AnimatedSprite2D" parent="Level"]
+position = Vector2(2310, 300)
+scale = Vector2(1.5, 1.5)
+sprite_frames = SubResource("level_frames")
+autoplay = "default"
+
+[node name="Sun" type="AnimatedSprite2D" parent="Level"]
+position = Vector2(2309, 300)
+scale = Vector2(1.5, 1.5)
+sprite_frames = SubResource("sun_frames")
+autoplay = "default"
+
+[node name="Pavement" type="Sprite2D" parent="Level"]
+position = Vector2(2765, 300)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("7")
+
+[node name="Blood" type="Node2D" parent="."]
+
+[node name="Mary" type="Node2D" parent="."]
+position = Vector2(1400, 536)
+script = ExtResource("12")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Mary"]
+material = SubResource("mary_mat")
+scale = Vector2(0.85, 0.85)
+sprite_frames = ExtResource("13")
+animation = &"c0_idle"
+
+[node name="Jake" type="Node2D" parent="."]
+position = Vector2(2935, 536)
+script = ExtResource("10")
+max_health = 100
+art_facing = -1
+body_offset = -17.0
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Jake"]
+scale = Vector2(0.491, 0.491)
+sprite_frames = ExtResource("11")
+animation = &"idle"
+offset = Vector2(0, -191)
+
+[node name="KickSound" type="AudioStreamPlayer2D" parent="Jake"]
+stream = ExtResource("23")
+volume_db = -4.0
+
+[node name="Martin" type="Node2D" parent="."]
+position = Vector2(1500, 536)
+script = ExtResource("8")
+max_health = 188
+art_facing = -1
+body_offset = 48.0
+knockback_resistance = 39
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Martin"]
+scale = Vector2(0.491, 0.491)
+sprite_frames = ExtResource("9")
+animation = &"idle"
+offset = Vector2(0, -191)
+
+[node name="Whoosh" type="AudioStreamPlayer2D" parent="Martin"]
+stream = ExtResource("22")
+volume_db = -10.0
+
+[node name="HitSound" type="AudioStreamPlayer2D" parent="Martin"]
+stream = ExtResource("23")
+volume_db = -4.0
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(1500, 300)
+limit_left = 0
+limit_top = 0
+limit_right = 4620
+limit_bottom = 600
+
+[node name="HUD" parent="." instance=ExtResource("15")]
+
+[node name="Aura" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Rect" type="ColorRect" parent="Aura"]
+visible = false
+material = SubResource("aura_mat")
+offset_right = 1024.0
+offset_bottom = 600.0
+mouse_filter = 2
+
+[node name="Dialogue" parent="." instance=ExtResource("16")]
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("18")
+volume_db = -8.0
+
+[node name="Drone" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("19")
+volume_db = -40.0
+
+[node name="Gore" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("20")
+
+[node name="Sting" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("21")
+volume_db = -2.0

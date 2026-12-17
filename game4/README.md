@@ -1,0 +1,104 @@
+# MartinQuest4Ever (Godot 4)
+
+The new version of the game, rebuilt in **Godot 4.8** from the recovered Godot 3.4 project in `../game`.
+Right now it contains the opening and the prologue/tutorial. The RPG part comes next.
+
+Open `game4/project.godot` in Godot 4.8 (or newer 4.x) and press Play.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move | A / D or arrows | Left stick or d-pad |
+| Crouch | S or Down | Stick down |
+| Punch (the "red button") | U | A / bottom button |
+| Dash | L | X / left button |
+| Advance dialogue | U, Enter or Space (or click) | A |
+| Fullscreen | F11 | |
+
+Same keys as the old game. The magic button (I / B) does nothing yet, on purpose.
+
+## What happens
+
+1. **Screensaver.** The MQ disc logo bounces around and changes colour on every bounce. "PRESS ANY BUTTON" fades slowly in and out.
+2. **Title.** The old title screen: Martin and the logo slide in, "press any button to play" blinks. Idle for 30 s and it goes back to the screensaver.
+3. **Prologue.** Martin is lying in front of the school. Mary runs in, says her lines, he gets up and you can move. When you get close to Gangsta Jake she warns you and tells you to punch.
+   - **First punch from far away** (more than 200 px from Jake): the "the enemy is over there..." easter egg. It only checks the first punch after her instructions.
+   - **Not fighting:** after 25 s she gets impatient (first hint: her colours dull, no shine in her eyes). After 20 s more the music stops and she says "Doctor. Start the fight." After 18 s more, the last straw: each line she gets worse (portrait and in-game sprite), steps closer and the screen darkens. "I want your skin", silence, the skinwalker, a hard cut to black, then back to the screensaver as if the game restarted.
+   - **The fight** starts the moment you hit Jake; then he fights like in the old game.
+   - **You die:** music cuts, Martin drops like dead weight with the gore sound and a pool of blood, then silence. Mary (slightly off) says her lines. Black.
+   - **Jake dies:** same treatment for him. Mary praises you, then the choice "Will you do whatever it takes to protect her?" with the YES and NO endings. Black.
+
+The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `martin_died`, `protect_yes` or `protect_no`) so later chapters can react to it.
+
+## Where things are
+
+```
+data/prologue_dialogue.json   All of Mary's lines, portrait (face) and corruption level per line. Edit freely.
+scenes/screensaver.tscn       Attract screen
+scenes/title.tscn             Title screen
+scenes/tutorial.tscn          The prologue level (move Jake/Martin here, tune timings in the Inspector)
+scenes/ui/                    HUD and dialogue box
+scripts/tutorial.gd           The story director: every beat and ending
+scripts/actors/fighter.gd     Shared fighter code (health, knockback, stun, death fall)
+scripts/actors/martin.gd      Player moves and attack numbers
+scripts/actors/jake.gd        Gangsta Jake's AI (ported from the old game)
+scripts/actors/mary.gd        Mary following you, her corruption stages
+shaders/                      Corruption effect (Mary) and the scary aura (whole screen)
+tools/build_assets.py         Rebuilds assets/ from ../game and makes the placeholders
+```
+
+Timings you may want to tune are exported on the `Tutorial` node: `approach_distance`, `whiff_distance`, `stall_times`, `linger_time`.
+
+### What changed from the old project
+
+- One sprite per character, flipped for left/right, instead of duplicated `_L` sprites, timers and scripts.
+- Each fighter is one script with a small state machine instead of chains of timers and signals. Attack and AI numbers are the old ones (punch 15 dmg, crouch punch 10, Martin 188 HP, Jake 100 HP, same AI odds), except Jake's kick, raised from 10 to 47 so you go down in 4 kicks (he takes 7 punches).
+- Sprite sheets are stored at half size (they were drawn at a quarter), so textures use about 4x less memory. Same look on screen.
+- GL Compatibility renderer, so the same project can export to PC, Android, iPhone and web.
+
+## Placeholders to replace
+
+Everything below was made by `tools/build_assets.py` as a stand-in. Drop your real files in with **the same names** and the game picks them up; the script never overwrites files you have replaced.
+
+**Mary portraits** (`assets/mary/portraits/`, any square size, transparent background, about 320 x 320 or larger):
+
+| File | Used for |
+|---|---|
+| `scared_c0` | "Martin!", the Professor Lightbulb line, the warning about Jake |
+| `teary_c0` | "You were out for a really long time..." (verge of tears) |
+| `tsundere_c0` | "IT'S NOT LIKE I WAS WORRIED..." (tsundere pose, >M<) |
+| `normal_c0` | "I'll be right behind you!", "press the red button" |
+| `confused_c0` | The early punch easter egg (confused, embarrassed) |
+| `annoyed_smile_c1` | First stall line (smiling, slightly annoyed, first hint something is wrong) |
+| `annoyed_c2` | "Doctor. Start the fight." (more annoyed, a bit more wrong) |
+| `blank_c3` to `blank_c8` | The six "Why won't you fight?" lines, each one more transformed |
+| `cold_c1` | Martin died ending (subtly wrong) |
+| `happy_c1`, `swoon_c1` | Jake died ending (happy / swooning, subtly wrong) |
+| `happy_c2` | "I will never leave your side doctor." (a bit more transformation) |
+| `sad_c1` | NO ending |
+
+`cN` is how far gone she is: 0 normal, 1-2 subtle, 3-8 the skinwalker build-up. A missing file falls back to the same face at a lower `c`, and the corruption shader is drawn on top either way.
+
+**Mary in-game sprite** (`assets/mary/sprite/`): `c0_idle`, `c0_walk1`, `c0_walk2` ... up to `c8_*`, plus `skinwalker_idle`, `skinwalker_walk1`, `skinwalker_walk2`. About 120 x 190 px, feet at the bottom.
+
+**Sounds** (`assets/sfx/`): `gore_fall.wav` (the realistic body drop and blood splatter, most important), `drone.wav` (low drone under the skinwalker ending), `sting.wav` (skinwalker reveal), `hit.wav`, `whoosh.wav`, `blip.wav` (dialogue). Freesound.org has CC0 sounds for all of these.
+
+**Martin's death** reuses his stun frame rotated to the floor. A real "falling" and "lying dead" frame would sell it better.
+
+## Testing aid
+
+`scripts/dev/autopilot.gd` plays the prologue by itself with fake key presses, for checking that every ending still works after a change:
+
+```
+godot --path game4 -- --autopilot=stall    # never fight (skinwalker)
+godot --path game4 -- --autopilot=whiff    # early punch, win, YES
+godot --path game4 -- --autopilot=win_no   # win, NO
+godot --path game4 -- --autopilot=die      # lose the fight
+```
+
+It is only loaded when that argument is given.
+
+## Fonts and licences
+
+`assets/fonts/PressStart2P-Regular.ttf` is "Press Start 2P" by CodeMan38, SIL Open Font License (see `assets/fonts/OFL.txt`).
