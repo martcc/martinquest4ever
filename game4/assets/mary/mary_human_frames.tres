@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=45 format=3]
+[gd_resource type="SpriteFrames" load_steps=44 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/mary/mary_transform.png" id="1"]
 [ext_resource type="Texture2D" path="res://assets/mary/mary_walk.png" id="2"]
@@ -57,22 +57,6 @@ region = Rect2(3624, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="transform_13"]
 atlas = ExtResource("1")
-region = Rect2(3926, 0, 302, 432)
-
-[sub_resource type="AtlasTexture" id="transform_14"]
-atlas = ExtResource("1")
-region = Rect2(4228, 0, 302, 432)
-
-[sub_resource type="AtlasTexture" id="transform_15"]
-atlas = ExtResource("1")
-region = Rect2(4530, 0, 302, 432)
-
-[sub_resource type="AtlasTexture" id="transform_16"]
-atlas = ExtResource("1")
-region = Rect2(4832, 0, 302, 432)
-
-[sub_resource type="AtlasTexture" id="transform_17"]
-atlas = ExtResource("1")
 region = Rect2(5134, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_0"]
@@ -81,75 +65,87 @@ region = Rect2(5134, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_1"]
 atlas = ExtResource("1")
-region = Rect2(4832, 0, 302, 432)
+region = Rect2(3624, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_2"]
 atlas = ExtResource("1")
-region = Rect2(4530, 0, 302, 432)
+region = Rect2(3322, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_3"]
 atlas = ExtResource("1")
-region = Rect2(4228, 0, 302, 432)
+region = Rect2(3020, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_4"]
 atlas = ExtResource("1")
-region = Rect2(3926, 0, 302, 432)
+region = Rect2(2718, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_5"]
 atlas = ExtResource("1")
-region = Rect2(3624, 0, 302, 432)
+region = Rect2(2416, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_6"]
 atlas = ExtResource("1")
-region = Rect2(3322, 0, 302, 432)
+region = Rect2(2114, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_7"]
 atlas = ExtResource("1")
-region = Rect2(3020, 0, 302, 432)
+region = Rect2(1812, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_8"]
 atlas = ExtResource("1")
-region = Rect2(2718, 0, 302, 432)
+region = Rect2(1510, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_9"]
 atlas = ExtResource("1")
-region = Rect2(2416, 0, 302, 432)
+region = Rect2(1208, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_10"]
 atlas = ExtResource("1")
-region = Rect2(2114, 0, 302, 432)
+region = Rect2(906, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_11"]
 atlas = ExtResource("1")
-region = Rect2(1812, 0, 302, 432)
+region = Rect2(604, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="untransform_12"]
 atlas = ExtResource("1")
-region = Rect2(1510, 0, 302, 432)
-
-[sub_resource type="AtlasTexture" id="untransform_13"]
-atlas = ExtResource("1")
-region = Rect2(1208, 0, 302, 432)
-
-[sub_resource type="AtlasTexture" id="untransform_14"]
-atlas = ExtResource("1")
-region = Rect2(906, 0, 302, 432)
-
-[sub_resource type="AtlasTexture" id="untransform_15"]
-atlas = ExtResource("1")
-region = Rect2(604, 0, 302, 432)
-
-[sub_resource type="AtlasTexture" id="untransform_16"]
-atlas = ExtResource("1")
 region = Rect2(302, 0, 302, 432)
 
-[sub_resource type="AtlasTexture" id="untransform_17"]
+[sub_resource type="AtlasTexture" id="untransform_13"]
 atlas = ExtResource("1")
 region = Rect2(0, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="human_idle_0"]
 atlas = ExtResource("1")
+region = Rect2(3926, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="human_idle_1"]
+atlas = ExtResource("1")
+region = Rect2(4228, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="human_idle_2"]
+atlas = ExtResource("1")
+region = Rect2(4530, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="human_idle_3"]
+atlas = ExtResource("1")
+region = Rect2(4832, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="human_idle_4"]
+atlas = ExtResource("1")
 region = Rect2(5134, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="human_idle_5"]
+atlas = ExtResource("1")
+region = Rect2(4832, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="human_idle_6"]
+atlas = ExtResource("1")
+region = Rect2(4530, 0, 302, 432)
+
+[sub_resource type="AtlasTexture" id="human_idle_7"]
+atlas = ExtResource("1")
+region = Rect2(4228, 0, 302, 432)
 
 [sub_resource type="AtlasTexture" id="human_walk_0"]
 atlas = ExtResource("2")
@@ -173,17 +169,17 @@ region = Rect2(1208, 0, 302, 432)
 
 [resource]
 animations = [{
-"frames": [{"duration": 4.0, "texture": SubResource("transform_0")}, {"duration": 1.0, "texture": SubResource("transform_1")}, {"duration": 1.0, "texture": SubResource("transform_2")}, {"duration": 1.0, "texture": SubResource("transform_3")}, {"duration": 1.0, "texture": SubResource("transform_4")}, {"duration": 1.0, "texture": SubResource("transform_5")}, {"duration": 1.0, "texture": SubResource("transform_6")}, {"duration": 1.0, "texture": SubResource("transform_7")}, {"duration": 1.0, "texture": SubResource("transform_8")}, {"duration": 1.0, "texture": SubResource("transform_9")}, {"duration": 1.0, "texture": SubResource("transform_10")}, {"duration": 1.0, "texture": SubResource("transform_11")}, {"duration": 1.0, "texture": SubResource("transform_12")}, {"duration": 1.0, "texture": SubResource("transform_13")}, {"duration": 1.0, "texture": SubResource("transform_14")}, {"duration": 1.0, "texture": SubResource("transform_15")}, {"duration": 1.0, "texture": SubResource("transform_16")}, {"duration": 2.0, "texture": SubResource("transform_17")}],
+"frames": [{"duration": 1.0, "texture": SubResource("transform_0")}, {"duration": 1.0, "texture": SubResource("transform_1")}, {"duration": 1.0, "texture": SubResource("transform_2")}, {"duration": 1.0, "texture": SubResource("transform_3")}, {"duration": 1.0, "texture": SubResource("transform_4")}, {"duration": 1.0, "texture": SubResource("transform_5")}, {"duration": 1.0, "texture": SubResource("transform_6")}, {"duration": 1.0, "texture": SubResource("transform_7")}, {"duration": 1.0, "texture": SubResource("transform_8")}, {"duration": 1.0, "texture": SubResource("transform_9")}, {"duration": 1.0, "texture": SubResource("transform_10")}, {"duration": 1.0, "texture": SubResource("transform_11")}, {"duration": 1.0, "texture": SubResource("transform_12")}, {"duration": 2.0, "texture": SubResource("transform_13")}],
 "loop": false,
 "name": &"transform",
-"speed": 15.0
+"speed": 12.0
 }, {
-"frames": [{"duration": 2.0, "texture": SubResource("untransform_0")}, {"duration": 1.0, "texture": SubResource("untransform_1")}, {"duration": 1.0, "texture": SubResource("untransform_2")}, {"duration": 1.0, "texture": SubResource("untransform_3")}, {"duration": 1.0, "texture": SubResource("untransform_4")}, {"duration": 1.0, "texture": SubResource("untransform_5")}, {"duration": 1.0, "texture": SubResource("untransform_6")}, {"duration": 1.0, "texture": SubResource("untransform_7")}, {"duration": 1.0, "texture": SubResource("untransform_8")}, {"duration": 1.0, "texture": SubResource("untransform_9")}, {"duration": 1.0, "texture": SubResource("untransform_10")}, {"duration": 1.0, "texture": SubResource("untransform_11")}, {"duration": 1.0, "texture": SubResource("untransform_12")}, {"duration": 1.0, "texture": SubResource("untransform_13")}, {"duration": 1.0, "texture": SubResource("untransform_14")}, {"duration": 1.0, "texture": SubResource("untransform_15")}, {"duration": 1.0, "texture": SubResource("untransform_16")}, {"duration": 4.0, "texture": SubResource("untransform_17")}],
+"frames": [{"duration": 1.0, "texture": SubResource("untransform_0")}, {"duration": 1.0, "texture": SubResource("untransform_1")}, {"duration": 1.0, "texture": SubResource("untransform_2")}, {"duration": 1.0, "texture": SubResource("untransform_3")}, {"duration": 1.0, "texture": SubResource("untransform_4")}, {"duration": 1.0, "texture": SubResource("untransform_5")}, {"duration": 1.0, "texture": SubResource("untransform_6")}, {"duration": 1.0, "texture": SubResource("untransform_7")}, {"duration": 1.0, "texture": SubResource("untransform_8")}, {"duration": 1.0, "texture": SubResource("untransform_9")}, {"duration": 1.0, "texture": SubResource("untransform_10")}, {"duration": 1.0, "texture": SubResource("untransform_11")}, {"duration": 1.0, "texture": SubResource("untransform_12")}, {"duration": 1.0, "texture": SubResource("untransform_13")}],
 "loop": false,
 "name": &"untransform",
-"speed": 15.0
+"speed": 12.0
 }, {
-"frames": [{"duration": 1.0, "texture": SubResource("human_idle_0")}],
+"frames": [{"duration": 1.0, "texture": SubResource("human_idle_0")}, {"duration": 1.0, "texture": SubResource("human_idle_1")}, {"duration": 1.0, "texture": SubResource("human_idle_2")}, {"duration": 1.0, "texture": SubResource("human_idle_3")}, {"duration": 1.0, "texture": SubResource("human_idle_4")}, {"duration": 1.0, "texture": SubResource("human_idle_5")}, {"duration": 1.0, "texture": SubResource("human_idle_6")}, {"duration": 1.0, "texture": SubResource("human_idle_7")}],
 "loop": true,
 "name": &"human_idle",
 "speed": 5.0

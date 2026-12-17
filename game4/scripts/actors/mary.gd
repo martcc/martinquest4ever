@@ -44,6 +44,9 @@ var _crow_target := Vector2.ZERO
 
 const CROW_FEET := Vector2(103.0, 133.0)   # crow's feet in its 220x180 frames
 const CROW_FRAME := Vector2(220.0, 180.0)
+const CROW_BODY := Vector2(106.0, 91.5)    # middle of the crow's body in its "fly" frame
+## Middle of the crow in the first transform frame, from her feet (texture pixels).
+const TRANSFORM_CROW := Vector2(-4.0, -179.0)
 
 
 func _ready() -> void:
@@ -187,27 +190,30 @@ func _set_crow_flip(flip: bool) -> void:
 # ------------------------------------------------------------------ changing form
 
 ## Turn into a crow and go sit on his shoulder (or just fly, with `to_shoulder` false).
+## She turns back in the air at half her height, then flies straight to him at a steady speed.
 func become_crow(to_shoulder := true) -> void:
 	if form != Form.HUMAN:
 		form = Form.SHOULDER if to_shoulder else Form.FLYING
 		return
 	_busy = true
 	_going = false
-	# The transform is drawn facing left; flip it the way she is facing.
-	sprite.flip_h = _facing > 0
+	# The crow at the end of the reverse transform faces left; point it at Martin.
+	var to_right := leader != null and leader.position.x > position.x
+	sprite.flip_h = to_right
 	_play_raw(&"untransform")
 	await sprite.animation_finished
-	crow.global_position = global_position
-	_set_crow_flip(sprite.flip_h)
+	crow.global_position = _hover_point(global_position, to_right)
+	_set_crow_flip(to_right)
 	form = Form.SHOULDER if to_shoulder else Form.FLYING
 	_show_form()
-	crow.play(&"takeoff")
+	crow.play(&"fly")
 	if to_shoulder:
 		await _fly_to_shoulder()
 	_busy = false
 
 
-## Fly down to x on the ground and turn human there.
+## Leave his shoulder, fly to the air above x at half her height and turn human there.
+## The flight takes at most twice as long as the transform and never slows down.
 func become_human(x := INF) -> void:
 	if form == Form.HUMAN:
 		return
@@ -215,25 +221,66 @@ func become_human(x := INF) -> void:
 	if x == INF:
 		x = talk_spot()
 	var spot := Vector2(x, position.y)
+	var to_right := spot.x > crow.global_position.x
+	var hover := _hover_point(spot, to_right)
+	var dur := _flight_duration(crow.global_position.distance_to(hover))
+	_set_crow_flip(to_right)
 	if form == Form.SHOULDER:
-		crow.play(&"takeoff")
-		await _tween_crow(crow.global_position + Vector2(-40.0 * leader.facing, -70.0), 0.35)
-	crow.play(&"fly")
-	await _tween_crow(spot + Vector2(0.0, -60.0), _flight_time(spot))
-	crow.play(&"land")
-	await _tween_crow(spot, 0.3)
+		_play_crow_within(&"takeoff", dur * 0.5)
+	else:
+		crow.play(&"fly")
+	var tw := create_tween()
+	tw.tween_property(crow, "global_position", hover, dur).set_trans(Tween.TRANS_LINEAR)
+	await tw.finished
+	crow.speed_scale = 1.0
 	position.x = spot.x
 	_facing = 1 if leader and leader.position.x >= position.x else -1
 	form = Form.HUMAN
 	following = false
-	_show_form()
-	sprite.flip_h = _facing > 0
+	sprite.flip_h = to_right   # so the crow in the first frame faces the way it flew
 	_play_raw(&"transform")
+	_show_form()
 	await sprite.animation_finished
 	_busy = false
 	_play(&"idle", true)
 
 
+## Where the crow's feet go so that its body lines up with the crow in the first frame of the
+## transform: half her height above the spot she will stand on.
+func _hover_point(feet: Vector2, to_right: bool) -> Vector2:
+	var k := sprite.scale.x
+	var body := (TRANSFORM_CROW - (CROW_BODY - CROW_FEET)) * k
+	if to_right:
+		body.x = -body.x
+	return feet + body
+
+
+## Length of an animation in seconds.
+func _anim_time(frames: SpriteFrames, anim: StringName) -> float:
+	var ticks := 0.0
+	for i in frames.get_frame_count(anim):
+		ticks += frames.get_frame_duration(anim, i)
+	return ticks / frames.get_animation_speed(anim)
+
+
+## Flight time at fly_speed, but never more than twice the transform.
+func _flight_duration(dist: float) -> float:
+	var limit := 2.0 * _anim_time(sprite.sprite_frames, &"transform")
+	return clampf(dist / fly_speed, 0.25, limit)
+
+
+## Play a crow animation sped up so it fits in `time`, then keep flapping.
+func _play_crow_within(anim: StringName, time: float) -> void:
+	var length := _anim_time(crow.sprite_frames, anim)
+	crow.speed_scale = maxf(1.0, length / maxf(time, 0.05))
+	crow.play(anim)
+	await crow.animation_finished
+	if crow.animation == anim:
+		crow.speed_scale = 1.0
+		crow.play(&"fly")
+
+
+## Straight to his shoulder at a steady speed (it follows him if he moves), landing at the end.
 func _fly_to_shoulder() -> void:
 	var p: Variant = shoulder_point()
 	var tries := 0
@@ -244,34 +291,27 @@ func _fly_to_shoulder() -> void:
 	if p == null:
 		form = Form.FLYING
 		return
+	var dur := _flight_duration(crow.global_position.distance_to(p))
+	var spd := maxf(fly_speed, crow.global_position.distance_to(p) / dur)
+	var land_time := minf(0.25, dur * 0.4)
 	crow.play(&"fly")
-	var start: Vector2 = crow.global_position
-	var t := 0.0
-	var dur := clampf(start.distance_to(p) / fly_speed, 0.35, 1.4)
-	while t < dur:
+	while true:
 		var dt := get_process_delta_time()
-		t += dt
 		p = shoulder_point()
 		if p == null:
 			p = crow.global_position
-		var k := t / dur
-		var arc := Vector2(0.0, -80.0 * sin(k * PI))
-		crow.global_position = start.lerp(p, k) + arc
-		_set_crow_flip((p as Vector2).x > start.x)
-		if k > 0.75 and crow.animation != &"land":
-			crow.play(&"land")
+		var d: Vector2 = (p as Vector2) - crow.global_position
+		if absf(d.x) > 2.0:
+			_set_crow_flip(d.x > 0.0)
+		if d.length() <= spd * dt:
+			crow.global_position = p
+			break
+		crow.global_position += d.normalized() * spd * dt
+		if d.length() / spd < land_time and crow.animation != &"land":
+			_play_crow_within(&"land", land_time)
 		await get_tree().process_frame
-
-
-func _tween_crow(to: Vector2, time: float) -> void:
-	_set_crow_flip(to.x > crow.global_position.x)
-	var tw := create_tween()
-	tw.tween_property(crow, "global_position", to, time).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-
-
-func _flight_time(to: Vector2) -> float:
-	return clampf(crow.global_position.distance_to(to) / fly_speed, 0.3, 1.6)
+	crow.speed_scale = 1.0
+	crow.play(&"perch")
 
 
 func _show_form() -> void:
