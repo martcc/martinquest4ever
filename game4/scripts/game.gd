@@ -1,0 +1,121 @@
+extends Node
+## Global helper, autoloaded as "Game": story flags, saving, scene changes with fades,
+## fullscreen toggle and the "press any button" check used by the menus.
+
+const SAVE_PATH := "user://save.cfg"
+
+## How the prologue ended: "", "skinwalker", "martin_died", "protect_yes" or "protect_no".
+var prologue_outcome := ""
+## True when the dev autopilot is driving (turns on story logging).
+var autopilot := false
+
+var _fade_layer: CanvasLayer
+var _fade: ColorRect
+var _changing := false
+var _ui_sound: AudioStreamPlayer
+
+const SELECT_SOUND := preload("res://assets/audio/selecting.mp3")
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.layer = 100
+	add_child(_fade_layer)
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.modulate.a = 0.0
+	_fade_layer.add_child(_fade)
+	_ui_sound = AudioStreamPlayer.new()
+	_ui_sound.volume_db = -14.0
+	add_child(_ui_sound)
+	_load()
+	_start_dev_autopilot()
+
+
+## Menu "select" blip. Lives here so it keeps playing across scene changes.
+func play_select() -> void:
+	_ui_sound.stream = SELECT_SOUND
+	_ui_sound.play()
+
+
+func _start_dev_autopilot() -> void:
+	# Testing aid: `godot -- --autopilot=<plan>` drives the game with fake input (see scripts/dev/autopilot.gd).
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--autopilot="):
+			var pilot: Node = load("res://scripts/dev/autopilot.gd").new()
+			pilot.plan = arg.get_slice("=", 1)
+			autopilot = true
+			add_child(pilot)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_fullscreen"):
+		var w := get_window()
+		if w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN:
+			w.mode = Window.MODE_WINDOWED
+		else:
+			w.mode = Window.MODE_FULLSCREEN
+
+
+## True for a fresh press of any key, gamepad button, mouse button or touch.
+func is_any_button(event: InputEvent) -> bool:
+	if event.is_echo() or event.is_action("toggle_fullscreen"):
+		return false
+	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton or event is InputEventScreenTouch:
+		return event.is_pressed()
+	return false
+
+
+func fade_to(alpha: float, time: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(_fade, "modulate:a", alpha, time)
+	await tw.finished
+
+
+func set_black(on: bool) -> void:
+	_fade.modulate.a = 1.0 if on else 0.0
+
+
+## Fades out, swaps scene, fades back in. Pass fade_in < 0 to stay black (the new scene fades itself).
+func change_scene(path: String, fade_out := 0.6, fade_in := 0.6) -> void:
+	if _changing:
+		return
+	_changing = true
+	if fade_out > 0.0:
+		await fade_to(1.0, fade_out)
+	else:
+		set_black(true)
+	get_tree().change_scene_to_file(path)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_changing = false
+	if fade_in >= 0.0:
+		fade_to(0.0, fade_in)
+
+
+func set_prologue_outcome(outcome: String) -> void:
+	prologue_outcome = outcome
+	var cfg := ConfigFile.new()
+	cfg.set_value("story", "prologue_outcome", outcome)
+	cfg.save(SAVE_PATH)
+
+
+func _load() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		prologue_outcome = cfg.get_value("story", "prologue_outcome", "")
+
+
+var _clock := 0.0
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+
+
+func log_beat(text: String) -> void:
+	if autopilot:
+		print("[%6.1fs] %s" % [_clock, text])

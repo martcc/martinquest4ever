@@ -1,0 +1,48 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/hud/base_background.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/hud/health_47.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/hud/base.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/hud/healthy.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/hud/stamina_8.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/hud/hearts_3.png" id="7"]
+
+[node name="HUD" type="CanvasLayer"]
+layer = 4
+script = ExtResource("1")
+
+[node name="Card" type="Node2D" parent="."]
+position = Vector2(192.5, 84)
+scale = Vector2(0.704, 0.718)
+
+[node name="Background" type="Sprite2D" parent="Card"]
+texture = ExtResource("2")
+
+[node name="Health" type="Sprite2D" parent="Card"]
+texture = ExtResource("3")
+
+[node name="Base" type="Sprite2D" parent="Card"]
+texture = ExtResource("4")
+
+[node name="Portrait" type="Sprite2D" parent="Card"]
+texture = ExtResource("5")
+
+[node name="Stamina" type="Sprite2D" parent="Card"]
+texture = ExtResource("6")
+
+[node name="Hearts" type="Sprite2D" parent="Card"]
+texture = ExtResource("7")
+
+[node name="Hint" type="Label" parent="."]
+visible = false
+offset_left = 262.0
+offset_top = 536.0
+offset_right = 762.0
+offset_bottom = 560.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 14
+text = "PUNCH: U"
+horizontal_alignment = 1

@@ -1,0 +1,125 @@
+extends Node
+## Testing aid, never loaded in normal play. Plays through the prologue with fake key presses:
+##   godot --path game4 -- --autopilot=<plan>
+## Plans: stall (never fight: skinwalker ending), whiff (punch too early, then win, answer YES),
+##        win_no (win, answer NO), die (lose the fight).
+
+var plan := "stall"
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	print("[autopilot] plan: ", plan)
+	_run()
+
+
+func _run() -> void:
+	await _wait(2.5)
+	await _tap(KEY_U)            # screensaver -> title
+	await _wait(2.5)
+	await _tap(KEY_U)            # title -> tutorial
+	await _wait(2.0)
+	var t := get_tree().current_scene
+	while t == null or t.name != "Tutorial":
+		await _wait(0.2)
+		t = get_tree().current_scene
+	print("[autopilot] in tutorial")
+	await _finish_dialogue(t)    # intro
+	await _wait(1.5)
+	# Walk right until Mary's warning starts.
+	_press(KEY_D)
+	while not t.dialogue.is_open:
+		await _wait(0.1)
+	_release(KEY_D)
+	await _finish_dialogue(t)    # approach
+	await _wait(0.5)
+	match plan:
+		"stall":
+			while is_instance_valid(t) and get_tree().current_scene == t:
+				if t.dialogue.is_open and is_instance_valid(t):
+					await _wait(1.0)
+					await _tap(KEY_U)
+				await _wait(0.2)
+		"whiff", "win_no":
+			if plan == "whiff":
+				await _tap(KEY_U)    # far away: easter egg
+				await _wait(1.0)
+				await _finish_dialogue(t)
+			await _fight(t)
+			await _finish_dialogue(t)
+			while not t.dialogue.is_choosing:
+				await _wait(0.1)
+			await _wait(1.0)
+			if plan == "win_no":
+				await _tap(KEY_D)
+				await _wait(0.5)
+			await _tap(KEY_U)
+			await _wait(0.5)
+			await _finish_dialogue(t)
+		"die":
+			t.martin.health = 25
+			_press(KEY_D)
+			while absf(t.martin.position.x - t.jake.position.x) > 80.0:
+				await _wait(0.05)
+			_release(KEY_D)
+			await _tap(KEY_U)        # one punch to start the fight, then stand still
+			while not t.martin.dead:
+				await _wait(0.2)
+			await _finish_dialogue(t)
+	print("[autopilot] done")
+
+
+func _fight(t: Node) -> void:
+	while not t.jake.dead:
+		var dx: float = t.jake.position.x - t.martin.position.x
+		if absf(dx) > 85.0:
+			var k := KEY_D if dx > 0 else KEY_A
+			_press(k)
+			await _wait(0.1)
+			_release(k)
+		else:
+			if signf(dx) != t.martin.facing:
+				await _tap(KEY_D if dx > 0 else KEY_A)
+			await _tap(KEY_U)
+			await _wait(0.45)
+		await _wait(0.02)
+
+
+## Waits for a dialogue to open, then advances it until it closes.
+func _finish_dialogue(t: Node) -> void:
+	var waited := 0.0
+	while is_instance_valid(t) and not t.dialogue.is_open and waited < 30.0:
+		await _wait(0.1)
+		waited += 0.1
+	while is_instance_valid(t) and t.dialogue.is_open and not t.dialogue.is_choosing:
+		await _wait(0.9)
+		await _tap(KEY_U)   # finish typing
+		await _wait(0.4)
+		if is_instance_valid(t) and t.dialogue.is_open and not t.dialogue.is_choosing:
+			await _tap(KEY_U)   # next line
+
+
+func _key(code: Key, pressed: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = pressed
+	Input.parse_input_event(e)
+
+
+func _press(code: Key) -> void:
+	_key(code, true)
+
+
+func _release(code: Key) -> void:
+	_key(code, false)
+
+
+func _tap(code: Key) -> void:
+	_press(code)
+	await _wait(0.08)
+	_release(code)
+
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
