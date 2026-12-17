@@ -109,6 +109,8 @@ max_health = 188
 art_facing = -1
 body_offset = 48.0
 knockback_resistance = 39
+head_down_x = 557.0
+knockdown_impact_frame = 13
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Martin"]
 scale = Vector2(0.491, 0.491)
