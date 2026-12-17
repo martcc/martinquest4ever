@@ -53,7 +53,7 @@ Timings you may want to tune are exported on the `Tutorial` node: `approach_dist
 ### What changed from the old project
 
 - One sprite per character, flipped for left/right, instead of duplicated `_L` sprites, timers and scripts.
-- Each fighter is one script with a small state machine instead of chains of timers and signals. Attack and AI numbers are the old ones (punch 15 dmg, crouch punch 10, Martin 188 HP, Jake 100 HP, same AI odds), except Jake's kick, raised from 10 to 24 so you go down in 8 kicks and he goes down in 7 punches.
+- Each fighter is one script with a small state machine instead of chains of timers and signals. Attack and AI numbers are the old ones (punch 15 dmg, crouch punch 10, Martin 188 HP, Jake 100 HP, same AI odds), except Jake's kick, raised from 10 to 47 so you go down in 4 kicks (he takes 7 punches).
 - Sprite sheets are stored at half size (they were drawn at a quarter), so textures use about 4x less memory. Same look on screen.
 - GL Compatibility renderer, so the same project can export to PC, Android, iPhone and web.
 

@@ -6,8 +6,8 @@ extends Fighter
 
 signal provoked
 
-## 24 so Martin (188 HP) goes down in 8 kicks, one more hit than Jake takes (7 punches).
-@export var kick_damage := 24
+## 47 so Martin (188 HP) goes down in exactly 4 kicks.
+@export var kick_damage := 47
 @export var kick_knockback := 5.0
 @export var kick_stun := 0.2
 @export var kick_reach := 105.0
