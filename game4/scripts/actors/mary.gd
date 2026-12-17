@@ -26,6 +26,8 @@ enum Form { SHOULDER, FLYING, HUMAN }
 ## Size of the crow on his shoulder and in flight. She grows to her full size (the
 ## Sprite's scale) while flying to the spot where she transforms, and shrinks on the way back.
 @export var crow_scale := 0.40
+## Pushes the perched crow down onto the shoulder (world pixels).
+@export var perch_drop := 2.0
 
 var leader: Fighter
 ## Human form only: when false she stands still or walks to a spot given by walk_to().
@@ -203,7 +205,7 @@ func shoulder_point() -> Variant:
 	var ax: float = a[0]
 	if s.flip_h:
 		ax = -ax
-	return s.to_global(s.offset + Vector2(ax, a[1]))
+	return s.to_global(s.offset + Vector2(ax, a[1])) + Vector2(0.0, perch_drop)
 
 
 ## Crow art faces left, like Martin's.
