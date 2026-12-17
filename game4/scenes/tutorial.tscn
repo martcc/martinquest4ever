@@ -80,7 +80,6 @@ position = Vector2(1400, 536)
 script = ExtResource("12")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Mary"]
-z_index = -1
 material = SubResource("mary_mat")
 scale = Vector2(0.553, 0.553)
 sprite_frames = ExtResource("mary_human")
