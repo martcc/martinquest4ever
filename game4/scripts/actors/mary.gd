@@ -23,6 +23,9 @@ enum Form { SHOULDER, FLYING, HUMAN }
 @export var fly_offset := Vector2(-70.0, -250.0)
 ## 2.5D: in human form she stands this far "behind" Martin (up the screen, drawn under him).
 @export var depth := 14.0
+## Size of the crow on his shoulder and in flight. She grows to her full size (the
+## Sprite's scale) while flying to the spot where she transforms, and shrinks on the way back.
+@export var crow_scale := 0.40
 
 var leader: Fighter
 ## Human form only: when false she stands still or walks to a spot given by walk_to().
@@ -58,6 +61,7 @@ func _ready() -> void:
 		_shoulders = JSON.parse_string(f.get_as_text())
 	crow.top_level = true
 	position.y -= depth
+	crow.scale = Vector2.ONE * crow_scale
 	legacy.visible = false
 	set_corruption(0)
 	_show_form()
@@ -206,6 +210,7 @@ func become_crow(to_shoulder := true) -> void:
 	_play_raw(&"untransform")
 	await sprite.animation_finished
 	crow.global_position = _hover_point(global_position, to_right)
+	crow.scale = sprite.scale   # same size as the crow in the transform's last frame
 	_set_crow_flip(to_right)
 	form = Form.SHOULDER if to_shoulder else Form.FLYING
 	_show_form()
@@ -232,8 +237,9 @@ func become_human(x := INF) -> void:
 		_play_crow_within(&"takeoff", dur * 0.5)
 	else:
 		crow.play(&"fly")
-	var tw := create_tween()
+	var tw := create_tween().set_parallel()
 	tw.tween_property(crow, "global_position", hover, dur).set_trans(Tween.TRANS_LINEAR)
+	tw.tween_property(crow, "scale", sprite.scale, dur).set_trans(Tween.TRANS_LINEAR)
 	await tw.finished
 	crow.speed_scale = 1.0
 	position.x = spot.x
@@ -298,6 +304,8 @@ func _fly_to_shoulder() -> void:
 	var spd := maxf(fly_speed, crow.global_position.distance_to(p) / dur)
 	var land_time := minf(0.25, dur * 0.4)
 	crow.play(&"fly")
+	var shrink := create_tween()
+	shrink.tween_property(crow, "scale", Vector2.ONE * crow_scale, dur).set_trans(Tween.TRANS_LINEAR)
 	while true:
 		var dt := get_process_delta_time()
 		p = shoulder_point()
