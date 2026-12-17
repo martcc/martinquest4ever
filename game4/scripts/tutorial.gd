@@ -224,18 +224,15 @@ func _skinwalker_ending() -> void:
 
 
 ## The "realistic" death shared by both fight endings: music cuts, the body drops with the
-## gore sound and a pool of blood, then silence while the camera stays where it is.
+## gore sound, then silence while the camera stays where it is.
 func _death_sequence(victim: Fighter, fall_dir: int) -> void:
 	music.stop()
 	hud.fade(false, 0.3)
-	await _wait(0.12)
+	# The fall starts on the very frame the last punch lands, so that punch is what drops him.
 	victim.fall_dead(fall_dir)
 	await victim.impact
 	gore.play()
-	var pool := BloodPool.new()
-	pool.position = victim.head_position() - blood_layer.global_position
-	pool.position.y = victim.position.y - 4.0
-	blood_layer.add_child(pool)
+	# No blood pool: he was beaten, not stabbed. The blood is on the body itself.
 	# No zoom, no filter, no drone: just silence while we look at the body.
 	await _wait(linger_time)
 

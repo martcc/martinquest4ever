@@ -89,7 +89,8 @@ script = ExtResource("10")
 max_health = 100
 art_facing = -1
 body_offset = -17.0
-head_down_x = 100.0
+head_down_x = 395.0
+knockdown_impact_frame = 13
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Jake"]
 scale = Vector2(0.491, 0.491)
