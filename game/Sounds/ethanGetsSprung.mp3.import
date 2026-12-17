@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/ethanGetsSprung.mp3-6a84bef77918f7f49ea5baecc3a8c9a7.mp3str"
+
+[deps]
+
+source_file="res://Sounds/ethanGetsSprung.mp3"
+dest_files=[ "res://.import/ethanGetsSprung.mp3-6a84bef77918f7f49ea5baecc3a8c9a7.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

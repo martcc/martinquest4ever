@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/ethanRumble.mp3-600ff9042b40127d20f6394c2829ced4.mp3str"
+
+[deps]
+
+source_file="res://Sounds/ethanRumble.mp3"
+dest_files=[ "res://.import/ethanRumble.mp3-600ff9042b40127d20f6394c2829ced4.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

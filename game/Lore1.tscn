@@ -1,0 +1,430 @@
+[gd_scene load_steps=73 format=2]
+
+[ext_resource path="res://Lore1/donut.png" type="Texture" id=1]
+[ext_resource path="res://Intro/DvD/dvd_back.png" type="Texture" id=2]
+[ext_resource path="res://Lore1/hotdog.png" type="Texture" id=3]
+[ext_resource path="res://Lore1/soda.png" type="Texture" id=4]
+[ext_resource path="res://Lore1/selected.png" type="Texture" id=5]
+[ext_resource path="res://Lore1/liv1.png" type="Texture" id=6]
+[ext_resource path="res://Lore1/kylee1.png" type="Texture" id=7]
+[ext_resource path="res://Lore1/breanne1.png" type="Texture" id=8]
+[ext_resource path="res://scripts for MAKING LORE1/static.gd" type="Script" id=9]
+[ext_resource path="res://Lore1/Voice_Lines/static.mp3" type="AudioStream" id=10]
+[ext_resource path="res://Lore1/Voice_Lines/hotdog.wav" type="AudioStream" id=11]
+[ext_resource path="res://scripts for MAKING LORE1/Liv.gd" type="Script" id=12]
+[ext_resource path="res://scripts for MAKING LORE1/hotdog.gd" type="Script" id=13]
+[ext_resource path="res://scripts for MAKING LORE1/introTimer.gd" type="Script" id=14]
+[ext_resource path="res://Lore1/Voice_Lines/no.mp3" type="AudioStream" id=15]
+[ext_resource path="res://scripts for MAKING LORE1/jumpscareO.gd" type="Script" id=16]
+[ext_resource path="res://scripts for MAKING LORE1/Donut.gd" type="Script" id=17]
+[ext_resource path="res://scripts for MAKING LORE1/Liv2.gd" type="Script" id=18]
+[ext_resource path="res://scripts for MAKING LORE1/hotdogTimer.gd" type="Script" id=19]
+[ext_resource path="res://scripts for MAKING LORE1/buttons.gd" type="Script" id=20]
+[ext_resource path="res://scripts for MAKING LORE1/Soda.gd" type="Script" id=21]
+[ext_resource path="res://scripts for MAKING LORE1/wrong.gd" type="Script" id=22]
+[ext_resource path="res://scripts for MAKING LORE1/leaveTimer.gd" type="Script" id=23]
+[ext_resource path="res://scripts for MAKING LORE1/Donut_SelectedTimer.gd" type="Script" id=24]
+[ext_resource path="res://scripts for MAKING LORE1/Glizzy.gd" type="Script" id=25]
+[ext_resource path="res://scripts for MAKING LORE1/wrongTimer.gd" type="Script" id=26]
+[ext_resource path="res://scripts for MAKING LORE1/Glizzy_SelectedTimer.gd" type="Script" id=27]
+[ext_resource path="res://Lore1/Voice_Lines/soda.wav" type="AudioStream" id=28]
+[ext_resource path="res://scripts for MAKING LORE1/K_leaveTimer.gd" type="Script" id=29]
+[ext_resource path="res://scripts for MAKING LORE1/Kylee.gd" type="Script" id=30]
+[ext_resource path="res://scripts for MAKING LORE1/sodaTimer.gd" type="Script" id=31]
+[ext_resource path="res://scripts for MAKING LORE1/soda_SOUND.gd" type="Script" id=32]
+[ext_resource path="res://scripts for MAKING LORE1/K_enterTimer.gd" type="Script" id=33]
+[ext_resource path="res://scripts for MAKING LORE1/Soda_SelectedTimer.gd" type="Script" id=34]
+[ext_resource path="res://Lore1/breanne2.png" type="Texture" id=35]
+[ext_resource path="res://Lore1/Voice_Lines/sirens.mp3" type="AudioStream" id=36]
+[ext_resource path="res://Lore1/Voice_Lines/he is here.wav" type="AudioStream" id=37]
+[ext_resource path="res://Lore1/Voice_Lines/watching.wav" type="AudioStream" id=38]
+[ext_resource path="res://Lore1/Voice_Lines/freedom.wav" type="AudioStream" id=39]
+[ext_resource path="res://scripts for MAKING LORE1/Breanne.gd" type="Script" id=40]
+[ext_resource path="res://scripts for MAKING LORE1/B_enterTimer.gd" type="Script" id=41]
+[ext_resource path="res://scripts for MAKING LORE1/freedomTimer.gd" type="Script" id=42]
+[ext_resource path="res://scripts for MAKING LORE1/morse.gd" type="Script" id=43]
+[ext_resource path="res://scripts for MAKING LORE1/watching.gd" type="Script" id=44]
+[ext_resource path="res://scripts for MAKING LORE1/he is hereTimer.gd" type="Script" id=45]
+[ext_resource path="res://scripts for MAKING LORE1/he is here.gd" type="Script" id=46]
+[ext_resource path="res://scripts for MAKING LORE1/freedom.gd" type="Script" id=47]
+[ext_resource path="res://scripts for MAKING LORE1/twitchTimer.gd" type="Script" id=48]
+[ext_resource path="res://scripts for MAKING LORE1/watchingTimer.gd" type="Script" id=49]
+[ext_resource path="res://Lore1/black_cover.png" type="Texture" id=50]
+[ext_resource path="res://scripts for MAKING LORE1/freedom1Timer.gd" type="Script" id=51]
+[ext_resource path="res://scripts for MAKING LORE1/face.gd" type="Script" id=52]
+[ext_resource path="res://scripts for MAKING LORE1/endTimer.gd" type="Script" id=53]
+[ext_resource path="res://scripts for MAKING LORE1/faceTimer.gd" type="Script" id=54]
+[ext_resource path="res://Lore1/mask1.png" type="Texture" id=55]
+[ext_resource path="res://Lore1/mask3.png" type="Texture" id=56]
+[ext_resource path="res://Lore1/mask2.png" type="Texture" id=57]
+[ext_resource path="res://scripts for MAKING LORE1/know1.gd" type="Script" id=58]
+[ext_resource path="res://scripts for MAKING LORE1/M_introTimer.gd" type="Script" id=59]
+[ext_resource path="res://scripts for MAKING LORE1/Eyes.gd" type="Script" id=60]
+[ext_resource path="res://scripts for MAKING LORE1/know1Timer.gd" type="Script" id=61]
+[ext_resource path="res://scripts for MAKING LORE1/know2.gd" type="Script" id=62]
+[ext_resource path="res://scripts for MAKING LORE1/know2Timer.gd" type="Script" id=63]
+[ext_resource path="res://scripts for MAKING LORE1/wantTimer.gd" type="Script" id=64]
+[ext_resource path="res://scripts for MAKING LORE1/want.gd" type="Script" id=65]
+[ext_resource path="res://Lore1/Voice_Lines/do you know.wav" type="AudioStream" id=66]
+[ext_resource path="res://Lore1/Voice_Lines/i want.wav" type="AudioStream" id=67]
+[ext_resource path="res://Lore1/Voice_Lines/your.wav" type="AudioStream" id=68]
+[ext_resource path="res://Lore1/Voice_Lines/do you know2.wav" type="AudioStream" id=69]
+
+[sub_resource type="SpriteFrames" id=1]
+animations = [ {
+"frames": [ ExtResource( 2 ) ],
+"loop": true,
+"name": "black",
+"speed": 5.0
+} ]
+
+[sub_resource type="SpriteFrames" id=2]
+animations = [ {
+"frames": [ ExtResource( 8 ), ExtResource( 35 ), ExtResource( 35 ), ExtResource( 35 ), ExtResource( 8 ), ExtResource( 8 ) ],
+"loop": true,
+"name": "breanne_twitch",
+"speed": 25.0
+}, {
+"frames": [ ExtResource( 7 ) ],
+"loop": true,
+"name": "kylee",
+"speed": 5.0
+}, {
+"frames": [ ExtResource( 8 ) ],
+"loop": true,
+"name": "breanne",
+"speed": 5.0
+}, {
+"frames": [ ExtResource( 6 ) ],
+"loop": true,
+"name": "liv",
+"speed": 5.0
+} ]
+
+[sub_resource type="SpriteFrames" id=3]
+animations = [ {
+"frames": [ ExtResource( 57 ) ],
+"loop": true,
+"name": "mask",
+"speed": 5.0
+}, {
+"frames": [ ExtResource( 56 ) ],
+"loop": true,
+"name": "eyes",
+"speed": 5.0
+}, {
+"frames": [ ExtResource( 55 ) ],
+"loop": true,
+"name": "maskeyes",
+"speed": 5.0
+} ]
+
+[node name="Control" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Background" type="AnimatedSprite" parent="."]
+position = Vector2( 512, 300 )
+scale = Vector2( 0.568928, 0.497577 )
+z_index = -5
+frames = SubResource( 1 )
+animation = "black"
+
+[node name="Liv" type="AnimatedSprite" parent="."]
+visible = false
+position = Vector2( 512, 312 )
+scale = Vector2( 1.15941, 1.15941 )
+frames = SubResource( 2 )
+animation = "liv"
+script = ExtResource( 12 )
+
+[node name="hotdogTimer" type="Timer" parent="Liv"]
+script = ExtResource( 19 )
+
+[node name="hotdog" type="AudioStreamPlayer" parent="Liv"]
+stream = ExtResource( 11 )
+script = ExtResource( 13 )
+
+[node name="leaveTimer" type="Timer" parent="Liv"]
+script = ExtResource( 23 )
+
+[node name="Liv2" type="AnimatedSprite" parent="."]
+visible = false
+position = Vector2( 536, 488 )
+scale = Vector2( 2.03024, 2.03024 )
+z_index = 1
+frames = SubResource( 2 )
+animation = "liv"
+script = ExtResource( 18 )
+
+[node name="jumpscare\?\?" type="Timer" parent="Liv2"]
+script = ExtResource( 16 )
+
+[node name="Kylee" type="AnimatedSprite" parent="."]
+visible = false
+position = Vector2( 472, 312 )
+scale = Vector2( 0.907021, 0.907021 )
+frames = SubResource( 2 )
+animation = "kylee"
+script = ExtResource( 30 )
+
+[node name="K_enterTimer" type="Timer" parent="Kylee"]
+script = ExtResource( 33 )
+
+[node name="sodaTimer" type="Timer" parent="Kylee"]
+script = ExtResource( 31 )
+
+[node name="soda_SOUND" type="AudioStreamPlayer" parent="Kylee"]
+stream = ExtResource( 28 )
+script = ExtResource( 32 )
+
+[node name="K_leaveTimer" type="Timer" parent="Kylee"]
+script = ExtResource( 29 )
+
+[node name="Breanne" type="AnimatedSprite" parent="."]
+visible = false
+position = Vector2( 512, 80 )
+scale = Vector2( 0.440217, 0.440217 )
+frames = SubResource( 2 )
+animation = "breanne"
+playing = true
+script = ExtResource( 40 )
+
+[node name="B_enterTimer" type="Timer" parent="Breanne"]
+script = ExtResource( 41 )
+
+[node name="watchingTimer" type="Timer" parent="Breanne"]
+script = ExtResource( 49 )
+
+[node name="watching" type="AudioStreamPlayer" parent="Breanne"]
+stream = ExtResource( 38 )
+script = ExtResource( 44 )
+
+[node name="he is hereTimer" type="Timer" parent="Breanne"]
+script = ExtResource( 45 )
+
+[node name="he is here" type="AudioStreamPlayer" parent="Breanne"]
+stream = ExtResource( 37 )
+script = ExtResource( 46 )
+
+[node name="freedomTimer" type="Timer" parent="Breanne"]
+script = ExtResource( 42 )
+
+[node name="freedom" type="AudioStreamPlayer" parent="Breanne"]
+stream = ExtResource( 39 )
+script = ExtResource( 47 )
+
+[node name="freedom1Timer" type="Timer" parent="Breanne/freedom"]
+script = ExtResource( 51 )
+
+[node name="morse" type="AudioStreamPlayer" parent="Breanne/freedom"]
+stream = ExtResource( 36 )
+volume_db = 19.227
+script = ExtResource( 43 )
+
+[node name="twitchTimer" type="Timer" parent="Breanne/freedom"]
+script = ExtResource( 48 )
+
+[node name="Donut" type="Sprite" parent="."]
+position = Vector2( 159.625, 450 )
+scale = Vector2( 0.519578, 0.519578 )
+texture = ExtResource( 1 )
+script = ExtResource( 17 )
+
+[node name="Donut_Selected" type="Sprite" parent="Donut"]
+visible = false
+z_index = -1
+texture = ExtResource( 5 )
+
+[node name="Donut_SelectedTimer" type="Timer" parent="Donut/Donut_Selected"]
+script = ExtResource( 24 )
+
+[node name="Glizzy" type="Sprite" parent="."]
+position = Vector2( 512, 450 )
+scale = Vector2( 0.519578, 0.519578 )
+z_index = 2
+texture = ExtResource( 3 )
+script = ExtResource( 25 )
+
+[node name="Glizzy_Selected" type="Sprite" parent="Glizzy"]
+visible = false
+z_index = -1
+texture = ExtResource( 5 )
+
+[node name="Glizzy_SelectedTimer" type="Timer" parent="Glizzy/Glizzy_Selected"]
+script = ExtResource( 27 )
+
+[node name="Soda" type="Sprite" parent="."]
+position = Vector2( 864, 450 )
+scale = Vector2( 0.519578, 0.519578 )
+texture = ExtResource( 4 )
+script = ExtResource( 21 )
+
+[node name="Soda_Selected" type="Sprite" parent="Soda"]
+visible = false
+z_index = -1
+texture = ExtResource( 5 )
+
+[node name="Soda_SelectedTimer" type="Timer" parent="Soda/Soda_Selected"]
+script = ExtResource( 34 )
+
+[node name="static" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 10 )
+volume_db = -12.235
+script = ExtResource( 9 )
+
+[node name="wrong" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 15 )
+script = ExtResource( 22 )
+
+[node name="wrongTimer" type="Timer" parent="wrong"]
+script = ExtResource( 26 )
+
+[node name="introTimer" type="Timer" parent="."]
+script = ExtResource( 14 )
+
+[node name="buttons" type="Node" parent="."]
+script = ExtResource( 20 )
+
+[node name="BlackCover" type="Sprite" parent="."]
+position = Vector2( 512, 450 )
+scale = Vector2( 0.515508, 0.515508 )
+texture = ExtResource( 50 )
+
+[node name="Eyes" type="AnimatedSprite" parent="."]
+visible = false
+position = Vector2( 488, 304 )
+frames = SubResource( 3 )
+animation = "eyes"
+script = ExtResource( 60 )
+
+[node name="M_introTimer" type="Timer" parent="Eyes"]
+script = ExtResource( 59 )
+
+[node name="know1Timer" type="Timer" parent="Eyes"]
+script = ExtResource( 61 )
+
+[node name="know1" type="AudioStreamPlayer" parent="Eyes"]
+stream = ExtResource( 66 )
+script = ExtResource( 58 )
+
+[node name="know2Timer" type="Timer" parent="Eyes"]
+script = ExtResource( 63 )
+
+[node name="know2" type="AudioStreamPlayer" parent="Eyes"]
+stream = ExtResource( 69 )
+script = ExtResource( 62 )
+
+[node name="wantTimer" type="Timer" parent="Eyes"]
+script = ExtResource( 64 )
+
+[node name="want" type="AudioStreamPlayer" parent="Eyes"]
+stream = ExtResource( 67 )
+script = ExtResource( 65 )
+
+[node name="faceTimer" type="Timer" parent="Eyes"]
+script = ExtResource( 54 )
+
+[node name="face" type="AudioStreamPlayer" parent="Eyes"]
+stream = ExtResource( 68 )
+script = ExtResource( 52 )
+
+[node name="endTimer" type="Timer" parent="Eyes"]
+script = ExtResource( 53 )
+
+[connection signal="timeout" from="Liv/hotdogTimer" to="Liv/hotdogTimer" method="_on_hotdogTimer_timeout"]
+[connection signal="timeout" from="Liv/hotdogTimer" to="Liv/hotdog" method="_on_hotdogTimer_timeout"]
+[connection signal="finished" from="Liv/hotdog" to="Liv/hotdog" method="_on_hotdog_finished"]
+[connection signal="finished" from="Liv/hotdog" to="buttons" method="_on_hotdog_finished"]
+[connection signal="timeout" from="Liv/leaveTimer" to="Liv" method="_on_leaveTimer_timeout"]
+[connection signal="timeout" from="Liv/leaveTimer" to="Liv/leaveTimer" method="_on_leaveTimer_timeout"]
+[connection signal="timeout" from="Liv/leaveTimer" to="Kylee/K_enterTimer" method="_on_leaveTimer_timeout"]
+[connection signal="timeout" from="Liv2/jumpscare??" to="Liv" method="_on_jumpscare_timeout"]
+[connection signal="timeout" from="Liv2/jumpscare??" to="Liv/hotdogTimer" method="_on_jumpscare_timeout"]
+[connection signal="timeout" from="Liv2/jumpscare??" to="Liv2" method="_on_jumpscare_timeout"]
+[connection signal="timeout" from="Liv2/jumpscare??" to="Liv2/jumpscare??" method="_on_jumpscare_timeout"]
+[connection signal="timeout" from="Kylee/K_enterTimer" to="Kylee" method="_on_K_enterTimer_timeout"]
+[connection signal="timeout" from="Kylee/K_enterTimer" to="Kylee/K_enterTimer" method="_on_K_enterTimer_timeout"]
+[connection signal="timeout" from="Kylee/K_enterTimer" to="Kylee/sodaTimer" method="_on_K_enterTimer_timeout"]
+[connection signal="timeout" from="Kylee/sodaTimer" to="Kylee/sodaTimer" method="_on_sodaTimer_timeout"]
+[connection signal="timeout" from="Kylee/sodaTimer" to="Kylee/soda_SOUND" method="_on_sodaTimer_timeout"]
+[connection signal="finished" from="Kylee/soda_SOUND" to="Kylee/soda_SOUND" method="_on_soda_SOUND_finished"]
+[connection signal="finished" from="Kylee/soda_SOUND" to="buttons" method="_on_soda_SOUND_finished"]
+[connection signal="timeout" from="Kylee/K_leaveTimer" to="Kylee" method="_on_K_leaveTimer_timeout"]
+[connection signal="timeout" from="Kylee/K_leaveTimer" to="Kylee/K_leaveTimer" method="_on_K_leaveTimer_timeout"]
+[connection signal="timeout" from="Kylee/K_leaveTimer" to="Breanne/B_enterTimer" method="_on_K_leaveTimer_timeout"]
+[connection signal="timeout" from="Breanne/B_enterTimer" to="Breanne" method="_on_B_enterTimer_timeout"]
+[connection signal="timeout" from="Breanne/B_enterTimer" to="Breanne/B_enterTimer" method="_on_B_enterTimer_timeout"]
+[connection signal="timeout" from="Breanne/B_enterTimer" to="Breanne/watchingTimer" method="_on_B_enterTimer_timeout"]
+[connection signal="timeout" from="Breanne/watchingTimer" to="Breanne/watchingTimer" method="_on_watchingTimer_timeout"]
+[connection signal="timeout" from="Breanne/watchingTimer" to="Breanne/watching" method="_on_watchingTimer_timeout"]
+[connection signal="finished" from="Breanne/watching" to="Breanne/watching" method="_on_watching_finished"]
+[connection signal="finished" from="Breanne/watching" to="Breanne/he is hereTimer" method="_on_watching_finished"]
+[connection signal="timeout" from="Breanne/he is hereTimer" to="Breanne/he is hereTimer" method="_on_he_is_hereTimer_timeout"]
+[connection signal="timeout" from="Breanne/he is hereTimer" to="Breanne/he is here" method="_on_he_is_hereTimer_timeout"]
+[connection signal="finished" from="Breanne/he is here" to="Breanne/he is here" method="_on_he_is_here_finished"]
+[connection signal="finished" from="Breanne/he is here" to="Breanne/freedomTimer" method="_on_he_is_here_finished"]
+[connection signal="timeout" from="Breanne/freedomTimer" to="Breanne/freedomTimer" method="_on_freedomTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedomTimer" to="Breanne/freedom" method="_on_freedomTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedomTimer" to="Breanne/freedom/freedom1Timer" method="_on_freedomTimer_timeout"]
+[connection signal="finished" from="Breanne/freedom" to="Breanne" method="_on_freedom_finished"]
+[connection signal="finished" from="Breanne/freedom" to="Breanne/freedom/morse" method="_on_freedom_finished"]
+[connection signal="finished" from="Breanne/freedom" to="Breanne/freedom/twitchTimer" method="_on_freedom_finished"]
+[connection signal="finished" from="Breanne/freedom/morse" to="Breanne/freedom/morse" method="_on_morse_finished"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Breanne" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Breanne/freedom" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Breanne/freedom/morse" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Breanne/freedom/twitchTimer" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Donut" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Glizzy" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Soda" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Soda/Soda_Selected/Soda_SelectedTimer" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="static" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Breanne/freedom/twitchTimer" to="Eyes/M_introTimer" method="_on_twitchTimer_timeout"]
+[connection signal="timeout" from="Donut/Donut_Selected/Donut_SelectedTimer" to="Donut" method="_on_Donut_SelectedTimer_timeout"]
+[connection signal="timeout" from="Donut/Donut_Selected/Donut_SelectedTimer" to="Donut/Donut_Selected/Donut_SelectedTimer" method="_on_Donut_SelectedTimer_timeout"]
+[connection signal="timeout" from="Glizzy/Glizzy_Selected/Glizzy_SelectedTimer" to="Glizzy" method="_on_Glizzy_SelectedTimer_timeout"]
+[connection signal="timeout" from="Glizzy/Glizzy_Selected/Glizzy_SelectedTimer" to="Glizzy/Glizzy_Selected/Glizzy_SelectedTimer" method="_on_Glizzy_SelectedTimer_timeout"]
+[connection signal="timeout" from="Soda/Soda_Selected/Soda_SelectedTimer" to="Soda" method="_on_Soda_SelectedTimer_timeout"]
+[connection signal="timeout" from="Soda/Soda_Selected/Soda_SelectedTimer" to="Soda/Soda_Selected/Soda_SelectedTimer" method="_on_Soda_SelectedTimer_timeout"]
+[connection signal="finished" from="wrong" to="wrong" method="_on_wrong_finished"]
+[connection signal="timeout" from="wrong/wrongTimer" to="wrong" method="_on_wrongTimer_timeout"]
+[connection signal="timeout" from="wrong/wrongTimer" to="wrong/wrongTimer" method="_on_wrongTimer_timeout"]
+[connection signal="timeout" from="introTimer" to="Liv2" method="_on_introTimer_timeout"]
+[connection signal="timeout" from="introTimer" to="Liv2/jumpscare??" method="_on_introTimer_timeout"]
+[connection signal="timeout" from="introTimer" to="introTimer" method="_on_introTimer_timeout"]
+[connection signal="firstButton" from="buttons" to="Donut" method="_on_buttons_firstButton"]
+[connection signal="firstButton" from="buttons" to="Donut/Donut_Selected/Donut_SelectedTimer" method="_on_buttons_firstButton"]
+[connection signal="secondButton" from="buttons" to="Liv/leaveTimer" method="_on_buttons_secondButton"]
+[connection signal="secondButton" from="buttons" to="Glizzy" method="_on_buttons_secondButton"]
+[connection signal="secondButton" from="buttons" to="Glizzy/Glizzy_Selected/Glizzy_SelectedTimer" method="_on_buttons_secondButton"]
+[connection signal="thirdButton" from="buttons" to="Kylee/K_leaveTimer" method="_on_buttons_thirdButton"]
+[connection signal="thirdButton" from="buttons" to="Soda" method="_on_buttons_thirdButton"]
+[connection signal="thirdButton" from="buttons" to="Soda/Soda_Selected/Soda_SelectedTimer" method="_on_buttons_thirdButton"]
+[connection signal="wrong" from="buttons" to="wrong" method="_on_buttons_wrong"]
+[connection signal="wrong" from="buttons" to="wrong/wrongTimer" method="_on_buttons_wrong"]
+[connection signal="timeout" from="Eyes/M_introTimer" to="Eyes" method="_on_M_introTimer_timeout"]
+[connection signal="timeout" from="Eyes/M_introTimer" to="Eyes/M_introTimer" method="_on_M_introTimer_timeout"]
+[connection signal="timeout" from="Eyes/M_introTimer" to="Eyes/know1Timer" method="_on_M_introTimer_timeout"]
+[connection signal="timeout" from="Eyes/know1Timer" to="Eyes/know1Timer" method="_on_know1Timer_timeout"]
+[connection signal="timeout" from="Eyes/know1Timer" to="Eyes/know1" method="_on_know1Timer_timeout"]
+[connection signal="finished" from="Eyes/know1" to="Eyes/know1" method="_on_know1_finished"]
+[connection signal="finished" from="Eyes/know1" to="Eyes/know2Timer" method="_on_know1_finished"]
+[connection signal="timeout" from="Eyes/know2Timer" to="Eyes/know2Timer" method="_on_know2Timer_timeout"]
+[connection signal="timeout" from="Eyes/know2Timer" to="Eyes/know2" method="_on_know2Timer_timeout"]
+[connection signal="finished" from="Eyes/know2" to="Eyes/know2" method="_on_know2_finished"]
+[connection signal="finished" from="Eyes/know2" to="Eyes/wantTimer" method="_on_know2_finished"]
+[connection signal="timeout" from="Eyes/wantTimer" to="Eyes/wantTimer" method="_on_wantTimer_timeout"]
+[connection signal="timeout" from="Eyes/wantTimer" to="Eyes/want" method="_on_wantTimer_timeout"]
+[connection signal="finished" from="Eyes/want" to="Eyes/want" method="_on_want_finished"]
+[connection signal="finished" from="Eyes/want" to="Eyes/faceTimer" method="_on_want_finished"]
+[connection signal="timeout" from="Eyes/faceTimer" to="Eyes/faceTimer" method="_on_faceTimer_timeout"]
+[connection signal="timeout" from="Eyes/faceTimer" to="Eyes/face" method="_on_faceTimer_timeout"]
+[connection signal="finished" from="Eyes/face" to="Eyes" method="_on_face_finished"]
+[connection signal="finished" from="Eyes/face" to="Eyes/face" method="_on_face_finished"]
+[connection signal="finished" from="Eyes/face" to="Eyes/endTimer" method="_on_face_finished"]
+[connection signal="timeout" from="Eyes/endTimer" to="Eyes" method="_on_endTimer_timeout"]
+[connection signal="timeout" from="Eyes/endTimer" to="Eyes/endTimer" method="_on_endTimer_timeout"]
