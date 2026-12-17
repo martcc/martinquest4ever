@@ -42,6 +42,9 @@ var _going := false
 var _facing := 1
 var _busy := false          # a scripted crow move (takeoff, landing, transform) is running
 var _crow_target := Vector2.ZERO
+var _catching := false       # human form: walking to catch up with Martin
+var _leader_last_x := 0.0
+var _idle_wait := 0.0
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var crow: AnimatedSprite2D = $Crow
@@ -99,15 +102,31 @@ func _process_human(delta: float) -> void:
 		if side == 0.0:
 			side = -leader.facing
 		var gap := absf(position.x - leader.position.x)
+		var leader_moving := absf(leader.position.x - _leader_last_x) > 0.01
+		# Start catching up once he is a bit too far, then keep walking with him until he
+		# stops and she is back at her gap. (Stopping the moment she got close made her
+		# flick between walk and idle every frame while he walked.)
 		if gap > follow_gap * 1.15:
+			_catching = true
+		elif gap < follow_gap - 1.0 or (gap <= follow_gap + 1.0 and not leader_moving):
+			_catching = false   # close enough, or he is walking back towards her: let him pass
+		if _catching and gap > follow_gap:
 			dx = (leader.position.x + side * follow_gap) - position.x
+			if absf(dx) < 0.5:
+				dx = 0.0
+	if leader:
+		_leader_last_x = leader.position.x
 	var step := 0.0
 	if absf(dx) > 0.0:
 		var spd := speed   # constant pace, no easing in or out
 		step = clampf(dx, -spd * delta, spd * delta)
 		position.x += step
 		_facing = 1 if step > 0.0 else -1
+		_idle_wait = 0.0
 		_play(&"walk")
+	elif _catching or (sprite.animation == &"human_walk" and _idle_wait < 0.12 and not _going):
+		# Keep the walk going through a one-frame pause instead of flashing the idle.
+		_idle_wait += delta
 	else:
 		if leader and not skinwalker:
 			_facing = 1 if leader.position.x >= position.x else -1

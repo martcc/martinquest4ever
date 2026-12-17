@@ -13,7 +13,7 @@ extends Node2D
 ## The first punch after Mary's instructions counts as a "whiff" if Jake is farther than this.
 @export var whiff_distance := 200.0
 ## Seconds without starting the fight before each of Mary's three interruptions.
-@export var stall_times: Array[float] = [25.0, 20.0, 18.0]
+@export var stall_times: Array[float] = [10.0, 10.0, 10.0]
 ## How long the camera lingers on a body before Mary speaks.
 @export var linger_time := 6.0
 @export var level_right := 4400.0
