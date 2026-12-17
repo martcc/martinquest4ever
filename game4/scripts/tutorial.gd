@@ -48,7 +48,7 @@ var _cam_tween: Tween
 @onready var aura: ColorRect = $Aura/Rect
 @onready var music: AudioStreamPlayer = $Music
 @onready var drone: AudioStreamPlayer = $Drone
-@onready var gore: AudioStreamPlayer = $Gore
+@onready var fall_sound: AudioStreamPlayer = $Fall
 @onready var sting: AudioStreamPlayer = $Sting
 
 
@@ -233,15 +233,16 @@ func _skinwalker_ending() -> void:
 	Game.change_scene("res://scenes/screensaver.tscn", 0.0, 2.5)
 
 
-## The "realistic" death shared by both fight endings: music cuts, the body drops with the
-## gore sound, then silence while the camera stays where it is.
+## The "realistic" death shared by both fight endings: music cuts, the last punch lands, the
+## body drops with one plain fall sound, then silence while the camera stays where it is.
+## Nothing else on purpose: no drips, stings or effects, so it reads as serious.
 func _death_sequence(victim: Fighter, fall_dir: int) -> void:
 	music.stop()
 	hud.fade(false, 0.3)
 	# The fall starts on the very frame the last punch lands, so that punch is what drops him.
 	victim.fall_dead(fall_dir)
 	await victim.impact
-	gore.play()
+	fall_sound.play()
 	# No blood pool: he was beaten, not stabbed. The blood is on the body itself.
 	# No zoom, no filter, no drone: just silence while we look at the body.
 	await _wait(linger_time)

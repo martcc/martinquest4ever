@@ -21,7 +21,7 @@
 [ext_resource type="Shader" path="res://shaders/aura.gdshader" id="17"]
 [ext_resource type="AudioStream" path="res://assets/audio/stage1.mp3" id="18"]
 [ext_resource type="AudioStream" path="res://assets/sfx/drone.wav" id="19"]
-[ext_resource type="AudioStream" path="res://assets/sfx/gore_fall.wav" id="20"]
+[ext_resource type="AudioStream" path="res://assets/sfx/body_fall.wav" id="20"]
 [ext_resource type="AudioStream" path="res://assets/sfx/sting.wav" id="21"]
 [ext_resource type="AudioStream" path="res://assets/sfx/whoosh.wav" id="22"]
 [ext_resource type="AudioStream" path="res://assets/sfx/hit.wav" id="23"]
@@ -80,8 +80,9 @@ position = Vector2(1400, 536)
 script = ExtResource("12")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Mary"]
+z_index = -1
 material = SubResource("mary_mat")
-scale = Vector2(0.491, 0.491)
+scale = Vector2(0.553, 0.553)
 sprite_frames = ExtResource("mary_human")
 animation = &"human_idle"
 offset = Vector2(0, -191)
@@ -95,7 +96,7 @@ animation = &"skinwalker_idle"
 [node name="Crow" type="AnimatedSprite2D" parent="Mary"]
 visible = false
 z_index = 2
-scale = Vector2(0.491, 0.491)
+scale = Vector2(0.553, 0.553)
 sprite_frames = ExtResource("crow")
 animation = &"perch"
 
@@ -165,14 +166,15 @@ mouse_filter = 2
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("18")
-volume_db = -8.0
+volume_db = 12.0
 
 [node name="Drone" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("19")
 volume_db = -40.0
 
-[node name="Gore" type="AudioStreamPlayer" parent="."]
+[node name="Fall" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("20")
+volume_db = -2.0
 
 [node name="Sting" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("21")

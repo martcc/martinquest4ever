@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b3f0jrb44i3qj"
-path="res://.godot/imported/gore_fall.wav-82009abb50522a16636b4c3cbbcf2abf.sample"
+uid="uid://cbkybkmccn7oc"
+path="res://.godot/imported/body_fall.wav-1742006cfe9d49bfd5bcbf3d7af58da8.sample"
 
 [deps]
 
-source_file="res://assets/sfx/gore_fall.wav"
-dest_files=["res://.godot/imported/gore_fall.wav-82009abb50522a16636b4c3cbbcf2abf.sample"]
+source_file="res://assets/sfx/body_fall.wav"
+dest_files=["res://.godot/imported/body_fall.wav-1742006cfe9d49bfd5bcbf3d7af58da8.sample"]
 
 [params]
 

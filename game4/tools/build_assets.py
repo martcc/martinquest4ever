@@ -486,31 +486,21 @@ def build_sounds():
     thump = np.sin(2 * np.pi * (140 * np.exp(-t * 18) + 50) * t) * env(len(t), 0.001, 0.06)
     crack = lowpass(rng.standard_normal(len(t)), 0.5) * env(len(t), 0.0005, 0.015)
     write_wav("sfx/hit.wav", 0.9 * thump + 0.6 * crack)
-    # gore fall: body thump, bone crack, wet splatter, dripping tail
-    t = t_(2.6)
-    x = np.zeros(len(t))
-    body = np.sin(2 * np.pi * (90 * np.exp(-t * 9) + 38) * t) * env(len(t), 0.002, 0.18)
-    x += 1.0 * body
-    c0 = int(0.03 * SR)
-    cr = rng.standard_normal(int(0.05 * SR)) * env(int(0.05 * SR), 0.0003, 0.008)
-    x[c0:c0 + len(cr)] += 0.9 * cr
-    wet = lowpass(rng.standard_normal(len(t)), 0.35)
-    splat_env = env(len(t), 0.004, 0.25) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t) ** 2)
-    x += 0.7 * wet * splat_env
-    for k in range(18):  # droplets
-        s = int(SR * (0.25 + rng.random() * 2.0))
-        dur = int(SR * (0.015 + rng.random() * 0.03))
-        if s + dur >= len(x):
-            continue
-        tt = np.arange(dur) / SR
-        f = 500 + rng.random() * 900
-        x[s:s + dur] += (0.15 + 0.2 * rng.random()) * np.sin(2 * np.pi * f * tt * (1 + 3 * tt)) * np.exp(-tt * 120)
-    # crude room
+    # body fall: just the weight of a body hitting the floor. No crack, splatter or drips,
+    # so the knockout reads as serious instead of cartoonish.
+    t = t_(0.9)
+    body = np.sin(2 * np.pi * (80 * np.exp(-t * 9) + 36) * t) * env(len(t), 0.002, 0.16)
+    thud = lowpass(rng.standard_normal(len(t)), 0.08) * env(len(t), 0.001, 0.05)
+    x = 1.0 * body + 2.2 * thud
+    # second, smaller settle a moment later (limbs/shoulders landing)
+    s = int(0.16 * SR)
+    x[s:] += 0.35 * (np.sin(2 * np.pi * (70 * np.exp(-t[:-s] * 12) + 34) * t[:-s]) * env(len(t) - s, 0.002, 0.08))
     rev = np.zeros_like(x)
-    for dly, g in ((0.031, 0.35), (0.053, 0.25), (0.087, 0.18), (0.131, 0.12)):
+    for dly, g in ((0.031, 0.25), (0.053, 0.16), (0.087, 0.1)):
         k = int(dly * SR)
         rev[k:] += g * x[:-k]
-    write_wav("sfx/gore_fall.wav", 0.85 * (x + rev))
+    x = x + rev
+    write_wav("sfx/body_fall.wav", 0.9 * x / np.abs(x).max())
     # drone loop (scary aura), 8 s, loops cleanly (whole cycles of every partial)
     t = t_(8.0)
     dr = np.zeros(len(t))

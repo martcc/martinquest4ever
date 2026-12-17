@@ -21,6 +21,8 @@ enum Form { SHOULDER, FLYING, HUMAN }
 @export var fly_speed := 520.0
 ## Where the flying crow hangs around, relative to Martin's feet (x is behind him).
 @export var fly_offset := Vector2(-70.0, -250.0)
+## 2.5D: in human form she stands this far "behind" Martin (up the screen, drawn under him).
+@export var depth := 14.0
 
 var leader: Fighter
 ## Human form only: when false she stands still or walks to a spot given by walk_to().
@@ -55,6 +57,7 @@ func _ready() -> void:
 	if f:
 		_shoulders = JSON.parse_string(f.get_as_text())
 	crow.top_level = true
+	position.y -= depth
 	legacy.visible = false
 	set_corruption(0)
 	_show_form()
@@ -122,13 +125,13 @@ func walk_to(x: float) -> void:
 	await arrived
 
 
-## Spot next to Martin on her current side, for talking.
-func talk_spot(distance := 95.0) -> float:
-	var here := crow.global_position.x if form != Form.HUMAN else position.x
-	var side := signf(here - leader.position.x)
-	if side == 0.0:
-		side = -float(leader.facing)
-	return leader.position.x + side * distance
+## Spot for talking: a little behind Martin and to his left (screen left), so they overlap a
+## bit like a 2.5D scene. Falls back to his right if the level edge is in the way.
+func talk_spot(distance := 58.0) -> float:
+	var x := leader.position.x - distance
+	if x < 60.0:
+		x = leader.position.x + distance
+	return x
 
 
 # ------------------------------------------------------------------ crow
