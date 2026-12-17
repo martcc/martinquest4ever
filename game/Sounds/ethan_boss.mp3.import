@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/ethan_boss.mp3-0be834bdc311daa57ae3919a63ca8d2a.mp3str"
+
+[deps]
+
+source_file="res://Sounds/ethan_boss.mp3"
+dest_files=[ "res://.import/ethan_boss.mp3-0be834bdc311daa57ae3919a63ca8d2a.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

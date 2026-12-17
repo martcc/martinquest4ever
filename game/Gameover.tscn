@@ -1,0 +1,150 @@
+[gd_scene load_steps=38 format=2]
+
+[ext_resource path="res://Gameover/gameover_continue.png" type="Texture" id=1]
+[ext_resource path="res://Intro/DvD/dvd_back.png" type="Texture" id=2]
+[ext_resource path="res://scripts for MAKING ETHAN/menuOutro.gd" type="Script" id=3]
+[ext_resource path="res://scripts for MAKING GAMEOVER/toAgain.gd" type="Script" id=4]
+[ext_resource path="res://scripts for MAKING GAMEOVER/gameover_Counter.gd" type="Script" id=5]
+[ext_resource path="res://scripts for MAKING ETHAN/martinOutro.gd" type="Script" id=6]
+[ext_resource path="res://scripts for MAKING GAMEOVER/toStart.gd" type="Script" id=7]
+[ext_resource path="res://Gameover/Timer/4.jpg" type="Texture" id=8]
+[ext_resource path="res://Gameover/Timer/4i.jpg" type="Texture" id=9]
+[ext_resource path="res://Gameover/Timer/5i.jpg" type="Texture" id=10]
+[ext_resource path="res://Gameover/Timer/8.jpg" type="Texture" id=11]
+[ext_resource path="res://Gameover/Timer/8i.jpg" type="Texture" id=12]
+[ext_resource path="res://Gameover/Timer/6i.jpg" type="Texture" id=13]
+[ext_resource path="res://Gameover/Timer/5.jpg" type="Texture" id=14]
+[ext_resource path="res://Gameover/Timer/clear.jpg" type="Texture" id=15]
+[ext_resource path="res://Gameover/Timer/1.jpg" type="Texture" id=16]
+[ext_resource path="res://Gameover/gameover_Martin.png" type="Texture" id=17]
+[ext_resource path="res://Gameover/Timer/3i.jpg" type="Texture" id=18]
+[ext_resource path="res://Gameover/Timer/2i.jpg" type="Texture" id=19]
+[ext_resource path="res://Gameover/Timer/2.jpg" type="Texture" id=20]
+[ext_resource path="res://Gameover/Timer/1i.jpg" type="Texture" id=21]
+[ext_resource path="res://Gameover/Timer/9.jpg" type="Texture" id=22]
+[ext_resource path="res://Gameover/Timer/0.jpg" type="Texture" id=23]
+[ext_resource path="res://Gameover/Timer/7.jpg" type="Texture" id=24]
+[ext_resource path="res://Gameover/Timer/7i.jpg" type="Texture" id=25]
+[ext_resource path="res://Gameover/Timer/6.jpg" type="Texture" id=26]
+[ext_resource path="res://Gameover/Timer/3.jpg" type="Texture" id=27]
+[ext_resource path="res://Gameover/Timer/0i.jpg" type="Texture" id=28]
+[ext_resource path="res://Gameover/gameover_Martin's Back.PNG" type="Texture" id=29]
+[ext_resource path="res://scripts for MAKING GAMEOVER/phoneFella_SOUND.gd" type="Script" id=30]
+[ext_resource path="res://Sounds/dead.mp3" type="AudioStream" id=31]
+[ext_resource path="res://scripts for MAKING ETHAN/selectSOUNDTIMER.gd" type="Script" id=32]
+[ext_resource path="res://Sounds/selecting.mp3" type="AudioStream" id=33]
+
+[sub_resource type="SpriteFrames" id=1]
+animations = [ {
+"frames": [ ExtResource( 2 ) ],
+"loop": true,
+"name": "idle",
+"speed": 5.0
+} ]
+
+[sub_resource type="SpriteFrames" id=3]
+animations = [ {
+"frames": [ ExtResource( 29 ) ],
+"loop": true,
+"name": "2",
+"speed": 5.0
+}, {
+"frames": [ ExtResource( 17 ) ],
+"loop": true,
+"name": "1",
+"speed": 1.5
+} ]
+
+[sub_resource type="SpriteFrames" id=4]
+animations = [ {
+"frames": [ ExtResource( 1 ) ],
+"loop": true,
+"name": "continue",
+"speed": 5.0
+} ]
+
+[sub_resource type="SpriteFrames" id=5]
+animations = [ {
+"frames": [ ExtResource( 15 ) ],
+"loop": true,
+"name": "idle",
+"speed": 5.0
+}, {
+"frames": [ ExtResource( 15 ), ExtResource( 15 ), ExtResource( 15 ), ExtResource( 15 ), ExtResource( 15 ), ExtResource( 15 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 22 ), ExtResource( 15 ), ExtResource( 12 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 11 ), ExtResource( 12 ), ExtResource( 15 ), ExtResource( 25 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 24 ), ExtResource( 25 ), ExtResource( 15 ), ExtResource( 13 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 26 ), ExtResource( 13 ), ExtResource( 15 ), ExtResource( 10 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 14 ), ExtResource( 10 ), ExtResource( 15 ), ExtResource( 9 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 8 ), ExtResource( 9 ), ExtResource( 15 ), ExtResource( 18 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 27 ), ExtResource( 18 ), ExtResource( 15 ), ExtResource( 19 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 20 ), ExtResource( 19 ), ExtResource( 15 ), ExtResource( 21 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 16 ), ExtResource( 21 ), ExtResource( 15 ), ExtResource( 28 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 23 ), ExtResource( 28 ), ExtResource( 15 ), ExtResource( 15 ), ExtResource( 15 ), ExtResource( 15 ), ExtResource( 15 ) ],
+"loop": true,
+"name": "countdown",
+"speed": 6.3
+} ]
+
+[node name="Control" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="background" type="AnimatedSprite" parent="."]
+position = Vector2( 516, 296 )
+scale = Vector2( 0.564551, 0.491115 )
+frames = SubResource( 1 )
+animation = "idle"
+
+[node name="gameover_Martin" type="AnimatedSprite" parent="."]
+position = Vector2( 264, 296 )
+scale = Vector2( 0.404905, 0.404905 )
+frames = SubResource( 3 )
+animation = "1"
+playing = true
+__meta__ = {
+"_edit_lock_": true
+}
+
+[node name="gameover_Continue" type="AnimatedSprite" parent="."]
+position = Vector2( 168, 40 )
+frames = SubResource( 4 )
+animation = "continue"
+__meta__ = {
+"_edit_lock_": true
+}
+
+[node name="gameover_Counter" type="AnimatedSprite" parent="."]
+position = Vector2( 784, 304 )
+scale = Vector2( 0.808823, 0.808823 )
+frames = SubResource( 5 )
+animation = "idle"
+playing = true
+script = ExtResource( 5 )
+__meta__ = {
+"_edit_lock_": true
+}
+
+[node name="toAgain" type="Node" parent="."]
+script = ExtResource( 4 )
+
+[node name="martinOutro" type="Timer" parent="toAgain"]
+script = ExtResource( 6 )
+
+[node name="selectSOUND" type="AudioStreamPlayer" parent="toAgain"]
+stream = ExtResource( 33 )
+volume_db = -20.0
+
+[node name="selectSOUNDTIMER" type="Timer" parent="toAgain/selectSOUND"]
+script = ExtResource( 32 )
+
+[node name="toStart" type="Timer" parent="."]
+script = ExtResource( 7 )
+
+[node name="menuOutro" type="Timer" parent="toStart"]
+script = ExtResource( 3 )
+
+[node name="phoneFella_SOUND" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 31 )
+volume_db = -12.0
+script = ExtResource( 30 )
+
+[connection signal="send2Stage" from="toAgain" to="toAgain/martinOutro" method="_on_toAgain_send2Stage"]
+[connection signal="timeout" from="toAgain/martinOutro" to="toAgain/martinOutro" method="_on_martinOutro_timeout"]
+[connection signal="timeout" from="toAgain/selectSOUND/selectSOUNDTIMER" to="toAgain/selectSOUND/selectSOUNDTIMER" method="_on_selectSOUNDTIMER_timeout"]
+[connection signal="send2Start" from="toStart" to="toStart/menuOutro" method="_on_toStart_send2Start"]
+[connection signal="timeout" from="toStart" to="toStart" method="_on_toStart_timeout"]
+[connection signal="timeout" from="toStart/menuOutro" to="toStart/menuOutro" method="_on_menuOutro_timeout"]

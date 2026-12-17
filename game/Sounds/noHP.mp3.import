@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/noHP.mp3-47d30c2b194e17b48232be8757c53da6.mp3str"
+
+[deps]
+
+source_file="res://Sounds/noHP.mp3"
+dest_files=[ "res://.import/noHP.mp3-47d30c2b194e17b48232be8757c53da6.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

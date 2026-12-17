@@ -1,0 +1,51 @@
+[gd_scene load_steps=6 format=2]
+
+[ext_resource path="res://Credits_1/credits.png" type="Texture" id=1]
+[ext_resource path="res://scripts for MAKING LORE1/credits.gd" type="Script" id=2]
+[ext_resource path="res://Intro/DvD/dvd_back.png" type="Texture" id=3]
+
+[sub_resource type="SpriteFrames" id=1]
+animations = [ {
+"frames": [ ExtResource( 1 ) ],
+"loop": true,
+"name": "credits",
+"speed": 5.0
+} ]
+
+[sub_resource type="SpriteFrames" id=2]
+animations = [ {
+"frames": [ ExtResource( 3 ) ],
+"loop": true,
+"name": "default",
+"speed": 5.0
+} ]
+
+[node name="Control" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+__meta__ = {
+"_edit_lock_": true,
+"_edit_use_anchors_": false
+}
+
+[node name="credits" type="KinematicBody2D" parent="."]
+position = Vector2( 0, 536 )
+script = ExtResource( 2 )
+
+[node name="credits_ANIMATION" type="AnimatedSprite" parent="credits"]
+position = Vector2( 512, 1656 )
+scale = Vector2( 0.651933, 0.651933 )
+frames = SubResource( 1 )
+animation = "credits"
+__meta__ = {
+"_edit_lock_": true
+}
+
+[node name="black_BACKGROUND" type="AnimatedSprite" parent="."]
+position = Vector2( 659, -105.5 )
+scale = Vector2( 1.08206, 1.46284 )
+z_index = -5
+frames = SubResource( 2 )
+__meta__ = {
+"_edit_lock_": true
+}
