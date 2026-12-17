@@ -96,7 +96,7 @@ func _process_human(delta: float) -> void:
 			dx = (leader.position.x + side * follow_gap) - position.x
 	var step := 0.0
 	if absf(dx) > 0.0:
-		var spd := speed * clampf(absf(dx) / 80.0, 0.5, 1.5)
+		var spd := speed   # constant pace, no easing in or out
 		step = clampf(dx, -spd * delta, spd * delta)
 		position.x += step
 		_facing = 1 if step > 0.0 else -1
