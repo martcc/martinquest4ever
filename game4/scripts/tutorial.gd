@@ -217,18 +217,13 @@ func _skinwalker_ending() -> void:
 	_camera_locked = true
 	await mary.walk_to(mary.talk_spot(110.0))
 	await dialogue.play(_lines["stall_3"])
-	# Silence. Then her.
+	# No jumpscare: the drone stops and she just stands there, grey and faceless, then black.
 	drone.stop()
-	await _wait(1.4)
-	mary.become_skinwalker()
-	sting.play()
-	_shake = 18.0
-	_move_camera(Vector2(mary.position.x, mary.position.y - 170.0), 2.2, 0.0)
-	await _wait(0.6)
+	mary.become_faceless()
+	await _wait(3.0)
 	Game.set_black(true)
-	sting.stop()
 	Game.set_prologue_outcome("skinwalker")
-	await _wait(4.0)
+	await _wait(3.0)
 	# The fake out: as if the game crashed back to the start.
 	Game.change_scene("res://scenes/screensaver.tscn", 0.0, 2.5)
 
@@ -313,7 +308,6 @@ func _on_line_started(line: Dictionary, index: int) -> void:
 		mary.position.x = martin.position.x + side * maxf(72.0, absf(mary.position.x - martin.position.x) - 8.0)
 		var z := 1.0 + index * 0.1
 		_move_camera(Vector2((mary.position.x + martin.position.x) * 0.5, 330.0 + index * 15.0), z, 0.6)
-		_shake = 2.0 + index
 
 
 func _move_camera(pos: Vector2, zoom: float, time: float) -> void:

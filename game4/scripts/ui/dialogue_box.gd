@@ -85,8 +85,9 @@ func _show_line(line: Dictionary, index: int) -> void:
 	portrait.texture = _portrait(str(line.get("face", "normal")), _corruption)
 	var mat := portrait.material as ShaderMaterial
 	if mat:
-		mat.set_shader_parameter(&"amount", _corruption / 8.0 * 0.6)
-		mat.set_shader_parameter(&"jitter", clampf((_corruption - 2) / 6.0, 0.0, 1.0))
+		# The late portraits are already grey and faceless; the shader just greys earlier ones.
+		mat.set_shader_parameter(&"amount", clampf(_corruption / 8.0 * 0.6, 0.0, 0.3) if _corruption < 3 else 0.0)
+		mat.set_shader_parameter(&"jitter", 0.0)
 	# The box itself goes cold as she changes.
 	var style := panel.get_theme_stylebox(&"panel") as StyleBoxFlat
 	if style:
@@ -165,6 +166,11 @@ func _refresh_choice() -> void:
 
 
 func _portrait(face: String, c: int) -> Texture2D:
+	# From c3 on she is losing herself: the grey, then faceless, portraits replace every face.
+	if c >= 3:
+		var g := "%sblank_c%d.png" % [PORTRAIT_DIR, c]
+		if ResourceLoader.exists(g):
+			return load(g)
 	# Exact art first, then the same face at a lower corruption, then any face at this corruption.
 	for k in range(c, -1, -1):
 		var p := "%s%s_c%d.png" % [PORTRAIT_DIR, face, k]

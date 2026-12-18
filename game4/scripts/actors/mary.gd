@@ -9,8 +9,8 @@ extends Node2D
 ##   HUMAN     the girl with the wing cloak, walking behind him like the old follower.
 ##
 ## Going between crow and human plays the smoke-and-feathers transform (and it in reverse).
-## `corruption` (0 normal ... 8 nearly gone) drives the glitch shader on her human form, and
-## `become_skinwalker()` is the stall ending.
+## `corruption` (0 normal ... 8 nearly gone) drains the colour out of her human form, and from
+## FACELESS_AT up her face is gone (smooth skin). `become_faceless()` is the stall ending.
 
 signal arrived
 
@@ -58,6 +58,11 @@ const CROW_FRAME := Vector2(220.0, 180.0)
 const CROW_BODY := Vector2(106.0, 91.5)    # middle of the crow's body in its "fly" frame
 ## Middle of the crow in the first transform frame, from her feet (texture pixels).
 const TRANSFORM_CROW := Vector2(-4.0, -179.0)
+## Corruption level where her face is gone.
+const FACELESS_AT := 6
+const FACELESS_FRAMES := preload("res://assets/mary/mary_human_frames_faceless.tres")
+
+var _normal_frames: SpriteFrames
 
 
 func _ready() -> void:
@@ -69,6 +74,7 @@ func _ready() -> void:
 	position.y -= depth
 	crow.scale = Vector2.ONE * crow_scale
 	legacy.visible = false
+	_normal_frames = sprite.sprite_frames
 	set_corruption(0)
 	_show_form()
 
@@ -376,20 +382,33 @@ func set_corruption(c: int) -> void:
 	corruption = clampi(c, 0, 8)
 	var mat := sprite.material as ShaderMaterial
 	if mat:
-		mat.set_shader_parameter(&"amount", corruption / 8.0 * 0.6)
-		mat.set_shader_parameter(&"jitter", clampf((corruption - 3) / 5.0, 0.0, 1.0))
+		# Only grey: no glitching.
+		mat.set_shader_parameter(&"amount", corruption / 8.0 * 0.85)
+		mat.set_shader_parameter(&"jitter", 0.0)
+	_set_frames(FACELESS_FRAMES if corruption >= FACELESS_AT else _normal_frames)
 
 
-func become_skinwalker() -> void:
-	skinwalker = true
+## Swap her sprite sheet without restarting what she is doing.
+func _set_frames(frames: SpriteFrames) -> void:
+	if frames == null or sprite.sprite_frames == frames:
+		return
+	var anim := sprite.animation
+	var frame := sprite.frame
+	var progress := sprite.frame_progress
+	var playing := sprite.is_playing()
+	sprite.sprite_frames = frames
+	sprite.animation = anim
+	sprite.set_frame_and_progress(frame, progress)
+	if playing:
+		sprite.play(anim)
+
+
+## The stall ending: she is grey and faceless, standing still. Nothing jumps out.
+func become_faceless() -> void:
 	if form != Form.HUMAN:
 		position.x = crow.global_position.x
 		form = Form.HUMAN
-	legacy.material = sprite.material
-	var mat := legacy.material as ShaderMaterial
-	if mat:
-		mat.set_shader_parameter(&"amount", 0.8)
-		mat.set_shader_parameter(&"jitter", 1.0)
+	set_corruption(8)
 	_show_form()
 	_play(&"idle", true)
 
