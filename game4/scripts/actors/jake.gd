@@ -32,6 +32,28 @@ var _kick_landed := false
 
 @onready var kick_sound: AudioStreamPlayer2D = $KickSound
 
+## His recorded lines: one when he throws his first kick, one when he drops to half health.
+## Death cuts whatever he is saying off at once.
+const VOICE_FIRST_PUNCH := preload("res://assets/jake/voice/first_punch.wav")
+const VOICE_HALF_HEALTH := preload("res://assets/jake/voice/half_health.wav")
+var _voice: AudioStreamPlayer
+var _said_first := false
+var _said_half := false
+
+
+func _ready() -> void:
+	super._ready()
+	_voice = AudioStreamPlayer.new()
+	_voice.bus = &"Master"
+	add_child(_voice)
+	died.connect(func(_f): _voice.stop())
+
+
+func _say(stream: AudioStream) -> void:
+	_voice.stop()
+	_voice.stream = stream
+	_voice.play()
+
 
 func _physics_process(delta: float) -> void:
 	if dead or frozen or target == null:
@@ -96,6 +118,9 @@ func _start_kick() -> void:
 	_kick_time = 0.0
 	_kick_landed = false
 	sprite.play(&"kick")
+	if not _said_first:
+		_said_first = true
+		_say(VOICE_FIRST_PUNCH)
 
 
 func _update_kick(delta: float) -> void:
@@ -117,6 +142,11 @@ func take_hit(damage: int, knockback: float, stun: float, direction: int) -> voi
 		_decision_time = 0.25
 		provoked.emit()
 	super.take_hit(damage, knockback, stun, direction)
+	if dead:
+		_voice.stop()
+	elif not _said_half and health * 2 <= max_health:
+		_said_half = true
+		_say(VOICE_HALF_HEALTH)
 
 
 func can_be_knocked() -> bool:
