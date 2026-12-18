@@ -1,7 +1,8 @@
 extends Node
 ## Testing aid, never loaded in normal play. Plays through the prologue with fake key presses:
 ##   godot --path game4 -- --autopilot=<plan>
-## Plans: stall (never fight: skinwalker ending), whiff (punch too early, then win, answer YES),
+## Plans: boot (keep the last run's save and just report where the game opens),
+##        stall (never fight: skinwalker ending), whiff (punch too early, then win, answer YES),
 ##        win_no (win, answer NO), die (lose the fight).
 
 var plan := "stall"
@@ -10,6 +11,10 @@ var plan := "stall"
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	print("[autopilot] plan: ", plan)
+	if plan == "boot":
+		await _report(3.0)
+		return
+	Game.wipe_save()  # always start like a fresh install (own save file)
 	_run()
 
 
@@ -67,6 +72,15 @@ func _run() -> void:
 				await _wait(0.2)
 			await _finish_dialogue(t)
 	print("[autopilot] done")
+	await _report(8.0)
+
+
+## Prints which scene the game is on and what the save says.
+func _report(after: float) -> void:
+	await _wait(after)
+	var scene := get_tree().current_scene
+	print("[autopilot] scene: %s, prologue ending: '%s', chapter: '%s'" % [
+		scene.name if scene else "?", Game.prologue_outcome, Game.chapter])
 
 
 func _fight(t: Node) -> void:

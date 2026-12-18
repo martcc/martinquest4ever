@@ -1,0 +1,33 @@
+extends Node2D
+## Placeholder main menu. One option only: NEW GAME when no game has been started,
+## CONTINUE when there is one. Confirm opens the chapter.
+
+@export var blink_interval := 0.6
+
+var _time := 0.0
+var _leaving := false
+
+@onready var option: Label = $Option
+
+
+func _ready() -> void:
+	option.text = "CONTINUE" if Game.has_game() else "NEW GAME"
+
+
+func _process(delta: float) -> void:
+	if _leaving:
+		return
+	_time += delta
+	option.modulate.a = 1.0 if fmod(_time, blink_interval * 2.0) < blink_interval else 0.35
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _leaving or not (event.is_action_pressed(&"confirm") or event.is_action_pressed(&"ui_accept")):
+		return
+	get_viewport().set_input_as_handled()
+	_leaving = true
+	option.modulate.a = 1.0
+	Game.play_select()
+	if not Game.has_game():
+		Game.set_chapter("courtyard")
+	Game.change_scene(Game.chapter_scene(), 0.8, -1.0)
