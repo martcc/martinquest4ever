@@ -126,7 +126,7 @@ func _approach() -> void:
 	Game.log_beat("approach")
 	await _say("approach")
 	if phase == Phase.WAIT_FIGHT:
-		hud.show_hint("PUNCH:  U  /  (A)")
+		hud.show_hint("PUNCH:  " + Game.punch_button_name())
 
 
 func _on_martin_attack(_kind: StringName) -> void:

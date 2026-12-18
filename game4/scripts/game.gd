@@ -62,6 +62,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			w.mode = Window.MODE_FULLSCREEN
 
 
+## The punch button for the hint: Cross on a PlayStation pad, A on other pads, U on keyboard.
+func punch_button_name() -> String:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return "U"
+	var pad_name := Input.get_joy_name(pads[0]).to_lower()
+	for tag in ["ps3", "ps4", "ps5", "dualshock", "dualsense", "playstation", "sony"]:
+		if pad_name.contains(tag):
+			return "U  /  CROSS"
+	return "U  /  (A)"
+
+
 ## True for a fresh press of any key, gamepad button, mouse button or touch.
 func is_any_button(event: InputEvent) -> bool:
 	if event.is_echo() or event.is_action("toggle_fullscreen"):
