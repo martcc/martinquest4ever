@@ -14,7 +14,9 @@ signal _choice_done(index: int)
 ## The choice ignores confirm presses for this long, so mashing through text can't pick an answer.
 const CHOICE_GRACE := 0.6
 const PORTRAIT_DIR := "res://assets/mary/portraits/"
-const BLIP := preload("res://assets/sfx/blip.wav")
+const VOICE_DIR := "res://assets/sfx/voice/"
+## Her babble voice: one short pitched syllable per letter, picked by the letter's vowel sound.
+const VOICE_VOWEL := {"b": "u", "c": "i", "d": "i", "f": "e", "g": "i", "h": "a", "j": "a", "k": "a", "l": "e", "m": "e", "n": "e", "p": "i", "q": "u", "r": "a", "s": "e", "t": "i", "v": "i", "w": "u", "x": "e", "y": "a", "z": "e"}
 
 var is_open := false
 var is_choosing := false
@@ -30,6 +32,7 @@ var _blip_every := 2
 var _choice := 0
 var _choice_count := 0
 var _corruption := 0
+var _voice := {}
 
 @onready var box: Control = $Box
 @onready var panel: Panel = $Box/Panel
@@ -48,7 +51,9 @@ var _corruption := 0
 func _ready() -> void:
 	box.visible = false
 	choice_box.visible = false
-	blip.stream = BLIP
+	for v in ["a", "e", "i", "o", "u"]:
+		_voice[v] = load(VOICE_DIR + v + ".wav")
+		_voice[v + "_c"] = load(VOICE_DIR + v + "_c.wav")
 	_text_base = text.position
 
 
@@ -139,8 +144,10 @@ func _process(delta: float) -> void:
 		text.visible_characters = mini(int(_visible_f), text.get_total_character_count())
 		if text.visible_characters != before and text.visible_characters % _blip_every == 0:
 			var ch := text.text.substr(text.visible_characters - 1, 1)
-			if ch != " " and ch != ".":
-				blip.pitch_scale = randf_range(0.95, 1.08)
+			var l := ch.to_lower()
+			if l >= "a" and l <= "z":
+				blip.stream = _voice[l] if _voice.has(l) else _voice[VOICE_VOWEL[l] + "_c"]
+				blip.pitch_scale = pow(2.0, randf_range(-2.0, 3.0) / 12.0)
 				blip.play()
 		if text.visible_characters >= text.get_total_character_count():
 			_typing = false
