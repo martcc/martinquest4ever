@@ -32,6 +32,35 @@ var _kick_landed := false
 
 @onready var kick_sound: AudioStreamPlayer2D = $KickSound
 
+## His recorded line when the fight starts. Death cuts it off at once.
+const VOICE_FIGHT_START := preload("res://assets/jake/voice/fight_start.wav")
+## True while he is talking, so the music can duck under him.
+signal talking(on: bool)
+var _voice: AudioStreamPlayer2D
+
+
+func _ready() -> void:
+	super._ready()
+	_voice = AudioStreamPlayer2D.new()
+	_voice.position = Vector2(0, -60)
+	_voice.max_distance = 3000.0
+	add_child(_voice)
+	_voice.finished.connect(func(): talking.emit(false))
+	died.connect(func(_f): _stop_voice())
+
+
+func _stop_voice() -> void:
+	if _voice.playing:
+		_voice.stop()
+		talking.emit(false)
+
+
+func _say(stream: AudioStream) -> void:
+	_voice.stop()
+	_voice.stream = stream
+	_voice.play()
+	talking.emit(true)
+
 
 func _physics_process(delta: float) -> void:
 	if dead or frozen or target == null:
@@ -116,7 +145,10 @@ func take_hit(damage: int, knockback: float, stun: float, direction: int) -> voi
 		hostile = true
 		_decision_time = 0.25
 		provoked.emit()
+		_say(VOICE_FIGHT_START)
 	super.take_hit(damage, knockback, stun, direction)
+	if dead:
+		_stop_voice()
 
 
 func can_be_knocked() -> bool:

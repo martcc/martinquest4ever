@@ -14,22 +14,31 @@ signal _choice_done(index: int)
 ## The choice ignores confirm presses for this long, so mashing through text can't pick an answer.
 const CHOICE_GRACE := 0.6
 const PORTRAIT_DIR := "res://assets/mary/portraits/"
-const BLIP := preload("res://assets/sfx/blip.wav")
+const VOICE_DIR := "res://assets/sfx/voice/"
+## Her babble voice: one short pitched syllable per letter, picked by the letter's vowel sound.
+const VOICE_VOWEL := {"b": "u", "c": "i", "d": "i", "f": "e", "g": "i", "h": "a", "j": "a", "k": "a", "l": "e", "m": "e", "n": "e", "p": "i", "q": "u", "r": "a", "s": "e", "t": "i", "v": "i", "w": "u", "x": "e", "y": "a", "z": "e"}
 
 var is_open := false
 var is_choosing := false
 var _typing := false
 var _visible_f := 0.0
 var _speed := 1.0
+var _no_skip := false  # dramatic last lines: no fast-forward, the text takes its time
 var _line_age := 0.0
+var _hold_open := false   # a dramatic last line stays on screen after play() returns (the crash freezes it)
+var _text_base := Vector2.ZERO
+var _shake_t := 0.0
 var _blip_every := 2
 var _choice := 0
 var _choice_count := 0
 var _corruption := 0
+var _voice := {}
 
 @onready var box: Control = $Box
 @onready var panel: Panel = $Box/Panel
 @onready var portrait: TextureRect = $Box/Portrait
+@onready var portrait_backdrop: TextureRect = $Box/Backdrop
+@onready var portrait_frame: TextureRect = $Box/Frame
 @onready var name_label: Label = $Box/Panel/Name
 @onready var text: Label = $Box/Panel/Text
 @onready var next_arrow: Label = $Box/Panel/Next
@@ -42,7 +51,10 @@ var _corruption := 0
 func _ready() -> void:
 	box.visible = false
 	choice_box.visible = false
-	blip.stream = BLIP
+	for v in ["a", "e", "i", "o", "u"]:
+		_voice[v] = load(VOICE_DIR + v + ".wav")
+		_voice[v + "_c"] = load(VOICE_DIR + v + "_c.wav")
+	_text_base = text.position
 
 
 func play(lines: Array) -> void:
@@ -51,6 +63,16 @@ func play(lines: Array) -> void:
 	for i in lines.size():
 		_show_line(lines[i], i)
 		await _line_done
+	is_open = false
+	if not _hold_open:
+		box.visible = false
+
+
+## Hide a line that was left on screen for the ending crash.
+func close() -> void:
+	_hold_open = false
+	_no_skip = false
+	text.position = _text_base
 	box.visible = false
 	is_open = false
 
@@ -85,19 +107,27 @@ func _show_line(line: Dictionary, index: int) -> void:
 	portrait.texture = _portrait(str(line.get("face", "normal")), _corruption)
 	var mat := portrait.material as ShaderMaterial
 	if mat:
-		mat.set_shader_parameter(&"amount", _corruption / 8.0 * 0.6)
-		mat.set_shader_parameter(&"jitter", clampf((_corruption - 2) / 6.0, 0.0, 1.0))
+		# The late portraits are already grey and faceless; the shader just greys earlier ones.
+		mat.set_shader_parameter(&"amount", clampf(_corruption / 8.0 * 0.6, 0.0, 0.3) if _corruption < 3 else 0.0)
+		mat.set_shader_parameter(&"jitter", 0.0)
 	# The box itself goes cold as she changes.
 	var style := panel.get_theme_stylebox(&"panel") as StyleBoxFlat
 	if style:
 		var t := clampf((_corruption - 2) / 6.0, 0.0, 1.0)
 		style.border_color = Color(1.0, 0.55, 0.75).lerp(Color(0.45, 0.0, 0.05), t)
 		style.bg_color = Color(0.09, 0.06, 0.14, 0.94).lerp(Color(0.02, 0.0, 0.0, 0.97), t)
+	# Her portrait frame and backdrop go cold with the box.
+	var ft := clampf((_corruption - 2) / 6.0, 0.0, 1.0)
+	portrait_frame.self_modulate = Color.WHITE.lerp(Color(0.45, 0.0, 0.05), ft)
+	portrait_backdrop.self_modulate = Color.WHITE.lerp(Color(0.25, 0.05, 0.05), ft)
 	text.add_theme_color_override(&"font_color", Color.WHITE.lerp(Color(0.85, 0.15, 0.15), clampf((_corruption - 4) / 4.0, 0.0, 1.0)))
 	text.text = str(line.get("text", ""))
 	text.visible_characters = 0
 	_visible_f = 0.0
 	_speed = float(line.get("speed", 1.0))
+	_no_skip = bool(line.get("no_skip", false))
+	_hold_open = _no_skip
+	text.position = _text_base
 	_blip_every = 2 if _corruption < 3 else 999999  # she stops "beeping" once she's wrong
 	_typing = true
 	_line_age = 0.0
@@ -111,16 +141,37 @@ func _process(delta: float) -> void:
 	if is_open and _typing:
 		var before := text.visible_characters
 		_visible_f += chars_per_second * _speed * delta
-		text.visible_characters = mini(int(_visible_f), text.get_total_character_count())
+		text.visible_characters = mini(int(_visible_f), _type_end())
 		if text.visible_characters != before and text.visible_characters % _blip_every == 0:
 			var ch := text.text.substr(text.visible_characters - 1, 1)
-			if ch != " " and ch != ".":
-				blip.pitch_scale = randf_range(0.95, 1.08)
+			var l := ch.to_lower()
+			if l >= "a" and l <= "z":
+				blip.stream = _voice[l] if _voice.has(l) else _voice[VOICE_VOWEL[l] + "_c"]
+				blip.pitch_scale = pow(2.0, randf_range(-2.0, 3.0) / 12.0)
 				blip.play()
-		if text.visible_characters >= text.get_total_character_count():
+		if text.visible_characters >= _type_end():
 			_typing = false
-	if is_open and not _typing:
+			if _no_skip:
+				# The last line of an ending: no button needed, the game "crashes" the instant
+				# the last word is out, before its full stop ever appears.
+				_line_done.emit()
+	if is_open and _no_skip:
+		# Dramatic last line: the words shake while they appear.
+		_shake_t -= delta
+		if _shake_t <= 0.0:
+			_shake_t = 0.04
+			text.position = _text_base + Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
+	if is_open and not _typing and not _no_skip:
 		next_arrow.visible = fmod(_line_age, 0.8) < 0.5
+
+
+## How many characters to type. Ending lines stop short of their final punctuation.
+func _type_end() -> int:
+	var n := text.get_total_character_count()
+	if _no_skip:
+		while n > 0 and ".!?".contains(text.text.substr(n - 1, 1)):
+			n -= 1
+	return n
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -139,6 +190,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if _line_age < input_grace:
+		return
+	if _no_skip:
 		return
 	if _typing:
 		_typing = false
@@ -165,6 +218,11 @@ func _refresh_choice() -> void:
 
 
 func _portrait(face: String, c: int) -> Texture2D:
+	# From c3 on she is losing herself: the grey, then faceless, portraits replace every face.
+	if c >= 3:
+		var g := "%sblank_c%d.png" % [PORTRAIT_DIR, c]
+		if ResourceLoader.exists(g):
+			return load(g)
 	# Exact art first, then the same face at a lower corruption, then any face at this corruption.
 	for k in range(c, -1, -1):
 		var p := "%s%s_c%d.png" % [PORTRAIT_DIR, face, k]

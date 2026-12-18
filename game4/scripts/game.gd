@@ -15,6 +15,8 @@ var _changing := false
 var _ui_sound: AudioStreamPlayer
 
 const SELECT_SOUND := preload("res://assets/audio/selecting.mp3")
+const DISC_ERROR_SOUND := preload("res://assets/sfx/disc_error.wav")
+const DISC_FREEZE_SHADER := preload("res://shaders/disc_freeze.gdshader")
 
 
 func _ready() -> void:
@@ -60,6 +62,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			w.mode = Window.MODE_FULLSCREEN
 
 
+## The punch button for the hint: Cross on a PlayStation pad, A on other pads, U on keyboard.
+func punch_button_name() -> String:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return "U"
+	var pad_name := Input.get_joy_name(pads[0]).to_lower()
+	for tag in ["ps3", "ps4", "ps5", "dualshock", "dualsense", "playstation", "sony"]:
+		if pad_name.contains(tag):
+			return "U  /  CROSS"
+	return "U  /  (A)"
+
+
 ## True for a fresh press of any key, gamepad button, mouse button or touch.
 func is_any_button(event: InputEvent) -> bool:
 	if event.is_echo() or event.is_action("toggle_fullscreen"):
@@ -73,6 +87,42 @@ func fade_to(alpha: float, time: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(_fade, "modulate:a", alpha, time)
 	await tw.finished
+
+
+## Ending cut: the picture freezes like a disc that stopped reading (the right part of the frame
+## slips up out of line) with that loud stuck-buffer buzz, then hard cut to black. Everything else is paused while it plays.
+func disc_crash(duration := 2.0) -> void:
+	# (Headless test runs have no picture to grab.)
+	var img: Image = null if DisplayServer.get_name() == "headless" else get_viewport().get_texture().get_image()
+	var layer := CanvasLayer.new()
+	layer.layer = 99
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = DISC_FREEZE_SHADER
+	if img:
+		mat.set_shader_parameter("frame", ImageTexture.create_from_image(img))
+	rect.material = mat
+	layer.add_child(rect)
+	get_tree().paused = true
+	var sfx := AudioStreamPlayer.new()
+	sfx.process_mode = Node.PROCESS_MODE_ALWAYS
+	sfx.stream = DISC_ERROR_SOUND
+	sfx.volume_db = -2.0
+	add_child(sfx)
+	# The frame freezes, then the right two thirds slips up and the buzz starts; it just holds there.
+	await get_tree().create_timer(0.12, true).timeout
+	mat.set_shader_parameter("shift", 0.035)
+	sfx.play()
+	await get_tree().create_timer(duration, true).timeout
+	set_black(true)
+	sfx.stop()
+	sfx.queue_free()
+	layer.queue_free()
+	get_tree().paused = false
 
 
 func set_black(on: bool) -> void:

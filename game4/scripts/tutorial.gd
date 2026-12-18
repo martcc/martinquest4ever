@@ -13,10 +13,16 @@ extends Node2D
 ## The first punch after Mary's instructions counts as a "whiff" if Jake is farther than this.
 @export var whiff_distance := 200.0
 ## Seconds without starting the fight before each of Mary's three interruptions.
-@export var stall_times: Array[float] = [25.0, 20.0, 18.0]
+@export var stall_times: Array[float] = [10.0, 10.0, 10.0]
 ## How long the camera lingers on a body before Mary speaks.
 @export var linger_time := 6.0
 @export var level_right := 4400.0
+## Mary is a crow on Martin's shoulder and turns human to talk. Set this to keep her human
+## (walking behind him) after she talks instead of turning back into a crow.
+@export var mary_stays_human := false
+## The "pacifist" route: once Martin keeps refusing to fight, she stays human from her first
+## complaint on, and the corruption creeps in on her human form.
+@export var pacifist_stays_human := true
 
 enum Phase { INTRO, EXPLORE, WAIT_FIGHT, FIGHT, ENDING }
 var phase := Phase.INTRO
@@ -42,7 +48,7 @@ var _cam_tween: Tween
 @onready var aura: ColorRect = $Aura/Rect
 @onready var music: AudioStreamPlayer = $Music
 @onready var drone: AudioStreamPlayer = $Drone
-@onready var gore: AudioStreamPlayer = $Gore
+@onready var fall_sound: AudioStreamPlayer = $Fall
 @onready var sting: AudioStreamPlayer = $Sting
 
 
@@ -58,6 +64,7 @@ func _ready() -> void:
 	martin.died.connect(_on_martin_died)
 	jake.died.connect(_on_jake_died)
 	jake.provoked.connect(_on_fight_started)
+	jake.talking.connect(_on_jake_talking)
 	martin.attack_started.connect(_on_martin_attack)
 	martin.health_changed.connect(hud.set_health)
 	martin.stamina_changed.connect(hud.set_stamina)
@@ -105,6 +112,8 @@ func _intro() -> void:
 	await _wait(0.4)
 	await _say("intro", false)
 	await martin.get_up()
+	if not mary_stays_human:
+		await mary.become_crow()
 	hud.fade(true)
 	music.play()
 	await _wait(0.15)
@@ -117,7 +126,7 @@ func _approach() -> void:
 	Game.log_beat("approach")
 	await _say("approach")
 	if phase == Phase.WAIT_FIGHT:
-		hud.show_hint("PUNCH:  U  /  (A)")
+		hud.show_hint("PUNCH:  " + Game.punch_button_name())
 
 
 func _on_martin_attack(_kind: StringName) -> void:
@@ -134,6 +143,8 @@ func _on_martin_attack(_kind: StringName) -> void:
 func _stall() -> void:
 	_stall_level += 1
 	Game.log_beat("stall %d" % _stall_level)
+	if pacifist_stays_human:
+		mary_stays_human = true
 	match _stall_level:
 		1:
 			_corruption_floor = 1
@@ -155,6 +166,17 @@ func _on_fight_started() -> void:
 	martin.max_x = level_right
 	if not music.playing:
 		music.play()
+
+
+## The music ducks under Jace's voice so he sits in the mix, then comes back up.
+var _music_db := 12.0
+var _duck_tw: Tween
+
+func _on_jake_talking(on: bool) -> void:
+	if _duck_tw:
+		_duck_tw.kill()
+	_duck_tw = create_tween()
+	_duck_tw.tween_property(music, "volume_db", _music_db - 9.0 if on else _music_db, 0.25 if on else 0.8)
 
 
 # ------------------------------------------------------------------ endings
@@ -187,7 +209,7 @@ func _on_martin_died(_f: Fighter) -> void:
 	jake.play_anim(&"idle")
 	await _death_sequence(martin, jake.facing)
 	# She comes to stand over his head.
-	await mary.walk_to(martin.head_position().x + 40.0 * signf(martin.rotation))
+	await mary.walk_to(martin.head_position().x + 40.0 * martin.down_side)
 	await _wait(0.6)
 	Game.set_prologue_outcome("martin_died")
 	await dialogue.play(_lines["martin_died"])
@@ -207,42 +229,35 @@ func _skinwalker_ending() -> void:
 	_camera_locked = true
 	await mary.walk_to(mary.talk_spot(110.0))
 	await dialogue.play(_lines["stall_3"])
-	# Silence. Then her.
+	# No jumpscare and no grey: the drone stops, she just stands there, cold, then the game "crashes".
 	drone.stop()
-	await _wait(1.4)
-	mary.become_skinwalker()
-	sting.play()
-	_shake = 18.0
-	_move_camera(Vector2(mary.position.x, mary.position.y - 170.0), 2.2, 0.0)
-	await _wait(0.6)
-	Game.set_black(true)
-	sting.stop()
+	await Game.disc_crash()
+	dialogue.close()
 	Game.set_prologue_outcome("skinwalker")
-	await _wait(4.0)
+	await _wait(3.0)
 	# The fake out: as if the game crashed back to the start.
 	Game.change_scene("res://scenes/screensaver.tscn", 0.0, 2.5)
 
 
-## The "realistic" death shared by both fight endings: music cuts, the body drops with the
-## gore sound and a pool of blood, then silence while the camera stays where it is.
+## The "realistic" death shared by both fight endings: music cuts, the last punch lands, the
+## body drops with one plain fall sound, then silence while the camera stays where it is.
+## Nothing else on purpose: no drips, stings or effects, so it reads as serious.
 func _death_sequence(victim: Fighter, fall_dir: int) -> void:
 	music.stop()
 	hud.fade(false, 0.3)
-	await _wait(0.12)
+	# The fall starts on the very frame the last punch lands, so that punch is what drops him.
 	victim.fall_dead(fall_dir)
 	await victim.impact
-	gore.play()
-	var pool := BloodPool.new()
-	pool.position = victim.head_position() - blood_layer.global_position
-	pool.position.y = victim.position.y - 4.0
-	blood_layer.add_child(pool)
+	fall_sound.play()
+	# No blood pool: he was beaten, not stabbed. The blood is on the body itself.
 	# No zoom, no filter, no drone: just silence while we look at the body.
 	await _wait(linger_time)
 
 
 func _cut_to_black_and_end(hold: float) -> void:
 	Game.log_beat("black, outcome = " + Game.prologue_outcome)
-	Game.set_black(true)
+	await Game.disc_crash()
+	dialogue.close()
 	music.stop()
 	drone.stop()
 	await _wait(hold)
@@ -266,6 +281,8 @@ func _say(key: String, mary_comes := true) -> void:
 	if phase != Phase.INTRO and phase != Phase.ENDING:
 		hud.fade(true, 0.3)
 	mary.following = true
+	if not mary_stays_human and phase != Phase.INTRO and phase != Phase.ENDING:
+		mary.become_crow()  # back to his shoulder while he gets moving again
 	_stall_timer = 0.0
 	_in_cutscene = false
 	if phase != Phase.INTRO and phase != Phase.ENDING:
@@ -293,17 +310,15 @@ func _lock_everyone() -> void:
 
 func _on_line_started(line: Dictionary, index: int) -> void:
 	var c := int(line.get("c", 0))
-	if phase != Phase.INTRO:
+	if phase != Phase.INTRO and _ending != "skinwalker":
 		c = maxi(c, _corruption_floor)
 	mary.set_corruption(c)
 	if _ending == "skinwalker":
-		# Every line she gets worse, comes a step closer, and the world gets darker.
-		_set_aura(clampf((c - 2) / 7.0, 0.0, 0.9))
+		# Every line she gets worse and comes a step closer. No red overlay: the world stays as it is.
 		var side := signf(mary.position.x - martin.position.x)
 		mary.position.x = martin.position.x + side * maxf(72.0, absf(mary.position.x - martin.position.x) - 8.0)
 		var z := 1.0 + index * 0.1
 		_move_camera(Vector2((mary.position.x + martin.position.x) * 0.5, 330.0 + index * 15.0), z, 0.6)
-		_shake = 2.0 + index
 
 
 func _move_camera(pos: Vector2, zoom: float, time: float) -> void:

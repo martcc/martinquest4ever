@@ -1,9 +1,8 @@
 extends CanvasLayer
-## Martin's health card from the original game (health and dash stamina) plus a control hint.
+## Martin's card: face, name and health bar, plus a control hint.
 
 @onready var card: Node2D = $Card
 @onready var health_sprite: Sprite2D = $Card/Health
-@onready var stamina_sprite: Sprite2D = $Card/Stamina
 @onready var hint: Label = $Hint
 
 var _hint_time := 0.0
@@ -21,8 +20,9 @@ func set_health(health: int, _max_health: int) -> void:
 	health_sprite.texture = load("res://assets/hud/health_%02d.png" % step)
 
 
-func set_stamina(ratio: float) -> void:
-	stamina_sprite.texture = load("res://assets/hud/stamina_%d.png" % clampi(roundi(ratio * 8.0), 0, 8))
+## Stamina (dash) is paused for now, so the card no longer shows it.
+func set_stamina(_ratio: float) -> void:
+	pass
 
 
 func show_hint(text: String) -> void:
