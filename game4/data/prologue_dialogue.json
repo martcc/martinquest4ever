@@ -15,9 +15,9 @@
 	],
 
 	"whiff": [
-		{"text": "Ummm... doctor... the enemy is over there...", "face": "confused", "c": 0},
-		{"text": "You're supposed to hit the button when you're near them. So the punch.... connects", "face": "confused", "c": 0},
-		{"text": "I'll just... leave you to it", "face": "confused", "c": 0}
+		{"text": "Ummm... doctor... the enemy is over there...", "face": "cold", "c": 0},
+		{"text": "You're supposed to hit the button when you're near them. So the punch.... connects", "face": "cold", "c": 0},
+		{"text": "I'll just... leave you to it", "face": "cold", "c": 0}
 	],
 
 	"stall_1": [
