@@ -26,8 +26,9 @@ enum Form { SHOULDER, FLYING, HUMAN }
 ## Size of the crow on his shoulder and in flight. She grows to her full size (the
 ## Sprite's scale) while flying to the spot where she transforms, and shrinks on the way back.
 @export var crow_scale := 0.40
-## Pushes the perched crow down onto the shoulder (world pixels).
-@export var perch_drop := 2.0
+## Pushes the perched crow down onto the shoulder, in world pixels (one of Martin's art pixels
+## is about 1.7).
+@export var perch_drop := 3.5
 
 var leader: Fighter
 ## Human form only: when false she stands still or walks to a spot given by walk_to().
