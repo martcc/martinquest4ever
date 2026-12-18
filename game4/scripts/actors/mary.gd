@@ -91,6 +91,8 @@ func _process_human(delta: float) -> void:
 	if _busy:
 		return
 	var dx := 0.0
+	if _going or not following:
+		_catching = false   # catching up only means something while she follows him
 	if _going:
 		dx = _goto - position.x
 		if absf(dx) <= 4.0:
@@ -127,7 +129,7 @@ func _process_human(delta: float) -> void:
 		_facing = 1 if step > 0.0 else -1
 		_idle_wait = 0.0
 		_play(&"walk")
-	elif _catching or (sprite.animation == &"human_walk" and _idle_wait < 0.12 and not _going):
+	elif following and (_catching or (sprite.animation == &"human_walk" and _idle_wait < 0.12)):
 		# Keep the walk going through a one-frame pause instead of flashing the idle.
 		_idle_wait += delta
 	else:
