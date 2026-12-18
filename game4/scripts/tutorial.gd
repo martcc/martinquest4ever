@@ -64,6 +64,7 @@ func _ready() -> void:
 	martin.died.connect(_on_martin_died)
 	jake.died.connect(_on_jake_died)
 	jake.provoked.connect(_on_fight_started)
+	jake.talking.connect(_on_jake_talking)
 	martin.attack_started.connect(_on_martin_attack)
 	martin.health_changed.connect(hud.set_health)
 	martin.stamina_changed.connect(hud.set_stamina)
@@ -165,6 +166,17 @@ func _on_fight_started() -> void:
 	martin.max_x = level_right
 	if not music.playing:
 		music.play()
+
+
+## The music ducks under Jace's voice so he sits in the mix, then comes back up.
+var _music_db := 12.0
+var _duck_tw: Tween
+
+func _on_jake_talking(on: bool) -> void:
+	if _duck_tw:
+		_duck_tw.kill()
+	_duck_tw = create_tween()
+	_duck_tw.tween_property(music, "volume_db", _music_db - 9.0 if on else _music_db, 0.25 if on else 0.8)
 
 
 # ------------------------------------------------------------------ endings

@@ -32,26 +32,34 @@ var _kick_landed := false
 
 @onready var kick_sound: AudioStreamPlayer2D = $KickSound
 
-## His recorded lines: one as the fight starts, one when he drops to half health.
-## Death cuts whatever he is saying off at once.
-const VOICE_FIRST_PUNCH := preload("res://assets/jake/voice/first_punch.wav")
-const VOICE_HALF_HEALTH := preload("res://assets/jake/voice/half_health.wav")
-var _voice: AudioStreamPlayer
-var _said_half := false
+## His recorded line when the fight starts. Death cuts it off at once.
+const VOICE_FIGHT_START := preload("res://assets/jake/voice/fight_start.wav")
+## True while he is talking, so the music can duck under him.
+signal talking(on: bool)
+var _voice: AudioStreamPlayer2D
 
 
 func _ready() -> void:
 	super._ready()
-	_voice = AudioStreamPlayer.new()
-	_voice.bus = &"Master"
+	_voice = AudioStreamPlayer2D.new()
+	_voice.position = Vector2(0, -60)
+	_voice.max_distance = 3000.0
 	add_child(_voice)
-	died.connect(func(_f): _voice.stop())
+	_voice.finished.connect(func(): talking.emit(false))
+	died.connect(func(_f): _stop_voice())
+
+
+func _stop_voice() -> void:
+	if _voice.playing:
+		_voice.stop()
+		talking.emit(false)
 
 
 func _say(stream: AudioStream) -> void:
 	_voice.stop()
 	_voice.stream = stream
 	_voice.play()
+	talking.emit(true)
 
 
 func _physics_process(delta: float) -> void:
@@ -137,13 +145,10 @@ func take_hit(damage: int, knockback: float, stun: float, direction: int) -> voi
 		hostile = true
 		_decision_time = 0.25
 		provoked.emit()
-		_say(VOICE_FIRST_PUNCH)
+		_say(VOICE_FIGHT_START)
 	super.take_hit(damage, knockback, stun, direction)
 	if dead:
-		_voice.stop()
-	elif not _said_half and health * 2 <= max_health:
-		_said_half = true
-		_say(VOICE_HALF_HEALTH)
+		_stop_voice()
 
 
 func can_be_knocked() -> bool:
