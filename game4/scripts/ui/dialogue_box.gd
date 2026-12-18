@@ -141,7 +141,7 @@ func _process(delta: float) -> void:
 	if is_open and _typing:
 		var before := text.visible_characters
 		_visible_f += chars_per_second * _speed * delta
-		text.visible_characters = mini(int(_visible_f), text.get_total_character_count())
+		text.visible_characters = mini(int(_visible_f), _type_end())
 		if text.visible_characters != before and text.visible_characters % _blip_every == 0:
 			var ch := text.text.substr(text.visible_characters - 1, 1)
 			var l := ch.to_lower()
@@ -149,11 +149,12 @@ func _process(delta: float) -> void:
 				blip.stream = _voice[l] if _voice.has(l) else _voice[VOICE_VOWEL[l] + "_c"]
 				blip.pitch_scale = pow(2.0, randf_range(-2.0, 3.0) / 12.0)
 				blip.play()
-		if text.visible_characters >= text.get_total_character_count():
+		if text.visible_characters >= _type_end():
 			_typing = false
 			if _no_skip:
-				# The last line of an ending: no button needed, the game "crashes" right as it ends.
-				get_tree().create_timer(0.25).timeout.connect(func(): _line_done.emit())
+				# The last line of an ending: no button needed, the game "crashes" the instant
+				# the last word is out, before its full stop ever appears.
+				_line_done.emit()
 	if is_open and _no_skip:
 		# Dramatic last line: the words shake while they appear.
 		_shake_t -= delta
@@ -162,6 +163,15 @@ func _process(delta: float) -> void:
 			text.position = _text_base + Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
 	if is_open and not _typing and not _no_skip:
 		next_arrow.visible = fmod(_line_age, 0.8) < 0.5
+
+
+## How many characters to type. Ending lines stop short of their final punctuation.
+func _type_end() -> int:
+	var n := text.get_total_character_count()
+	if _no_skip:
+		while n > 0 and ".!?".contains(text.text.substr(n - 1, 1)):
+			n -= 1
+	return n
 
 
 func _unhandled_input(event: InputEvent) -> void:
