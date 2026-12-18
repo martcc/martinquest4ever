@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cv2ifsyc41pu4"
-path="res://.godot/imported/happy_c1.png-2fdedd385cf3bdd42c0b88e9f74c8de3.ctex"
+uid="uid://jkldm2tplebe"
+path="res://.godot/imported/sad_c0.png-48e78ceaa61d7f9ef7a656bc9c2cb0af.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mary/portraits/happy_c1.png"
-dest_files=["res://.godot/imported/happy_c1.png-2fdedd385cf3bdd42c0b88e9f74c8de3.ctex"]
+source_file="res://assets/mary/portraits/sad_c0.png"
+dest_files=["res://.godot/imported/sad_c0.png-48e78ceaa61d7f9ef7a656bc9c2cb0af.ctex"]
 
 [params]
 

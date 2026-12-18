@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyk61rdgc5jcn"
-path="res://.godot/imported/cold_c1.png-9437d14675babdedfae50d485ea6b1da.ctex"
+uid="uid://bvn5u0fkk2ua1"
+path="res://.godot/imported/cold_c0.png-716ad225b7ad3ff7069439f984c5910b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mary/portraits/cold_c1.png"
-dest_files=["res://.godot/imported/cold_c1.png-9437d14675babdedfae50d485ea6b1da.ctex"]
+source_file="res://assets/mary/portraits/cold_c0.png"
+dest_files=["res://.godot/imported/cold_c0.png-716ad225b7ad3ff7069439f984c5910b.ctex"]
 
 [params]
 

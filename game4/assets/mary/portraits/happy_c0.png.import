@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dforqkgx5pc7f"
-path="res://.godot/imported/annoyed_c2.png-2d8473013e15fd4fc6834e086f512c2a.ctex"
+uid="uid://dn16m76ji6fy4"
+path="res://.godot/imported/happy_c0.png-6c6c7a67f422393200c263ebfefe609a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mary/portraits/annoyed_c2.png"
-dest_files=["res://.godot/imported/annoyed_c2.png-2d8473013e15fd4fc6834e086f512c2a.ctex"]
+source_file="res://assets/mary/portraits/happy_c0.png"
+dest_files=["res://.godot/imported/happy_c0.png-6c6c7a67f422393200c263ebfefe609a.ctex"]
 
 [params]
 

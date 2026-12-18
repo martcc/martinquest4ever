@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6r2hht0tgtli"
-path="res://.godot/imported/sad_c1.png-8ad727a4fcb0ddbab4ca8a12ad971bfe.ctex"
+uid="uid://bwuul7twqhv18"
+path="res://.godot/imported/obsessed_c0.png-adaed0712cff07215b45e532ff060ef2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mary/portraits/sad_c1.png"
-dest_files=["res://.godot/imported/sad_c1.png-8ad727a4fcb0ddbab4ca8a12ad971bfe.ctex"]
+source_file="res://assets/mary/portraits/obsessed_c0.png"
+dest_files=["res://.godot/imported/obsessed_c0.png-adaed0712cff07215b45e532ff060ef2.ctex"]
 
 [params]
 
