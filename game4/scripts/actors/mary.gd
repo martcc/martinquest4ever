@@ -44,6 +44,9 @@ var _goto := 0.0
 var _going := false
 var _facing := 1
 var _busy := false          # a scripted crow move (takeoff, landing, transform) is running
+var _returning := false     # become_crow (back to his shoulder) is running and may be cut short
+var _move_id := 0           # bumped to cancel a running return to the shoulder
+var _shrink_tw: Tween
 var _crow_target := Vector2.ZERO
 var _catching := false       # human form: walking to catch up with Martin
 var _leader_last_x := 0.0
@@ -147,6 +150,10 @@ func _process_human(delta: float) -> void:
 
 ## Walks to x and returns when she gets there. A crow flies there and turns human first.
 func walk_to(x: float) -> void:
+	# Called while she's still heading back to his shoulder (he punched or walked on mid-return):
+	# drop that move right where she is instead of letting the two moves wait on each other.
+	if _returning:
+		_cancel_return()
 	if form != Form.HUMAN:
 		await become_human(x)
 		return
@@ -232,6 +239,9 @@ func become_crow(to_shoulder := true) -> void:
 	if form != Form.HUMAN:
 		form = Form.SHOULDER if to_shoulder else Form.FLYING
 		return
+	_move_id += 1
+	var id := _move_id
+	_returning = true
 	_busy = true
 	_going = false
 	# The crow at the end of the reverse transform faces left; point it at Martin.
@@ -239,6 +249,8 @@ func become_crow(to_shoulder := true) -> void:
 	sprite.flip_h = to_right
 	_play_raw(&"untransform")
 	await sprite.animation_finished
+	if id != _move_id:
+		return
 	crow.global_position = _hover_point(global_position, to_right)
 	crow.scale = sprite.scale   # same size as the crow in the transform's last frame
 	_set_crow_flip(to_right)
@@ -246,8 +258,28 @@ func become_crow(to_shoulder := true) -> void:
 	_show_form()
 	crow.play(&"fly")
 	if to_shoulder:
-		await _fly_to_shoulder()
+		await _fly_to_shoulder(id)
+	if id != _move_id:
+		return
+	_returning = false
 	_busy = false
+
+
+## Stop a return to the shoulder part way: still human, she just stands there; already a crow,
+## she keeps flying from where she is (walk_to then turns her human where she's needed).
+func _cancel_return() -> void:
+	_move_id += 1
+	_returning = false
+	_busy = false
+	if _shrink_tw:
+		_shrink_tw.kill()
+	if form == Form.HUMAN:
+		_show_form()
+		_play(&"idle", true)
+	else:
+		form = Form.FLYING
+		crow.speed_scale = 1.0
+		crow.play(&"fly")
 
 
 ## Leave his shoulder, fly to the air above x at half her height and turn human there.
@@ -320,11 +352,13 @@ func _play_crow_within(anim: StringName, time: float) -> void:
 
 
 ## Straight to his shoulder at a steady speed (it follows him if he moves), landing at the end.
-func _fly_to_shoulder() -> void:
+func _fly_to_shoulder(id := -1) -> void:
 	var p: Variant = shoulder_point()
 	var tries := 0
 	while p == null and tries < 120:
 		await get_tree().process_frame
+		if id != -1 and id != _move_id:
+			return
 		p = shoulder_point()
 		tries += 1
 	if p == null:
@@ -334,8 +368,8 @@ func _fly_to_shoulder() -> void:
 	var spd := maxf(fly_speed, crow.global_position.distance_to(p) / dur)
 	var land_time := minf(0.25, dur * 0.4)
 	crow.play(&"fly")
-	var shrink := create_tween()
-	shrink.tween_property(crow, "scale", Vector2.ONE * crow_scale, dur).set_trans(Tween.TRANS_LINEAR)
+	_shrink_tw = create_tween()
+	_shrink_tw.tween_property(crow, "scale", Vector2.ONE * crow_scale, dur).set_trans(Tween.TRANS_LINEAR)
 	while true:
 		var dt := get_process_delta_time()
 		p = shoulder_point()
@@ -351,6 +385,8 @@ func _fly_to_shoulder() -> void:
 		if d.length() / spd < land_time and crow.animation != &"land":
 			_play_crow_within(&"land", land_time)
 		await get_tree().process_frame
+		if id != -1 and id != _move_id:
+			return
 	crow.speed_scale = 1.0
 	crow.play(&"perch")
 

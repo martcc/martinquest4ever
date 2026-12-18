@@ -23,6 +23,9 @@ var _visible_f := 0.0
 var _speed := 1.0
 var _no_skip := false  # dramatic last lines: no fast-forward, the text takes its time
 var _line_age := 0.0
+var _hold_open := false   # a dramatic last line stays on screen after play() returns (the crash freezes it)
+var _text_base := Vector2.ZERO
+var _shake_t := 0.0
 var _blip_every := 2
 var _choice := 0
 var _choice_count := 0
@@ -44,6 +47,7 @@ func _ready() -> void:
 	box.visible = false
 	choice_box.visible = false
 	blip.stream = BLIP
+	_text_base = text.position
 
 
 func play(lines: Array) -> void:
@@ -52,6 +56,16 @@ func play(lines: Array) -> void:
 	for i in lines.size():
 		_show_line(lines[i], i)
 		await _line_done
+	is_open = false
+	if not _hold_open:
+		box.visible = false
+
+
+## Hide a line that was left on screen for the ending crash.
+func close() -> void:
+	_hold_open = false
+	_no_skip = false
+	text.position = _text_base
 	box.visible = false
 	is_open = false
 
@@ -101,6 +115,8 @@ func _show_line(line: Dictionary, index: int) -> void:
 	_visible_f = 0.0
 	_speed = float(line.get("speed", 1.0))
 	_no_skip = bool(line.get("no_skip", false))
+	_hold_open = _no_skip
+	text.position = _text_base
 	_blip_every = 2 if _corruption < 3 else 999999  # she stops "beeping" once she's wrong
 	_typing = true
 	_line_age = 0.0
@@ -122,7 +138,16 @@ func _process(delta: float) -> void:
 				blip.play()
 		if text.visible_characters >= text.get_total_character_count():
 			_typing = false
-	if is_open and not _typing:
+			if _no_skip:
+				# The last line of an ending: no button needed, the game "crashes" right as it ends.
+				get_tree().create_timer(0.25).timeout.connect(func(): _line_done.emit())
+	if is_open and _no_skip:
+		# Dramatic last line: the words shake while they appear.
+		_shake_t -= delta
+		if _shake_t <= 0.0:
+			_shake_t = 0.04
+			text.position = _text_base + Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
+	if is_open and not _typing and not _no_skip:
 		next_arrow.visible = fmod(_line_age, 0.8) < 0.5
 
 
@@ -143,9 +168,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if _line_age < input_grace:
 		return
+	if _no_skip:
+		return
 	if _typing:
-		if _no_skip:
-			return
 		_typing = false
 		text.visible_characters = -1
 		_line_age = 0.0
