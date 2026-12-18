@@ -16,11 +16,9 @@ scale = Vector2(0.704, 0.718)
 
 [node name="Background" type="Sprite2D" parent="Card"]
 texture = ExtResource("2")
-offset = Vector2(0, 40)
 
 [node name="Health" type="Sprite2D" parent="Card"]
 texture = ExtResource("3")
-offset = Vector2(0, 40)
 
 [node name="Base" type="Sprite2D" parent="Card"]
 texture = ExtResource("4")

@@ -34,6 +34,8 @@ var _corruption := 0
 @onready var box: Control = $Box
 @onready var panel: Panel = $Box/Panel
 @onready var portrait: TextureRect = $Box/Portrait
+@onready var portrait_backdrop: TextureRect = $Box/Backdrop
+@onready var portrait_frame: TextureRect = $Box/Frame
 @onready var name_label: Label = $Box/Panel/Name
 @onready var text: Label = $Box/Panel/Text
 @onready var next_arrow: Label = $Box/Panel/Next
@@ -109,6 +111,10 @@ func _show_line(line: Dictionary, index: int) -> void:
 		var t := clampf((_corruption - 2) / 6.0, 0.0, 1.0)
 		style.border_color = Color(1.0, 0.55, 0.75).lerp(Color(0.45, 0.0, 0.05), t)
 		style.bg_color = Color(0.09, 0.06, 0.14, 0.94).lerp(Color(0.02, 0.0, 0.0, 0.97), t)
+	# Her portrait frame and backdrop go cold with the box.
+	var ft := clampf((_corruption - 2) / 6.0, 0.0, 1.0)
+	portrait_frame.self_modulate = Color.WHITE.lerp(Color(0.45, 0.0, 0.05), ft)
+	portrait_backdrop.self_modulate = Color.WHITE.lerp(Color(0.25, 0.05, 0.05), ft)
 	text.add_theme_color_override(&"font_color", Color.WHITE.lerp(Color(0.85, 0.15, 0.15), clampf((_corruption - 4) / 4.0, 0.0, 1.0)))
 	text.text = str(line.get("text", ""))
 	text.visible_characters = 0
