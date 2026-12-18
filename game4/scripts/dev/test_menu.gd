@@ -1,0 +1,166 @@
+extends CanvasLayer
+## Test start menu. Press F9 (or Select / Share on a gamepad) anywhere to jump straight to a
+## point of the game, or to change the save, without playing from the start.
+## Only loaded in debug runs (playing from the Godot editor), never in an exported game.
+## From the command line: godot --path game4 -- --start=<point>   (ids in POINTS below; --start=menu just opens this menu)
+
+const POINTS := [
+	# [id, label]
+	["screensaver", "Screensaver (first launch)"],
+	["title", "Title screen"],
+	["prologue", "Prologue: from the start"],
+	["prologue_jace", "Prologue: walking up to Jace (intro skipped)"],
+	["prologue_stall", "Prologue: at Jace, Mary loses patience fast (3 s waits)"],
+	["prologue_win", "Prologue: next to Jace, he has 1 HP (win ending)"],
+	["prologue_lose", "Prologue: next to Jace, Martin has 1 HP (death ending)"],
+	["main_menu", "Main menu"],
+	["courtyard", "Chapter 1: GSSM courtyard"],
+]
+
+const SAVE_ACTIONS := [
+	["wipe", "Save: wipe everything (like a fresh install)"],
+	["outcome:protect_yes", "Save: prologue ending = protect YES"],
+	["outcome:protect_no", "Save: prologue ending = protect NO"],
+	["outcome:martin_died", "Save: prologue ending = Martin died"],
+	["outcome:skinwalker", "Save: prologue ending = skinwalker"],
+	["chapter:", "Save: no game started (menu says NEW GAME)"],
+	["chapter:courtyard", "Save: game at the courtyard (menu says CONTINUE)"],
+]
+
+var _panel: PanelContainer
+var _status: Label
+var _list: VBoxContainer
+var _was_paused := false
+
+
+func _ready() -> void:
+	layer = 120
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build()
+	_panel.visible = false
+
+
+func _input(event: InputEvent) -> void:
+	var toggle := false
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9:
+		toggle = true
+	elif event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK:
+		toggle = true
+	elif _panel.visible and event.is_action_pressed(&"ui_cancel"):
+		toggle = true
+	if toggle:
+		get_viewport().set_input_as_handled()
+		if _panel.visible:
+			close()
+		else:
+			open()
+
+
+func open() -> void:
+	_was_paused = get_tree().paused
+	get_tree().paused = true
+	_refresh_status()
+	_panel.visible = true
+	(_list.get_child(0) as Button).grab_focus()
+
+
+func close() -> void:
+	_panel.visible = false
+	get_tree().paused = _was_paused
+
+
+## Jump to a point of the game (ids from POINTS).
+func jump(point: String) -> void:
+	if point == "menu":
+		open()
+		return
+	if _panel.visible:
+		_panel.visible = false
+	get_tree().paused = false
+	Game.test_start = ""
+	match point:
+		"screensaver":
+			Game.change_scene(Game.SCREENSAVER, 0.2, 0.4)
+		"title":
+			Game.change_scene(Game.TITLE, 0.2, 0.4)
+		"main_menu":
+			Game.change_scene(Game.MAIN_MENU, 0.2, 0.4)
+		"courtyard":
+			Game.set_chapter("courtyard")
+			Game.change_scene(Game.CHAPTER_SCENES["courtyard"], 0.2, 0.4)
+		_:
+			if point.begins_with("prologue"):
+				Game.test_start = point.trim_prefix("prologue").trim_prefix("_")
+				Game.change_scene(Game.PROLOGUE, 0.2, -1.0)
+			else:
+				push_warning("Unknown test start point: " + point)
+
+
+func _save_action(action: String) -> void:
+	if action == "wipe":
+		Game.wipe_save()
+	elif action.begins_with("outcome:"):
+		Game.set_prologue_outcome(action.get_slice(":", 1))
+	elif action.begins_with("chapter:"):
+		Game.set_chapter(action.get_slice(":", 1))
+	_refresh_status()
+
+
+func _refresh_status() -> void:
+	_status.text = "Save:  prologue ending = %s    chapter = %s" % [
+		Game.prologue_outcome if Game.intro_done() else "(none, intro plays on launch)",
+		Game.chapter if Game.has_game() else "(none, NEW GAME)",
+	]
+
+
+func _build() -> void:
+	_panel = PanelContainer.new()
+	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0, 0, 0, 0.88)
+	bg.content_margin_left = 40
+	bg.content_margin_right = 40
+	bg.content_margin_top = 24
+	bg.content_margin_bottom = 24
+	_panel.add_theme_stylebox_override("panel", bg)
+	add_child(_panel)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	_panel.add_child(col)
+
+	var title := Label.new()
+	title.text = "TEST START  (F9 / Esc to close)"
+	title.add_theme_font_size_override("font_size", 18)
+	col.add_child(title)
+	_status = Label.new()
+	_status.add_theme_font_size_override("font_size", 11)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.modulate = Color(1, 0.85, 0.4)
+	col.add_child(_status)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 2)
+	scroll.add_child(_list)
+
+	for p in POINTS:
+		_add_button(p[1], jump.bind(p[0]))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 10
+	_list.add_child(gap)
+	for a in SAVE_ACTIONS:
+		_add_button(a[1], _save_action.bind(a[0]))
+
+
+func _add_button(text: String, action: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", 12)
+	b.pressed.connect(action)
+	_list.add_child(b)

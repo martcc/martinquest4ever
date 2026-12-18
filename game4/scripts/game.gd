@@ -3,9 +3,27 @@ extends Node
 ## fullscreen toggle and the "press any button" check used by the menus.
 
 const SAVE_PATH := "user://save.cfg"
+## Autopilot test runs use their own save so they never touch a real one.
+const AUTOPILOT_SAVE_PATH := "user://save_autopilot.cfg"
+
+const SCREENSAVER := "res://scenes/screensaver.tscn"
+const TITLE := "res://scenes/title.tscn"
+const PROLOGUE := "res://scenes/tutorial.tscn"
+const MAIN_MENU := "res://scenes/main_menu.tscn"
+
+## Where "Continue" takes you, per saved chapter.
+const CHAPTER_SCENES := {
+	"courtyard": "res://scenes/courtyard.tscn",
+}
 
 ## How the prologue ended: "", "skinwalker", "martin_died", "protect_yes" or "protect_no".
+## Empty means the intro has never been finished, so the game boots into it.
 var prologue_outcome := ""
+## The chapter the main game is at ("" until New Game is picked). Continue loads it.
+var chapter := ""
+## Test start: which point of the prologue to jump to ("" = from the beginning).
+## Set by the test menu (F9) or `-- --start=<point>`; the prologue reads and clears it.
+var test_start := ""
 ## True when the dev autopilot is driving (turns on story logging).
 var autopilot := false
 
@@ -33,8 +51,9 @@ func _ready() -> void:
 	_ui_sound = AudioStreamPlayer.new()
 	_ui_sound.volume_db = -14.0
 	add_child(_ui_sound)
-	_load()
 	_start_dev_autopilot()
+	_load()
+	_start_dev_menu()
 
 
 ## Menu "select" blip. Lives here so it keeps playing across scene changes.
@@ -146,17 +165,75 @@ func change_scene(path: String, fade_out := 0.6, fade_in := 0.6) -> void:
 		fade_to(0.0, fade_in)
 
 
+# ------------------------------------------------------------------ saving
+
+## True once the intro (screensaver, title, prologue) has been played to one of its endings.
+func intro_done() -> bool:
+	return prologue_outcome != ""
+
+
+## True once a main game has been started (the menu then says CONTINUE instead of NEW GAME).
+func has_game() -> bool:
+	return chapter != ""
+
+
+## Where the game opens: the intro on the very first launch, the main menu after that.
+func boot_scene() -> String:
+	return MAIN_MENU if intro_done() else SCREENSAVER
+
+
+## The scene "Continue" opens.
+func chapter_scene() -> String:
+	return CHAPTER_SCENES.get(chapter, CHAPTER_SCENES["courtyard"])
+
+
 func set_prologue_outcome(outcome: String) -> void:
 	prologue_outcome = outcome
+	save()
+
+
+func set_chapter(id: String) -> void:
+	chapter = id
+	save()
+
+
+func save() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("story", "prologue_outcome", outcome)
-	cfg.save(SAVE_PATH)
+	cfg.set_value("story", "prologue_outcome", prologue_outcome)
+	cfg.set_value("progress", "chapter", chapter)
+	cfg.save(_save_path())
+
+
+## Forget everything, as if the game was just installed.
+func wipe_save() -> void:
+	prologue_outcome = ""
+	chapter = ""
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path()))
+
+
+func _save_path() -> String:
+	return AUTOPILOT_SAVE_PATH if autopilot else SAVE_PATH
 
 
 func _load() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
+	if cfg.load(_save_path()) == OK:
 		prologue_outcome = cfg.get_value("story", "prologue_outcome", "")
+		chapter = cfg.get_value("progress", "chapter", "")
+
+
+# ------------------------------------------------------------------ test start
+
+## The test menu (F9) and `-- --start=<point>` only exist in debug runs (playing from the
+## Godot editor), never in an exported release build.
+func _start_dev_menu() -> void:
+	if not OS.is_debug_build():
+		return
+	var menu: Node = load("res://scripts/dev/test_menu.gd").new()
+	add_child(menu)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--start="):
+			menu.call_deferred("jump", arg.get_slice("=", 1))
 
 
 var _clock := 0.0
