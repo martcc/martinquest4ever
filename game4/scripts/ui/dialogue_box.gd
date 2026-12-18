@@ -21,6 +21,7 @@ var is_choosing := false
 var _typing := false
 var _visible_f := 0.0
 var _speed := 1.0
+var _no_skip := false  # dramatic last lines: no fast-forward, the text takes its time
 var _line_age := 0.0
 var _blip_every := 2
 var _choice := 0
@@ -99,6 +100,7 @@ func _show_line(line: Dictionary, index: int) -> void:
 	text.visible_characters = 0
 	_visible_f = 0.0
 	_speed = float(line.get("speed", 1.0))
+	_no_skip = bool(line.get("no_skip", false))
 	_blip_every = 2 if _corruption < 3 else 999999  # she stops "beeping" once she's wrong
 	_typing = true
 	_line_age = 0.0
@@ -142,6 +144,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _line_age < input_grace:
 		return
 	if _typing:
+		if _no_skip:
+			return
 		_typing = false
 		text.visible_characters = -1
 		_line_age = 0.0

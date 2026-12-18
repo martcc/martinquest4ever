@@ -15,6 +15,8 @@ var _changing := false
 var _ui_sound: AudioStreamPlayer
 
 const SELECT_SOUND := preload("res://assets/audio/selecting.mp3")
+const DISC_ERROR_SOUND := preload("res://assets/sfx/disc_error.wav")
+const DISC_FREEZE_SHADER := preload("res://shaders/disc_freeze.gdshader")
 
 
 func _ready() -> void:
@@ -73,6 +75,47 @@ func fade_to(alpha: float, time: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(_fade, "modulate:a", alpha, time)
 	await tw.finished
+
+
+## Ending cut: the picture freezes like a disc that stopped reading, breaks up with that loud
+## stuck-buffer buzz, then hard cut to black. Everything else is paused while it plays.
+func disc_crash(duration := 2.0) -> void:
+	# (Headless test runs have no picture to grab.)
+	var img: Image = null if DisplayServer.get_name() == "headless" else get_viewport().get_texture().get_image()
+	var layer := CanvasLayer.new()
+	layer.layer = 99
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = DISC_FREEZE_SHADER
+	if img:
+		mat.set_shader_parameter("frame", ImageTexture.create_from_image(img))
+	rect.material = mat
+	layer.add_child(rect)
+	get_tree().paused = true
+	var sfx := AudioStreamPlayer.new()
+	sfx.process_mode = Node.PROCESS_MODE_ALWAYS
+	sfx.stream = DISC_ERROR_SOUND
+	sfx.volume_db = -2.0
+	add_child(sfx)
+	# A beat of plain frozen frame first, so it reads as "the game froze", then it breaks up.
+	await get_tree().create_timer(0.12, true).timeout
+	sfx.play()
+	var t := 0.0
+	while t < duration:
+		var step := randf_range(0.03, 0.09)
+		mat.set_shader_parameter("seed", randf() * 100.0)
+		mat.set_shader_parameter("amount", clampf(0.25 + t / duration, 0.0, 1.0) * randf_range(0.6, 1.0))
+		await get_tree().create_timer(step, true).timeout
+		t += step
+	set_black(true)
+	sfx.stop()
+	sfx.queue_free()
+	layer.queue_free()
+	get_tree().paused = false
 
 
 func set_black(on: bool) -> void:

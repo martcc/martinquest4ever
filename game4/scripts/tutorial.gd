@@ -217,11 +217,10 @@ func _skinwalker_ending() -> void:
 	_camera_locked = true
 	await mary.walk_to(mary.talk_spot(110.0))
 	await dialogue.play(_lines["stall_3"])
-	# No jumpscare: the drone stops and she just stands there, grey and faceless, then black.
+	# No jumpscare and no grey: the drone stops, she just stands there, cold, then the game "crashes".
 	drone.stop()
-	mary.become_faceless()
 	await _wait(3.0)
-	Game.set_black(true)
+	await Game.disc_crash()
 	Game.set_prologue_outcome("skinwalker")
 	await _wait(3.0)
 	# The fake out: as if the game crashed back to the start.
@@ -245,7 +244,7 @@ func _death_sequence(victim: Fighter, fall_dir: int) -> void:
 
 func _cut_to_black_and_end(hold: float) -> void:
 	Game.log_beat("black, outcome = " + Game.prologue_outcome)
-	Game.set_black(true)
+	await Game.disc_crash()
 	music.stop()
 	drone.stop()
 	await _wait(hold)
@@ -298,12 +297,11 @@ func _lock_everyone() -> void:
 
 func _on_line_started(line: Dictionary, index: int) -> void:
 	var c := int(line.get("c", 0))
-	if phase != Phase.INTRO:
+	if phase != Phase.INTRO and _ending != "skinwalker":
 		c = maxi(c, _corruption_floor)
 	mary.set_corruption(c)
 	if _ending == "skinwalker":
-		# Every line she gets worse, comes a step closer, and the world gets darker.
-		_set_aura(clampf((c - 2) / 7.0, 0.0, 0.9))
+		# Every line she gets worse and comes a step closer. No red overlay: the world stays as it is.
 		var side := signf(mary.position.x - martin.position.x)
 		mary.position.x = martin.position.x + side * maxf(72.0, absf(mary.position.x - martin.position.x) - 8.0)
 		var z := 1.0 + index * 0.1

@@ -25,23 +25,23 @@
 	],
 
 	"stall_2": [
-		{"text": "Doctor. Start the fight.", "face": "annoyed", "c": 2, "speed": 0.6}
+		{"text": "Doctor. Start the fight.", "face": "cold", "c": 2, "speed": 0.6}
 	],
 
 	"stall_3": [
-		{"text": "Why won't you fight?", "face": "blank", "c": 3, "speed": 0.5},
-		{"text": "This is the game, you wanted to play this game.", "face": "blank", "c": 4, "speed": 0.5},
-		{"text": "...", "face": "blank", "c": 5, "speed": 0.2},
-		{"text": "Why won't you play the game?", "face": "blank", "c": 6, "speed": 0.45},
-		{"text": "...", "face": "blank", "c": 7, "speed": 0.2},
-		{"text": "I want your skin", "face": "blank", "c": 8, "speed": 0.3}
+		{"text": "Why won't you fight?", "face": "cold", "c": 0, "speed": 0.5},
+		{"text": "This is the game, you wanted to play this game.", "face": "cold", "c": 0, "speed": 0.5},
+		{"text": "...", "face": "cold", "c": 0, "speed": 0.2},
+		{"text": "Why won't you play the game?", "face": "cold", "c": 0, "speed": 0.45},
+		{"text": "...", "face": "cold", "c": 0, "speed": 0.2},
+		{"text": "This is what you wanted.", "face": "cold", "c": 0, "speed": 0.15, "no_skip": true}
 	],
 
 	"martin_died": [
 		{"text": "...", "face": "cold", "c": 1, "speed": 0.2},
 		{"text": "You live a peaceful life", "face": "cold", "c": 1, "speed": 0.6},
 		{"text": "Not because you want to, but because you lack the strength to enforce your will", "face": "cold", "c": 1, "speed": 0.6},
-		{"text": "You really are pathetic", "face": "cold", "c": 1, "speed": 0.5}
+		{"text": "You really are pathetic", "face": "cold", "c": 1, "speed": 0.15, "no_skip": true}
 	],
 
 	"jake_died": [
@@ -58,12 +58,12 @@
 	},
 
 	"protect_yes": [
-		{"text": "I will never leave your side doctor.", "face": "happy", "c": 2, "speed": 0.7}
+		{"text": "I will never leave your side doctor.", "face": "happy", "c": 2, "speed": 0.15, "no_skip": true}
 	],
 
 	"protect_no": [
 		{"text": "...", "face": "sad", "c": 1, "speed": 0.2},
 		{"text": "Then,", "face": "sad", "c": 1, "speed": 0.5},
-		{"text": "promise that you'll let me go", "face": "sad", "c": 1, "speed": 0.5}
+		{"text": "promise that you'll let me go", "face": "sad", "c": 1, "speed": 0.15, "no_skip": true}
 	]
 }
