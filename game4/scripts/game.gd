@@ -77,8 +77,8 @@ func fade_to(alpha: float, time: float) -> void:
 	await tw.finished
 
 
-## Ending cut: the picture freezes like a disc that stopped reading, breaks up with that loud
-## stuck-buffer buzz, then hard cut to black. Everything else is paused while it plays.
+## Ending cut: the picture freezes like a disc that stopped reading (the right part of the frame
+## slips up out of line) with that loud stuck-buffer buzz, then hard cut to black. Everything else is paused while it plays.
 func disc_crash(duration := 2.0) -> void:
 	# (Headless test runs have no picture to grab.)
 	var img: Image = null if DisplayServer.get_name() == "headless" else get_viewport().get_texture().get_image()
@@ -101,16 +101,11 @@ func disc_crash(duration := 2.0) -> void:
 	sfx.stream = DISC_ERROR_SOUND
 	sfx.volume_db = -2.0
 	add_child(sfx)
-	# A beat of plain frozen frame first, so it reads as "the game froze", then it breaks up.
+	# The frame freezes, then the right two thirds slips up and the buzz starts; it just holds there.
 	await get_tree().create_timer(0.12, true).timeout
+	mat.set_shader_parameter("shift", 0.035)
 	sfx.play()
-	var t := 0.0
-	while t < duration:
-		var step := randf_range(0.03, 0.09)
-		mat.set_shader_parameter("seed", randf() * 100.0)
-		mat.set_shader_parameter("amount", clampf(0.25 + t / duration, 0.0, 1.0) * randf_range(0.6, 1.0))
-		await get_tree().create_timer(step, true).timeout
-		t += step
+	await get_tree().create_timer(duration, true).timeout
 	set_black(true)
 	sfx.stop()
 	sfx.queue_free()
