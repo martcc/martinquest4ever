@@ -1,10 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/courtyard.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/actors/martin.gd" id="2"]
-[ext_resource type="SpriteFrames" path="res://assets/martin/martin_frames.tres" id="3"]
-[ext_resource type="AudioStream" path="res://assets/sfx/whoosh.wav" id="4"]
-[ext_resource type="AudioStream" path="res://assets/sfx/hit.wav" id="5"]
 
 [node name="Courtyard" type="Node2D"]
 script = ExtResource("1")
@@ -74,30 +70,6 @@ theme_override_font_sizes/font_size = 12
 text = "ETHAN?"
 horizontal_alignment = 1
 
-[node name="Martin" type="Node2D" parent="."]
-position = Vector2(420, 536)
-script = ExtResource("2")
-max_health = 188
-art_facing = -1
-body_offset = 48.0
-knockback_resistance = 39
-head_down_x = 557.0
-knockdown_impact_frame = 13
-
-[node name="Sprite" type="AnimatedSprite2D" parent="Martin"]
-scale = Vector2(0.491, 0.491)
-sprite_frames = ExtResource("3")
-animation = &"idle"
-offset = Vector2(0, -191)
-
-[node name="Whoosh" type="AudioStreamPlayer2D" parent="Martin"]
-stream = ExtResource("4")
-volume_db = -10.0
-
-[node name="HitSound" type="AudioStreamPlayer2D" parent="Martin"]
-stream = ExtResource("5")
-volume_db = -4.0
-
 [node name="Camera" type="Camera2D" parent="."]
 position = Vector2(500, 300)
 limit_left = 0
@@ -119,6 +91,8 @@ theme_override_font_sizes/font_size = 12
 text = "CHAPTER 1 - THE COURTYARD  (placeholder)
 
 Everyone wakes up in the courtyard of a nuked GSSM, dressed as adventurers.
-Art and story coming from the D&D campaign."
+Walk up to someone and press E to talk."
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="Party" type="Node2D" parent="."]

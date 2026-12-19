@@ -10,6 +10,16 @@ const SCREENSAVER := "res://scenes/screensaver.tscn"
 const TITLE := "res://scenes/title.tscn"
 const PROLOGUE := "res://scenes/tutorial.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
+const CHARACTER_SELECT := "res://scenes/character_select.tscn"
+
+## Chapter 1 party (Martin isn't in it). The player picks one in the character select and wakes
+## up as him; the other two are in the courtyard and say their line when you press E next to them.
+const PARTY := ["joseph", "sanjeev", "ben"]
+const PARTY_INFO := {
+	"joseph": {"name": "JOSEPH", "color": Color(0.36, 0.55, 1.0), "line": "Bro... what happened to the school?"},
+	"sanjeev": {"name": "SANJEEV", "color": Color(0.4, 0.85, 0.5), "line": "Where are we? What's going on?"},
+	"ben": {"name": "BEN", "color": Color(1.0, 0.45, 0.4), "line": "I'm a stupid monkey."},
+}
 
 ## Where "Continue" takes you, per saved chapter.
 const CHAPTER_SCENES := {
@@ -21,6 +31,8 @@ const CHAPTER_SCENES := {
 var prologue_outcome := ""
 ## The chapter the main game is at ("" until New Game is picked). Continue loads it.
 var chapter := ""
+## Who the player is in chapter 1 ("joseph", "sanjeev" or "ben"); picked on the character select.
+var player_character := "joseph"
 ## Test start: which point of the prologue to jump to ("" = from the beginning).
 ## Set by the test menu (F9) or `-- --start=<point>`; the prologue reads and clears it.
 var test_start := ""
@@ -192,6 +204,11 @@ func set_prologue_outcome(outcome: String) -> void:
 	save()
 
 
+func set_player_character(id: String) -> void:
+	player_character = id
+	save()
+
+
 func set_chapter(id: String) -> void:
 	chapter = id
 	save()
@@ -201,6 +218,7 @@ func save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("story", "prologue_outcome", prologue_outcome)
 	cfg.set_value("progress", "chapter", chapter)
+	cfg.set_value("progress", "character", player_character)
 	cfg.save(_save_path())
 
 
@@ -220,6 +238,7 @@ func _load() -> void:
 	if cfg.load(_save_path()) == OK:
 		prologue_outcome = cfg.get_value("story", "prologue_outcome", "")
 		chapter = cfg.get_value("progress", "chapter", "")
+		player_character = cfg.get_value("progress", "character", "joseph")
 
 
 # ------------------------------------------------------------------ test start

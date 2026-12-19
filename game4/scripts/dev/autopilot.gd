@@ -3,7 +3,8 @@ extends Node
 ##   godot --path game4 -- --autopilot=<plan>
 ## Plans: boot (keep the last run's save and just report where the game opens),
 ##        stall (never fight: skinwalker ending), whiff (punch too early, then win, answer YES),
-##        win_no (win, answer NO), die (lose the fight).
+##        win_no (win, answer NO), die (lose the fight),
+##        party (main menu -> pick Sanjeev -> courtyard, talk to Ben and Joseph with E).
 
 var plan := "stall"
 
@@ -15,7 +16,44 @@ func _ready() -> void:
 		await _report(3.0)
 		return
 	Game.wipe_save()  # always start like a fresh install (own save file)
-	_run()
+	if plan == "party":
+		_run_party()
+	else:
+		_run()
+
+
+func _run_party() -> void:
+	Game.set_prologue_outcome("protect_yes")
+	Game.change_scene(Game.MAIN_MENU, 0.1, 0.1)
+	await _wait(1.5)
+	await _tap(KEY_U)            # NEW GAME -> character select
+	await _wait(1.5)
+	print("[autopilot] scene: ", get_tree().current_scene.name)
+	await _tap(KEY_D)            # Joseph -> Sanjeev
+	await _wait(0.3)
+	await _tap(KEY_U)            # pick
+	await _wait(2.0)
+	var c := get_tree().current_scene
+	print("[autopilot] scene: %s, playing as %s" % [c.name, c.player.id])
+	while not c.player.controllable:
+		await _wait(0.2)
+	var last := ""
+	for target_key in [KEY_D, KEY_A]:   # Ben is right of the start, Joseph left
+		_press(target_key)
+		while c._near == null or c._near.id == last:
+			await _wait(0.05)
+		last = c._near.id
+		_release(target_key)
+		print("[autopilot] next to ", c._near.id)
+		await _tap(KEY_E)
+		await _wait(0.2)
+		print("[autopilot] talk box open: ", c._talk_box.is_open)
+		await _wait(1.5)
+		await _tap(KEY_E)
+		await _wait(0.2)
+		print("[autopilot] talk box open: %s, can move: %s" % [c._talk_box.is_open, c.player.controllable])
+	print("[autopilot] done")
+	await _report(1.0)
 
 
 func _run() -> void:

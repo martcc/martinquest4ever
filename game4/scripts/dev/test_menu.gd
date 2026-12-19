@@ -14,7 +14,10 @@ const POINTS := [
 	["prologue_win", "Prologue: next to Jace, he has 1 HP (win ending)"],
 	["prologue_lose", "Prologue: next to Jace, Martin has 1 HP (death ending)"],
 	["main_menu", "Main menu"],
-	["courtyard", "Chapter 1: GSSM courtyard"],
+	["character_select", "Chapter 1: character select"],
+	["courtyard", "Chapter 1: GSSM courtyard (as Joseph)"],
+	["courtyard_sanjeev", "Chapter 1: GSSM courtyard (as Sanjeev)"],
+	["courtyard_ben", "Chapter 1: GSSM courtyard (as Ben)"],
 ]
 
 const SAVE_ACTIONS := [
@@ -126,9 +129,13 @@ func jump(point: String) -> void:
 			Game.change_scene(Game.TITLE, 0.2, 0.4)
 		"main_menu":
 			Game.change_scene(Game.MAIN_MENU, 0.2, 0.4)
-		"courtyard":
+		"character_select":
+			Game.change_scene(Game.CHARACTER_SELECT, 0.2, 0.4)
+		"courtyard", "courtyard_joseph", "courtyard_sanjeev", "courtyard_ben":
+			var who := point.trim_prefix("courtyard").trim_prefix("_")
+			Game.set_player_character(who if who != "" else "joseph")
 			Game.set_chapter("courtyard")
-			Game.change_scene(Game.CHAPTER_SCENES["courtyard"], 0.2, 0.4)
+			Game.change_scene(Game.CHAPTER_SCENES["courtyard"], 0.2, -1.0)
 		_:
 			if point.begins_with("prologue"):
 				Game.test_start = point.trim_prefix("prologue").trim_prefix("_")

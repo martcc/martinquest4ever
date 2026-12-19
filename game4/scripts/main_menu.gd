@@ -1,6 +1,6 @@
 extends Node2D
 ## Placeholder main menu. One option only: NEW GAME when no game has been started,
-## CONTINUE when there is one. Confirm opens the chapter.
+## CONTINUE when there is one. Confirm opens the character select (for now both do), then the chapter.
 
 @export var blink_interval := 0.6
 
@@ -30,4 +30,4 @@ func _unhandled_input(event: InputEvent) -> void:
 	Game.play_select()
 	if not Game.has_game():
 		Game.set_chapter("courtyard")
-	Game.change_scene(Game.chapter_scene(), 0.8, -1.0)
+	Game.change_scene(Game.CHARACTER_SELECT, 0.6, 0.4)

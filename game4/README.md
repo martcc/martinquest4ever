@@ -14,6 +14,7 @@ Open `game4/project.godot` in Godot 4.8 (or newer 4.x) and press Play.
 | Punch (the "red button") | U | A / bottom button |
 | Dash | L | X / left button |
 | Advance dialogue | U, Enter or Space (or click) | A |
+| Talk (chapter 1) | E | Y / Triangle |
 | Fullscreen | F11 | |
 
 Same keys as the old game. The magic button (I / B) does nothing yet, on purpose.
@@ -32,8 +33,9 @@ Same keys as the old game. The magic button (I / B) does nothing yet, on purpose
 The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `martin_died`, `protect_yes` or `protect_no`) so later chapters can react to it.
 
 4. **After the intro.** The intro only ever plays once. After any ending the game goes to the **main menu**, and every launch after that opens straight on the main menu. (The skinwalker ending still fakes a crash back to the screensaver; pressing start on the title then goes to the main menu instead of the prologue.)
-5. **Main menu (placeholder).** One option: **NEW GAME** if no game has been started, **CONTINUE** if one has. Both lead to chapter 1.
-6. **Chapter 1: the GSSM courtyard (placeholder).** Martin wakes up in a stand-in courtyard and can walk around. Real art and story come from the D&D campaign.
+5. **Main menu (placeholder).** One option: **NEW GAME** if no game has been started, **CONTINUE** if one has. Both lead to the character select.
+6. **Character select.** "WHO ARE YOU?": Joseph, Sanjeev or Ben (Martin isn't in chapter 1). A/D to choose, U or Enter to pick. Pixel stand-ins for now (`tools/build_party_sprites.py`).
+7. **Chapter 1: the GSSM courtyard (placeholder).** You wake up as whoever you picked; the other two are standing around. Walk up to one and press **E** to talk (lines are in `PARTY_INFO` in `scripts/game.gd`). Real art and story come from the D&D campaign.
 
 ## Save file
 
@@ -43,6 +45,7 @@ The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `m
 |---|---|
 | `story/prologue_outcome` | How the intro ended. Empty = intro not finished, so the game boots into it. |
 | `progress/chapter` | Where CONTINUE goes (`courtyard` for now). Empty = menu says NEW GAME. |
+| `progress/character` | Who you play in chapter 1 (`joseph`, `sanjeev` or `ben`). |
 
 Delete the file (or use the test menu) to play the intro again.
 
