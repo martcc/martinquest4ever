@@ -10,6 +10,8 @@ const SCREENSAVER := "res://scenes/screensaver.tscn"
 const TITLE := "res://scenes/title.tscn"
 const PROLOGUE := "res://scenes/tutorial.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
+## The black screen with the three typed quotes between the intro and the main menu.
+const QUOTES := "res://scenes/quotes.tscn"
 
 ## Where "Continue" takes you, per saved chapter.
 const CHAPTER_SCENES := {

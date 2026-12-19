@@ -234,7 +234,7 @@ func _on_jake_died(_f: Fighter) -> void:
 	else:
 		Game.set_prologue_outcome("protect_no")
 		await dialogue.play(_lines["protect_no"])
-	_cut_to_black_and_end(3.0)
+	_cut_to_black_and_end(1.0)
 
 
 func _on_martin_died(_f: Fighter) -> void:
@@ -249,7 +249,7 @@ func _on_martin_died(_f: Fighter) -> void:
 	await _wait(0.6)
 	Game.set_prologue_outcome("martin_died")
 	await dialogue.play(_lines["martin_died"])
-	_cut_to_black_and_end(3.0)
+	_cut_to_black_and_end(1.0)
 
 
 func _skinwalker_ending() -> void:
@@ -298,8 +298,9 @@ func _cut_to_black_and_end(hold: float) -> void:
 	music.stop()
 	drone.stop()
 	await _wait(hold)
-	# The intro is over for good: from now on the game opens on the main menu.
-	Game.change_scene(Game.MAIN_MENU, 0.0, 2.0)
+	# The intro is over for good: the screen stays black, the quotes are typed out, then the
+	# main menu. From now on the game opens on the main menu.
+	Game.change_scene(Game.QUOTES, 0.0, -1.0)
 
 
 # ------------------------------------------------------------------ helpers

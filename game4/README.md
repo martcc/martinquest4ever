@@ -31,7 +31,7 @@ Same keys as the old game. The magic button (I / B) does nothing yet, on purpose
 
 The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `martin_died`, `protect_yes` or `protect_no`) so later chapters can react to it.
 
-4. **After the intro.** The intro only ever plays once. After any ending the game goes to the **main menu**, and every launch after that opens straight on the main menu. (The skinwalker ending still fakes a crash back to the screensaver; pressing start on the title then goes to the main menu instead of the prologue.)
+4. **After the intro.** The intro only ever plays once. After the ending's crash the screen stays black for a few seconds, then three quotes are typed out in the game font, they fade, it's all black again, and then the **main menu**. Every launch after that opens straight on the main menu. (The skinwalker ending still fakes a crash back to the screensaver; pressing start on the title then plays the quotes and goes to the main menu instead of the prologue.) The quote text and timings are at the top of `scripts/quotes.gd`.
 5. **Main menu (placeholder).** One option: **NEW GAME** if no game has been started, **CONTINUE** if one has. Both lead to chapter 1.
 6. **Chapter 1: the GSSM courtyard (placeholder).** Martin wakes up in a stand-in courtyard and can walk around. Real art and story come from the D&D campaign.
 
@@ -50,7 +50,7 @@ Delete the file (or use the test menu) to play the intro again.
 
 When you play from the Godot editor, press **F9** (or Select/Share on a pad) at any moment to open the **test menu**:
 
-- Jump to: screensaver, title, the prologue from the start, the prologue at Jace (intro skipped), at Jace with Mary's waits cut to 3 s (skinwalker ending fast), next to Jace with him at 1 HP (win ending), next to Jace with Martin at 1 HP (death ending), the main menu, or the courtyard.
+- Jump to: screensaver, title, the prologue from the start, the prologue at Jace (intro skipped), at Jace with Mary's waits cut to 3 s (skinwalker ending fast), next to Jace with him at 1 HP (win ending), next to Jace with Martin at 1 HP (death ending), the quotes transition, the main menu, or the courtyard.
 - Change the save: wipe it, pick a prologue ending, or set NEW GAME / CONTINUE.
 
 It's only in debug runs, so it never ships in an exported game. From a terminal: `godot --path game4 -- --start=<point>` (ids are at the top of `scripts/dev/test_menu.gd`).
@@ -60,6 +60,7 @@ It's only in debug runs, so it never ships in an exported game. From a terminal:
 ```
 data/prologue_dialogue.json   All of Mary's lines, portrait (face) and corruption level per line. Edit freely.
 scenes/boot.tscn              First scene: intro on the first launch, main menu after
+scenes/quotes.tscn            Black screen + typed quotes between the intro and the main menu
 scenes/main_menu.tscn         Placeholder main menu (NEW GAME / CONTINUE)
 scenes/courtyard.tscn         Placeholder chapter 1
 scenes/screensaver.tscn       Attract screen

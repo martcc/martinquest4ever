@@ -64,7 +64,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Game.play_select()
 			await get_tree().create_timer(0.6).timeout
 			if Game.intro_done():
-				# Only after the skinwalker "crash": the intro doesn't play again.
-				Game.change_scene(Game.MAIN_MENU, 1.2, 0.8)
+				# Only after the skinwalker "crash": the intro doesn't play again. The quotes
+				# play here instead of right after that ending, so the fake restart still works.
+				Game.change_scene(Game.QUOTES, 1.2, -1.0)
 			else:
 				Game.change_scene(Game.PROLOGUE, 1.2, -1.0)
