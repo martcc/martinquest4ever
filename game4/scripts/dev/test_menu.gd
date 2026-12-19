@@ -54,6 +54,41 @@ func _input(event: InputEvent) -> void:
 			close()
 		else:
 			open()
+	elif _panel.visible and not (event is InputEventMouse):
+		# The menu reads the game's own controls itself (see _process), so the GUI's
+		# built-in arrow/Enter handling must not move or press a second time.
+		get_viewport().set_input_as_handled()
+
+
+## Same buttons as the rest of the game: W/S, arrows, stick or d-pad to move;
+## U, Enter, Space, Cross/A or Start to pick. The mouse works too.
+func _process(_delta: float) -> void:
+	if not _panel.visible:
+		return
+	if _just(&"move_up") or _just(&"ui_up"):
+		_move_focus(-1)
+	elif _just(&"crouch") or _just(&"ui_down"):
+		_move_focus(1)
+	elif _just(&"confirm") or _just(&"attack") or _just(&"ui_accept"):
+		var b := get_viewport().gui_get_focus_owner() as Button
+		if b and b.get_parent() == _list:
+			b.pressed.emit()
+		else:
+			_focus_first()
+
+
+func _just(action: StringName) -> bool:
+	return Input.is_action_just_pressed(action)
+
+
+func _move_focus(step: int) -> void:
+	var buttons: Array[Button] = []
+	for c in _list.get_children():
+		if c is Button:
+			buttons.append(c)
+	var i := buttons.find(get_viewport().gui_get_focus_owner())
+	i = 0 if i < 0 else wrapi(i + step, 0, buttons.size())
+	buttons[i].grab_focus()
 
 
 func open() -> void:
@@ -61,6 +96,12 @@ func open() -> void:
 	get_tree().paused = true
 	_refresh_status()
 	_panel.visible = true
+	_focus_first.call_deferred()
+
+
+## Some setups (the game embedded in the editor's Game tab) drop the first grab_focus;
+## the menu also picks the first button itself on the first move if nothing has focus.
+func _focus_first() -> void:
 	(_list.get_child(0) as Button).grab_focus()
 
 
@@ -131,8 +172,12 @@ func _build() -> void:
 
 	var title := Label.new()
 	title.text = "TEST START  (F9 / Esc to close)"
+	var help := Label.new()
+	help.text = "W/S or stick to move, U / Enter / Cross to pick, or click"
+	help.add_theme_font_size_override("font_size", 11)
 	title.add_theme_font_size_override("font_size", 18)
 	col.add_child(title)
+	col.add_child(help)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 11)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -142,6 +187,7 @@ func _build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	col.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
