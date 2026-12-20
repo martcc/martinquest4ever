@@ -530,7 +530,7 @@ func _wake_up() -> void:
 		f.get_up()
 	await get_tree().create_timer(0.5).timeout
 	await say_lines([["DM", "You wake up in the courtyard of GSSM, dressed as adventurers."],
-		["DM", "The school is burnt out. The whole place smells like death."]])
+		["DM", "The school is caved in and overgrown. Nobody has been here in a long time. It smells like death."]])
 
 
 func _start_battle(t: Dictionary) -> void:
