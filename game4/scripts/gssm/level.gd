@@ -8,6 +8,8 @@ extends Node2D
 ## Investigation check on a d20. The gym fight is a turn-based battle (scripts/battle/battle.gd).
 
 const SCALE := 4.0
+## Top of the black hint bar along the bottom of the screen.
+const HINT_BAR_Y := 556.0
 const GROUND_Y := 536.0
 ## How close you have to be to use something.
 const USE_DISTANCE := 80.0
@@ -180,27 +182,45 @@ func _build_ui() -> void:
 	_prompt.size = Vector2(40, 24)
 	_prompt.visible = false
 	add_child(_prompt)
-	_prompt_name = _small_label("", 11)
-	_prompt_name.size = Vector2(240, 20)
-	_prompt_name.visible = false
-	add_child(_prompt_name)
 
 	_ui = CanvasLayer.new()
 	_ui.layer = 5
 	add_child(_ui)
+	# Black bar along the bottom: what E does right now in the middle, the bag on the left, the
+	# always-on button hints on the right.
+	var bar := ColorRect.new()
+	bar.color = Color(0, 0, 0, 0.78)
+	bar.position = Vector2(0, HINT_BAR_Y)
+	bar.size = Vector2(1024, 600 - HINT_BAR_Y)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(bar)
+	_prompt_name = _small_label("", 14)
+	_prompt_name.position = Vector2(212, HINT_BAR_Y + 4)
+	_prompt_name.size = Vector2(600, 36)
+	_prompt_name.add_theme_color_override("font_color", Color.WHITE)
+	_prompt_name.visible = false
+	_ui.add_child(_prompt_name)
+	var keys := _small_label("S  CROUCH / SEARCH", 11)
+	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	keys.position = Vector2(724, HINT_BAR_Y + 4)
+	keys.size = Vector2(282, 36)
+	keys.add_theme_color_override("font_color", Color(0.7, 0.68, 0.62))
+	_ui.add_child(keys)
 	_area_card = _small_label("", 24)
 	_area_card.position = Vector2(0, 230)
 	_area_card.size = Vector2(1024, 40)
 	_area_card.modulate.a = 0.0
 	_ui.add_child(_area_card)
-	_bag = _small_label("", 12)
+	_bag = _small_label("", 11)
 	_bag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_bag.position = Vector2(18, 570)
-	_bag.size = Vector2(800, 20)
+	_bag.position = Vector2(18, HINT_BAR_Y + 4)
+	_bag.size = Vector2(200, 36)
+	_bag.add_theme_color_override("font_color", Color(0.95, 0.85, 0.5))
 	_ui.add_child(_bag)
-	_toast = _small_label("", 15)
-	_toast.position = Vector2(0, 150)
-	_toast.size = Vector2(1024, 30)
+	_toast = _small_label("", 14)
+	_toast.position = Vector2(112, HINT_BAR_Y + 4)
+	_toast.size = Vector2(800, 36)
+	_toast.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
 	_toast.modulate.a = 0.0
 	_ui.add_child(_toast)
 	_map = Control.new()
@@ -238,7 +258,7 @@ func _draw_map() -> void:
 
 
 func _refresh_bag() -> void:
-	var parts: Array[String] = ["SILVER %d" % RPG.silver]
+	var parts: Array[String] = []   # silver is still counted, just not shown for now
 	for item: String in RPG.items:
 		parts.append("%s x%d" % [item.to_upper(), RPG.items[item]])
 	_bag.text = "   ".join(parts)
@@ -297,18 +317,30 @@ func _process(delta: float) -> void:
 				fb = d
 				_near_friend = f
 	_prompt.visible = not _near.is_empty() or _near_friend != null
-	_prompt_name.visible = _prompt.visible
+	_prompt_name.visible = _prompt.visible and _toast.modulate.a <= 0.0
 	var bob := sin(Time.get_ticks_msec() / 150.0) * 3.0
 	if not _near.is_empty():
-		var label: String = _near.get("label", "")
-		if _near["kind"] == "door":
-			label = "GO TO " + label
-		_prompt_name.text = label
+		_prompt_name.text = "[E]  " + _verb(_near) + _near.get("label", "")
 		_prompt.position = Vector2(_near["x"] - 20, GROUND_Y - 260 + bob)
 	elif _near_friend:
-		_prompt_name.text = "TALK TO " + Game.PARTY_INFO[_near_friend.id]["name"]
+		_prompt_name.text = "[E]  TALK TO " + Game.PARTY_INFO[_near_friend.id]["name"]
 		_prompt.position = Vector2(_near_friend.position.x - 20, GROUND_Y - PartyMember.screen_height(_near_friend.id) - 36 + bob)
-	_prompt_name.position = _prompt.position + Vector2(-100, -18)
+
+
+## What E will do, for the hint bar.
+func _verb(t: Dictionary) -> String:
+	match t["kind"]:
+		"door":
+			return "GO TO "
+		"stairs":
+			return "GO UP: "
+		"loot":
+			return "SEARCH "
+		"hidden":
+			return "PICK UP "
+		"blocked":
+			return "LOOK AT "
+	return "INSPECT "
 
 
 func _usable(t: Dictionary) -> bool:
@@ -376,7 +408,10 @@ func _use(t: Dictionary) -> void:
 				_glints.erase(t["id"])
 			var got: Array[String] = []
 			for it in t.get("items", []):
-				got.append(("%d %s" % [it[1], it[0]]) if it[0] == "Silver" or int(it[1]) > 1 else it[0])
+				if it[0] == "Silver":
+					got.append("SOME SILVER")   # the amount isn't shown for now
+				else:
+					got.append(("%d %s" % [it[1], it[0]]) if int(it[1]) > 1 else it[0])
 			toast("+ " + ",  ".join(got))
 			_refresh_bag()
 		_:
@@ -496,7 +531,6 @@ func _wake_up() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await say_lines([["DM", "You wake up in the courtyard of GSSM, dressed as adventurers."],
 		["DM", "The school is burnt out. The whole place smells like death."]])
-	toast("E: LOOK / USE / TALK     S: CROUCH TO SEARCH")
 
 
 func _start_battle(t: Dictionary) -> void:

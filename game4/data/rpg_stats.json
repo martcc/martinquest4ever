@@ -1,76 +1,250 @@
 {
-	"_about": "Chapter 1 stats. The party numbers are copied from Martin's D&D sheets (level 1): ability modifiers, AC, HP, skills, spell attack and save DC. Enemy numbers and the parts marked GUESS are stand-ins to tune. Actions: attack (roll d20 + hit vs AC, then dmg), save (target rolls d20 + its save vs dc, takes dmg on a fail), shield (ally gets temp HP), command (target loses its next turn on a failed save), light (ends darkness), provoke (fills Sanjeev's monkey meter), backshot (Ben's Shadow Backshot), monkey (Monkey Mode moves), item.",
+	"_about": "Chapter 1 stats. Skills (Perception, Investigation) are from Martin's D&D sheets and still use d20 checks outside of fights. Fights use their own system with no dice (scripts/battle/battle.gd): damage = move power + attacker's ATK - target's DEF, and a timed press of U changes it (MISS half, GOOD as is, PERFECT x1.5). When an enemy attacks, a timed press blocks half the damage. All numbers here are first guesses to tune.",
 	"party": {
 		"joseph": {
-			"name": "JOSEPH", "class": "Warlock, The Rizz God", "hp": 11, "ac": 10,
-			"mods": {"str": -4, "dex": 0, "con": 3, "int": -1, "wis": -4, "cha": 5},
-			"skills": {"perception": -4, "investigation": -1},
-			"tokens": 2,
-			"actions": [
-				{"id": "rizz_bolt", "name": "ULTIMATE RIZZ BOLT", "type": "attack", "hit": 7, "dmg": "1d12", "token": 1, "concentrate": true,
-					"desc": "Spell attack +7, 1d12 lightning. Costs a spell token. Then zap the same target for 1d12 every turn."},
-				{"id": "command", "name": "COMMAND: GROVEL", "type": "command", "save": "wis", "dc": 15, "token": 1,
-					"desc": "Wisdom save DC 15 or the target grovels and loses its next turn. Costs a spell token."},
-				{"id": "punch", "name": "PUNCH", "type": "attack", "hit": -2, "dmg": "1-4",
-					"desc": "Strength -4. Good luck."},
-				{"id": "rizz_shield", "name": "RIZZ SHIELD", "type": "shield", "dmg": "1d4+7", "ally": true,
-					"desc": "Cantrip. An ally (not knocked out) gets 1d4+7 temporary HP until your next turn."}
+			"name": "JOSEPH",
+			"class": "Warlock, The Rizz God",
+			"skills": {
+				"perception": -4,
+				"investigation": -1
+			},
+			"hp": 12,
+			"atk": 1,
+			"def": 0,
+			"sp": 6,
+			"moves": [
+				{
+					"id": "punch",
+					"name": "PUNCH",
+					"sp": 0,
+					"power": 0,
+					"speed": 1.0,
+					"desc": "A weak punch. Power 0 + ATK."
+				},
+				{
+					"id": "rizz_bolt",
+					"name": "ULTIMATE RIZZ BOLT",
+					"sp": 3,
+					"power": 3,
+					"speed": 1.25,
+					"charge": 1,
+					"desc": "Lightning, power 3. Then the target keeps getting zapped for 1 at the start of each of Joseph's turns, until he gets hit."
+				},
+				{
+					"id": "grovel",
+					"name": "COMMAND: GROVEL",
+					"sp": 2,
+					"power": 0,
+					"speed": 1.4,
+					"stun": true,
+					"desc": "The target grovels and loses its next turn. Needs at least a GOOD press."
+				},
+				{
+					"id": "rizz_shield",
+					"name": "RIZZ SHIELD",
+					"sp": 2,
+					"shield": 4,
+					"ally": true,
+					"desc": "An ally gets a 4 HP shield until Joseph's next turn."
+				}
 			]
 		},
 		"sanjeev": {
-			"name": "SANJEEV", "class": "Wizard", "hp": 6, "ac": 6,
-			"mods": {"str": -4, "dex": -4, "con": 0, "int": 4, "wis": 4, "cha": 0},
-			"skills": {"perception": 4, "investigation": 6},
-			"tokens": 2,
-			"actions": [
-				{"id": "mind_sliver", "name": "MIND SLIVER", "type": "save", "save": "int", "dc": 14, "dmg": "1d6",
-					"desc": "Cantrip. Intelligence save DC 14 or 1d6 psychic damage."},
-				{"id": "gust", "name": "GUST", "type": "save", "save": "str", "dc": 14, "dmg": "0", "pushed": true,
-					"desc": "Cantrip. Strength save DC 14 or the target is pushed back: disadvantage on its next attack."},
-				{"id": "light", "name": "LIGHT", "type": "light",
-					"desc": "Cantrip. Lights the room: ends the darkness for everyone (and Ben loses his edge)."}
+			"name": "SANJEEV",
+			"class": "Wizard",
+			"skills": {
+				"perception": 4,
+				"investigation": 6
+			},
+			"hp": 8,
+			"atk": 0,
+			"def": 0,
+			"sp": 8,
+			"moves": [
+				{
+					"id": "poke",
+					"name": "STAFF POKE",
+					"sp": 0,
+					"power": 1,
+					"speed": 1.0,
+					"desc": "Poke with the staff. Power 1."
+				},
+				{
+					"id": "mind_sliver",
+					"name": "MIND SLIVER",
+					"sp": 1,
+					"power": 3,
+					"speed": 1.15,
+					"pierce": true,
+					"desc": "Psychic, power 3. Ignores DEF."
+				},
+				{
+					"id": "gust",
+					"name": "GUST",
+					"sp": 2,
+					"power": 1,
+					"speed": 1.15,
+					"all": true,
+					"weaken": true,
+					"desc": "Hits every enemy for power 1 and blows them back: their next attack does 1 less."
+				},
+				{
+					"id": "light",
+					"name": "LIGHT",
+					"sp": 1,
+					"light": true,
+					"desc": "Lights up the room. No more darkness (Ben loses his edge)."
+				}
 			],
 			"monkey": {
-				"meter": 6, "turns": 3,
-				"_note": "Monkey Mode: STR/DEX/CON 20 (+5), slaps and twirls. How the meter fills is a GUESS: +1 each time Sanjeev is hit, +2 when Ben provokes him.",
-				"actions": [
-					{"id": "slap", "name": "MONKEY SLAP", "type": "attack", "hit": 7, "dmg": "1d6+5", "desc": "Monkey Mode. +7 to hit, 1d6+5."},
-					{"id": "twirl", "name": "MONKEY TWIRL", "type": "attack", "hit": 7, "dmg": "1d4+5", "all": true, "desc": "Monkey Mode. Hits every enemy, 1d4+5 each."}
+				"meter": 6,
+				"turns": 3,
+				"atk": 4,
+				"_note": "Monkey Mode: meter +1 each time Sanjeev gets hit, +2 when Ben provokes him. Full = 3 turns as the monkey.",
+				"moves": [
+					{
+						"id": "slap",
+						"name": "MONKEY SLAP",
+						"sp": 0,
+						"power": 2,
+						"speed": 1.2,
+						"desc": "Monkey Mode. Power 2 + monkey ATK 4."
+					},
+					{
+						"id": "twirl",
+						"name": "MONKEY TWIRL",
+						"sp": 0,
+						"power": 0,
+						"speed": 1.3,
+						"all": true,
+						"desc": "Monkey Mode. Hits every enemy, power 0 + monkey ATK 4."
+					}
 				]
 			}
 		},
 		"ben": {
-			"name": "BEN", "class": "Ranger", "hp": 8, "ac": 12,
-			"mods": {"str": 2, "dex": 2, "con": -2, "int": -3, "wis": 2, "cha": -1},
-			"skills": {"perception": 2, "investigation": -3},
-			"tokens": 0,
-			"actions": [
-				{"id": "bow", "name": "SHORTBOW", "type": "attack", "hit": 4, "dmg": "1d6+2",
-					"desc": "+4 to hit, 1d6+2. From the Closet: advantage in complete darkness."},
-				{"id": "backshot", "name": "SHADOW BACKSHOT", "type": "backshot", "bonus": true,
-					"desc": "Bonus action, darkness only, target under 4 HP. d20: 15+ drops it to 0. A natural 20 gives another bonus action."},
-				{"id": "provoke", "name": "TAKE 10 OR GIVE 10", "type": "provoke", "bonus": true,
-					"desc": "Bonus action: provoke Sanjeev. His monkey meter goes up 2."}
+			"name": "BEN",
+			"class": "Ranger",
+			"skills": {
+				"perception": 2,
+				"investigation": -3
+			},
+			"hp": 10,
+			"atk": 2,
+			"def": 1,
+			"sp": 4,
+			"moves": [
+				{
+					"id": "bow",
+					"name": "SHORTBOW",
+					"sp": 0,
+					"power": 1,
+					"speed": 1.05,
+					"dark_bonus": 1,
+					"desc": "Power 1 + ATK. From the Closet: +1 in the dark, and Ben's timing isn't harder in the dark."
+				},
+				{
+					"id": "backshot",
+					"name": "SHADOW BACKSHOT",
+					"sp": 2,
+					"power": 2,
+					"speed": 1.35,
+					"dark_only": true,
+					"execute": 4,
+					"desc": "Darkness only. Power 2. A PERFECT press on a target at 4 HP or less drops it."
+				},
+				{
+					"id": "provoke",
+					"name": "TAKE 10 OR GIVE 10",
+					"sp": 0,
+					"provoke": 2,
+					"desc": "Provoke Sanjeev instead of attacking. Monkey meter +2."
+				}
 			]
 		}
 	},
 	"items": {
-		"Banana": {"type": "heal", "dmg": "1d4+2", "desc": "Heals 1d4+2. Works on a knocked out ally too."}
+		"Banana": {
+			"heal": 5,
+			"desc": "Heals 5 HP. Gets a knocked-out ally back up."
+		}
 	},
 	"enemies": {
-		"coach": {"name": "COACH O'CONNOR", "token": "coach", "hp": 16, "ac": 12, "init": 1,
-			"saves": {"str": 2, "dex": 1, "con": 2, "int": -1, "wis": 0, "cha": 0},
-			"attacks": [{"name": "DODGEBALL", "hit": 4, "dmg": "1d6+2"}, {"name": "WHISTLE BLAST", "hit": 3, "dmg": "1d4+1"}]},
-		"mabel": {"name": "MABEL", "token": "mabel", "hp": 7, "ac": 11, "init": 3,
-			"saves": {"str": 0, "dex": 3, "con": 0, "int": 0, "wis": 1, "cha": 1},
-			"attacks": [{"name": "SPIKE", "hit": 3, "dmg": "1d6"}]},
-		"miya": {"name": "MIYA", "token": "miya", "hp": 7, "ac": 11, "init": 3,
-			"saves": {"str": 0, "dex": 3, "con": 0, "int": 0, "wis": 1, "cha": 1},
-			"attacks": [{"name": "SERVE", "hit": 3, "dmg": "1d4+1"}]}
+		"coach": {
+			"name": "COACH O'CONNOR",
+			"token": "coach",
+			"hp": 14,
+			"atk": 3,
+			"def": 1,
+			"attacks": [
+				{
+					"name": "DODGEBALL",
+					"power": 0,
+					"speed": 1.0
+				},
+				{
+					"name": "WHISTLE BLAST",
+					"power": -2,
+					"all": true,
+					"speed": 0.85
+				}
+			]
+		},
+		"mabel": {
+			"name": "MABEL",
+			"token": "mabel",
+			"hp": 7,
+			"atk": 2,
+			"def": 0,
+			"attacks": [
+				{
+					"name": "SPIKE",
+					"power": 0,
+					"speed": 1.25
+				}
+			]
+		},
+		"miya": {
+			"name": "MIYA",
+			"token": "miya",
+			"hp": 7,
+			"atk": 2,
+			"def": 0,
+			"attacks": [
+				{
+					"name": "SERVE",
+					"power": -1,
+					"speed": 1.1
+				}
+			]
+		}
 	},
 	"battles": {
-		"gym": {"enemies": ["coach", "mabel", "miya"], "dark": true, "bg": "res://assets/gssm/bg_gym.png", "bg_x": 1100,
-			"intro": [["DM", "The gym lights are out. Something moves on the bleachers."], ["DM", "Coach O'Connor blows his whistle. The volleyball team turns around."], ["DM", "Roll for initiative!"]],
-			"win": [["DM", "The gym goes quiet."]]}
+		"gym": {
+			"enemies": [
+				"coach",
+				"mabel",
+				"miya"
+			],
+			"dark": true,
+			"bg": "res://assets/gssm/bg_gym.png",
+			"bg_x": 1100,
+			"intro": [
+				[
+					"DM",
+					"The gym lights are out. Something moves on the bleachers."
+				],
+				[
+					"DM",
+					"Coach O'Connor blows his whistle. The volleyball team turns around."
+				]
+			],
+			"win": [
+				[
+					"DM",
+					"The gym goes quiet."
+				]
+			]
+		}
 	}
 }

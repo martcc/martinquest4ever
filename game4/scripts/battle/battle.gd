@@ -1,20 +1,26 @@
 extends CanvasLayer
-## Turn-based party battle, D&D rules on a d20 (numbers in data/rpg_stats.json):
-## - Initiative: everyone rolls d20 + DEX (enemies: + their init bonus); highest goes first.
-## - Attacks: d20 + to-hit vs the target's AC. Natural 20 is a crit (double the damage dice),
-##   natural 1 always misses. Damage dice are rolled on screen.
-## - Spells with a save: the target rolls d20 + its save vs the caster's DC; it takes the effect on a fail.
-## - Darkness: attack rolls have disadvantage, except Ben (From the Closet: advantage). Sanjeev's
-##   Light ends it.
-## - Joseph's Rizz Bolt needs concentration: he can keep zapping the same target for 1d12 each turn,
-##   but taking damage makes him roll a CON save (DC 10 or half the damage) to keep it.
-## - Sanjeev's monkey meter fills when he gets hit and when Ben provokes him; full = Monkey Mode.
-## - 0 HP = knocked out. A banana gets someone back up. Everyone down = try the fight again.
+## Turn-based party battle, no dice. Numbers live in data/rpg_stats.json.
+## - Damage = move power + attacker's ATK - target's DEF (at least 1).
+## - Timed presses (like Paper Mario): when you attack, a ring shrinks onto the target. Press U as
+##   it lines up with the circle: PERFECT x1.5, GOOD as is, MISS (late, early or no press) half.
+##   When an enemy attacks you, the same ring closes on whoever is getting hit: GOOD halves the
+##   damage, PERFECT halves it and hits back for 1. One press per ring, so mashing doesn't work.
+## - Skill points (SP) pay for the special moves. GUARD halves damage until your next turn and gives
+##   back 2 SP. Bananas heal 5 and get a knocked-out ally back up.
+## - Darkness (the gym): rings are tighter for everyone except Ben (From the Closet), and Ben's bow
+##   hits harder. Sanjeev's LIGHT ends it.
+## - Joseph's Rizz Bolt keeps zapping its target for 1 at the start of his turns until he gets hit.
+##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
+## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
+##   turns of Monkey Mode.
+## - Order each round: the party (you first), then the enemies. Everyone down = try again.
 ##
-## Controls: W/S (or arrows) to pick, A/D to pick a target, U/E/Enter to confirm, I/Esc to go back.
+## Controls: W/S to pick, A/D to pick a target, U/E/Enter to confirm (and for the timed presses),
+## I/Esc to go back.
 
 signal finished
 signal _picked(index: int)
+signal _cmd_done
 
 ## 2.5D stage, like Paper Mario: party on the left, enemies on the right, each side staggered in
 ## depth (further back = higher up and smaller). [x, feet y, scale]
@@ -23,25 +29,32 @@ const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 
 ## Where the back wall meets the floor, and the vanishing point of the floor boards.
 const HORIZON_Y := 330.0
 const VANISH := Vector2(512, 40)
+## Timed press ring: starts this big, has to line up with the circle of TARGET_R.
+const RING_START := 120.0
+const TARGET_R := 28.0
+const GOOD_BAND := 14.0
+const PERFECT_BAND := 6.0
+const RING_TIME := 1.1
 
 var battle_id := "gym"
-## The GSSM level that started the battle (for its dice popup and dialogue).
+## The GSSM level that started the battle (for its dialogue).
 var level: Node
 
 var data: Dictionary
 var party: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
-var order: Array[Dictionary] = []
 var dark := false
 var monkey_meter := 0
 var monkey_turns := 0
 var round_no := 0
+## For the autopilot: 0 = no ring up, 1 = in the GOOD band, 2 = in the PERFECT band.
+var cmd_zone := 0
 
 var _bg: TextureRect
 var _dark_rect: ColorRect
 var _stage: Node2D
 var _log: Label
-var _order_label: Label
+var _turn_label: Label
 var _party_panel: Label
 var _menu_panel: Panel
 var _menu_title: Label
@@ -53,7 +66,14 @@ var _options: Array = []
 var _index := 0
 var _targets: Array[Dictionary] = []
 var _hit_sfx: AudioStreamPlayer
-var _music_was := 0.0
+# timed press
+var _ring: Node2D
+var _cmd_on := false
+var _cmd_t := 0.0
+var _cmd_len := 1.0
+var _cmd_band := 1.0
+var _cmd_result := ""
+var _cmd_center := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -90,10 +110,14 @@ func _build() -> void:
 	add_child(_dark_rect)
 	_stage = Node2D.new()
 	add_child(_stage)
+	_ring = Node2D.new()
+	_ring.z_index = 900
+	_ring.draw.connect(_draw_ring)
+	add_child(_ring)
 
 	_log = _label(Vector2(40, 64), Vector2(944, 30), 15)
-	_order_label = _label(Vector2(40, 18), Vector2(944, 24), 12)
-	_order_label.add_theme_color_override("font_color", Color(0.85, 0.82, 0.72))
+	_turn_label = _label(Vector2(40, 18), Vector2(944, 24), 12)
+	_turn_label.add_theme_color_override("font_color", Color(0.85, 0.82, 0.72))
 
 	var bottom := Panel.new()
 	bottom.position = Vector2(0, 478)
@@ -183,9 +207,9 @@ func _setup() -> void:
 		_stage.add_child(m)
 		m.face(1)
 		var c := {"id": id, "name": s["name"], "side": "party", "hp": int(s["hp"]), "max": int(s["hp"]),
-			"ac": int(s["ac"]), "temp": 0, "init_mod": int(s["mods"]["dex"]), "saves": s["mods"],
-			"tokens": int(s.get("tokens", 0)), "node": m, "down": false, "skip": false, "pushed": false,
-			"conc": null, "x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]}
+			"atk": int(s["atk"]), "def": int(s["def"]), "sp": int(s["sp"]), "sp_max": int(s["sp"]),
+			"node": m, "down": false, "guard": false, "shield": 0, "zap": null,
+			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		party.append(c)
 	var list: Array = data["enemies"]
@@ -203,8 +227,8 @@ func _setup() -> void:
 		t.z_index = int(spot[1]) - 300
 		_stage.add_child(t)
 		var c := {"id": list[i], "name": e["name"], "side": "enemy", "hp": int(e["hp"]), "max": int(e["hp"]),
-			"ac": int(e["ac"]), "temp": 0, "init_mod": int(e["init"]), "saves": e["saves"], "attacks": e["attacks"],
-			"node": t, "down": false, "skip": false, "pushed": false, "sliver": 0,
+			"atk": int(e["atk"]), "def": int(e["def"]), "attacks": e["attacks"],
+			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - t.texture.get_height() * spot[2] - 8.0}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		enemies.append(c)
@@ -273,83 +297,58 @@ func _refresh() -> void:
 		var f := clampf(float(c["hp"]) / float(c["max"]), 0.0, 1.0)
 		b["fill"].size.x = 80.0 * f
 		b["fill"].color = Color(0.3, 0.85, 0.4) if f > 0.5 else (Color(0.95, 0.75, 0.2) if f > 0.25 else Color(0.9, 0.25, 0.2))
-		b["num"].text = ("DOWN" if c["down"] else "%d / %d" % [c["hp"], c["max"]]) + ("  +%d" % c["temp"] if c["temp"] > 0 else "")
+		var tags := ""
+		if c["shield"] > 0:
+			tags += "  [%d]" % c["shield"]
+		if c["guard"]:
+			tags += "  GUARD"
+		if c.get("stun", false):
+			tags += "  GROVEL"
+		b["num"].text = ("DOWN" if c["down"] else "%d / %d" % [c["hp"], c["max"]]) + tags
 	var lines: Array[String] = []
 	for c in party:
 		var extra := ""
-		if c["tokens"] > 0 or c["id"] == "joseph":
-			extra += "   TOKENS %d" % c["tokens"]
-		if c["conc"] != null and not c["conc"]["down"]:
-			extra += "   ZAPPING " + c["conc"]["name"]
+		if c["zap"] != null and not c["zap"]["down"]:
+			extra += "   ZAPPING " + c["zap"]["name"]
 		if c["id"] == "sanjeev":
-			extra += "   MONKEY %s" % ("MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey_full()])
-		lines.append("%s  HP %d/%d%s  AC %d%s" % [c["name"], c["hp"], c["max"],
-			(" +%d" % c["temp"]) if c["temp"] > 0 else "", c["ac"], extra])
+			extra += "   MONKEY %s" % ("MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]])
+		lines.append("%s  HP %d/%d  SP %d/%d%s" % [c["name"], c["hp"], c["max"], c["sp"], c["sp_max"], extra])
 	lines.append("BANANAS: %d      %s" % [int(RPG.items.get("Banana", 0)), "DARK" if dark else "LIT"])
 	_party_panel.text = "\n".join(lines)
 
 
-func _monkey_full() -> int:
-	return int(RPG.member("sanjeev")["monkey"]["meter"])
+func _monkey() -> Dictionary:
+	return RPG.member("sanjeev")["monkey"]
 
 
 # ------------------------------------------------------------------ flow
 
 func _run() -> void:
 	await level.say_lines(data.get("intro", []))
-	await _roll_initiative()
 	while true:
 		round_no += 1
-		for c in order:
+		Game.log_beat("battle: round %d" % round_no)
+		# Party phase: you first, then the other two.
+		for c in [party[-1], party[0], party[1]]:
 			if c["down"]:
 				continue
-			_show_order(c)
-			if c["side"] == "party":
-				await _party_turn(c)
-			else:
-				await _enemy_turn(c)
-			_refresh()
-			if _all_down(enemies):
+			await _party_turn(c)
+			if _alive(enemies).is_empty():
 				await _victory()
 				return
-			if _all_down(party):
-				await _defeat()
-				return
-
-
-func _roll_initiative() -> void:
-	order.clear()
-	var parts: Array[String] = []
-	for c in party + enemies:
-		var total: int
-		if c["id"] == level.player.id:
-			total = await level.dice.plain("INITIATIVE  -  %s  (DEX %s)" % [c["name"], Dice.mod_text(c["init_mod"])], c["init_mod"])
-		else:
-			total = Dice.d20()["kept"] + int(c["init_mod"])
-		c["init"] = total
-		order.append(c)
-	order.sort_custom(func(a, b): return a["init"] > b["init"] or (a["init"] == b["init"] and a["side"] == "party"))
-	for c in order:
-		parts.append("%s %d" % [c["name"], c["init"]])
-	_say("INITIATIVE:  " + ",  ".join(parts))
-	Game.log_beat("battle: initiative " + ", ".join(parts))
-	await _wait(1.6)
-
-
-func _show_order(current: Dictionary) -> void:
-	var parts: Array[String] = []
-	for c in order:
-		if c["down"]:
-			continue
-		parts.append(("> %s <" % c["name"]) if c == current else c["name"])
-	_order_label.text = "ROUND %d:   %s" % [round_no, "   ".join(parts)]
-
-
-func _all_down(list: Array[Dictionary]) -> bool:
-	for c in list:
-		if not c["down"]:
-			return false
-	return true
+			if _alive(party).is_empty():
+				break
+		# Enemy phase.
+		for e in enemies:
+			if e["down"] or _alive(party).is_empty():
+				continue
+			await _enemy_turn(e)
+		if _alive(party).is_empty():
+			await _defeat()
+			return
+		if _alive(enemies).is_empty():
+			await _victory()
+			return
 
 
 func _alive(list: Array[Dictionary]) -> Array[Dictionary]:
@@ -371,296 +370,381 @@ func _wait(t: float) -> void:
 # ------------------------------------------------------------------ party turns
 
 func _party_turn(c: Dictionary) -> void:
-	var node: PartyMember = c["node"]
-	# Rizz Shield lasts until Joseph's next turn.
+	_turn_label.text = "ROUND %d  -  %s'S TURN" % [round_no, c["name"]]
+	c["guard"] = false
 	if c["id"] == "joseph":
-		for p in party:
-			if p.get("shield_from", "") == "joseph":
-				p["temp"] = 0
-				p.erase("shield_from")
-	if c["id"] == "sanjeev" and monkey_turns == 0 and monkey_meter >= _monkey_full():
-		monkey_turns = int(RPG.member("sanjeev")["monkey"]["turns"])
+		await _joseph_start(c)
+		if c["down"]:
+			return
+	if c["id"] == "sanjeev" and monkey_turns == 0 and monkey_meter >= int(_monkey()["meter"]):
+		monkey_turns = int(_monkey()["turns"])
 		monkey_meter = 0
-		_say("SANJEEV GOES MONKEY MODE!  STR, DEX and CON 20.")
-		var tw := create_tween()
-		tw.tween_property(node, "scale", Vector2.ONE * 1.05, 0.25)
-		node.modulate = Color(1.0, 0.8, 0.5)
-		_refresh()
-		await _wait(1.4)
-	node.modulate = Color(1.0, 0.8, 0.5) if (c["id"] == "sanjeev" and monkey_turns > 0) else Color.WHITE
-	var bonus_used := false
+		(c["node"] as Node2D).modulate = Color(1.0, 0.75, 0.5)
+		_say("SANJEEV GOES FULL MONKEY!")
+		Game.log_beat("battle: monkey mode")
+		await _shake(c["node"])
+		await _wait(0.8)
+	_refresh()
+	var node: Node2D = c["node"]
+	var bob := create_tween().set_loops()
+	bob.tween_property(node, "position:y", c["y"] - 6.0, 0.25)
+	bob.tween_property(node, "position:y", c["y"], 0.25)
 	while true:
-		var opts := _party_options(c, bonus_used)
-		_say("%s'S TURN" % c["name"])
-		var pick: int = await _choose_option(c["name"], opts)
-		var act: Dictionary = opts[pick]
-		if act["type"] == "pass":
-			_say("%s waits." % c["name"])
+		var opts := _party_options(c)
+		_say("%s: WHAT WILL YOU DO?" % c["name"])
+		var i: int = await _choose_option(c["name"], opts)
+		var act: Dictionary = opts[i]
+		if act.has("blocked"):
+			_say(act["blocked"])
+			Game.play_select()
 			await _wait(0.7)
-			break
-		var target = null
-		if act["type"] in ["attack", "save", "command", "backshot"] and not act.get("all", false) and act["type"] != "zap":
-			var pool := _alive(enemies)
-			if act["type"] == "backshot":
-				pool = pool.filter(func(e): return e["hp"] < 4)
-			target = await _choose_target(pool)
-			if target == null:
-				continue  # backed out
-		elif act["type"] in ["shield", "item"]:
-			var pool: Array[Dictionary] = party.duplicate() if act["type"] == "item" else _alive(party)
-			target = await _choose_target(pool)
-			if target == null:
-				continue
-		await _do_party_action(c, act, target)
-		_refresh()
-		if act.get("bonus", false):
-			bonus_used = act.get("again", false) == false
-			if _all_down(enemies):
-				break
 			continue
+		var target: Variant = null
+		if act.get("kind", "") == "item":
+			target = await _choose_target(party)
+		elif act.get("ally", false):
+			target = await _choose_target(_alive(party))
+		elif act.get("all", false) or act.has("provoke") or act.has("light") or act.get("kind", "") == "guard":
+			target = {}
+		else:
+			target = await _choose_target(_alive(enemies))
+		if target == null:
+			continue
+		bob.kill()
+		node.position.y = c["y"]
+		await _do_party_action(c, act, target)
 		break
 	if c["id"] == "sanjeev" and monkey_turns > 0:
 		monkey_turns -= 1
 		if monkey_turns == 0:
-			_say("Sanjeev calms down. Monkey Mode is over.")
-			node.modulate = Color.WHITE
-			create_tween().tween_property(node, "scale", Vector2.ONE * 0.85, 0.25)
-			await _wait(1.0)
+			(c["node"] as Node2D).modulate = Color.WHITE
+			_say("Sanjeev calms down. He's a boy again.")
+			await _wait(0.8)
+	_refresh()
 
 
-func _party_options(c: Dictionary, bonus_used: bool) -> Array:
+## Start of Joseph's turn: his shields wear off and the Rizz Bolt zaps again.
+func _joseph_start(c: Dictionary) -> void:
+	for p in party:
+		if p.get("shield_from_joseph", false):
+			p["shield"] = 0
+			p["shield_from_joseph"] = false
+	_refresh()
+	var z: Variant = c["zap"]
+	if z != null and not z["down"]:
+		_say("The Rizz Bolt is still crackling on %s." % z["name"])
+		await _wait(0.5)
+		await _hurt(z, 1, c)
+		await _wait(0.4)
+
+
+func _party_options(c: Dictionary) -> Array:
 	var s: Dictionary = RPG.member(c["id"])
-	var opts: Array = []
-	if c["id"] == "joseph" and c["conc"] != null and not c["conc"]["down"]:
-		opts.append({"name": "KEEP ZAPPING " + c["conc"]["name"], "type": "zap", "dmg": "1d12",
-			"desc": "Rizz Bolt is still on. 1d12 lightning, no roll to hit."})
-	var actions: Array = s["actions"]
+	var moves: Array = s["moves"]
 	if c["id"] == "sanjeev" and monkey_turns > 0:
-		actions = s["monkey"]["actions"]
-	for a: Dictionary in actions:
-		if a.get("bonus", false) and bonus_used:
-			continue
-		if int(a.get("token", 0)) > c["tokens"]:
-			continue
-		if a["type"] == "light" and not dark:
-			continue
-		if a["type"] == "backshot":
-			if not dark or _alive(enemies).filter(func(e): return e["hp"] < 4).is_empty():
-				continue
-		if a["type"] == "provoke":
-			var sj = _member("sanjeev")
-			if sj == null or sj["down"] or monkey_turns > 0:
-				continue
-		opts.append(a)
+		moves = _monkey()["moves"]
+	var opts: Array = []
+	for m: Dictionary in moves:
+		var o := m.duplicate()
+		var cost := int(m.get("sp", 0))
+		o["name"] = m["name"] + ("   %d SP" % cost if cost > 0 else "")
+		if cost > c["sp"]:
+			o["blocked"] = "Not enough SP for that."
+		elif m.get("dark_only", false) and not dark:
+			o["blocked"] = "Only works in the dark."
+		elif m.get("light", false) and not dark:
+			o["blocked"] = "It's already lit."
+		opts.append(o)
 	var bananas := int(RPG.items.get("Banana", 0))
 	if bananas > 0:
-		var it: Dictionary = RPG.stats["items"]["Banana"]
-		opts.append({"name": "EAT BANANA (%d)" % bananas, "type": "item", "item": "Banana", "dmg": it["dmg"], "desc": it["desc"]})
-	opts.append({"name": "WAIT", "type": "pass", "desc": "Do nothing this turn."})
+		opts.append({"name": "BANANA  x%d" % bananas, "kind": "item", "desc": RPG.stats["items"]["Banana"]["desc"]})
+	opts.append({"name": "GUARD", "kind": "guard", "desc": "Take half damage until your next turn, and get 2 SP back."})
 	return opts
 
 
+func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
+	_menu_desc.text = ""
+	c["sp"] -= int(act.get("sp", 0))
+	_refresh()
+	var kind: String = act.get("kind", "")
+	if kind == "guard":
+		c["guard"] = true
+		c["sp"] = mini(c["sp_max"], c["sp"] + 2)
+		_say("%s braces." % c["name"])
+		_refresh()
+		await _wait(0.7)
+		return
+	if kind == "item":
+		RPG.use_item("Banana")
+		_say("%s gives %s a banana." % [c["name"], target["name"]])
+		await _heal(target, int(RPG.stats["items"]["Banana"]["heal"]))
+		await _wait(0.6)
+		return
+	if act.has("shield"):
+		target["shield"] = int(act["shield"])
+		target["shield_from_joseph"] = true
+		_say("RIZZ SHIELD! %s glows. (%d HP shield)" % [target["name"], act["shield"]])
+		_float_number(target, "+%d SHIELD" % act["shield"], Color(0.6, 0.8, 1))
+		_refresh()
+		await _wait(0.8)
+		return
+	if act.has("light"):
+		dark = false
+		var tw := create_tween()
+		tw.tween_property(_dark_rect, "modulate:a", 0.0, 0.6)
+		_say("LIGHT! The gym lights up.")
+		_refresh()
+		await _wait(0.9)
+		return
+	if act.has("provoke"):
+		var sj: Variant = _member("sanjeev")
+		_say("Ben: \"Take 10 or give 10, Sanjeev.\"")
+		if sj != null and not sj["down"] and monkey_turns == 0:
+			monkey_meter = mini(int(_monkey()["meter"]), monkey_meter + int(act["provoke"]))
+			_say("Ben: \"Take 10 or give 10, Sanjeev.\"  Sanjeev is getting angry.")
+		_refresh()
+		await _wait(1.0)
+		return
+	# An attack.
+	var targets: Array[Dictionary] = []
+	if act.get("all", false):
+		targets = _alive(enemies)
+	else:
+		targets.append(target)
+	var focus: Dictionary = targets[0] if targets.size() == 1 else enemies[1] if not enemies[1]["down"] else targets[0]
+	_say(act["name"].split("   ")[0] + "!")
+	await _step_in(c, focus)
+	var band := 1.0 if (not dark or c["id"] == "ben") else 0.6
+	var result: String = await _timed(Vector2(focus["x"], focus["top"] + 50.0 * focus["s"] / 2.4 + 40.0), float(act.get("speed", 1.0)), band)
+	var atk: int = c["atk"]
+	if c["id"] == "sanjeev" and monkey_turns > 0:
+		atk = int(_monkey()["atk"])
+	for t in targets:
+		if act.get("stun", false):
+			if result != "MISS":
+				t["stun"] = true
+				_say("%s gets on the floor and grovels." % t["name"])
+			else:
+				_say("%s ignores the command." % t["name"])
+			_refresh()
+			continue
+		var power := int(act.get("power", 0)) + atk
+		if dark and act.has("dark_bonus"):
+			power += int(act["dark_bonus"])
+		var base := maxi(1, power - (0 if act.get("pierce", false) else int(t["def"])))
+		var dmg := _scale(base, result)
+		if act.has("execute") and result == "PERFECT" and t["hp"] - dmg <= int(act["execute"]) and t["hp"] > 0:
+			dmg = t["hp"]
+			_say("SHADOW BACKSHOT! Right in the back.")
+		await _hurt(t, dmg, c)
+		if act.get("weaken", false) and not t["down"]:
+			t["weak"] = true
+		if act.has("charge") and not t["down"]:
+			c["zap"] = t
+	await _step_back(c)
+	_refresh()
+	await _wait(0.3)
+
+
+func _scale(base: int, result: String) -> int:
+	match result:
+		"PERFECT":
+			return ceili(base * 1.5)
+		"GOOD":
+			return base
+	return base / 2
+
+
 func _member(id: String) -> Variant:
-	for p in party:
-		if p["id"] == id:
-			return p
+	for c in party:
+		if c["id"] == id:
+			return c
 	return null
 
 
-## Attack rolls get advantage/disadvantage from the dark (Ben sees in it) and from being pushed.
-func _attack_mode(attacker: Dictionary) -> int:
-	var adv := 0
-	var dis := 0
-	if dark:
-		if attacker["id"] == "ben":
-			adv += 1
-		else:
-			dis += 1
-	if attacker.get("pushed", false):
-		dis += 1
-	if adv > 0 and dis > 0:
-		return Dice.NORMAL
-	return Dice.ADVANTAGE if adv > 0 else (Dice.DISADVANTAGE if dis > 0 else Dice.NORMAL)
+func _step_in(c: Dictionary, t: Dictionary) -> void:
+	var node: Node2D = c["node"]
+	if node is PartyMember:
+		(node as PartyMember).sprite.play(&"walk")
+	var tw := create_tween().set_parallel()
+	tw.tween_property(node, "position", Vector2(t["x"] - 120.0, t["y"]), 0.3)
+	node.z_index = int(t["y"]) - 299
+	await tw.finished
+	if node is PartyMember:
+		(node as PartyMember).sprite.play(&"idle")
 
 
-func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
-	var node: PartyMember = c["node"]
-	Game.log_beat("battle: %s uses %s%s" % [c["name"], act["name"], (" on " + target["name"]) if target else ""])
-	await _lunge(node, 1.0)
-	match act["type"]:
-		"attack":
-			var targets: Array = _alive(enemies) if act.get("all", false) else [target]
-			for t in targets:
-				var mode := _attack_mode(c)
-				var d := Dice.d20(mode)
-				var tag: String = {Dice.ADVANTAGE: "  (ADVANTAGE)", Dice.DISADVANTAGE: "  (DISADVANTAGE)"}.get(mode, "")
-				var hit: bool = await level.dice.check("%s: %s -> %s%s" % [c["name"], act["name"], t["name"], tag],
-						d, int(act["hit"]), t["ac"], "AC")
-				if hit:
-					var r := Dice.roll(act["dmg"], d["kept"] == 20)
-					await level.dice.damage(act["name"] + (" - CRIT!" if d["kept"] == 20 else ""), r)
-					await _hurt(t, r["total"], c)
-					if act.get("concentrate", false) and not t["down"]:
-						c["conc"] = t
-				else:
-					_say("%s misses %s." % [c["name"], t["name"]])
-					await _wait(0.5)
-			if int(act.get("token", 0)) > 0:
-				c["tokens"] -= int(act["token"])
-		"zap":
-			var t: Dictionary = c["conc"]
-			var r := Dice.roll("1d12")
-			await level.dice.damage("RIZZ BOLT KEEPS ZAPPING " + t["name"], r)
-			await _hurt(t, r["total"], c)
-		"save", "command":
-			var save_key: String = act["save"]
-			var save_mod := int(target["saves"].get(save_key, 0))
-			var d := Dice.d20()
-			# Mind Sliver: -1d4 on the next save.
-			if target.get("sliver", 0) > 0:
-				save_mod -= int(target["sliver"])
-				target["sliver"] = 0
-			var resisted: bool = await level.dice.check("%s: %s SAVE vs %s" % [target["name"], save_key.to_upper(), act["name"]],
-					d, save_mod, int(act["dc"]), "DC")
-			if int(act.get("token", 0)) > 0:
-				c["tokens"] -= int(act["token"])
-			if resisted:
-				_say("%s resists %s." % [target["name"], act["name"]])
-				await _wait(0.8)
-			elif act["type"] == "command":
-				target["skip"] = true
-				_say("\"GROVEL!\"  %s drops to the floor and grovels. It loses its next turn." % target["name"])
-				await _wait(1.2)
-			else:
-				if act.get("pushed", false):
-					target["pushed"] = true
-					_say("A gust shoves %s back. Disadvantage on its next attack." % target["name"])
-					await _push(target)
-				var r := Dice.roll(act["dmg"])
-				if r["total"] > 0 and act["dmg"] != "0":
-					await level.dice.damage(act["name"], r)
-					await _hurt(target, r["total"], c)
-					if act["id"] == "mind_sliver" and not target["down"]:
-						target["sliver"] = Dice.die(4)
-		"shield":
-			var r := Dice.roll(act["dmg"])
-			await level.dice.damage("RIZZ SHIELD -> " + target["name"], r, "TEMP HP")
-			target["temp"] = maxi(target["temp"], r["total"])
-			target["shield_from"] = "joseph"
-			_say("%s is shielded by pure rizz." % target["name"])
-			await _wait(0.6)
-		"light":
-			dark = false
-			create_tween().tween_property(_dark_rect, "modulate:a", 0.0, 0.8)
-			_say("Sanjeev casts LIGHT. The gym is lit up. No more darkness.")
-			await _wait(1.2)
-		"provoke":
-			monkey_meter = mini(_monkey_full(), monkey_meter + 2)
-			_say("Ben provokes Sanjeev. Monkey meter %d/%d." % [monkey_meter, _monkey_full()])
-			var sj = _member("sanjeev")
-			await _shake(sj["node"])
-		"backshot":
-			var d := Dice.d20()
-			var ok: bool = await level.dice.check("SHADOW BACKSHOT -> " + target["name"], d, 0, 15, "NEED")
-			if ok:
-				await _hurt(target, target["hp"] + target["temp"], c)
-				_say("Ben slips out of the dark. %s drops." % target["name"])
-				await _wait(0.8)
-			if d["kept"] == 20:
-				act["again"] = true
-				_say("NATURAL 20: Ben gets another bonus action!")
-				await _wait(1.0)
-			else:
-				act["again"] = false
-		"item":
-			if RPG.use_item(act["item"]):
-				var r := Dice.roll(act["dmg"])
-				await level.dice.damage("%s EATS A BANANA" % target["name"], r, "HP")
-				_heal(target, r["total"])
-	await _lunge(node, -1.0)
+func _step_back(c: Dictionary) -> void:
+	var node: Node2D = c["node"]
+	var tw := create_tween()
+	tw.tween_property(node, "position", Vector2(c["x"], c["y"]), 0.3)
+	await tw.finished
+	node.z_index = int(c["y"]) - 300
 
 
 # ------------------------------------------------------------------ enemy turns
 
 func _enemy_turn(e: Dictionary) -> void:
-	if e["skip"]:
-		e["skip"] = false
-		_say("%s is still groveling." % e["name"])
-		await _wait(1.0)
+	_turn_label.text = "ROUND %d  -  %s" % [round_no, e["name"]]
+	e["guard"] = false
+	if e["stun"]:
+		e["stun"] = false
+		_say("%s is still grovelling." % e["name"])
+		_refresh()
+		await _wait(0.9)
 		return
-	var targets := _alive(party)
-	if targets.is_empty():
-		return
-	# Picks on whoever is easiest to hit, most of the time.
-	targets.sort_custom(func(a, b): return a["ac"] < b["ac"])
-	var t: Dictionary = targets[0] if randf() < 0.45 else targets.pick_random()
-	var atk: Dictionary = e["attacks"].pick_random()
-	var mode := _attack_mode(e)
-	e["pushed"] = false
-	var tag: String = {Dice.ADVANTAGE: "  (ADVANTAGE)", Dice.DISADVANTAGE: "  (DISADVANTAGE)"}.get(mode, "")
-	var node: Node2D = e["node"]
-	var tw := create_tween()
-	tw.tween_property(node, "position:x", e["x"] - 50.0, 0.15)
-	await tw.finished
-	var d := Dice.d20(mode)
-	var hit: bool = await level.dice.check("%s: %s -> %s%s" % [e["name"], atk["name"], t["name"], tag], d, int(atk["hit"]), t["ac"], "AC")
-	if hit:
-		var r := Dice.roll(atk["dmg"], d["kept"] == 20)
-		await level.dice.damage(atk["name"] + (" - CRIT!" if d["kept"] == 20 else ""), r)
-		await _hurt(t, r["total"], e)
+	var atk: Dictionary = e["attacks"][randi() % e["attacks"].size()]
+	var pool := _alive(party)
+	var targets: Array[Dictionary] = []
+	if atk.get("all", false):
+		targets = pool
 	else:
-		_say("%s misses %s." % [e["name"], t["name"]])
-		await _wait(0.6)
-	tw = create_tween()
-	tw.tween_property(node, "position:x", e["x"], 0.2)
+		targets.append(_pick_victim(pool))
+	_say("%s uses %s!" % [e["name"], atk["name"]])
+	var node: Node2D = e["node"]
+	var focus: Dictionary = targets[0] if targets.size() == 1 else party[1]
+	# Wind up, then the ring closes on whoever is about to get hit: press to block.
+	var tw := create_tween()
+	tw.tween_property(node, "position", Vector2(focus["x"] + 150.0, focus["y"]), 0.35)
+	node.z_index = int(focus["y"]) - 299
 	await tw.finished
+	var band := 0.7 if dark else 1.0
+	var result: String = await _timed(Vector2(focus["x"], focus["top"] + 70.0), float(atk.get("speed", 1.0)), band, "BLOCK!")
+	for t in targets:
+		var dmg := maxi(1, int(atk.get("power", 0)) + int(e["atk"]) - int(t["def"]))
+		if e["weak"]:
+			dmg = maxi(0, dmg - 1)
+		if t["guard"]:
+			dmg /= 2
+		if result != "MISS":
+			dmg /= 2
+		await _hurt(t, dmg, e)
+	if result == "PERFECT" and not e["down"]:
+		_say("PERFECT BLOCK! %s gets hit back." % e["name"])
+		await _hurt(e, 1, focus)
+	e["weak"] = false
+	tw = create_tween()
+	tw.tween_property(node, "position", Vector2(e["x"], e["y"]), 0.3)
+	await tw.finished
+	node.z_index = int(e["y"]) - 300
+	_refresh()
+
+
+## Enemies go for whoever is weakest: lowest HP, half the time; anyone otherwise.
+func _pick_victim(pool: Array[Dictionary]) -> Dictionary:
+	if randf() < 0.5:
+		var best: Dictionary = pool[0]
+		for c in pool:
+			if c["hp"] < best["hp"]:
+				best = c
+		return best
+	return pool[randi() % pool.size()]
+
+
+# ------------------------------------------------------------------ timed press
+
+## Shows the shrinking ring at pos and waits for one press. speed > 1 = faster ring,
+## band < 1 = tighter timing. Returns "PERFECT", "GOOD" or "MISS".
+func _timed(pos: Vector2, speed: float, band: float, prompt := "PRESS U!") -> String:
+	_cmd_center = pos
+	_cmd_len = RING_TIME / maxf(0.2, speed)
+	_cmd_band = band
+	_cmd_t = 0.0
+	_cmd_result = ""
+	_cmd_on = true
+	cmd_zone = 0
+	_menu_desc.text = prompt
+	_ring.visible = true
+	await _cmd_done
+	_ring.visible = false
+	cmd_zone = 0
+	var col: Color = {"PERFECT": Color(1, 0.9, 0.3), "GOOD": Color(0.6, 1, 0.6), "MISS": Color(0.8, 0.8, 0.85)}[_cmd_result]
+	var l := _label(pos + Vector2(-90, -70), Vector2(180, 30), 22 if _cmd_result == "PERFECT" else 18)
+	l.text = _cmd_result + ("!" if _cmd_result != "MISS" else "")
+	l.add_theme_color_override("font_color", col)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "position:y", l.position.y - 30, 0.7)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.5)
+	tw.chain().tween_callback(l.queue_free)
+	_menu_desc.text = ""
+	return _cmd_result
+
+
+func _ring_r() -> float:
+	return lerpf(RING_START, 0.0, _cmd_t / _cmd_len)
+
+
+func _cmd_tick(delta: float) -> void:
+	_cmd_t += delta
+	var off := absf(_ring_r() - TARGET_R)
+	cmd_zone = 2 if off <= PERFECT_BAND * _cmd_band else (1 if off <= GOOD_BAND * _cmd_band else 0)
+	var pressed := _just(&"confirm") or _just(&"interact") or _just(&"ui_accept")
+	if pressed:
+		_cmd_result = "PERFECT" if cmd_zone == 2 else ("GOOD" if cmd_zone == 1 else "MISS")
+	elif _ring_r() < TARGET_R - GOOD_BAND * _cmd_band - 2.0:
+		_cmd_result = "MISS"   # too late
+	_ring.queue_redraw()
+	if _cmd_result != "":
+		_cmd_on = false
+		_cmd_done.emit()
+
+
+func _draw_ring() -> void:
+	if not _cmd_on:
+		return
+	var c := _cmd_center
+	_ring.draw_arc(c, TARGET_R + GOOD_BAND * _cmd_band, 0, TAU, 40, Color(0.3, 0.9, 0.4, 0.35), GOOD_BAND * _cmd_band * 2.0)
+	_ring.draw_arc(c, TARGET_R, 0, TAU, 40, Color(1, 1, 1, 0.95), 3.0)
+	var r := _ring_r()
+	var near := absf(r - TARGET_R) <= GOOD_BAND * _cmd_band
+	_ring.draw_arc(c, maxf(1.0, r), 0, TAU, 48, Color(1, 0.85, 0.3) if near else Color(1, 0.55, 0.2), 4.0)
 
 
 # ------------------------------------------------------------------ damage
 
 func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 	var dmg := amount
-	if t["temp"] > 0:
-		var soak := mini(t["temp"], dmg)
-		t["temp"] -= soak
+	if t["shield"] > 0 and dmg > 0:
+		var soak := mini(t["shield"], dmg)
+		t["shield"] -= soak
 		dmg -= soak
 	t["hp"] = maxi(0, t["hp"] - dmg)
-	_float_number(t, "-%d" % amount, Color(1, 0.35, 0.3))
-	_hit_sfx.pitch_scale = 0.5
-	_hit_sfx.play()
-	await _shake(t["node"])
+	_float_number(t, "-%d" % dmg if dmg > 0 else "0", Color(1, 0.35, 0.3) if dmg > 0 else Color(0.8, 0.8, 0.85))
+	if dmg > 0:
+		_hit_sfx.pitch_scale = 0.5
+		_hit_sfx.play()
+		await _shake(t["node"])
+	else:
+		await _wait(0.25)
 	_refresh()
-	if t["side"] == "party":
+	if t["side"] == "party" and dmg > 0:
 		if t["id"] == "sanjeev" and monkey_turns == 0:
-			monkey_meter = mini(_monkey_full(), monkey_meter + 1)
-		# Concentration check when Joseph takes damage.
-		if t["id"] == "joseph" and t["conc"] != null and amount > 0 and t["hp"] > 0:
-			var dc := maxi(10, amount / 2)
-			var kept: bool = await level.dice.check("JOSEPH: CON SAVE TO KEEP RIZZ BOLT", Dice.d20(), int(t["saves"]["con"]), dc, "DC")
-			if not kept:
-				t["conc"] = null
-				_say("Joseph loses his concentration. The Rizz Bolt fizzles.")
-				await _wait(0.8)
+			monkey_meter = mini(int(_monkey()["meter"]), monkey_meter + 1)
+		if t["id"] == "joseph" and t["zap"] != null:
+			t["zap"] = null
+			_say("Joseph gets hit and loses focus. The Rizz Bolt fizzles.")
+			await _wait(0.7)
 	if t["hp"] <= 0 and not t["down"]:
 		t["down"] = true
-		t["temp"] = 0
+		t["shield"] = 0
 		if t["side"] == "party":
 			(t["node"] as PartyMember).lie_down()
-			t["conc"] = null
+			t["zap"] = null
+			if t["id"] == "sanjeev" and monkey_turns > 0:
+				monkey_turns = 0
+				(t["node"] as Node2D).modulate = Color.WHITE
 			_say("%s is knocked out!" % t["name"])
 		else:
 			var tw := create_tween().set_parallel()
 			tw.tween_property(t["node"], "rotation", PI / 2.2, 0.35)
 			tw.tween_property(t["node"], "modulate", Color(0.45, 0.45, 0.5, 0.8), 0.35)
 			_say("%s goes down!" % t["name"])
-			# Rizz Absorption: Joseph gains temp HP when he drops someone.
 			if source.get("id", "") == "joseph":
-				var gain := 5 + 1
-				source["temp"] = maxi(source["temp"], gain)
-				_say("%s goes down!  RIZZ ABSORPTION: Joseph gains %d temp HP." % [t["name"], gain])
+				source["shield"] = maxi(source["shield"], 2)
+				_say("%s goes down!  RIZZ ABSORPTION: Joseph gets a 2 HP shield." % t["name"])
 		Game.log_beat("battle: %s down" % t["name"])
 		_refresh()
-		await _wait(1.0)
+		await _wait(0.9)
 
 
 func _heal(t: Dictionary, amount: int) -> void:
@@ -696,33 +780,14 @@ func _shake(node: Node2D) -> void:
 	node.modulate = was
 
 
-func _push(t: Dictionary) -> void:
-	var tw := create_tween()
-	tw.tween_property(t["node"], "position:x", t["x"] + 40.0, 0.12)
-	tw.tween_property(t["node"], "position:x", t["x"], 0.3)
-	await tw.finished
-
-
-func _lunge(node: PartyMember, dir: float) -> void:
-	var tw := create_tween()
-	tw.tween_property(node, "position:x", node.position.x + 40.0 * dir, 0.15)
-	if dir > 0:
-		node.sprite.play(&"walk")
-	await tw.finished
-	if dir < 0:
-		node.sprite.play(&"idle")
-
-
 # ------------------------------------------------------------------ the end
 
 func _victory() -> void:
-	_order_label.text = ""
+	_turn_label.text = ""
 	_say("VICTORY!")
 	Game.log_beat("battle: victory in round %d" % round_no)
 	await _wait(1.2)
 	await level.say_lines(data.get("win", []))
-	for c in party:
-		c["hp"] = c["max"]
 	_hide_menu()
 	await Game.fade_to(1.0, 0.5)
 	visible = false
@@ -733,7 +798,7 @@ func _victory() -> void:
 func _defeat() -> void:
 	_say("THE PARTY HAS FALLEN.   PRESS U TO TRY THE FIGHT AGAIN")
 	Game.log_beat("battle: party wiped in round %d" % round_no)
-	await _choose_option("", [{"name": "TRY AGAIN", "type": "pass", "desc": "Start the fight over."}])
+	await _choose_option("", [{"name": "TRY AGAIN", "desc": "Start the fight over."}])
 	await Game.fade_to(1.0, 0.4)
 	_setup()
 	await Game.fade_to(0.0, 0.4)
@@ -768,9 +833,8 @@ func _draw_menu() -> void:
 			l.text = ""
 			continue
 		var o: Dictionary = _options[oi]
-		var tag := "  (bonus)" if o.get("bonus", false) else ""
-		l.text = ("> " if oi == _index else "  ") + o["name"] + tag
-		l.add_theme_color_override("font_color", Color(1, 0.85, 0.3) if oi == _index else Color(0.9, 0.9, 0.9))
+		l.text = ("> " if oi == _index else "  ") + o["name"]
+		l.add_theme_color_override("font_color", (Color(1, 0.85, 0.3) if oi == _index else Color(0.9, 0.9, 0.9)) * (Color(1, 1, 1, 0.45) if o.has("blocked") else Color.WHITE))
 	_menu_desc.text = _options[_index].get("desc", "")
 
 
@@ -793,10 +857,13 @@ func _place_arrow() -> void:
 	var t: Dictionary = _targets[_index]
 	_arrow.position = Vector2(t["x"] - 20, t["top"] - 70)
 	_arrow.visible = true
-	_menu_desc.text = "%s   HP %d/%d   AC %d" % [t["name"], t["hp"], t["max"], t["ac"]]
+	_menu_desc.text = "%s   HP %d/%d   ATK %d  DEF %d" % [t["name"], t["hp"], t["max"], t["atk"], t["def"]]
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _cmd_on:
+		_cmd_tick(delta)
+		return
 	if _choosing == "":
 		return
 	if _choosing == "menu":

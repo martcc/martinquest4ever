@@ -3,12 +3,13 @@ extends Node
 ##   godot --path game4 -- --autopilot=gssm            plays the loop with fake key presses
 ##   godot --path game4 -- --autopilot=gssm --shots=DIR also saves screenshots to DIR (needs a window)
 ## Wakes up as Sanjeev, checks the pile, walks into the gym, fights the battle by always picking
-## the first move and target, then walks the Vishnu hallway and loots the locker room.
+## the first move and target, pressing U when the timing ring lines up, then walks the Vishnu hallway and loots the locker room.
 
 var plan := "gssm"
 var shots := ""
 var _n := 0
 var lvl: Node
+var _presses := 0
 
 
 func _ready() -> void:
@@ -54,7 +55,7 @@ func _run() -> void:
 		await _wait(0.05)
 	_release(KEY_A)
 	await _fight()
-	print("[pilot] after battle, area %s, fight flag %s" % [lvl.area_id, RPG.has_flag("gym/fight")])
+	print("[pilot] after battle, area %s, fight flag %s, timed presses %d" % [lvl.area_id, RPG.has_flag("gym/fight"), _presses])
 	await _walk_to("volley_bin")
 	await _tap(KEY_E)
 	await _settle(true)
@@ -132,6 +133,14 @@ func _fight() -> void:
 		if b and not shot_at.is_empty() and t >= shot_at[0]:
 			shot_at.pop_front()
 			await _shot("battle")
+		if b and is_instance_valid(b) and b._cmd_on:
+			# Timed press: wait for the ring to line up, like a player would.
+			if b.cmd_zone >= 1:
+				await _tap(KEY_U)
+				_presses += 1
+			await _wait(0.016)
+			t += 0.016
+			continue
 		await _tap(KEY_U)
 		await _wait(0.12)
 		t += 0.2
