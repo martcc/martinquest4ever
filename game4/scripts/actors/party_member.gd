@@ -38,7 +38,7 @@ const ART := {
 	"joseph": {
 		"tex": "res://assets/party/joseph_anims.png", "w": 96, "h": 120, "scale": 2.75,  # 74 px kippah to soles -> 5'10"
 		# 0-3 walk, 4-7 front idle, 8-11 crouch down (11 = first crouch-walk frame), 12-15 crouch-walk,
-		# 16-19 raising the glizzy staff. The staff is the same 62 px in every frame.
+		# 16-19 raising the glizzy staff. The staff is the same 72 px in every frame; his hands are drawn in front of it.
 		"idle": [[4, 5, 6, 7, 6, 5], 1000.0 / 300.0, true],
 		"walk": [[0, 1, 2, 3], 1000.0 / 160.0, true],
 		"crouch": [[8, 9, 10, 11], 1000.0 / 220.0, false],
