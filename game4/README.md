@@ -24,14 +24,14 @@ Same keys as the old game. The magic button (I / B) does nothing yet, on purpose
 2. **Title.** The old title screen: Martin and the logo slide in, "press any button to play" blinks. Idle for 30 s and it goes back to the screensaver.
 3. **Prologue.** Martin is lying in front of the school. Mary runs in, says her lines, he gets up and you can move. When you get close to Gangsta Jake she warns you and tells you to punch.
    - **First punch from far away** (more than 200 px from Jake): the "the enemy is over there..." easter egg. It only checks the first punch after her instructions.
-   - **Not fighting:** after 25 s she gets impatient (first hint: her colours dull, no shine in her eyes). After 20 s more the music stops and she says "Doctor. Start the fight." After 18 s more, the last straw: each line she gets worse (portrait and in-game sprite), steps closer and the screen darkens. "I want your skin", silence, the skinwalker, a hard cut to black, then back to the screensaver as if the game restarted.
+   - **Not fighting:** after 25 s she gets impatient (first hint: her colours dull, no shine in her eyes). After 20 s more the music stops and she says "Doctor. Start the fight." After 18 s more, the last straw: each line she gets worse (portrait and in-game sprite), steps closer and the screen darkens. "I want your skin", silence, the skinwalker, then the game "crashes" to black.
    - **The fight** starts the moment you hit Jake; then he fights like in the old game.
    - **You die:** music cuts, Martin drops like dead weight with the gore sound and a pool of blood, then silence. Mary (slightly off) says her lines. Black.
    - **Jake dies:** same treatment for him. Mary praises you, then the choice "Will you do whatever it takes to protect her?" with the YES and NO endings. Black.
 
 The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `martin_died`, `protect_yes` or `protect_no`) so later chapters can react to it.
 
-4. **After the intro.** The intro only ever plays once. After the ending's crash the screen stays black for a few seconds, then three quotes are typed out in the game font, they fade, it's all black again, and then the **main menu**. Every launch after that opens straight on the main menu. (The skinwalker ending still fakes a crash back to the screensaver; pressing start on the title then plays the quotes and goes to the main menu instead of the prologue.) The quote text and timings are at the top of `scripts/quotes.gd`.
+4. **After the intro.** The intro only ever plays once. After the ending's crash the screen stays black for a few seconds, then three quotes are typed out in the game font, they fade, it's all black again, and then the **main menu**. Every launch after that opens straight on the main menu. The quote text and timings are at the top of `scripts/quotes.gd`.
 5. **Main menu (placeholder).** One option: **NEW GAME** if no game has been started, **CONTINUE** if one has. Both lead to chapter 1.
 6. **Chapter 1: the GSSM courtyard (placeholder).** Martin wakes up in a stand-in courtyard and can walk around. Real art and story come from the D&D campaign.
 

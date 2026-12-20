@@ -267,13 +267,9 @@ func _skinwalker_ending() -> void:
 	await dialogue.play(_lines["stall_3"])
 	# No jumpscare and no grey: the drone stops, she just stands there, cold, then the game "crashes".
 	drone.stop()
-	await Game.disc_crash()
-	dialogue.close()
 	Game.set_prologue_outcome("skinwalker")
-	await _wait(3.0)
-	# The fake out: as if the game crashed back to the start. The title now leads to the main
-	# menu instead of the prologue, and the next launch opens straight on the main menu.
-	Game.change_scene(Game.SCREENSAVER, 0.0, 2.5)
+	# Same as the other endings: the crash, the black, the quotes, then the main menu.
+	_cut_to_black_and_end(1.0)
 
 
 ## The "realistic" death shared by both fight endings: music cuts, the last punch lands, the
