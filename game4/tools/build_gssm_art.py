@@ -40,7 +40,7 @@ C = {
     "door": (70, 52, 40), "door2": (54, 40, 32), "metal": (104, 110, 116), "metal2": (78, 84, 92),
     "locker": (64, 88, 110), "locker2": (50, 70, 90), "skin": (150, 128, 110), "skin2": (120, 100, 90),
     "cloth": (60, 62, 70), "cloth2": (88, 70, 60), "cloth3": (110, 110, 118), "white": (196, 190, 176),
-    "dark": (30, 26, 28), "green": (46, 74, 56), "blue": (60, 92, 130), "banana": (220, 196, 60),
+    "dark": (30, 26, 28), "stone": (150, 138, 116), "stone2": (124, 112, 94), "roof": (66, 64, 70), "roof2": (54, 52, 58), "green": (46, 74, 56), "blue": (60, 92, 130), "banana": (220, 196, 60),
 }
 
 
@@ -241,101 +241,243 @@ def sparkle_spot(cv, x):
 
 # ------------------------------------------------------------------ areas
 
+FONT3 = {  # 3x5 pixel letters for signs
+    "A": ["010", "101", "111", "101", "101"], "B": ["110", "101", "110", "101", "110"],
+    "C": ["011", "100", "100", "100", "011"], "D": ["110", "101", "101", "101", "110"],
+    "E": ["111", "100", "110", "100", "111"], "F": ["111", "100", "110", "100", "100"],
+    "G": ["011", "100", "101", "101", "011"], "H": ["101", "101", "111", "101", "101"],
+    "I": ["111", "010", "010", "010", "111"], "L": ["100", "100", "100", "100", "111"],
+    "M": ["101", "111", "111", "101", "101"], "N": ["110", "101", "101", "101", "101"],
+    "O": ["010", "101", "101", "101", "010"], "R": ["110", "101", "110", "101", "101"],
+    "S": ["011", "100", "010", "001", "110"], "T": ["111", "010", "010", "010", "010"],
+    "U": ["101", "101", "101", "101", "111"], "V": ["101", "101", "101", "101", "010"],
+    "Y": ["101", "101", "010", "010", "010"], "'": ["010", "010", "000", "000", "000"],
+    " ": ["000", "000", "000", "000", "000"],
+}
+
+
+def sign_text(cv, cx, y, text, col, missing=()):
+    """Centred 3x5 letters; indexes in missing have fallen off the wall."""
+    x = cx - (len(text) * 4 - 1) // 2
+    for i, ch in enumerate(text):
+        if i not in missing:
+            for r, row in enumerate(FONT3.get(ch, FONT3[" "])):
+                for c, bit in enumerate(row):
+                    if bit == "1":
+                        cv.px(x + c, y + r, col)
+        elif ch != " ":
+            cv.px(x + 1, y + 4, C["scorch"])   # just the bolt holes left
+        x += 4
+
+
+def stone(cv, x0, y0, x1, y1):
+    """Cream cast stone in courses, like the Center Lobby tower."""
+    cv.rect(x0, y0, x1, y1, C["stone"])
+    for y in range(y0 + 3, y1, 4):
+        cv.rect(x0, y, x1, y, C["stone2"])
+    for row, y in enumerate(range(y0, y1, 4)):
+        for x in range(x0 + (row % 2) * 5, x1, 10):
+            cv.px(x, y + 1, C["stone2"])
+            cv.px(x, y + 2, C["stone2"])
+
+
+def gable(cv, cx, half, top, base, stepped=False):
+    """A pointed stone parapet, the GSSM tower tops."""
+    for i in range(half + 1):
+        y = top + i * (base - top) // max(1, half)
+        if stepped:
+            y = top + (i // 3) * 3 * (base - top) // max(1, half)
+        cv.rect(cx - i, y, cx - i, base, C["stone"])
+        cv.rect(cx + i, y, cx + i, base, C["stone"])
+        cv.px(cx - i, y, C["white"])
+        cv.px(cx + i, y, C["white"])
+
+
+def gssm_window(cv, x, y, w=4, h=6, fire=False, white=True):
+    """White-framed sash window."""
+    cv.rect(x - 1, y - 1, x + w, y + h, C["white"] if white else C["stone2"])
+    cv.rect(x, y, x + w - 1, y + h - 1, C["window"])
+    cv.px(x + w // 2 - (1 if w > 3 else 0), y + h // 2, C["concrete2"])
+    if fire:
+        cv.rect(x, y + h // 2, x + w - 1, y + h - 1, C["fire"])
+        cv.px(x + cv.r.randint(0, w - 1), y + h - 2, C["fire2"])
+        for k in range(1, 6):     # soot licking up the wall
+            cv.px(x + cv.r.randint(0, w - 1), y - k, C["scorch"])
+    elif cv.r.random() < 0.3:
+        cv.px(x + cv.r.randint(0, w - 1), y + cv.r.randint(0, h - 1), C["metal"])   # broken glass
+
+
+def dormer(cv, x, y, broken=False):
+    """Arched white dormer sticking out of the grey roof."""
+    cv.rect(x, y + 2, x + 6, y + 10, C["white"])
+    cv.rect(x + 1, y + 1, x + 5, y + 1, C["white"])
+    cv.rect(x + 2, y, x + 4, y, C["white"])
+    cv.rect(x + 2, y + 3, x + 4, y + 9, C["window"])
+    cv.px(x + 3, y + 2, C["window"])
+    if broken:
+        cv.rect(x + 3, y, x + 6, y + 4, C["sky1"])
+        cv.px(x + 4, y + 6, C["fire"])
+
+
+def burnt_tree(cv, x, base, h):
+    cv.rect(x, base - h, x + 1, base, C["dark"])
+    for b in range(5):
+        by = base - h + 3 + b * (h // 6)
+        d = 1 if b % 2 else -1
+        for i in range(cv.r.randint(4, 9)):
+            cv.px(x + d * i, by - i // 2, C["dark"])
+    for _ in range(14):   # a few dead leaves hanging on
+        cv.px(x + int(cv.r.gauss(0, 5)), base - h + cv.r.randint(0, h // 2), C["dirt"])
+
+
+def shrub(cv, x, base, w, h, burnt):
+    for yy in range(h):
+        half = int(w / 2 * (1 - abs(yy - h * 0.55) / h))
+        for xx in range(-half, half + 1):
+            if cv.r.random() < 0.85:
+                c = cv.r.choice([C["green"], C["grass2"], C["grass"]])
+                if cv.r.random() < burnt:
+                    c = cv.r.choice([C["dark"], C["scorch"], C["dirt"]])
+                cv.px(x + xx, base - yy, c)
+
+
 def draw_courtyard(cv, things):
+    """The main building of the real campus seen across the courtyard lawn: three floors of brick over a
+    glass ground floor, grey roof with arched dormers, and the cream stone Center Lobby tower in the middle
+    with the flagpole and the curved SOUTH CAROLINA GOVERNOR'S SCHOOL sign. Burnt out, with the teachers
+    piled up against the lobby doors."""
     cv.vgrad(0, 0, cv.w - 1, 84, [C["sky0"], C["sky1"], C["sky2"], C["glow"]])
-    # smoke clouds
-    for _ in range(cv.w // 12):
-        cx, cy = cv.r.randint(0, cv.w), cv.r.randint(4, 50)
+    for _ in range(cv.w // 12):    # smoke clouds
+        cx, cy = cv.r.randint(0, cv.w), cv.r.randint(2, 40)
         for _ in range(70):
             cv.px(cx + int(cv.r.gauss(0, 9)), cy + int(cv.r.gauss(0, 3)), cv.r.choice([C["smoke"], C["smoke2"]]))
-    # smoke columns rising off the school
-    for sx in (90, 300, 520):
-        for y in range(0, 60):
-            for _ in range(3):
-                cv.px(sx + int(cv.r.gauss(0, 2 + y / 8)) + int(y / 10), 60 - y, C["smoke"])
     pile_x = lowx(next(t["x"] for t in things if t["id"] == "pile"))
     gym_x = lowx(next(t["x"] for t in things if t["id"] == "gym_door"))
     doors_x = lowx(next(t["x"] for t in things if t["id"] == "front_doors"))
-    # U-shaped school seen from the courtyard: two wings forward, the rotunda block set back in the middle.
-    left_wing = (0, 200)
-    right_wing = (440, cv.w - 1)
-    center = (200, 440)
-    # rotunda block (further away: shorter, darker)
-    bricks(cv, center[0], 40, center[1], 100, burnt=0.25)
-    cv.rect(center[0], 100, center[1], 104, C["concrete2"])
-    # rotunda dome, half caved in
-    cx = (center[0] + center[1]) // 2
-    for i in range(46):
-        y = 40 - int((1 - (i / 46) ** 2) ** 0.5 * 20)
-        for side in (-1, 1):
-            if side == 1 and i < 30:
-                continue  # caved in on the right
-            cv.rect(cx + side * i, y, cx + side * i, 40, C["concrete2"] if i % 6 else C["concrete"])
-    for i in range(30):
-        cv.px(cx + i, 40 - cv.r.randint(0, 8), C["scorch"])
-    for wx in range(center[0] + 12, center[1] - 12, 22):
-        if abs(wx - doors_x) > 20:
-            window(cv, wx, 56, 10, 14, fire=cv.r.random() < 0.3)
-    # front doors in the middle
-    door(cv, doors_x, w=26, h=34, open_=False, bottom=104, sign=False)
-    cv.rect(doors_x - 22, 60, doors_x + 21, 66, C["white"])
-    cv.rect(doors_x - 21, 61, doors_x + 20, 65, C["blue"])
-    # wings: taller, closer
-    for (x0, x1) in (left_wing, right_wing):
-        bricks(cv, x0, 26, x1, WALL_BOTTOM - 4, burnt=0.18)
-        # broken roofline
-        for x in range(x0, x1 + 1):
-            top = 26 - (3 if (x // 9) % 3 == 0 else 0)
-            if cv.r.random() < 0.08:
-                top += cv.r.randint(2, 7)
-            cv.rect(x, top - 2, x, top, C["concrete2"])
-        for row in (36, 66):
-            for wx in range(x0 + 10, x1 - 10, 24):
-                if abs(wx + 5 - gym_x) < 18 and row == 66:
+    cx = doors_x
+    base = 106                      # where the main building meets the lawn (it's set back)
+    x0, x1 = 40, cv.w - 41
+    # ---- grey roof with dormers
+    cv.rect(x0 + 4, 30, x1 - 4, 41, C["roof"])
+    for y in range(30, 42, 3):
+        cv.rect(x0 + 4, y, x1 - 4, y, C["roof2"])
+    for hx in (x0 + 70, x1 - 90):                 # holes burnt through the roof
+        cv.rect(hx, 31, hx + 14, 38, C["dark"])
+        for i in range(15):
+            if cv.r.random() < 0.6:
+                cv.px(hx + i, 31 + cv.r.randint(0, 1), C["fire"])
+            if cv.r.random() < 0.3:
+                cv.px(hx + i, 30, C["fire2"])
+    for dx in range(x0 + 14, x1 - 10, 34):
+        if abs(dx + 3 - cx) > 50:
+            dormer(cv, dx, 22, broken=cv.r.random() < 0.3)
+    cv.rect(x0, 42, x1, 43, C["white"])          # cornice
+    # ---- brick floors and the glass ground floor
+    bricks(cv, x0, 44, x1, 91, burnt=0.12)
+    cv.rect(x0, 92, x1, base, C["window"])
+    for x in range(x0, x1, 6):
+        cv.rect(x, 92, x, base, C["metal2"])
+    cv.rect(x0, 91, x1, 91, C["white"])
+    for bay in range(x0, x1, 40):                # pilasters between the bays
+        cv.rect(bay, 44, bay + 1, 91, C["brick3"])
+    for row in (47, 63, 79):
+        for wx in range(x0 + 5, x1 - 5, 10):
+            if abs(wx + 2 - cx) < 46:
+                continue
+            gssm_window(cv, wx, row, fire=cv.r.random() < 0.12)
+    scorch_marks(cv, x0, 46, x1, 90, 22)
+    # ---- the Center Lobby tower: three stone blocks, the middle one tallest
+    tl, tr = cx - 42, cx + 42
+    stone(cv, tl, 26, cx - 22, base)
+    stone(cv, cx + 22, 26, tr, base)
+    stone(cv, cx - 21, 18, cx + 21, base)
+    gable(cv, cx - 32, 10, 18, 26)
+    gable(cv, cx + 32, 10, 18, 26)
+    gable(cv, cx, 21, 8, 18, stepped=True)
+    for wy in (30, 40, 50):
+        for wx in (tl + 4, tl + 11, tr - 14, tr - 7):
+            gssm_window(cv, wx, wy, w=3, h=5, white=False, fire=(wy == 40 and wx == tr - 7))
+        for wx in (cx - 9, cx + 5):
+            gssm_window(cv, wx, wy - 8, w=4, h=5, white=False)
+    cv.rect(cx - 19, 24, cx - 14, 60, C["window"])   # tall glass stair windows
+    cv.rect(cx + 14, 24, cx + 19, 60, C["window"])
+    for y in range(26, 60, 4):
+        cv.rect(cx - 19, y, cx - 14, y, C["metal2"])
+        cv.rect(cx + 14, y, cx + 19, y, C["metal2"])
+    cv.rect(cx - 17, 30, cx - 15, 40, C["fire"])     # one stairwell still burning
+    cv.px(cx - 16, 34, C["fire2"])
+    cv.rect(cx - 30, 60, cx + 30, 60, C["dark"])     # balcony railing
+    for x in range(cx - 30, cx + 31, 2):
+        cv.rect(x, 60, x, 63, C["dark"])
+    # curved lobby drum with the school's name on it
+    cv.rect(cx - 26, 64, cx + 26, 91, C["stone"])
+    cv.rect(cx - 24, 63, cx + 24, 63, C["stone"])
+    for y in range(66, 91, 4):
+        cv.rect(cx - 26, y, cx + 26, y, C["stone2"])
+    for edge in (cx - 26, cx - 25, cx + 25, cx + 26):    # shading on the curve
+        cv.rect(edge, 64, edge, 91, C["stone2"])
+    sign_text(cv, cx, 66, "GOVERNOR'S SCHOOL", C["blue"], missing=(3, 12))
+    for wx in range(cx - 20, cx + 20, 8):
+        cv.rect(wx, 78, wx + 3, 82, C["window"])
+    cv.rect(cx - 18, 91, cx + 18, 97, C["white"])
+    sign_text(cv, cx, 92, "CENTER LOBBY", C["window"], missing=(7,))
+    cv.rect(cx - 16, 98, cx + 15, base, C["window"])     # lobby glass doors
+    for x in range(cx - 16, cx + 16, 4):
+        cv.rect(x, 98, x, base, C["metal2"])
+    # flagpole with what's left of the flag
+    cv.rect(cx - 30, 14, cx - 30, base, C["metal"])
+    for i in range(9):
+        for j in range(5 - i // 3):
+            if cv.r.random() < 0.8:
+                cv.px(cx - 29 + i, 15 + j + (i % 3 == 0), C["blood"] if j % 2 else C["white"])
+    # ---- the side wings of the U come forward on both edges
+    for (wx0, wx1) in ((0, 150), (cv.w - 130, cv.w - 1)):
+        cv.rect(wx0, 18, wx1, 30, C["roof"])
+        for y in range(18, 31, 3):
+            cv.rect(wx0, y, wx1, y, C["roof2"])
+        for vx in range(wx0 + 8, wx1 - 6, 26):          # white box vents on the roof
+            cv.rect(vx, 12, vx + 8, 18, C["white"])
+            cv.rect(vx + 1, 14, vx + 7, 17, C["window"])
+        cv.rect(wx0, 31, wx1, 32, C["white"])
+        bricks(cv, wx0, 33, wx1, WALL_BOTTOM - 4, burnt=0.2)
+        for row in (40, 70):
+            for wx in range(wx0 + 8, wx1 - 8, 16):
+                if abs(wx + 4 - gym_x) < 16 and row == 70:
                     continue
-                window(cv, wx, row, 12, 18, fire=cv.r.random() < 0.15)
-    scorch_marks(cv, 0, 40, cv.w - 1, 100, 26)
-    # wing ends step forward
-    cv.rect(center[0] - 2, 26, center[0], WALL_BOTTOM - 4, C["concrete2"])
-    cv.rect(center[1], 26, center[1] + 2, WALL_BOTTOM - 4, C["concrete2"])
-    # GSSM sign on the left wing, hanging by one corner
-    sx = 120
-    for i in range(36):
-        cv.rect(sx + i, 30 + i // 6, sx + i, 38 + i // 6, C["white"])
-    for i, ch in enumerate([1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1]):
-        if ch:
-            cv.px(sx + 4 + i * 2, 34 + (4 + i * 2) // 6, C["blue"])
-    # gym door in the left wing
+                gssm_window(cv, wx, row, w=7, h=12, fire=cv.r.random() < 0.18)
+        scorch_marks(cv, wx0, 34, wx1, 100, 10)
+    cv.rect(150, 18, 152, WALL_BOTTOM - 4, C["concrete2"])
+    cv.rect(cv.w - 133, 18, cv.w - 131, WALL_BOTTOM - 4, C["concrete2"])
     door(cv, gym_x, w=22, h=40, open_=True, bottom=WALL_BOTTOM - 4, sign=False)
-    # ground
+    cv.rect(gym_x - 12, 60, gym_x + 11, 66, C["white"])
+    sign_text(cv, gym_x, 61, "GYM", C["window"])
+    # ---- lawn, hedges and the front walk
+    cv.rect(153, base, cv.w - 134, WALL_BOTTOM - 4, C["grass2"])
     cv.rect(0, WALL_BOTTOM - 4, cv.w - 1, H - 1, C["grass2"])
-    cv.speckle(0, WALL_BOTTOM - 4, cv.w - 1, H - 1, C["grass"], 0.35)
-    cv.speckle(0, WALL_BOTTOM - 4, cv.w - 1, H - 1, C["dirt"], 0.15)
+    cv.speckle(0, base, cv.w - 1, H - 1, C["grass"], 0.3)
+    cv.speckle(0, base, cv.w - 1, H - 1, C["dirt"], 0.22)
+    for hx in list(range(cx - 70, cx - 34, 8)) + list(range(cx + 38, cx + 74, 8)):
+        shrub(cv, hx, base + 1, 7, 9, burnt=0.45)       # pointed shrubs by the lobby
+    for hx in range(160, cv.w - 140, 5):
+        if abs(hx - cx) > 80:
+            shrub(cv, hx, base + 1, 5, 4, burnt=0.5)     # low hedge along the building
     cv.rect(0, 126, cv.w - 1, 141, C["path2"])
     cv.speckle(0, 126, cv.w - 1, 141, C["path"], 0.4)
-    for x in range(0, cv.w, 15):                                 # path slabs
+    for x in range(0, cv.w, 15):
         cv.rect(x, 126, x, 141, C["mortar"])
-    # cracks through the path
+    cv.rect(cx - 18, base + 1, cx + 18, 125, C["path2"])   # front walk up to the lobby
+    cv.speckle(cx - 18, base + 1, cx + 18, 125, C["path"], 0.4)
     for _ in range(18):
         x, y = cv.r.randint(0, cv.w), 126
         for _ in range(16):
             cv.px(x, y, C["dark"])
             x += cv.r.choice([-1, 0, 1])
             y += 1
-    # dead trees
-    for tx in (40, 620):
-        cv.rect(tx, 60, tx + 2, 124, C["dark"])
-        for b in range(6):
-            by = 64 + b * 9
-            ln = cv.r.randint(6, 14)
-            d = 1 if b % 2 else -1
-            for i in range(ln):
-                cv.px(tx + 1 + d * i, by - i // 2, C["dark"])
-    # rubble
+    for tx in (30, 175, 230, 420, 470, 610):            # the young trees, burnt to sticks
+        burnt_tree(cv, tx, 122, 46)
     for _ in range(40):
         x = cv.r.randint(0, cv.w)
         cv.rect(x, 118 + cv.r.randint(0, 6), x + cv.r.randint(1, 4), 124, cv.r.choice([C["brick2"], C["concrete2"]]))
-    # pile of teachers against the front doors
     body_pile(cv, (pile_x + doors_x) // 2, 125, 120, 50)
 
 

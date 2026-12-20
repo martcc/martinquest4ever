@@ -27,7 +27,14 @@ func _run() -> void:
 	Game.change_scene(Game.CHAPTER_SCENES["courtyard"], 0.1, -1.0)
 	await _wait(0.6)
 	lvl = get_tree().current_scene
-	await _wait(2.5)
+	await _wait(1.6)
+	await _shot("intro_campus")
+	await _wait(4.0)
+	await _shot("intro_sinking")
+	await _wait(1.8)
+	await _shot("intro_lawn")
+	await _tap(KEY_E)   # skip the rest of the opening
+	await _wait(3.2)
 	await _shot("courtyard_wake")
 	await _settle()
 	await _shot("courtyard")

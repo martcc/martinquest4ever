@@ -19,6 +19,7 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
+const INTRO := preload("res://scripts/gssm/intro.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
 const DM_COLOR := Color(0.72, 0.66, 0.86)
 
@@ -73,6 +74,14 @@ func _ready() -> void:
 	var where: String = start["area"] if fresh else RPG.area
 	var x: float = start["x"] if fresh else RPG.area_x
 	_enter_area(where, x)
+	if fresh:
+		# Opening shot: the burning campus from above, sinking down onto the courtyard.
+		var intro := INTRO.new()
+		add_child(intro)
+		Game.fade_to(0.0, 1.2)
+		await intro.play()
+		await Game.fade_to(1.0, 0.7)
+		intro.queue_free()
 	Game.fade_to(0.0, 2.0 if fresh else 0.6)
 	Game.log_beat("gssm: %s in %s as %s" % ["woke up" if fresh else "continued", where, player.id])
 	if fresh:
