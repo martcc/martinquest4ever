@@ -3,15 +3,14 @@ extends Node2D
 ## One of the chapter 1 party (Joseph, Sanjeev, Ben). The one the player picked walks around;
 ## the other two stand there and talk when you walk up and press E (interact).
 ## Sprites are pixel stand-ins from tools/build_party_sprites.py, except where a character has
-## finished art in ART below (Ben and Sanjeev so far).
+## finished art in ART below.
 
 const FRAME_W := 32
 const FRAME_H := 48
 const PIXEL_SCALE := 4.0
 
 ## Heights: Ben and Sanjeev are 6'0" (about 209 px on screen), Joseph is 5'10" (about 203 px).
-## Placeholder strips are scaled so the drawn figure (44 px Joseph) hits that height.
-const PLACEHOLDER_SCALE := {"joseph": 203.0 / 44.0}
+const PLACEHOLDER_SCALE := {}
 
 ## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
 ## the bottom. scale puts them at Martin's on-screen height. Each animation is [frames, fps, loops].
@@ -35,6 +34,16 @@ const ART := {
 		"crouch": [[12, 13, 14, 15], 14.0, false],
 		"crouch_idle": [[15], 1.0, true],
 		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 150.0, true],
+	},
+	"joseph": {
+		"tex": "res://assets/party/joseph_anims.png", "w": 96, "h": 120, "scale": 2.75,  # 74 px kippah to soles -> 5'10"
+		# 0-3 walk, 4-7 front idle, 8-11 crouch down, 12-15 crouch-walk, 16-19 raising the glizzy staff
+		"idle": [[4, 5, 6, 7, 6, 5], 1000.0 / 300.0, true],
+		"walk": [[0, 1, 2, 3], 1000.0 / 180.0, true],
+		"crouch": [[8, 9, 10, 11], 1000.0 / 220.0, false],
+		"crouch_idle": [[11], 1.0, true],
+		"crouch_walk": [[12, 13, 14, 15], 1000.0 / 200.0, true],
+		"staff_raise": [[16, 17, 18, 19], 1000.0 / 250.0, false],
 	},
 }
 const CROUCH_SPEED := 0.45
@@ -101,7 +110,7 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 	var tex: Texture2D = load(art["tex"])
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk"]:
+	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk", &"staff_raise"]:
 		if not art.has(anim):
 			continue
 		frames.add_animation(anim)
