@@ -4,7 +4,8 @@ extends Node
 ## Plans: boot (keep the last run's save and just report where the game opens),
 ##        stall (never fight: skinwalker ending), whiff (punch too early, then win, answer YES),
 ##        win_no (win, answer NO), die (lose the fight),
-##        party (main menu -> pick Sanjeev -> courtyard, talk to Ben and Joseph with E).
+##        party (main menu -> pick Sanjeev -> courtyard, talk to Ben and Joseph with E),
+##        gssm (chapter 1 loop: courtyard, pile check, gym battle, halls; see scripts/dev/gssm_pilot.gd).
 
 var plan := "stall"
 
@@ -16,7 +17,11 @@ func _ready() -> void:
 		await _report(3.0)
 		return
 	Game.wipe_save()  # always start like a fresh install (own save file)
-	if plan == "party":
+	if plan.begins_with("gssm"):
+		var pilot: Node = load("res://scripts/dev/gssm_pilot.gd").new()
+		pilot.plan = plan
+		add_child(pilot)
+	elif plan == "party":
 		_run_party()
 	else:
 		_run()

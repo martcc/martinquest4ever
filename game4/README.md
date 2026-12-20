@@ -35,7 +35,12 @@ The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `m
 4. **After the intro.** The intro only ever plays once. After any ending the game goes to the **main menu**, and every launch after that opens straight on the main menu. (The skinwalker ending still fakes a crash back to the screensaver; pressing start on the title then goes to the main menu instead of the prologue.)
 5. **Main menu (placeholder).** One option: **NEW GAME** if no game has been started, **CONTINUE** if one has. Both lead to the character select.
 6. **Character select.** "WHO ARE YOU?": Joseph, Sanjeev or Ben (Martin isn't in chapter 1). A/D to choose, U or Enter to pick. Pixel stand-ins for now (`tools/build_party_sprites.py`).
-7. **Chapter 1: the GSSM courtyard (placeholder).** You wake up as whoever you picked; the other two are standing around. Walk up to one and press **E** to talk (lines are in `PARTY_INFO` in `scripts/game.gd`). Real art and story come from the D&D campaign.
+7. **Chapter 1: the ruined GSSM.** You wake up in the courtyard as whoever you picked; the other two follow you around. The school is a U around the courtyard, laid out after the D&D map: **courtyard** (pile of teachers blocking the front doors) → **gym** (first fight) → **Vishnu hallway** (Tobin, Varun, Vishnu; locker room, computer lab, robotics, the caf) → **main office** (another pile) → **east hall** (volley shop, Godwin, Greyson) → **south hall** (RA office, music room) → **stairs up to Dr. Monkey** (boss fight comes next). The little map in the top right shows where you are.
+   - **E** does everything: go through a door, look at something, loot it, or talk to whoever is next to you.
+   - **Skill checks on a d20.** Some things (the body piles) have an Investigation check: whoever you play rolls d20 + their Investigation from the D&D sheet vs a DC. Hidden things (marked with a twinkle once found) are spotted by the party's passive Perception (10 + the best Perception) when you walk by; if nobody notices, crouch (**S**) right on the spot to roll your own Perception.
+   - **The gym fight** is a turn-based battle on a 2.5D stage (party on the left, enemies on the right, menu at the bottom). Initiative, attack rolls vs AC, saving throws vs spell DC, damage dice, crits on a natural 20, all rolled on screen. The gym is dark: everyone has disadvantage except Ben (From the Closet: advantage) until Sanjeev casts Light. Joseph's Rizz Bolt keeps zapping while he concentrates; Sanjeev's monkey meter fills when he's hit or Ben provokes him, then Monkey Mode. Bananas heal and get a knocked-out friend back up. If everyone goes down, you retry the fight.
+   - Battle controls: **W/S** pick a move, **A/D** pick a target, **U/E/Enter** confirm, **I/Esc** back.
+   - Everything is data: the level in `data/gssm_level.json`, the stats (copied from the D&D sheets) and enemies in `data/rpg_stats.json`. Backgrounds are pixel stand-ins from `tools/build_gssm_art.py`; enemy tokens are pixelated from the D&D tokens.
 
 ## Save file
 
@@ -44,8 +49,10 @@ The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `m
 | Key | Meaning |
 |---|---|
 | `story/prologue_outcome` | How the intro ended. Empty = intro not finished, so the game boots into it. |
-| `progress/chapter` | Where CONTINUE goes (`courtyard` for now). Empty = menu says NEW GAME. |
+| `progress/chapter` | Where CONTINUE goes (`courtyard` or `gssm`, both chapter 1). Empty = menu says NEW GAME. |
 | `progress/character` | Who you play in chapter 1 (`joseph`, `sanjeev` or `ben`). |
+
+Chapter 1's bag (items, silver), what's been found or looted, and where the party is are in `user://rpg.cfg`. NEW GAME empties it.
 
 Delete the file (or use the test menu) to play the intro again.
 
@@ -53,7 +60,7 @@ Delete the file (or use the test menu) to play the intro again.
 
 When you play from the Godot editor, press **F9** (or Select/Share on a pad) at any moment to open the **test menu**:
 
-- Jump to: screensaver, title, the prologue from the start, the prologue at Jace (intro skipped), at Jace with Mary's waits cut to 3 s (skinwalker ending fast), next to Jace with him at 1 HP (win ending), next to Jace with Martin at 1 HP (death ending), the main menu, or the courtyard.
+- Jump to: screensaver, title, the prologue from the start, the prologue at Jace (intro skipped), at Jace with Mary's waits cut to 3 s (skinwalker ending fast), next to Jace with him at 1 HP (win ending), next to Jace with Martin at 1 HP (death ending), the main menu, chapter 1 (wake up, right before the gym fight, or any hall).
 - Change the save: wipe it, pick a prologue ending, or set NEW GAME / CONTINUE.
 
 It's only in debug runs, so it never ships in an exported game. From a terminal: `godot --path game4 -- --start=<point>` (ids are at the top of `scripts/dev/test_menu.gd`).
@@ -64,7 +71,11 @@ It's only in debug runs, so it never ships in an exported game. From a terminal:
 data/prologue_dialogue.json   All of Mary's lines, portrait (face) and corruption level per line. Edit freely.
 scenes/boot.tscn              First scene: intro on the first launch, main menu after
 scenes/main_menu.tscn         Placeholder main menu (NEW GAME / CONTINUE)
-scenes/courtyard.tscn         Placeholder chapter 1
+scenes/gssm.tscn              Chapter 1: the ruined GSSM (scripts/gssm/level.gd builds each area)
+scripts/battle/battle.gd      Turn-based party battle with d20 rolls
+scripts/rpg/                  Dice, and the RPG autoload (bag, flags, stats)
+data/gssm_level.json          Chapter 1 areas, doors, loot, checks, dialogue
+data/rpg_stats.json           Party stats from the D&D sheets, enemies, battles
 scenes/screensaver.tscn       Attract screen
 scenes/title.tscn             Title screen
 scenes/tutorial.tscn          The prologue level (move Jake/Martin here, tune timings in the Inspector)

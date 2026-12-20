@@ -1,0 +1,168 @@
+extends Node
+## Testing aid for chapter 1 (never loaded in normal play):
+##   godot --path game4 -- --autopilot=gssm            plays the loop with fake key presses
+##   godot --path game4 -- --autopilot=gssm --shots=DIR also saves screenshots to DIR (needs a window)
+## Wakes up as Sanjeev, checks the pile, walks into the gym, fights the battle by always picking
+## the first move and target, then walks the Vishnu hallway and loots the locker room.
+
+var plan := "gssm"
+var shots := ""
+var _n := 0
+var lvl: Node
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			shots = arg.get_slice("=", 1)
+	_run()
+
+
+func _run() -> void:
+	RPG.reset()
+	Game.set_prologue_outcome("protect_yes")
+	Game.set_player_character("sanjeev")
+	Game.set_chapter("courtyard")
+	Game.change_scene(Game.CHAPTER_SCENES["courtyard"], 0.1, -1.0)
+	await _wait(0.6)
+	lvl = get_tree().current_scene
+	await _wait(2.5)
+	await _shot("courtyard_wake")
+	await _settle()
+	await _shot("courtyard")
+	await _walk_to("pile")
+	await _shot("courtyard_pile_prompt")
+	await _tap(KEY_E)
+	await _settle(true)
+	print("[pilot] pile check passed: ", RPG.has_flag("courtyard/pile/passed"))
+	await _walk_to("gym_door")
+	await _tap(KEY_E)
+	await _wait(1.2)
+	print("[pilot] area: ", lvl.area_id)
+	await _shot("gym")
+	# Walk left into the battle.
+	_press(KEY_A)
+	while not lvl.busy:
+		await _wait(0.05)
+	_release(KEY_A)
+	await _fight()
+	print("[pilot] after battle, area %s, fight flag %s" % [lvl.area_id, RPG.has_flag("gym/fight")])
+	await _walk_to("volley_bin")
+	await _tap(KEY_E)
+	await _settle(true)
+	await _walk_to("hall_door")
+	await _tap(KEY_E)
+	await _wait(1.2)
+	await _shot("west_hall")
+	await _walk_to("locker_door")
+	await _tap(KEY_E)
+	await _wait(1.2)
+	await _shot("locker_room")
+	await _walk_to("locker")
+	await _tap(KEY_E)
+	await _settle(true)
+	# Crouch-search under the bench.
+	await _walk_to("bench", true)
+	_press(KEY_S)
+	await _wait(0.6)
+	await _settle(true)
+	_release(KEY_S)
+	await _shot("locker_room_after")
+	print("[pilot] silver %d, items %s" % [RPG.silver, RPG.items])
+	print("[pilot] done")
+	get_tree().quit()
+
+
+## Holds A or D until the thing is the one you'd use (or, with any_spot, until standing on its x).
+func _walk_to(thing_id: String, any_spot := false) -> void:
+	var target := -1.0
+	for t: Dictionary in lvl.area["things"]:
+		if t["id"] == thing_id:
+			target = t["x"]
+	if target < 0:
+		print("[pilot] no thing ", thing_id)
+		return
+	var key := KEY_D if target > lvl.player.position.x else KEY_A
+	_press(key)
+	var timeout := 12.0
+	while timeout > 0.0:
+		if any_spot and absf(lvl.player.position.x - target) < 20.0:
+			break
+		if not any_spot and not lvl._near.is_empty() and lvl._near["id"] == thing_id and absf(lvl.player.position.x - target) < 30.0:
+			break
+		if lvl.busy:
+			break
+		timeout -= 0.03
+		await _wait(0.03)
+	_release(key)
+	await _wait(0.2)
+
+
+## Presses U until nothing is going on (dialogue and dice popups).
+func _settle(shoot := false) -> void:
+	var shot_taken := false
+	while lvl.busy or lvl._talk_box.is_open:
+		if shoot and not shot_taken and lvl.dice._root.visible:
+			await _wait(0.5)
+			await _shot("dice")
+			shot_taken = true
+		await _tap(KEY_U)
+		await _wait(0.15)
+	await _wait(0.3)
+
+
+func _fight() -> void:
+	var b: Node = null
+	var t := 0.0
+	var shot_at := [3.0, 9.0, 16.0, 26.0]
+	while t < 240.0:
+		for c in lvl.get_children():
+			if c.get_script() == lvl.BATTLE:
+				b = c
+		if b == null and not lvl.busy:
+			return
+		if b and not shot_at.is_empty() and t >= shot_at[0]:
+			shot_at.pop_front()
+			await _shot("battle")
+		await _tap(KEY_U)
+		await _wait(0.12)
+		t += 0.2
+		if b and not is_instance_valid(b):
+			b = null
+	print("[pilot] battle timed out")
+
+
+func _shot(name: String) -> void:
+	if shots == "" or DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	_n += 1
+	img.save_png("%s/%02d_%s.png" % [shots, _n, name])
+
+
+func _key(code: Key, pressed: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = pressed
+	Input.parse_input_event(e)
+
+
+func _press(code: Key) -> void:
+	_key(code, true)
+
+
+func _release(code: Key) -> void:
+	_key(code, false)
+
+
+func _tap(code: Key) -> void:
+	_press(code)
+	await _wait(0.08)
+	_release(code)
+
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
