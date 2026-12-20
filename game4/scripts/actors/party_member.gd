@@ -119,12 +119,22 @@ func face(dir: int) -> void:
 	if dir == 0:
 		return
 	facing = dir
+	_update_flip()
+
+
+## Only side-on animations follow the facing. The idle is one front-facing animation that is
+## never mirrored, so lettering on the costume (Sanjeev's Duke D) always reads the right way.
+func _update_flip() -> void:
 	if sprite:
-		sprite.flip_h = dir < 0
+		sprite.flip_h = facing < 0 and sprite.animation != &"idle"
 
 
 func face_towards(x: float) -> void:
 	face(1 if x > position.x else -1)
+
+
+func _process(_delta: float) -> void:
+	_update_flip()
 
 
 func _physics_process(delta: float) -> void:
