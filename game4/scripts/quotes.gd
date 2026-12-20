@@ -7,8 +7,8 @@ extends Control
 ## Edit the lines here. They are typed in order and stay on screen together.
 const LINES := [
 	"\"as a physicist i don't ask to change the laws of nature.\"",
-	"\"yet as a man, it's the desire that consumes me\"",
-	"\"a man cannot choose his fate, but he can choose how he faces it\"",
+	"\"yet as a man, it's the desire that consumes me.\"",
+	"\"a man cannot choose his fate, but he can choose how he faces it.\"",
 ]
 
 ## Black after the crash before the first letter appears.
