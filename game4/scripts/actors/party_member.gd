@@ -29,12 +29,15 @@ const ART := {
 	},
 	"sanjeev": {
 		"tex": "res://assets/party/sanjeev_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 77 px to the hat brim -> 6'0"
-		# 0-7 walk, 8-11 front idle, 12-15 crouch down, 16-23 crouch-walk
+		# 0-7 walk, 8-11 front idle, 12-15 crouch down, 16-23 crouch-walk,
+		# 24-27 spell: raise an orb overhead, 28-31 spell: push a blast forward
 		"idle": [[8, 9, 10, 11, 10, 9], 4.0, true],
 		"walk": [[0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 150.0, true],
 		"crouch": [[12, 13, 14, 15], 14.0, false],
 		"crouch_idle": [[15], 1.0, true],
 		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 150.0, true],
+		"spell_raise": [[24, 25, 26, 27, 26, 27], 5.0, false],
+		"spell_push": [[28, 29, 30, 31, 31], 5.0, false],
 	},
 }
 const CROUCH_SPEED := 0.45
@@ -101,7 +104,7 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 	var tex: Texture2D = load(art["tex"])
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk"]:
+	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk", &"spell_raise", &"spell_push"]:
 		if not art.has(anim):
 			continue
 		frames.add_animation(anim)
@@ -135,6 +138,13 @@ func _physics_process(delta: float) -> void:
 	var dir := Input.get_axis(&"move_left", &"move_right")
 	var moving := absf(dir) > 0.2
 	var frames := sprite.sprite_frames
+	# Spells: attack pushes a blast forward, attack while holding crouch raises an orb overhead.
+	if sprite.animation in [&"spell_push", &"spell_raise"] and sprite.is_playing():
+		return
+	if Input.is_action_just_pressed(&"attack") and frames.has_animation(&"spell_push"):
+		_rising = false
+		sprite.play(&"spell_raise" if Input.is_action_pressed(&"crouch") else &"spell_push")
+		return
 	var can_crouch := frames.has_animation(&"crouch")
 	var crouch := can_crouch and Input.is_action_pressed(&"crouch")
 	if moving:
