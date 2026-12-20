@@ -3,7 +3,7 @@ extends Node2D
 ## One of the chapter 1 party (Joseph, Sanjeev, Ben). The one the player picked walks around;
 ## the other two stand there and talk when you walk up and press E (interact).
 ## Sprites are pixel stand-ins from tools/build_party_sprites.py, except where a character has
-## finished art in ART below (Ben's walk so far).
+## finished art in ART below (Ben so far).
 
 const FRAME_W := 32
 const FRAME_H := 48
@@ -14,13 +14,21 @@ const PIXEL_SCALE := 4.0
 const PLACEHOLDER_SCALE := {"sanjeev": 209.0 / 47.0, "joseph": 203.0 / 44.0}
 
 ## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
-## the bottom. scale puts them at Martin's on-screen height. idle/walk are frame lists and fps.
+## the bottom. scale puts them at Martin's on-screen height. Each animation is [frames, fps, loops].
+## idle and walk are required; crouch (going down, played backwards to stand), crouch_idle and
+## crouch_walk are used when the character has them.
 const ART := {
 	"ben": {
-		"tex": "res://assets/party/ben_walk.png", "w": 96, "h": 100, "scale": 2.75,  # 76 px figure -> 209 px
-		"idle": [[0], 1.0], "walk": [[0, 1, 2, 3, 4, 5], 1000.0 / 170.0],
+		"tex": "res://assets/party/ben_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 76 px figure -> 209 px
+		# 0-5 walk, 6-9 front idle, 10-13 crouch down, 14-21 crouch-walk
+		"idle": [[6, 7, 8, 9, 8, 7], 4.0, true],
+		"walk": [[0, 1, 2, 3, 4, 5], 1000.0 / 170.0, true],
+		"crouch": [[10, 11, 12, 13], 14.0, false],
+		"crouch_idle": [[13], 1.0, true],
+		"crouch_walk": [[14, 15, 16, 17, 18, 19, 20, 21], 1000.0 / 150.0, true],
 	},
 }
+const CROUCH_SPEED := 0.45
 
 @export var id := "joseph"
 @export var speed := 220.0
@@ -31,6 +39,8 @@ var max_x := 100000.0
 var facing := 1
 
 var sprite: AnimatedSprite2D
+## True while the crouch animation plays backwards to stand up.
+var _rising := false
 
 
 func _ready() -> void:
@@ -82,10 +92,12 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 	var tex: Texture2D = load(art["tex"])
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for anim in [&"idle", &"walk"]:
+	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk"]:
+		if not art.has(anim):
+			continue
 		frames.add_animation(anim)
 		frames.set_animation_speed(anim, art[anim][1])
-		frames.set_animation_loop(anim, true)
+		frames.set_animation_loop(anim, art[anim][2] if art[anim].size() > 2 else true)
 		for i in art[anim][0]:
 			var at := AtlasTexture.new()
 			at.atlas = tex
@@ -108,16 +120,40 @@ func face_towards(x: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if sprite.animation == &"walk":
+		if sprite.animation != &"idle":
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")
-	if absf(dir) > 0.2:
+	var moving := absf(dir) > 0.2
+	var frames := sprite.sprite_frames
+	var can_crouch := frames.has_animation(&"crouch")
+	var crouch := can_crouch and Input.is_action_pressed(&"crouch")
+	if moving:
 		face(int(signf(dir)))
-		position.x = clampf(position.x + signf(dir) * speed * delta, min_x, max_x)
-		sprite.play(&"walk")
-	else:
-		sprite.play(&"idle")
+		var step := speed * (CROUCH_SPEED if crouch else 1.0)
+		position.x = clampf(position.x + signf(dir) * step * delta, min_x, max_x)
+	if crouch:
+		if _rising:
+			sprite.play(&"crouch")  # back down from wherever the stand-up got to
+		_rising = false
+		if moving:
+			sprite.play(&"crouch_walk")
+		elif sprite.animation == &"crouch_walk":
+			sprite.play(&"crouch_idle")
+		elif sprite.animation != &"crouch" and sprite.animation != &"crouch_idle":
+			sprite.play(&"crouch")
+		elif sprite.animation == &"crouch" and not sprite.is_playing():
+			sprite.play(&"crouch_idle")
+		return
+	if can_crouch and sprite.animation in [&"crouch_idle", &"crouch_walk"]:
+		# Stand back up: the crouch-down frames in reverse.
+		sprite.play_backwards(&"crouch")
+		_rising = true
+		return
+	if _rising and sprite.is_playing() and not moving:
+		return
+	_rising = false
+	sprite.play(&"walk" if moving else &"idle")
 
 
 ## Wake-up pose: lying on his back on the ground, head away from where he faces.
