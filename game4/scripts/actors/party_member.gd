@@ -16,8 +16,7 @@ const PLACEHOLDER_SCALE := {"joseph": 203.0 / 44.0}
 ## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
 ## the bottom. scale puts them at Martin's on-screen height. Each animation is [frames, fps, loops].
 ## idle and walk are required; crouch (going down, played backwards to stand), crouch_idle and
-## crouch_walk are used when the character has them. tex_left, if given, is a facing-left sheet
-## used instead of flip_h, for lettering that must not read mirrored.
+## crouch_walk are used when the character has them.
 const ART := {
 	"ben": {
 		"tex": "res://assets/party/ben_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 76 px figure -> 209 px
@@ -30,8 +29,6 @@ const ART := {
 	},
 	"sanjeev": {
 		"tex": "res://assets/party/sanjeev_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 77 px to the hat brim -> 6'0"
-		# Facing-left copy with the Duke D drawn the right way round (flip_h would mirror it).
-		"tex_left": "res://assets/party/sanjeev_anims_left.png",
 		# 0-7 walk, 8-11 front idle, 12-15 crouch down, 16-23 crouch-walk
 		"idle": [[8, 9, 10, 11, 10, 9], 4.0, true],
 		"walk": [[0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 150.0, true],
@@ -53,16 +50,11 @@ var facing := 1
 var sprite: AnimatedSprite2D
 ## True while the crouch animation plays backwards to stand up.
 var _rising := false
-var _frames_right: SpriteFrames
-var _frames_left: SpriteFrames
 
 
 func _ready() -> void:
 	sprite = AnimatedSprite2D.new()
-	_frames_right = make_frames(id)
-	if ART.has(id) and ART[id].has("tex_left"):
-		_frames_left = _art_frames(ART[id], "tex_left")
-	sprite.sprite_frames = _frames_right
+	sprite.sprite_frames = make_frames(id)
 	sprite.scale = Vector2.ONE * pixel_scale(id)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Feet on the node's position.
@@ -105,8 +97,8 @@ static func make_frames(who: String) -> SpriteFrames:
 	return frames
 
 
-static func _art_frames(art: Dictionary, tex_key := "tex") -> SpriteFrames:
-	var tex: Texture2D = load(art[tex_key])
+static func _art_frames(art: Dictionary) -> SpriteFrames:
+	var tex: Texture2D = load(art["tex"])
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
 	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk"]:
@@ -127,29 +119,8 @@ func face(dir: int) -> void:
 	if dir == 0:
 		return
 	facing = dir
-	if not sprite:
-		return
-	if _frames_left == null:
+	if sprite:
 		sprite.flip_h = dir < 0
-		return
-	var want := _frames_left if dir < 0 else _frames_right
-	if sprite.sprite_frames == want:
-		return
-	# Swap sheets without restarting the animation.
-	var anim := sprite.animation
-	var frame := sprite.frame
-	var progress := sprite.frame_progress
-	var playing := sprite.is_playing()
-	var backwards := sprite.get_playing_speed() < 0.0
-	sprite.sprite_frames = want
-	if playing:
-		if backwards:
-			sprite.play_backwards(anim)
-		else:
-			sprite.play(anim)
-	else:
-		sprite.animation = anim
-	sprite.set_frame_and_progress(frame, progress)
 
 
 func face_towards(x: float) -> void:
