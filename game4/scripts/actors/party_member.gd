@@ -9,11 +9,15 @@ const FRAME_W := 32
 const FRAME_H := 48
 const PIXEL_SCALE := 4.0
 
+## Heights: Ben and Sanjeev are 6'0" (about 209 px on screen), Joseph is 5'10" (about 203 px).
+## Placeholder strips are scaled so the drawn figure (47 px Sanjeev, 44 px Joseph) hits that height.
+const PLACEHOLDER_SCALE := {"sanjeev": 209.0 / 47.0, "joseph": 203.0 / 44.0}
+
 ## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
 ## the bottom. scale puts them at Martin's on-screen height. idle/walk are frame lists and fps.
 const ART := {
 	"ben": {
-		"tex": "res://assets/party/ben_walk.png", "w": 96, "h": 100, "scale": 2.75,
+		"tex": "res://assets/party/ben_walk.png", "w": 96, "h": 100, "scale": 2.75,  # 76 px figure -> 209 px
 		"idle": [[0], 1.0], "walk": [[0, 1, 2, 3, 4, 5], 1000.0 / 170.0],
 	},
 }
@@ -45,12 +49,14 @@ func _ready() -> void:
 
 
 static func pixel_scale(who: String) -> float:
-	return ART[who]["scale"] if ART.has(who) else PIXEL_SCALE
+	if ART.has(who):
+		return ART[who]["scale"]
+	return PLACEHOLDER_SCALE.get(who, PIXEL_SCALE)
 
 
 ## On-screen height of the sprite frame, for placing prompts above the head.
 static func screen_height(who: String) -> float:
-	return ART[who]["h"] * ART[who]["scale"] if ART.has(who) else FRAME_H * PIXEL_SCALE
+	return (ART[who]["h"] if ART.has(who) else FRAME_H) * pixel_scale(who)
 
 
 ## Idle (2 frames) and walk (4 frames) from the character's strip, or the finished art in ART.
