@@ -2,11 +2,21 @@ class_name PartyMember
 extends Node2D
 ## One of the chapter 1 party (Joseph, Sanjeev, Ben). The one the player picked walks around;
 ## the other two stand there and talk when you walk up and press E (interact).
-## Sprites are pixel stand-ins from tools/build_party_sprites.py.
+## Sprites are pixel stand-ins from tools/build_party_sprites.py, except where a character has
+## finished art in ART below (Ben's walk so far).
 
 const FRAME_W := 32
 const FRAME_H := 48
 const PIXEL_SCALE := 4.0
+
+## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
+## the bottom. scale puts them at Martin's on-screen height. idle/walk are frame lists and fps.
+const ART := {
+	"ben": {
+		"tex": "res://assets/party/ben_walk.png", "w": 96, "h": 100, "scale": 2.75,
+		"idle": [[0], 1.0], "walk": [[0, 1, 2, 3, 4, 5], 1000.0 / 170.0],
+	},
+}
 
 @export var id := "joseph"
 @export var speed := 220.0
@@ -22,17 +32,31 @@ var sprite: AnimatedSprite2D
 func _ready() -> void:
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = make_frames(id)
-	sprite.scale = Vector2(PIXEL_SCALE, PIXEL_SCALE)
+	sprite.scale = Vector2.ONE * pixel_scale(id)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Feet on the node's position.
-	sprite.offset = Vector2(0, -FRAME_H / 2.0)
+	if ART.has(id):
+		sprite.offset = Vector2(0, -ART[id]["h"] / 2.0 + 2.0)
+	else:
+		sprite.offset = Vector2(0, -FRAME_H / 2.0)
 	add_child(sprite)
 	sprite.play(&"idle")
 	face(facing)
 
 
-## Idle (2 frames) and walk (4 frames) from the character's strip.
+static func pixel_scale(who: String) -> float:
+	return ART[who]["scale"] if ART.has(who) else PIXEL_SCALE
+
+
+## On-screen height of the sprite frame, for placing prompts above the head.
+static func screen_height(who: String) -> float:
+	return ART[who]["h"] * ART[who]["scale"] if ART.has(who) else FRAME_H * PIXEL_SCALE
+
+
+## Idle (2 frames) and walk (4 frames) from the character's strip, or the finished art in ART.
 static func make_frames(who: String) -> SpriteFrames:
+	if ART.has(who):
+		return _art_frames(ART[who])
 	var tex: Texture2D = load("res://assets/party/%s.png" % who)
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
@@ -45,6 +69,22 @@ static func make_frames(who: String) -> SpriteFrames:
 			at.atlas = tex
 			at.region = Rect2(i * FRAME_W, 0, FRAME_W, FRAME_H)
 			frames.add_frame(anim[0], at)
+	return frames
+
+
+static func _art_frames(art: Dictionary) -> SpriteFrames:
+	var tex: Texture2D = load(art["tex"])
+	var frames := SpriteFrames.new()
+	frames.remove_animation(&"default")
+	for anim in [&"idle", &"walk"]:
+		frames.add_animation(anim)
+		frames.set_animation_speed(anim, art[anim][1])
+		frames.set_animation_loop(anim, true)
+		for i in art[anim][0]:
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(i * art["w"], 0, art["w"], art["h"])
+			frames.add_frame(anim, at)
 	return frames
 
 
@@ -78,7 +118,7 @@ func _physics_process(delta: float) -> void:
 func lie_down() -> void:
 	sprite.stop()
 	sprite.rotation = -PI / 2.0 * facing
-	sprite.position = Vector2(0, -8 * PIXEL_SCALE)
+	sprite.position = Vector2(0, -8 * pixel_scale(id))
 
 
 ## Sits up and stands, pivoting on the feet.

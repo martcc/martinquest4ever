@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 				_near = f
 	_prompt.visible = _near != null
 	if _near:
-		_prompt.position = _near.position + Vector2(-20, -PartyMember.FRAME_H * PartyMember.PIXEL_SCALE - 36 + sin(Time.get_ticks_msec() / 150.0) * 3.0)
+		_prompt.position = _near.position + Vector2(-20, -PartyMember.screen_height(_near.id) - 36 + sin(Time.get_ticks_msec() / 150.0) * 3.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
