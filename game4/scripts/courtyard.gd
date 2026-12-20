@@ -103,6 +103,6 @@ func _talk_to(friend: PartyMember) -> void:
 	friend.face_towards(player.position.x)
 	var info: Dictionary = Game.PARTY_INFO[friend.id]
 	Game.log_beat("courtyard: %s says \"%s\"" % [info["name"], info["line"]])
-	await _talk_box.say(info["name"], info["color"], info["line"], VOICE_PITCH.get(friend.id, 0.8))
+	await _talk_box.say(info["name"], info["color"], info["line"], VOICE_PITCH.get(friend.id, 0.8), friend.id)
 	player.controllable = true
 	_talking = false

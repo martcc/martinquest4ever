@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Simple speech box for talking to the party in chapter 1: name tag + typewriter text.
-##   await talk_box.say("SANJEEV", Color.GREEN, "Where are we? What's going on?")
+## Speech box for talking to the party in chapter 1, styled like Mary's dialogue box:
+## framed portrait, name tag and typewriter text.
+##   await talk_box.say("SANJEEV", Color.GREEN, "Where are we? What's going on?", 1.0, "sanjeev")
 ## E (interact) or confirm finishes the typing, then closes the box.
 
 signal _closed
@@ -13,64 +14,107 @@ var is_open := false
 var _age := 0.0
 var _visible_f := 0.0
 
+var _box: Control
 var _panel: Panel
 var _name_tag: Label
 var _text: Label
 var _next: Label
+var _backdrop: TextureRect
+var _portrait: TextureRect
+var _frame: TextureRect
 var _blip: AudioStreamPlayer
 
+const PORTRAIT_DIR := "res://assets/party/portraits/"
 
+
+## Same layout as Mary's dialogue box: dark glass panel along the top, framed portrait on the left.
 func _ready() -> void:
 	layer = 10
+	_box = Control.new()
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_box)
+
 	_panel = Panel.new()
-	_panel.position = Vector2(112, 160)
-	_panel.size = Vector2(800, 130)
+	_panel.position = Vector2(36, 18)
+	_panel.size = Vector2(952, 158)
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.05, 0.08, 0.94)
+	style.bg_color = Color(0.09, 0.06, 0.14, 0.94)
 	style.set_border_width_all(4)
 	style.border_color = Color.WHITE
 	_panel.add_theme_stylebox_override("panel", style)
-	add_child(_panel)
+	_box.add_child(_panel)
 
 	_name_tag = Label.new()
-	_name_tag.position = Vector2(16, -22)
-	_name_tag.add_theme_font_size_override("font_size", 16)
-	_name_tag.add_theme_color_override("font_outline_color", Color.BLACK)
-	_name_tag.add_theme_constant_override("outline_size", 8)
+	_name_tag.position = Vector2(250, 16)
+	_name_tag.size = Vector2(110, 22)
+	_name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_name_tag.add_theme_font_size_override("font_size", 14)
+	_name_tag.add_theme_color_override("font_color", Color(0.1, 0.03, 0.08))
+	var tag := StyleBoxFlat.new()
+	tag.bg_color = Color.WHITE
+	_name_tag.add_theme_stylebox_override("normal", tag)
 	_panel.add_child(_name_tag)
 
 	_text = Label.new()
-	_text.position = Vector2(24, 28)
-	_text.size = Vector2(752, 80)
+	_text.position = Vector2(250, 50)
+	_text.size = Vector2(680, 96)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.add_theme_font_size_override("font_size", 16)
+	_text.add_theme_font_size_override("font_size", 15)
+	_text.add_theme_constant_override("line_spacing", 10)
 	_panel.add_child(_text)
 
 	_next = Label.new()
 	_next.text = "E"
-	_next.position = Vector2(760, 100)
-	_next.add_theme_font_size_override("font_size", 12)
+	_next.position = Vector2(912, 128)
+	_next.add_theme_font_size_override("font_size", 14)
 	_panel.add_child(_next)
+
+	_backdrop = _portrait_rect()
+	_portrait = _portrait_rect()
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_frame = _portrait_rect()
 
 	_blip = AudioStreamPlayer.new()
 	_blip.stream = load("res://assets/sfx/voice/e.wav")
 	_blip.volume_db = -12.0
 	add_child(_blip)
-	_panel.visible = false
+	_box.visible = false
 
 
-func say(speaker: String, color: Color, line: String, pitch := 1.0) -> void:
+func _portrait_rect() -> TextureRect:
+	var r := TextureRect.new()
+	r.position = Vector2(22, 2)
+	r.size = Vector2(240, 240)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_child(r)
+	return r
+
+
+## who: the party member's id ("ben", "sanjeev", "joseph") for the portrait; empty shows none.
+func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -> void:
 	_name_tag.text = speaker
-	_name_tag.add_theme_color_override("font_color", color)
+	(_name_tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = color
 	(_panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color = color
+	_next.add_theme_color_override("font_color", color)
+	_backdrop.texture = _load(who + "_backdrop")
+	_portrait.texture = _load(who)
+	_frame.texture = _load(who + "_frame")
 	_text.text = line
 	_text.visible_characters = 0
 	_visible_f = 0.0
 	_age = 0.0
 	_blip.pitch_scale = pitch
-	_panel.visible = true
+	_box.visible = true
 	is_open = true
 	await _closed
+
+
+func _load(name: String) -> Texture2D:
+	var p := PORTRAIT_DIR + name + ".png"
+	return load(p) if name != "" and ResourceLoader.exists(p) else null
 
 
 func _typing() -> bool:
@@ -102,6 +146,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _typing():
 		_text.visible_characters = _text.text.length()
 		return
-	_panel.visible = false
+	_box.visible = false
 	is_open = false
 	_closed.emit()
