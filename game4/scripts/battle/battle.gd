@@ -5,15 +5,20 @@ extends CanvasLayer
 ##   it lines up with the circle: PERFECT x1.5, GOOD as is, MISS (late, early or no press) half.
 ##   When an enemy attacks you, the same ring closes on whoever is getting hit: GOOD halves the
 ##   damage, PERFECT halves it and hits back for 1. One press per ring, so mashing doesn't work.
-## - Skill points (SP) pay for the special moves. GUARD halves damage until your next turn and gives
-##   back 2 SP. Bananas heal 5 and get a knocked-out ally back up.
+## - Six stats (HP, ATTACK, DEFENSE, SPEED, MANA, STAMINA), drawn as a Stand-style chart graded A to
+##   E (scripts/battle/stat_chart.gd). Spells cost MANA, physical specials cost STAMINA. GUARD halves
+##   damage until your next turn and gives back 2 STAMINA and 1 MANA. Bananas heal 5 and get a
+##   knocked-out ally back up.
+## - Turn order: everyone is ranked by SPEED once at the start of the fight (ties decided at random)
+##   and numbered 1 to n; each fighter has a little numbered triangle over their head, blue for the
+##   party, red for enemies, green for whoever's turn it is.
 ## - Darkness (the gym): rings are tighter for everyone except Ben (From the Closet), and Ben's bow
 ##   hits harder. Sanjeev's LIGHT ends it.
 ## - Joseph's Rizz Bolt keeps zapping its target for 1 at the start of his turns until he gets hit.
 ##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
 ##   turns of Monkey Mode.
-## - Order each round: the party (you first), then the enemies. Everyone down = try again.
+## - Everyone down = try again.
 ##
 ## Controls: W/S to pick, A/D to pick a target, U/E/Enter to confirm (and for the timed presses),
 ## I/Esc to go back.
@@ -35,6 +40,9 @@ const TARGET_R := 28.0
 const GOOD_BAND := 14.0
 const PERFECT_BAND := 6.0
 const RING_TIME := 1.1
+const PARTY_COLOR := Color(0.35, 0.6, 1.0)
+const ENEMY_COLOR := Color(0.95, 0.35, 0.3)
+const TURN_COLOR := Color(0.35, 1.0, 0.45)
 
 var battle_id := "gym"
 ## The GSSM level that started the battle (for its dialogue).
@@ -43,6 +51,9 @@ var level: Node
 var data: Dictionary
 var party: Array[Dictionary] = []
 var enemies: Array[Dictionary] = []
+## Everyone, fastest first. Fixed for the whole fight.
+var order: Array[Dictionary] = []
+var _current: Dictionary = {}
 var dark := false
 var monkey_meter := 0
 var monkey_turns := 0
@@ -56,6 +67,7 @@ var _stage: Node2D
 var _log: Label
 var _turn_label: Label
 var _party_panel: Label
+var _chart: StatChart
 var _menu_panel: Panel
 var _menu_title: Label
 var _menu_desc: Label
@@ -128,21 +140,27 @@ func _build() -> void:
 	st.border_width_top = 3
 	bottom.add_theme_stylebox_override("panel", st)
 	add_child(bottom)
-	_party_panel = _label(Vector2(24, 488), Vector2(470, 104), 13)
+	_party_panel = _label(Vector2(18, 490), Vector2(340, 104), 10)
 	_party_panel.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_party_panel.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_party_panel.add_theme_constant_override("line_spacing", 6)
 
+	_chart = StatChart.new()
+	_chart.position = Vector2(454, 541)
+	_chart.radius = 36.0
+	_chart.visible = false
+	add_child(_chart)
+
 	_menu_panel = Panel.new()
-	_menu_panel.position = Vector2(520, 484)
-	_menu_panel.size = Vector2(490, 110)
+	_menu_panel.position = Vector2(536, 484)
+	_menu_panel.size = Vector2(480, 110)
 	var ms := StyleBoxFlat.new()
 	ms.bg_color = Color(0, 0, 0, 0)
 	_menu_panel.add_theme_stylebox_override("panel", ms)
 	add_child(_menu_panel)
 	_menu_title = _label(Vector2(0, 0), Vector2(230, 20), 12, _menu_panel)
 	_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_menu_desc = _label(Vector2(240, 0), Vector2(250, 108), 11, _menu_panel)
+	_menu_desc = _label(Vector2(236, 0), Vector2(244, 108), 11, _menu_panel)
 	_menu_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_menu_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_menu_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -207,7 +225,8 @@ func _setup() -> void:
 		_stage.add_child(m)
 		m.face(1)
 		var c := {"id": id, "name": s["name"], "side": "party", "hp": int(s["hp"]), "max": int(s["hp"]),
-			"atk": int(s["atk"]), "def": int(s["def"]), "sp": int(s["sp"]), "sp_max": int(s["sp"]),
+			"atk": int(s["atk"]), "def": int(s["def"]), "spd": int(s["spd"]),
+			"mana": int(s["mana"]), "mana_max": int(s["mana"]), "stamina": int(s["stamina"]), "sta_max": int(s["stamina"]),
 			"node": m, "down": false, "guard": false, "shield": 0, "zap": null,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -227,12 +246,65 @@ func _setup() -> void:
 		t.z_index = int(spot[1]) - 300
 		_stage.add_child(t)
 		var c := {"id": list[i], "name": e["name"], "side": "enemy", "hp": int(e["hp"]), "max": int(e["hp"]),
-			"atk": int(e["atk"]), "def": int(e["def"]), "attacks": e["attacks"],
+			"atk": int(e["atk"]), "def": int(e["def"]), "spd": int(e["spd"]), "attacks": e["attacks"],
+			"mana": int(e.get("mana", 0)), "mana_max": int(e.get("mana", 0)),
+			"stamina": int(e.get("stamina", 0)), "sta_max": int(e.get("stamina", 0)),
 			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - t.texture.get_height() * spot[2] - 8.0}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		enemies.append(c)
+	_rank()
 	_refresh()
+
+
+## Fastest first; a tie is a coin flip (shuffle first, then a stable sort on speed).
+func _rank() -> void:
+	var all: Array[Dictionary] = []
+	all.append_array(party)
+	all.append_array(enemies)
+	all.shuffle()
+	var tagged: Array = []
+	for i in all.size():
+		tagged.append([all[i], i])
+	tagged.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[0]["spd"] > b[0]["spd"] or (a[0]["spd"] == b[0]["spd"] and a[1] < b[1]))
+	order.clear()
+	for i in tagged.size():
+		var c: Dictionary = tagged[i][0]
+		c["num"] = i + 1
+		order.append(c)
+		c["badge"] = _badge(c)
+	Game.log_beat("battle: order " + ", ".join(order.map(func(c: Dictionary) -> String: return "%d %s (spd %d)" % [c["num"], c["name"], c["spd"]])))
+
+
+## The little numbered triangle over a fighter's head.
+func _badge(c: Dictionary) -> Dictionary:
+	var at := Vector2(c["x"], c["top"] - 62.0)
+	var tri := Polygon2D.new()
+	tri.polygon = PackedVector2Array([Vector2(-13, -12), Vector2(13, -12), Vector2(0, 8)])
+	tri.position = at
+	tri.z_index = 502
+	_stage.add_child(tri)
+	var edge := Line2D.new()
+	edge.points = PackedVector2Array([Vector2(-13, -12), Vector2(13, -12), Vector2(0, 8), Vector2(-13, -12)])
+	edge.width = 2.0
+	edge.default_color = Color(0, 0, 0, 0.85)
+	edge.position = at
+	edge.z_index = 503
+	_stage.add_child(edge)
+	var n := _label(at + Vector2(-12, -14), Vector2(24, 16), 11, _stage)
+	n.z_index = 504
+	n.text = str(c["num"])
+	return {"tri": tri, "num": n}
+
+
+func _color_of(c: Dictionary) -> Color:
+	return PARTY_COLOR if c["side"] == "party" else ENEMY_COLOR
+
+
+func _chart_for(c: Dictionary) -> void:
+	_chart.show_for({"hp": c["max"], "atk": c["atk"], "def": c["def"], "spd": c["spd"],
+		"mana": c["mana_max"], "stamina": c["sta_max"]}, _color_of(c))
 
 
 ## Floor boards in perspective, running back to the wall.
@@ -305,15 +377,21 @@ func _refresh() -> void:
 		if c.get("stun", false):
 			tags += "  GROVEL"
 		b["num"].text = ("DOWN" if c["down"] else "%d / %d" % [c["hp"], c["max"]]) + tags
+		b["name"].add_theme_color_override("font_color", _color_of(c).lightened(0.45))
+		if c.has("badge"):
+			var col := TURN_COLOR if is_same(c, _current) else _color_of(c)
+			if c["down"]:
+				col = Color(0.4, 0.4, 0.42)
+			c["badge"]["tri"].color = col
+			c["badge"]["tri"].scale = Vector2.ONE * (1.25 if is_same(c, _current) else 1.0)
 	var lines: Array[String] = []
 	for c in party:
 		var extra := ""
 		if c["zap"] != null and not c["zap"]["down"]:
-			extra += "   ZAPPING " + c["zap"]["name"]
-		if c["id"] == "sanjeev":
-			extra += "   MONKEY %s" % ("MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]])
-		lines.append("%s  HP %d/%d  SP %d/%d%s" % [c["name"], c["hp"], c["max"], c["sp"], c["sp_max"], extra])
-	lines.append("BANANAS: %d      %s" % [int(RPG.items.get("Banana", 0)), "DARK" if dark else "LIT"])
+			extra += "  ZAP"
+		lines.append("%-8s HP %d/%d  MP %d/%d  STA %d/%d%s" % [c["name"], c["hp"], c["max"], c["mana"], c["mana_max"], c["stamina"], c["sta_max"], extra])
+	lines.append("BANANAS %d   MONKEY %s   %s" % [int(RPG.items.get("Banana", 0)),
+		"MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]], "DARK" if dark else "LIT"])
 	_party_panel.text = "\n".join(lines)
 
 
@@ -328,21 +406,17 @@ func _run() -> void:
 	while true:
 		round_no += 1
 		Game.log_beat("battle: round %d" % round_no)
-		# Party phase: you first, then the other two.
-		for c in [party[-1], party[0], party[1]]:
-			if c["down"]:
+		for c in order:
+			if c["down"] or _alive(party).is_empty() or _alive(enemies).is_empty():
 				continue
-			await _party_turn(c)
-			if _alive(enemies).is_empty():
-				await _victory()
-				return
-			if _alive(party).is_empty():
-				break
-		# Enemy phase.
-		for e in enemies:
-			if e["down"] or _alive(party).is_empty():
-				continue
-			await _enemy_turn(e)
+			_current = c
+			_refresh()
+			if c["side"] == "party":
+				await _party_turn(c)
+			else:
+				_chart_for(c)
+				await _enemy_turn(c)
+		_current = {}
 		if _alive(party).is_empty():
 			await _defeat()
 			return
@@ -370,7 +444,7 @@ func _wait(t: float) -> void:
 # ------------------------------------------------------------------ party turns
 
 func _party_turn(c: Dictionary) -> void:
-	_turn_label.text = "ROUND %d  -  %s'S TURN" % [round_no, c["name"]]
+	_turn_label.text = "ROUND %d  -  #%d %s'S TURN" % [round_no, c["num"], c["name"]]
 	c["guard"] = false
 	if c["id"] == "joseph":
 		await _joseph_start(c)
@@ -390,6 +464,7 @@ func _party_turn(c: Dictionary) -> void:
 	bob.tween_property(node, "position:y", c["y"] - 6.0, 0.25)
 	bob.tween_property(node, "position:y", c["y"], 0.25)
 	while true:
+		_chart_for(c)
 		var opts := _party_options(c)
 		_say("%s: WHAT WILL YOU DO?" % c["name"])
 		var i: int = await _choose_option(c["name"], opts)
@@ -446,10 +521,13 @@ func _party_options(c: Dictionary) -> Array:
 	var opts: Array = []
 	for m: Dictionary in moves:
 		var o := m.duplicate()
-		var cost := int(m.get("sp", 0))
-		o["name"] = m["name"] + ("   %d SP" % cost if cost > 0 else "")
-		if cost > c["sp"]:
-			o["blocked"] = "Not enough SP for that."
+		var mana := int(m.get("mana", 0))
+		var sta := int(m.get("stamina", 0))
+		o["name"] = m["name"] + ("   %d MP" % mana if mana > 0 else "") + ("   %d STA" % sta if sta > 0 else "")
+		if mana > c["mana"]:
+			o["blocked"] = "Not enough MANA for that."
+		elif sta > c["stamina"]:
+			o["blocked"] = "Not enough STAMINA for that."
 		elif m.get("dark_only", false) and not dark:
 			o["blocked"] = "Only works in the dark."
 		elif m.get("light", false) and not dark:
@@ -458,18 +536,20 @@ func _party_options(c: Dictionary) -> Array:
 	var bananas := int(RPG.items.get("Banana", 0))
 	if bananas > 0:
 		opts.append({"name": "BANANA  x%d" % bananas, "kind": "item", "desc": RPG.stats["items"]["Banana"]["desc"]})
-	opts.append({"name": "GUARD", "kind": "guard", "desc": "Take half damage until your next turn, and get 2 SP back."})
+	opts.append({"name": "GUARD", "kind": "guard", "desc": "Take half damage until your next turn, and get back 2 STAMINA and 1 MANA."})
 	return opts
 
 
 func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	_menu_desc.text = ""
-	c["sp"] -= int(act.get("sp", 0))
+	c["mana"] -= int(act.get("mana", 0))
+	c["stamina"] -= int(act.get("stamina", 0))
 	_refresh()
 	var kind: String = act.get("kind", "")
 	if kind == "guard":
 		c["guard"] = true
-		c["sp"] = mini(c["sp_max"], c["sp"] + 2)
+		c["stamina"] = mini(c["sta_max"], c["stamina"] + 2)
+		c["mana"] = mini(c["mana_max"], c["mana"] + 1)
 		_say("%s braces." % c["name"])
 		_refresh()
 		await _wait(0.7)
@@ -585,7 +665,7 @@ func _step_back(c: Dictionary) -> void:
 # ------------------------------------------------------------------ enemy turns
 
 func _enemy_turn(e: Dictionary) -> void:
-	_turn_label.text = "ROUND %d  -  %s" % [round_no, e["name"]]
+	_turn_label.text = "ROUND %d  -  #%d %s" % [round_no, e["num"], e["name"]]
 	e["guard"] = false
 	if e["stun"]:
 		e["stun"] = false
@@ -857,7 +937,8 @@ func _place_arrow() -> void:
 	var t: Dictionary = _targets[_index]
 	_arrow.position = Vector2(t["x"] - 20, t["top"] - 70)
 	_arrow.visible = true
-	_menu_desc.text = "%s   HP %d/%d   ATK %d  DEF %d" % [t["name"], t["hp"], t["max"], t["atk"], t["def"]]
+	_menu_desc.text = "%s   HP %d/%d   ATK %d  DEF %d  SPD %d" % [t["name"], t["hp"], t["max"], t["atk"], t["def"], t["spd"]]
+	_chart_for(t)
 
 
 func _process(delta: float) -> void:

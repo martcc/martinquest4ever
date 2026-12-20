@@ -1,5 +1,5 @@
 {
-	"_about": "Chapter 1 stats. Skills (Perception, Investigation) are from Martin's D&D sheets and still use d20 checks outside of fights. Fights use their own system with no dice (scripts/battle/battle.gd): damage = move power + attacker's ATK - target's DEF, and a timed press of U changes it (MISS half, GOOD as is, PERFECT x1.5). When an enemy attacks, a timed press blocks half the damage. All numbers here are first guesses to tune.",
+	"_about": "Chapter 1 stats. Skills (Perception, Investigation) are from Martin's D&D sheets and still use d20 checks outside of fights. Fights have no dice (scripts/battle/battle.gd). Six stats, shown as a Stand-style chart graded A to E (grades below): HP, ATTACK, DEFENSE, SPEED (turn order, highest first, ties random), MANA (pays for spells) and STAMINA (pays for physical specials). Damage = move power + ATTACK - DEFENSE, then a timed press of U changes it (MISS half, GOOD as is, PERFECT x1.5). When an enemy attacks, a timed press blocks half the damage. All numbers are first guesses to tune.",
 	"party": {
 		"joseph": {
 			"name": "JOSEPH",
@@ -11,12 +11,10 @@
 			"hp": 12,
 			"atk": 1,
 			"def": 0,
-			"sp": 6,
 			"moves": [
 				{
 					"id": "punch",
 					"name": "PUNCH",
-					"sp": 0,
 					"power": 0,
 					"speed": 1.0,
 					"desc": "A weak punch. Power 0 + ATK."
@@ -24,30 +22,33 @@
 				{
 					"id": "rizz_bolt",
 					"name": "ULTIMATE RIZZ BOLT",
-					"sp": 3,
 					"power": 3,
 					"speed": 1.25,
 					"charge": 1,
-					"desc": "Lightning, power 3. Then the target keeps getting zapped for 1 at the start of each of Joseph's turns, until he gets hit."
+					"desc": "Lightning, power 3. Then the target keeps getting zapped for 1 at the start of each of Joseph's turns, until he gets hit.",
+					"mana": 3
 				},
 				{
 					"id": "grovel",
 					"name": "COMMAND: GROVEL",
-					"sp": 2,
 					"power": 0,
 					"speed": 1.4,
 					"stun": true,
-					"desc": "The target grovels and loses its next turn. Needs at least a GOOD press."
+					"desc": "The target grovels and loses its next turn. Needs at least a GOOD press.",
+					"mana": 2
 				},
 				{
 					"id": "rizz_shield",
 					"name": "RIZZ SHIELD",
-					"sp": 2,
 					"shield": 4,
 					"ally": true,
-					"desc": "An ally gets a 4 HP shield until Joseph's next turn."
+					"desc": "An ally gets a 4 HP shield until Joseph's next turn.",
+					"mana": 2
 				}
-			]
+			],
+			"spd": 3,
+			"mana": 6,
+			"stamina": 4
 		},
 		"sanjeev": {
 			"name": "SANJEEV",
@@ -59,12 +60,10 @@
 			"hp": 8,
 			"atk": 0,
 			"def": 0,
-			"sp": 8,
 			"moves": [
 				{
 					"id": "poke",
 					"name": "STAFF POKE",
-					"sp": 0,
 					"power": 1,
 					"speed": 1.0,
 					"desc": "Poke with the staff. Power 1."
@@ -72,28 +71,28 @@
 				{
 					"id": "mind_sliver",
 					"name": "MIND SLIVER",
-					"sp": 1,
 					"power": 3,
 					"speed": 1.15,
 					"pierce": true,
-					"desc": "Psychic, power 3. Ignores DEF."
+					"desc": "Psychic, power 3. Ignores DEF.",
+					"mana": 1
 				},
 				{
 					"id": "gust",
 					"name": "GUST",
-					"sp": 2,
 					"power": 1,
 					"speed": 1.15,
 					"all": true,
 					"weaken": true,
-					"desc": "Hits every enemy for power 1 and blows them back: their next attack does 1 less."
+					"desc": "Hits every enemy for power 1 and blows them back: their next attack does 1 less.",
+					"mana": 2
 				},
 				{
 					"id": "light",
 					"name": "LIGHT",
-					"sp": 1,
 					"light": true,
-					"desc": "Lights up the room. No more darkness (Ben loses his edge)."
+					"desc": "Lights up the room. No more darkness (Ben loses his edge).",
+					"mana": 1
 				}
 			],
 			"monkey": {
@@ -105,7 +104,6 @@
 					{
 						"id": "slap",
 						"name": "MONKEY SLAP",
-						"sp": 0,
 						"power": 2,
 						"speed": 1.2,
 						"desc": "Monkey Mode. Power 2 + monkey ATK 4."
@@ -113,14 +111,17 @@
 					{
 						"id": "twirl",
 						"name": "MONKEY TWIRL",
-						"sp": 0,
 						"power": 0,
 						"speed": 1.3,
 						"all": true,
-						"desc": "Monkey Mode. Hits every enemy, power 0 + monkey ATK 4."
+						"desc": "Monkey Mode. Hits every enemy, power 0 + monkey ATK 4.",
+						"stamina": 2
 					}
 				]
-			}
+			},
+			"spd": 2,
+			"mana": 8,
+			"stamina": 3
 		},
 		"ben": {
 			"name": "BEN",
@@ -132,12 +133,10 @@
 			"hp": 10,
 			"atk": 2,
 			"def": 1,
-			"sp": 4,
 			"moves": [
 				{
 					"id": "bow",
 					"name": "SHORTBOW",
-					"sp": 0,
 					"power": 1,
 					"speed": 1.05,
 					"dark_bonus": 1,
@@ -146,21 +145,23 @@
 				{
 					"id": "backshot",
 					"name": "SHADOW BACKSHOT",
-					"sp": 2,
 					"power": 2,
 					"speed": 1.35,
 					"dark_only": true,
 					"execute": 4,
-					"desc": "Darkness only. Power 2. A PERFECT press on a target at 4 HP or less drops it."
+					"desc": "Darkness only. Power 2. A PERFECT press on a target at 4 HP or less drops it.",
+					"stamina": 2
 				},
 				{
 					"id": "provoke",
 					"name": "TAKE 10 OR GIVE 10",
-					"sp": 0,
 					"provoke": 2,
 					"desc": "Provoke Sanjeev instead of attacking. Monkey meter +2."
 				}
-			]
+			],
+			"spd": 5,
+			"mana": 0,
+			"stamina": 6
 		}
 	},
 	"items": {
@@ -188,7 +189,10 @@
 					"all": true,
 					"speed": 0.85
 				}
-			]
+			],
+			"spd": 2,
+			"mana": 0,
+			"stamina": 5
 		},
 		"mabel": {
 			"name": "MABEL",
@@ -202,7 +206,10 @@
 					"power": 0,
 					"speed": 1.25
 				}
-			]
+			],
+			"spd": 4,
+			"mana": 0,
+			"stamina": 4
 		},
 		"miya": {
 			"name": "MIYA",
@@ -216,7 +223,10 @@
 					"power": -1,
 					"speed": 1.1
 				}
-			]
+			],
+			"spd": 4,
+			"mana": 1,
+			"stamina": 4
 		}
 	},
 	"battles": {
@@ -246,5 +256,44 @@
 				]
 			]
 		}
+	},
+	"grades": {
+		"_about": "Minimum value for each grade, A first. Anything lower is E.",
+		"hp": [
+			14,
+			12,
+			10,
+			8
+		],
+		"atk": [
+			4,
+			3,
+			2,
+			1
+		],
+		"def": [
+			3,
+			2,
+			1,
+			0
+		],
+		"spd": [
+			5,
+			4,
+			3,
+			2
+		],
+		"mana": [
+			8,
+			6,
+			4,
+			2
+		],
+		"stamina": [
+			6,
+			5,
+			4,
+			3
+		]
 	}
 }
