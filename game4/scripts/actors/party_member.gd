@@ -2,11 +2,52 @@ class_name PartyMember
 extends Node2D
 ## One of the chapter 1 party (Joseph, Sanjeev, Ben). The one the player picked walks around;
 ## the other two stand there and talk when you walk up and press E (interact).
-## Sprites are pixel stand-ins from tools/build_party_sprites.py.
+## Sprites are pixel stand-ins from tools/build_party_sprites.py, except where a character has
+## finished art in ART below.
 
 const FRAME_W := 32
 const FRAME_H := 48
 const PIXEL_SCALE := 4.0
+
+## Heights: Ben and Sanjeev are 6'0" (about 209 px on screen), Joseph is 5'10" (about 203 px).
+const PLACEHOLDER_SCALE := {}
+
+## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
+## the bottom. scale puts them at Martin's on-screen height. Each animation is [frames, fps, loops].
+## idle and walk are required; crouch (going down, played backwards to stand), crouch_idle and
+## crouch_walk are used when the character has them.
+const ART := {
+	"ben": {
+		"tex": "res://assets/party/ben_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 76 px figure -> 209 px
+		# 0-5 walk, 6-9 front idle, 10-13 crouch down, 14-21 crouch-walk
+		"idle": [[6, 7, 8, 9, 8, 7], 4.0, true],
+		"walk": [[0, 1, 2, 3, 4, 5], 1000.0 / 170.0, true],
+		"crouch": [[10, 11, 12, 13], 14.0, false],
+		"crouch_idle": [[13], 1.0, true],
+		"crouch_walk": [[14, 15, 16, 17, 18, 19, 20, 21], 1000.0 / 150.0, true],
+	},
+	"sanjeev": {
+		"tex": "res://assets/party/sanjeev_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 77 px to the hat brim -> 6'0"
+		# 0-7 walk, 8-11 front idle, 12-15 crouch down, 16-23 crouch-walk
+		"idle": [[8, 9, 10, 11, 10, 9], 4.0, true],
+		"walk": [[0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 150.0, true],
+		"crouch": [[12, 13, 14, 15], 14.0, false],
+		"crouch_idle": [[15], 1.0, true],
+		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 150.0, true],
+	},
+	"joseph": {
+		"tex": "res://assets/party/joseph_anims.png", "w": 96, "h": 120, "scale": 2.75,  # 74 px kippah to soles -> 5'10"
+		# 0-3 walk, 4-7 front idle, 8-11 crouch down (11 = first crouch-walk frame), 12-15 crouch-walk,
+		# 16-19 raising the glizzy staff. The hot-dog staff is one rigid 72 px piece, held at the crouched height (bottom at his shoes) in walk, crouch and crouch-walk; his hand moves down it.
+		"idle": [[4, 5, 6, 7, 6, 5], 1000.0 / 300.0, true],
+		"walk": [[0, 1, 2, 3], 1000.0 / 160.0, true],
+		"crouch": [[8, 9, 10, 11], 1000.0 / 220.0, false],
+		"crouch_idle": [[11], 1.0, true],
+		"crouch_walk": [[12, 13, 14, 15], 1000.0 / 200.0, true],
+		"staff_raise": [[16, 17, 18, 19], 1000.0 / 250.0, false],
+	},
+}
+const CROUCH_SPEED := 0.45
 
 @export var id := "joseph"
 @export var speed := 220.0
@@ -17,22 +58,40 @@ var max_x := 100000.0
 var facing := 1
 
 var sprite: AnimatedSprite2D
+## True while the crouch animation plays backwards to stand up.
+var _rising := false
 
 
 func _ready() -> void:
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = make_frames(id)
-	sprite.scale = Vector2(PIXEL_SCALE, PIXEL_SCALE)
+	sprite.scale = Vector2.ONE * pixel_scale(id)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Feet on the node's position.
-	sprite.offset = Vector2(0, -FRAME_H / 2.0)
+	if ART.has(id):
+		sprite.offset = Vector2(0, -ART[id]["h"] / 2.0 + 2.0)
+	else:
+		sprite.offset = Vector2(0, -FRAME_H / 2.0)
 	add_child(sprite)
 	sprite.play(&"idle")
 	face(facing)
 
 
-## Idle (2 frames) and walk (4 frames) from the character's strip.
+static func pixel_scale(who: String) -> float:
+	if ART.has(who):
+		return ART[who]["scale"]
+	return PLACEHOLDER_SCALE.get(who, PIXEL_SCALE)
+
+
+## On-screen height of the sprite frame, for placing prompts above the head.
+static func screen_height(who: String) -> float:
+	return (ART[who]["h"] if ART.has(who) else FRAME_H) * pixel_scale(who)
+
+
+## Idle (2 frames) and walk (4 frames) from the character's strip, or the finished art in ART.
 static func make_frames(who: String) -> SpriteFrames:
+	if ART.has(who):
+		return _art_frames(ART[who])
 	var tex: Texture2D = load("res://assets/party/%s.png" % who)
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
@@ -48,37 +107,89 @@ static func make_frames(who: String) -> SpriteFrames:
 	return frames
 
 
+static func _art_frames(art: Dictionary) -> SpriteFrames:
+	var tex: Texture2D = load(art["tex"])
+	var frames := SpriteFrames.new()
+	frames.remove_animation(&"default")
+	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk", &"staff_raise"]:
+		if not art.has(anim):
+			continue
+		frames.add_animation(anim)
+		frames.set_animation_speed(anim, art[anim][1])
+		frames.set_animation_loop(anim, art[anim][2] if art[anim].size() > 2 else true)
+		for i in art[anim][0]:
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(i * art["w"], 0, art["w"], art["h"])
+			frames.add_frame(anim, at)
+	return frames
+
+
 func face(dir: int) -> void:
 	if dir == 0:
 		return
 	facing = dir
+	_update_flip()
+
+
+## Only side-on animations follow the facing. The idle is one front-facing animation that is
+## never mirrored, so lettering on the costume (Sanjeev's Duke D) always reads the right way.
+func _update_flip() -> void:
 	if sprite:
-		sprite.flip_h = dir < 0
+		sprite.flip_h = facing < 0 and sprite.animation != &"idle"
 
 
 func face_towards(x: float) -> void:
 	face(1 if x > position.x else -1)
 
 
+func _process(_delta: float) -> void:
+	_update_flip()
+
+
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if sprite.animation == &"walk":
+		if sprite.animation != &"idle":
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")
-	if absf(dir) > 0.2:
+	var moving := absf(dir) > 0.2
+	var frames := sprite.sprite_frames
+	var can_crouch := frames.has_animation(&"crouch")
+	var crouch := can_crouch and Input.is_action_pressed(&"crouch")
+	if moving:
 		face(int(signf(dir)))
-		position.x = clampf(position.x + signf(dir) * speed * delta, min_x, max_x)
-		sprite.play(&"walk")
-	else:
-		sprite.play(&"idle")
+		var step := speed * (CROUCH_SPEED if crouch else 1.0)
+		position.x = clampf(position.x + signf(dir) * step * delta, min_x, max_x)
+	if crouch:
+		if _rising:
+			sprite.play(&"crouch")  # back down from wherever the stand-up got to
+		_rising = false
+		if moving:
+			sprite.play(&"crouch_walk")
+		elif sprite.animation == &"crouch_walk":
+			sprite.play(&"crouch_idle")
+		elif sprite.animation != &"crouch" and sprite.animation != &"crouch_idle":
+			sprite.play(&"crouch")
+		elif sprite.animation == &"crouch" and not sprite.is_playing():
+			sprite.play(&"crouch_idle")
+		return
+	if can_crouch and sprite.animation in [&"crouch_idle", &"crouch_walk"]:
+		# Stand back up: the crouch-down frames in reverse.
+		sprite.play_backwards(&"crouch")
+		_rising = true
+		return
+	if _rising and sprite.is_playing() and not moving:
+		return
+	_rising = false
+	sprite.play(&"walk" if moving else &"idle")
 
 
 ## Wake-up pose: lying on his back on the ground, head away from where he faces.
 func lie_down() -> void:
 	sprite.stop()
 	sprite.rotation = -PI / 2.0 * facing
-	sprite.position = Vector2(0, -8 * PIXEL_SCALE)
+	sprite.position = Vector2(0, -8 * pixel_scale(id))
 
 
 ## Sits up and stands, pivoting on the feet.
