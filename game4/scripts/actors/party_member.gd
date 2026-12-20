@@ -3,15 +3,15 @@ extends Node2D
 ## One of the chapter 1 party (Joseph, Sanjeev, Ben). The one the player picked walks around;
 ## the other two stand there and talk when you walk up and press E (interact).
 ## Sprites are pixel stand-ins from tools/build_party_sprites.py, except where a character has
-## finished art in ART below (Ben so far).
+## finished art in ART below (Ben and Sanjeev so far).
 
 const FRAME_W := 32
 const FRAME_H := 48
 const PIXEL_SCALE := 4.0
 
 ## Heights: Ben and Sanjeev are 6'0" (about 209 px on screen), Joseph is 5'10" (about 203 px).
-## Placeholder strips are scaled so the drawn figure (47 px Sanjeev, 44 px Joseph) hits that height.
-const PLACEHOLDER_SCALE := {"sanjeev": 209.0 / 47.0, "joseph": 203.0 / 44.0}
+## Placeholder strips are scaled so the drawn figure (44 px Joseph) hits that height.
+const PLACEHOLDER_SCALE := {"joseph": 203.0 / 44.0}
 
 ## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
 ## the bottom. scale puts them at Martin's on-screen height. Each animation is [frames, fps, loops].
@@ -26,6 +26,15 @@ const ART := {
 		"crouch": [[10, 11, 12, 13], 14.0, false],
 		"crouch_idle": [[13], 1.0, true],
 		"crouch_walk": [[14, 15, 16, 17, 18, 19, 20, 21], 1000.0 / 150.0, true],
+	},
+	"sanjeev": {
+		"tex": "res://assets/party/sanjeev_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 77 px to the hat brim -> 6'0"
+		# 0-7 walk, 8-11 front idle, 12-15 crouch down, 16-23 crouch-walk
+		"idle": [[8, 9, 10, 11, 10, 9], 4.0, true],
+		"walk": [[0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 150.0, true],
+		"crouch": [[12, 13, 14, 15], 14.0, false],
+		"crouch_idle": [[15], 1.0, true],
+		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 150.0, true],
 	},
 }
 const CROUCH_SPEED := 0.45
