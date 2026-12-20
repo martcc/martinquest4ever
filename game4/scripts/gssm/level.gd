@@ -39,6 +39,8 @@ var _ui: CanvasLayer
 var _prompt: Label
 var _prompt_name: Label
 var _area_card: Label
+var _area_box: ColorRect
+var _area_tween: Tween
 var _bag: Label
 var _toast: Label
 var _map: Control
@@ -137,18 +139,14 @@ func _enter_area(id: String, x: float) -> void:
 	Game.log_beat("gssm: entered %s" % id)
 
 
-## Name tags over doors, and a glint over hidden things the party has found but not picked up.
+## A glint over hidden things the party has found but not picked up. (No name tags over doors:
+## the bottom bar already names whatever E would use.)
 func _build_marks() -> void:
 	for c in _marks.get_children():
 		c.queue_free()
 	_glints.clear()
 	for t: Dictionary in area["things"]:
-		if t["kind"] == "door":
-			var tag := _small_label(t["label"], 11)
-			tag.position = Vector2(t["x"] - 80, (112 - 50 - 9) * SCALE - 3)
-			tag.size = Vector2(160, 20)
-			_marks.add_child(tag)
-		elif t["kind"] == "hidden" and _seen(t) and not _done(t):
+		if t["kind"] == "hidden" and _seen(t) and not _done(t):
 			_add_glint(t)
 
 
@@ -206,11 +204,16 @@ func _build_ui() -> void:
 	keys.size = Vector2(282, 36)
 	keys.add_theme_color_override("font_color", Color(0.7, 0.68, 0.62))
 	_ui.add_child(keys)
+	# Location title: white text on a semi-transparent black box; the two fade in and out together.
+	_area_box = ColorRect.new()
+	_area_box.color = Color(0, 0, 0, 0.6)
+	_area_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_area_box.modulate.a = 0.0
+	_ui.add_child(_area_box)
 	_area_card = _small_label("", 24)
-	_area_card.position = Vector2(0, 230)
-	_area_card.size = Vector2(1024, 40)
-	_area_card.modulate.a = 0.0
-	_ui.add_child(_area_card)
+	_area_card.add_theme_color_override("font_color", Color.WHITE)
+	_area_card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_area_box.add_child(_area_card)
 	_bag = _small_label("", 11)
 	_bag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_bag.position = Vector2(18, HINT_BAR_Y + 4)
@@ -266,10 +269,19 @@ func _refresh_bag() -> void:
 
 func _show_area_card(text: String) -> void:
 	_area_card.text = text
-	var tw := create_tween()
-	tw.tween_property(_area_card, "modulate:a", 1.0, 0.5)
-	tw.tween_interval(1.4)
-	tw.tween_property(_area_card, "modulate:a", 0.0, 0.8)
+	var font := _area_card.get_theme_font("font")
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 64.0
+	_area_box.size = Vector2(w, 52)
+	_area_box.position = Vector2((1024 - w) / 2.0, 224)
+	_area_card.position = Vector2.ZERO
+	_area_card.size = _area_box.size
+	if _area_tween:
+		_area_tween.kill()
+	_area_box.modulate.a = 0.0
+	_area_tween = create_tween()
+	_area_tween.tween_property(_area_box, "modulate:a", 1.0, 0.5)
+	_area_tween.tween_interval(1.4)
+	_area_tween.tween_property(_area_box, "modulate:a", 0.0, 0.8)
 
 
 func toast(text: String) -> void:
