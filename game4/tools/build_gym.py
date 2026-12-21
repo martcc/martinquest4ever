@@ -371,13 +371,14 @@ for hx, hy in ((480, 56), (112, 66)):                    # holes punched through
 
 
 # ------------------------------------------------------------------ the way to the SAC, caved in
-# A wide doorway with a SAC sign, the roof above it fallen in, and a heap of rubble up to the lintel.
-SAC_X0, SAC_X1 = 548, 630
-rect(SAC_X0 - 3, 54, SAC_X1 + 3, FLOOR_Y, (84, 84, 88))           # frame
-rect(SAC_X0, 57, SAC_X1, FLOOR_Y, (22, 20, 24))                   # dark beyond
-rect(SAC_X0 + 30, 44, SAC_X0 + 52, 52, (24, 40, 84))              # sign
-text(SAC_X0 + 35, 46, "SAC", (220, 222, 230))
-line(SAC_X0 + 30, 52, SAC_X0 + 34, 55, (60, 60, 64))              # hanging off one screw
+# A plain single doorway with a SAC sign, the roof above it fallen in, and the rubble burying it
+# completely: only slivers of black peek out at the top corners until it's dug.
+SAC_X0, SAC_X1, SAC_TOP = 576, 610, 72
+rect(SAC_X0 - 3, SAC_TOP - 3, SAC_X1 + 3, FLOOR_Y, (84, 84, 88))  # frame
+rect(SAC_X0, SAC_TOP, SAC_X1, FLOOR_Y, (22, 20, 24))              # dark beyond
+rect(SAC_X0 + 6, SAC_TOP - 13, SAC_X0 + 28, SAC_TOP - 5, (24, 40, 84))   # sign
+text(SAC_X0 + 11, SAC_TOP - 11, "SAC", (220, 222, 230))
+line(SAC_X0 + 6, SAC_TOP - 5, SAC_X0 + 10, SAC_TOP - 2, (60, 60, 64))    # hanging off one screw
 # the roof over it, gone: sky, and slabs of ceiling hanging down
 for y in range(0, WALL_TOP + 6):
     j = rnd.randint(-2, 2)
@@ -393,13 +394,21 @@ for k in range(30):                                               # rebar poking
 def heap_h(x):
     return max(0.0, 52 * (1 - ((x - 592) / 64) ** 2))
 chunks = []
+# packed rubble filling the doorway itself, up to just under the lintel; the two top corners
+# are left open a few pixels so a little black shows
+for _ in range(260):
+    x = rnd.uniform(SAC_X0 + 2, SAC_X1 - 2)
+    edge = min(x - SAC_X0, SAC_X1 - x)
+    lift = 0 if edge > 7 else (7 - edge) * 0.9
+    chunks.append((rnd.uniform(SAC_TOP + 1 + lift, FLOOR_Y - 2), x))
 for _ in range(420):
     x = rnd.uniform(522, 640)
     top = FLOOR_Y + 8 - heap_h(x) * rnd.uniform(0.15, 1.0)
     chunks.append((top, x))
 chunks.sort()
 for top, x in chunks:
-    w = rnd.randint(4, 12)
+    inside = SAC_X0 < x < SAC_X1 and top < 92
+    w = rnd.randint(3, 6) if inside else rnd.randint(4, 12)
     h = rnd.randint(3, 8)
     tone = rnd.choice([(150, 150, 148), (128, 128, 128), (170, 168, 160), (110, 108, 104), (188, 188, 182), (96, 90, 84)])
     x0, y0 = int(x - w / 2), int(top)
