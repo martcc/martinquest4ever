@@ -142,6 +142,9 @@ func _run_star() -> void:
 		if b._boss_done and not seen.has("corner") and not b._coach.is_empty() and absf((b._coach["node"] as Node2D).position.x - b.COACH_CORNER[0]) < 2.0:
 			seen["corner"] = true
 			await _shot("star_coach_corner")
+		if seen.has("down_0"):
+			await _wait(3.0)
+			break
 		await _tap(KEY_U)
 		await _wait(0.05)
 		t += 0.13

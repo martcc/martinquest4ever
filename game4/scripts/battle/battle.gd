@@ -102,9 +102,9 @@ const ENEMY_ART := {
 }
 ## Where STAR PLAYER stands (between the front and middle enemy spots), where she walks in from,
 ## and the back corner Coach O'Connor runs to once she's out. [x, feet y, depth scale]
-const STAR_SPOT := [720.0, 432.0, 2.6]
+const STAR_SPOT := [720.0, 432.0, 2.575]
 const STAR_ENTRY := Vector2(1120.0, 432.0)
-const COACH_CORNER := [985.0, 350.0, 2.0]
+const COACH_CORNER := [985.0, 350.0, 2.06]
 ## In the "eat" strip Coach stands this many art px to her side (left, once she faces the party).
 const EAT_COACH_DX := 85.0
 ## Where the back wall meets the floor, and the vanishing point of the floor boards.
