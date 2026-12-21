@@ -25,6 +25,12 @@ extends CanvasLayer
 ##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
 ##   turns of Monkey Mode.
+## - Joseph: PRAY (free) kneels with the glizzy glowing until his next turn, then a star of David
+##   spins over the target and sinks into them: ENDURANCE (+10% DEFENSE) or STRENGTH (+0.1 to the
+##   ATTACK and INTELLECT multipliers) for 3 of the target's turns, or 2 STAMINA back. One active
+##   prayer at a time. RIZZ (3 MANA): the enemy can't attack Joseph for 3 of its turns (pops if
+##   he's the last one standing). Effects show as icons with turns left, in a row with the turn
+##   triangle over the fighter's head.
 ## - Everyone down = try again.
 ##
 ## Controls: W/S to pick, A/D (or W/S) to move the target arrow, U/E/Enter to confirm, I/Esc to go back a menu.
@@ -172,6 +178,9 @@ var _options: Array = []
 var _index := 0
 var _targets: Array[Dictionary] = []
 var _hit_sfx: AudioStreamPlayer
+## Joseph's prayer waiting to land at the start of his next turn: {"prayer": {...}, "target": c}.
+var _prayer: Dictionary = {}
+var _pray_glow: Node2D = null
 
 
 func _ready() -> void:
@@ -389,6 +398,8 @@ func _setup() -> void:
 	_coach = {}
 	_bonus_xp = 0
 	_arrows_shot = {}
+	_prayer = {}
+	_pray_glow = null
 	# The player's character stands in front (rightmost).
 	var ids: Array = Game.PARTY.duplicate()
 	ids.erase(level.player.id)
@@ -640,6 +651,7 @@ func _run() -> void:
 				await _party_turn(c)
 			else:
 				await _enemy_turn(c)
+			await _tick_effects(c)
 			if _eat_pending and not _alive(party).is_empty():
 				await _coach_eats()
 		_current = {}
@@ -679,6 +691,8 @@ func _party_turn(c: Dictionary) -> void:
 		await _joseph_start(c)
 		if c["down"]:
 			return
+		if not _prayer.is_empty():
+			await _bless(c)
 	if c["id"] == "sanjeev" and _has_monkey() and monkey_turns == 0 and monkey_meter >= int(_monkey()["meter"]):
 		monkey_turns = int(_monkey()["turns"])
 		monkey_meter = 0
@@ -764,6 +778,23 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 	return []
 
 
+## PRAY: pick a prayer. Returns the pray move with the prayer in it (aimed at the party), or null.
+func _prayers_menu(pray: Dictionary, c: Dictionary) -> Variant:
+	var opts: Array = []
+	for pr: Dictionary in RPG.member(c["id"]).get("prayers", []):
+		var o := pr.duplicate()
+		o["name"] = "PRAY FOR " + String(pr["name"])
+		o["cost"] = "(CAN ONLY HAVE ONE ACTIVE PRAYER AT A TIME)"
+		opts.append(o)
+	var i: int = await _choose_option("PRAYERS", opts, true)
+	if i < 0:
+		return null
+	var act := pray.duplicate()
+	act["prayer"] = RPG.member(c["id"])["prayers"][i]
+	act["ally"] = true
+	return act
+
+
 ## Arrows in the bag, for Ben's LONGBOW: [item name, ...].
 func _arrow_items() -> Array:
 	var out: Array = []
@@ -832,6 +863,11 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 			if shot == null:
 				continue
 			act = shot
+		if act.get("pray", false):
+			var pr: Variant = await _prayers_menu(act, c)
+			if pr == null:
+				continue
+			act = pr
 		var target: Variant = {}
 		if act.get("ally", false):
 			target = await _choose_target(_by_x(_alive(party)), 0)
@@ -888,10 +924,10 @@ func _guard_mult(_c: Dictionary) -> float:
 
 ## The damage formula: power x ATTACK or INTELLECT multiplier x (1 - DEFENSE), rounded up, at
 ## least 1. pierce skips DEFENSE; flat is added after the multipliers (the darkness's -1 / +1).
-func _damage(power: int, boost_points: int, t: Dictionary, pierce := false, flat := 0) -> int:
-	var d := float(power) * RPG.power_mult(boost_points)
+func _damage(power: int, boost_points: int, t: Dictionary, pierce := false, flat := 0, attacker: Dictionary = {}) -> int:
+	var d := float(power) * (RPG.power_mult(boost_points) + _effect_sum(attacker, "mult_bonus"))
 	if not pierce:
-		d *= 1.0 - RPG.defense_cut(int(t["def"]))
+		d *= 1.0 - minf(0.9, RPG.defense_cut(int(t["def"])) + _effect_sum(t, "def_bonus"))
 	return maxi(1, int(ceil(d - 0.0001)) + flat)
 
 
@@ -921,6 +957,9 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 			await _wait(0.3)
 			await _hurt(target, int(info.get("power", 1)), c)
 		_refresh()
+		return
+	if act.has("prayer"):
+		await _kneel(c, act["prayer"], target)
 		return
 	if act.has("shield"):
 		target["shield"] = int(act["shield"])
@@ -962,7 +1001,7 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		_say(act["name"].split("   ")[0] + "!")
 	# Melee: walk over, attack, (hit), walk back. Ranged (Ben's bow) and magic: from where they stand.
 	# Moves with their own animation ("anim") move the character themselves.
-	var ranged: bool = act.get("ranged", false) or act.get("kind", "") == "magic" or act.has("anim")
+	var ranged: bool = not act.get("melee", false) and (act.get("ranged", false) or act.get("kind", "") == "magic" or act.has("anim"))
 	if not ranged:
 		await _step_in(c, focus)
 	await _attack_anim(c, act, focus)
@@ -980,12 +1019,18 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 			flat += int(act["dark_bonus"])
 		if dark and c["id"] != "ben":
 			flat -= 1
-		var dmg := _damage(int(act.get("power", 0)), boost, t, act.get("pierce", false), flat)
+		if act.has("rizz"):
+			await _rizz_heart(t, int(act["rizz"]))
+			continue
+		var dmg := _damage(int(act.get("power", 0)), boost, t, act.get("pierce", false), flat, c)
 		await _hurt(t, dmg, c)
 		if act.get("weaken", false) and not t["down"]:
 			t["weak"] = true
 		if act.has("charge") and not t["down"]:
 			c["zap"] = t
+	if c["node"] is PartyMember and String(act.get("anim", "")) in ["bash", "rizz"]:
+		(c["node"] as PartyMember).sprite.play(&"idle")
+		(c["node"] as PartyMember).rotation = 0.0
 	if String(act.get("anim", "")) == "backshot" and c["node"] is PartyMember:
 		await _shadow_home(c["node"] as PartyMember, c)
 	elif not ranged:
@@ -1046,6 +1091,12 @@ func _face(node: Node2D, dir: int) -> void:
 ## flies across the stage.
 func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 	var node: Node2D = c["node"]
+	if node is PartyMember and String(act.get("anim", "")) == "bash":
+		await _glizzy_bash(node as PartyMember)
+		return
+	if node is PartyMember and String(act.get("anim", "")) == "rizz":
+		await _rizz_pose(node as PartyMember)
+		return
 	# Moves with their own animation ("anim" in rpg_stats.json).
 	if node is PartyMember and act.has("anim"):
 		var pm := node as PartyMember
@@ -1272,6 +1323,9 @@ func _enemy_turn(e: Dictionary) -> void:
 		return
 	var atk: Dictionary = e["attacks"][randi() % e["attacks"].size()]
 	var pool := _alive(party)
+	# Rizzed: leaves Joseph alone while anyone else is still up.
+	if _has_effect(e, "rizz") and pool.size() > 1:
+		pool = pool.filter(func(p: Dictionary) -> bool: return p["id"] != "joseph")
 	var targets: Array[Dictionary] = []
 	if atk.get("all", false):
 		targets = pool
@@ -1289,7 +1343,7 @@ func _enemy_turn(e: Dictionary) -> void:
 			continue
 		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
 		_face(node, -1)
-		var dmg := _damage(int(atk.get("power", 0)), int(e["atk"]), t)
+		var dmg := _damage(int(atk.get("power", 0)), int(e["atk"]), t, false, 0, e)
 		if e["weak"]:
 			dmg = maxi(0, dmg - 1)
 		if t["guard"]:
@@ -1416,9 +1470,13 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 	if t["hp"] <= 0 and not t["down"]:
 		t["down"] = true
 		t["shield"] = 0
+		_clear_effects(t)
 		if t["side"] == "party":
 			(t["node"] as PartyMember).knock_down()
 			t["zap"] = null
+			if t["id"] == "joseph" and not _prayer.is_empty():
+				_prayer = {}
+				_end_glow()
 			if t["id"] == "sanjeev" and monkey_turns > 0:
 				monkey_turns = 0
 				(t["node"] as Node2D).modulate = Color.WHITE
@@ -1438,6 +1496,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				_say("%s goes down!  RIZZ ABSORPTION: Joseph gets a 2 HP shield." % t["name"])
 		Game.log_beat("battle: %s down" % t["name"])
 		_refresh()
+		await _rizz_check()
 		await _wait(0.9)
 
 
@@ -1643,6 +1702,245 @@ func _rumble() -> void:
 		tw.tween_property(_stage, "position", Vector2((8.0 if i % 2 == 0 else -8.0) * (1.0 - i / 9.0), 0.0), 0.04)
 	tw.tween_property(_stage, "position", Vector2.ZERO, 0.04)
 	await tw.finished
+
+
+# ------------------------------------------------------------------ Joseph: PRAY, GLIZZY BASH, RIZZ
+
+## Effects on a fighter (blessings, rizz): {"kind", "turns", "def_bonus"/"mult_bonus", "node"}.
+func _effects(c: Dictionary) -> Array:
+	if not c.has("effects"):
+		c["effects"] = []
+	return c["effects"]
+
+
+func _has_effect(c: Dictionary, kind: String) -> bool:
+	for e: Dictionary in _effects(c):
+		if e["kind"] == kind:
+			return true
+	return false
+
+
+func _effect_sum(c: Dictionary, key: String) -> float:
+	if c.is_empty():
+		return 0.0
+	var v := 0.0
+	for e: Dictionary in _effects(c):
+		v += float(e.get(key, 0.0))
+	return v
+
+
+## Puts an effect on a fighter, with its icon (and turns left) beside the turn triangle.
+func _add_effect(c: Dictionary, kind: String, icon: String, turns: int, extra := {}) -> Dictionary:
+	var holder := Node2D.new()
+	holder.z_index = 505
+	_stage.add_child(holder)
+	var spr := Sprite2D.new()
+	spr.texture = load("res://assets/fx/icon_%s.png" % icon)
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.scale = Vector2.ONE * 2.0
+	holder.add_child(spr)
+	var n := _label(Vector2(-2, -3), Vector2(24, 16), 11, holder)
+	n.text = str(turns)
+	n.add_theme_color_override("font_outline_color", Color.BLACK)
+	n.add_theme_constant_override("outline_size", 4)
+	var e := {"kind": kind, "turns": turns, "node": holder, "num": n}
+	e.merge(extra)
+	_effects(c).append(e)
+	_layout_badge(c)
+	return e
+
+
+func _remove_effect(c: Dictionary, e: Dictionary) -> void:
+	_effects(c).erase(e)
+	if is_instance_valid(e["node"]):
+		(e["node"] as Node).queue_free()
+	_layout_badge(c)
+
+
+func _clear_effects(c: Dictionary) -> void:
+	for e: Dictionary in _effects(c).duplicate():
+		_remove_effect(c, e)
+
+
+## The row over a fighter's head: turn triangle, then effect icons, centred together.
+func _layout_badge(c: Dictionary, animate := true) -> void:
+	if not c.has("badge"):
+		return
+	var effs := _effects(c)
+	var w := 26.0 + effs.size() * 30.0
+	var y := float(c["top"]) - 62.0
+	var x := float(c["x"]) - w / 2.0 + 13.0
+	var b: Dictionary = c["badge"]
+	for k in ["tri", "edge"]:
+		_slide(b[k], Vector2(x, y), animate)
+	_slide(b["num"], Vector2(x - 12.0, y - 14.0), animate)
+	for i in effs.size():
+		var holder: Node2D = effs[i]["node"]
+		_slide(holder, Vector2(x + 30.0 * (i + 1), y - 2.0), animate and holder.position != Vector2.ZERO)
+
+
+func _slide(node: CanvasItem, to: Vector2, animate: bool) -> void:
+	if not animate:
+		node.set("position", to)
+		return
+	create_tween().tween_property(node, "position", to, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## End of a fighter's turn: their effects count down; at 0 they're gone.
+func _tick_effects(c: Dictionary) -> void:
+	for e: Dictionary in _effects(c).duplicate():
+		e["turns"] = int(e["turns"]) - 1
+		if int(e["turns"]) <= 0:
+			_remove_effect(c, e)
+			_say("%s's %s wears off." % [c["name"], "rizz" if e["kind"] == "rizz" else "blessing"])
+			await _wait(0.4)
+		else:
+			(e["num"] as Label).text = str(e["turns"])
+
+
+## RIZZ pops the moment Joseph is the only one in the party still standing.
+func _rizz_check() -> void:
+	var up := _alive(party)
+	if up.size() != 1 or up[0]["id"] != "joseph":
+		return
+	for e in enemies:
+		for eff: Dictionary in _effects(e).duplicate():
+			if eff["kind"] == "rizz":
+				var holder: Node2D = eff["node"]
+				var tw := create_tween().set_parallel()
+				tw.tween_property(holder, "scale", Vector2.ONE * 1.8, 0.15)
+				tw.tween_property(holder, "modulate:a", 0.0, 0.15)
+				_float_number(e, "RIZZ POPS", Color(1, 0.5, 0.65))
+				await tw.finished
+				_remove_effect(e, eff)
+
+
+## PRAY: Joseph kneels (he stays down there, the glizzy glowing, until his next turn).
+func _kneel(c: Dictionary, prayer: Dictionary, target: Dictionary) -> void:
+	var pm := c["node"] as PartyMember
+	_prayer = {"prayer": prayer, "target": target}
+	_say("JOSEPH KNEELS AND PRAYS FOR %s%s." % ["" if is_same(target, c) else target["name"] + "'S ", String(prayer["name"])])
+	pm.sprite.play(&"crouch")
+	await pm.sprite.animation_finished
+	_pray_glow = _fx_sprite("res://assets/fx/fx_glow.png", 21, 6.0, true, 2.75)
+	_pray_glow.z_index = pm.z_index + 1
+	_pray_glow.position = _sheet_point(pm, Vector2(61, 45))
+	_pray_glow.modulate.a = 0.0
+	create_tween().tween_property(_pray_glow, "modulate:a", 0.85, 0.4)
+	await _wait(0.8)
+
+
+func _end_glow() -> void:
+	if _pray_glow != null and is_instance_valid(_pray_glow):
+		_pray_glow.queue_free()
+	_pray_glow = null
+
+
+## A point on the 96 x 120 party sheet frames (feet at y 117, centred) in stage coordinates.
+func _sheet_point(pm: PartyMember, px: Vector2) -> Vector2:
+	return pm.position + Vector2(px.x - 48.0, px.y - 117.0) * PartyMember.pixel_scale(pm.id) * pm.scale.x
+
+
+## Start of Joseph's turn after a prayer: the star of David spins over the target, sinks into
+## them and flashes; the blessing replaces any other active prayer.
+func _bless(c: Dictionary) -> void:
+	var prayer: Dictionary = _prayer["prayer"]
+	var t: Dictionary = _prayer["target"]
+	_prayer = {}
+	_end_glow()
+	(c["node"] as PartyMember).sprite.play(&"idle")
+	(c["node"] as PartyMember).use_side_idle()
+	if t["down"]:
+		_say("The prayer for %s goes unanswered." % t["name"])
+		await _wait(0.8)
+		return
+	var star := Sprite2D.new()
+	star.texture = load("res://assets/fx/star_david.png")
+	star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	star.z_index = 900
+	star.scale = Vector2.ZERO
+	var node: Node2D = t["node"]
+	var mid := Vector2(t["x"], (float(t["top"]) + float(t["y"])) / 2.0)
+	star.position = Vector2(t["x"], float(t["top"]) - 30.0)
+	_stage.add_child(star)
+	_say("A blessing comes down on %s." % t["name"])
+	var tw := create_tween().set_parallel()
+	tw.tween_property(star, "scale", Vector2.ONE * 3.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(star, "rotation", TAU * 2.0, 1.3)
+	await _wait(1.0)
+	var down := create_tween().set_parallel()
+	down.tween_property(star, "position", mid, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	down.tween_property(star, "scale", Vector2.ONE * 0.8, 0.35)
+	await down.finished
+	star.queue_free()
+	var flash := create_tween()
+	flash.tween_property(node, "modulate", Color(3.0, 3.0, 2.4), 0.05)
+	flash.tween_property(node, "modulate", Color.WHITE, 0.3)
+	# One prayer at a time: earlier blessings end.
+	for p in party:
+		for e: Dictionary in _effects(p).duplicate():
+			if e["kind"] == "prayer":
+				_remove_effect(p, e)
+	if prayer.has("stamina"):
+		t["stamina"] = mini(t["sta_max"], t["stamina"] + int(prayer["stamina"]))
+		_float_number(t, "+%d STAMINA" % int(prayer["stamina"]), Color(0.5, 1, 0.55))
+		_say("%s is blessed with STAMINA. +%d" % [t["name"], int(prayer["stamina"])])
+	else:
+		var extra := {}
+		for k in ["def_bonus", "mult_bonus"]:
+			if prayer.has(k):
+				extra[k] = float(prayer[k])
+		_add_effect(t, "prayer", String(prayer.get("icon", "shield")), int(prayer.get("turns", 3)), extra)
+		_say("%s is blessed with %s." % [t["name"], String(prayer["name"])])
+	_refresh()
+	await _wait(0.9)
+
+
+## GLIZZY BASH (stand-in pose until the real one is cut from video): staff up, then down hard.
+func _glizzy_bash(pm: PartyMember) -> void:
+	pm.face(1)
+	pm.sprite.play(&"staff_raise")
+	await pm.sprite.animation_finished
+	await _wait(0.12)
+	var tw := create_tween()
+	tw.tween_property(pm, "rotation", 0.32, 0.07)
+	tw.tween_property(pm, "rotation", 0.32, 0.12)
+	tw.tween_property(pm, "rotation", 0.0, 0.15)
+	await get_tree().create_timer(0.08).timeout
+
+
+## RIZZ (stand-in pose): turns to the crowd and shows off, puffing up twice.
+func _rizz_pose(pm: PartyMember) -> void:
+	pm.sprite.play(&"idle")
+	var base := pm.scale
+	var tw := create_tween()
+	for i in 2:
+		tw.tween_property(pm, "scale", base * Vector2(1.08, 1.04), 0.14)
+		tw.tween_property(pm, "scale", base, 0.14)
+	await tw.finished
+	pm.use_side_idle()
+
+
+## The heart pops up over the rizzed enemy, then slides into the row beside its turn triangle.
+func _rizz_heart(t: Dictionary, turns: int) -> void:
+	for e: Dictionary in _effects(t).duplicate():
+		if e["kind"] == "rizz":
+			_remove_effect(t, e)
+	var e := _add_effect(t, "rizz", "heart", turns)
+	var holder: Node2D = e["node"]
+	var final_pos := holder.position
+	holder.position = Vector2(t["x"], float(t["top"]) + 10.0)
+	holder.scale = Vector2.ZERO
+	var tw := create_tween()
+	tw.tween_property(holder, "scale", Vector2.ONE * 1.8, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(holder, "position:y", float(t["top"]) - 20.0, 0.35)
+	tw.tween_interval(0.25)
+	tw.set_parallel()
+	tw.tween_property(holder, "scale", Vector2.ONE, 0.3)
+	tw.tween_property(holder, "position", final_pos, 0.3)
+	_say("RIZZ! %s is smitten: won't attack Joseph for %d turns." % [t["name"], turns])
+	await tw.finished
+	_layout_badge(t, false)
 
 
 # ------------------------------------------------------------------ the end

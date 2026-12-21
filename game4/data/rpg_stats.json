@@ -12,9 +12,25 @@
 			"atk": 2,
 			"def": 3,
 			"int": 1,
-			"mana": 0,
+			"mana": 1,
 			"stamina": 1,
 			"moves": [
+				{
+					"id": "pray",
+					"name": "PRAY",
+					"pray": true,
+					"desc": "Kneel and pray for someone in the party (or himself). The blessing lands at the start of Joseph's next turn. Can only have one active prayer at a time.",
+					"kind": "physical"
+				},
+				{
+					"id": "bash",
+					"name": "GLIZZY BASH",
+					"anim": "bash",
+					"power": 3,
+					"stamina": 2,
+					"desc": "Bashes them over the head with the glizzy. Power 3.",
+					"kind": "physical"
+				},
 				{
 					"id": "punch",
 					"name": "PUNCH",
@@ -22,6 +38,39 @@
 					"stamina": 1,
 					"desc": "A quick punch. Power 1.",
 					"kind": "physical"
+				},
+				{
+					"id": "rizz",
+					"name": "RIZZ",
+					"anim": "rizz",
+					"rizz": 3,
+					"mana": 3,
+					"desc": "Walks up and rizzes an enemy: it can't attack Joseph for its next 3 turns (unless he's the only one left).",
+					"kind": "magic"
+				}
+			],
+			"prayers": [
+				{
+					"id": "endurance",
+					"name": "ENDURANCE",
+					"icon": "shield",
+					"def_bonus": 0.1,
+					"turns": 3,
+					"desc": "The target's DEFENSE blocks 10% more damage for 3 of their turns."
+				},
+				{
+					"id": "strength",
+					"name": "STRENGTH",
+					"icon": "explosion",
+					"mult_bonus": 0.1,
+					"turns": 3,
+					"desc": "The target's ATTACK and INTELLECT multipliers go up by 0.1 for 3 of their turns."
+				},
+				{
+					"id": "stamina",
+					"name": "STAMINA",
+					"stamina": 2,
+					"desc": "The target gets 2 STAMINA back."
 				}
 			],
 			"bio": [

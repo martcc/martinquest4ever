@@ -196,6 +196,8 @@ func _run_moves() -> void:
 		p["max"] = 40
 	var hp := {}
 	var ben_turns := 0
+	var jo_turns := 0
+	var last_log := ""
 	var t := 0.0
 	while t < 300.0 and is_instance_valid(b) and b.visible:
 		for c: Dictionary in b.party + b.enemies:
@@ -203,6 +205,44 @@ func _run_moves() -> void:
 			if hp.has(k) and int(hp[k]) != int(c["hp"]):
 				print("[pilot] %s %d -> %d   (%s)" % [k, hp[k], c["hp"], b._log.text])
 			hp[k] = c["hp"]
+		if b._log.text != last_log:
+			last_log = b._log.text
+			for key in ["A blessing", "RIZZ!", "JOSEPH KNEELS", "is blessed", "GLIZZY"]:
+				if last_log.contains(key):
+					await _wait(0.5 if key != "A blessing" else 0.45)
+					await _shot("log_" + key.to_lower().replace(" ", "_").replace("!", ""))
+			for c: Dictionary in b.party + b.enemies:
+				for e: Dictionary in c.get("effects", []):
+					print("[pilot]   effect on %s: %s %d turns" % [c["name"], e["kind"], e["turns"]])
+		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "joseph" and b._menu_title.text.begins_with("JOSEPH") and jo_turns < 3:
+			jo_turns += 1
+			await _wait(0.3)
+			await _tap(KEY_U)              # ACTIONS
+			await _wait(0.15)
+			if jo_turns == 2:
+				await _tap(KEY_S)          # MAGIC
+				await _wait(0.1)
+			await _tap(KEY_U)
+			await _wait(0.25)
+			if jo_turns == 3:
+				await _tap(KEY_S)          # GLIZZY BASH
+				await _wait(0.1)
+			await _shot("joseph_%d_moves" % jo_turns)
+			print("[pilot] joseph's moves: ", b._options.map(func(o: Dictionary) -> String: return o["name"] + (" [blocked]" if o.has("blocked") else "")))
+			await _tap(KEY_U)
+			await _wait(0.25)
+			if jo_turns == 1:
+				await _shot("joseph_prayers")
+				print("[pilot] prayers: ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
+				await _tap(KEY_S)          # STRENGTH
+				await _wait(0.1)
+				await _tap(KEY_U)
+				await _wait(0.2)
+				await _tap(KEY_D)          # Ben
+				await _wait(0.1)
+			await _tap(KEY_U)              # target
+			await _wait(0.1)
+			continue
 		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "ben" and b._menu_title.text.begins_with("BEN"):
 			ben_turns += 1
 			await _wait(0.3)
@@ -239,7 +279,7 @@ func _run_moves() -> void:
 		await _tap(KEY_U)
 		await _wait(0.05)
 		t += 0.13
-	print("[pilot] after the fight: arrows %d, log %s" % [int(RPG.items.get("Arrow", 0)), b._log.text])
+	print("[pilot] after the fight: arrows %d, log %s" % [int(RPG.items.get("Arrow", 0)), last_log])
 	for id: String in ["joseph", "sanjeev", "ben"]:
 		print("[pilot] %s mana now %d" % [id, RPG.mana_now(id)])
 	get_tree().quit()
