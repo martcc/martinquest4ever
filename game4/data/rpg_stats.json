@@ -8,9 +8,9 @@
 				"perception": -4,
 				"investigation": -1
 			},
-			"hp": 12,
-			"atk": 1,
-			"def": 0,
+			"hp": 8,
+			"atk": 2,
+			"def": 3,
 			"moves": [
 				{
 					"id": "punch",
@@ -47,8 +47,8 @@
 					"kind": "magic"
 				}
 			],
-			"spd": 3,
-			"mana": 6,
+			"spd": 2,
+			"mana": 2,
 			"stamina": 4,
 			"bio": [
 				{
@@ -68,8 +68,8 @@
 				"perception": 4,
 				"investigation": 6
 			},
-			"hp": 8,
-			"atk": 0,
+			"hp": 6,
+			"atk": 1,
 			"def": 0,
 			"moves": [
 				{
@@ -133,9 +133,9 @@
 					}
 				]
 			},
-			"spd": 2,
-			"mana": 8,
-			"stamina": 3,
+			"spd": 3,
+			"mana": 6,
+			"stamina": 1,
 			"bio": [
 				{
 					"flag": "",
@@ -154,8 +154,8 @@
 				"perception": 2,
 				"investigation": -3
 			},
-			"hp": 10,
-			"atk": 2,
+			"hp": 8,
+			"atk": 3,
 			"def": 1,
 			"moves": [
 				{
@@ -186,7 +186,7 @@
 					"kind": "physical"
 				}
 			],
-			"spd": 5,
+			"spd": 4,
 			"mana": 0,
 			"stamina": 6,
 			"bio": [
