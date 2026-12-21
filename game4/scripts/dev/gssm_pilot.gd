@@ -38,6 +38,9 @@ func _run() -> void:
 	await _shot("courtyard_wake")
 	await _settle()
 	await _shot("courtyard")
+	if plan == "gssm_glow":
+		await _glow_tour()
+		return
 	await _walk_to("pile")
 	await _shot("courtyard_pile_prompt")
 	await _tap(KEY_E)
@@ -244,6 +247,19 @@ func _tap(code: Key) -> void:
 	_press(code)
 	await _wait(0.08)
 	_release(code)
+
+
+## --autopilot=gssm_glow: stand at a few distances from the courtyard's gym exit and shoot the
+## glow at the bright and dim ends of its pulse.
+func _glow_tour() -> void:
+	for x in [800.0, 450.0, 200.0, float(lvl.area["width"]) - 260.0]:
+		lvl.player.position.x = x
+		for f in lvl.followers:
+			f.position.x = x + 90.0
+		await _wait(1.2)
+		await _shot("glow_%d_a" % int(x))
+		await _wait(1.1)
+		await _shot("glow_%d_b" % int(x))
 
 
 func _wait(s: float) -> void:

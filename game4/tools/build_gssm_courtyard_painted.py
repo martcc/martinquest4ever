@@ -30,7 +30,7 @@ DOORS_SRC_X = 643        # centre of the lobby doors in the source
 PILE_SRC = ROOT / "assets" / "gssm" / "source" / "body_pile.png"
 PILE_W = 136             # pile width at 1/4 size
 PILE_BASE = 131          # row where the pile sits on the dirt
-PILE_RIGHT_GAP = -6      # past the right edge: the heap runs off screen against the end entrance
+PILE_RIGHT_GAP = -PILE_W // 4   # a quarter of the heap runs off the right edge, blocking the way to the gate
 
 
 def cut_out(img):

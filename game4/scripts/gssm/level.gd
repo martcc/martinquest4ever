@@ -55,6 +55,7 @@ var _glints: Dictionary = {}
 ## on that side of the screen, and the place's name on a black box that fades in as you get close.
 var _edges: Array[Dictionary] = []
 const EDGE_TITLE_DISTANCE := 320.0
+const EDGE_GLOW_DISTANCE := 900.0
 const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
 
@@ -162,20 +163,23 @@ func _build_marks() -> void:
 func _add_edge_exit(t: Dictionary) -> void:
 	var left: bool = t["edge"] == "left"
 	var width := float(area["width"])
+	# A soft radial light spilling out of the exit: brightest at the edge, nothing past ~2/3 of a screen.
 	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 0.86, 0.55, 0.75))
-	grad.set_color(1, Color(1.0, 0.86, 0.55, 0.0))
+	grad.set_color(0, Color(1.0, 0.85, 0.5, 0.9))
+	grad.set_color(1, Color(1.0, 0.85, 0.5, 0.0))
+	grad.add_point(0.45, Color(1.0, 0.8, 0.45, 0.35))
 	var tex := GradientTexture2D.new()
 	tex.gradient = grad
-	tex.width = 64
-	tex.height = 8
-	tex.fill_from = Vector2(0, 0.5) if left else Vector2(1, 0.5)
-	tex.fill_to = Vector2(1, 0.5) if left else Vector2(0, 0.5)
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.width = 128
+	tex.height = 128
+	tex.fill_from = Vector2(0.0 if left else 1.0, 0.62)
+	tex.fill_to = Vector2(1.0 if left else 0.0, 0.62)
 	var glow := TextureRect.new()
 	glow.texture = tex
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
-	glow.size = Vector2(180, 360)
-	glow.position = Vector2(0.0 if left else width - 180.0, GROUND_Y - 330)
+	glow.size = Vector2(420, 560)
+	glow.position = Vector2(0.0 if left else width - 420.0, GROUND_Y - 420)
 	glow.material = CanvasItemMaterial.new()
 	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -201,10 +205,12 @@ func _add_edge_exit(t: Dictionary) -> void:
 func _update_edges(delta: float) -> bool:
 	var px := player.position.x
 	var width := float(area["width"])
-	var pulse := 0.65 + 0.35 * sin(Time.get_ticks_msec() / 400.0)
+	var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 350.0)
 	for e: Dictionary in _edges:
-		e["glow"].modulate.a = pulse
 		var d: float = px if e["left"] else width - px
+		# The closer you are, the brighter it gets; it fades out as you walk away.
+		var near := 1.0 - smoothstep(80.0, EDGE_GLOW_DISTANCE, d)
+		e["glow"].modulate.a = near * (0.35 + 0.65 * pulse)
 		var target := 1.0 if d <= EDGE_TITLE_DISTANCE and not busy else 0.0
 		e["box"].modulate.a = move_toward(e["box"].modulate.a, target, delta * 2.0)
 		# Walking into the edge goes through, same as pressing E.
