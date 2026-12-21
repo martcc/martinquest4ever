@@ -55,6 +55,8 @@ const ART := {
 			# Knocked out: goes stiff and falls flat on his back, no stagger.
 			"down": ["res://assets/party/sanjeev_down.png", 176, [0, 1, 2, 3, 4], 1000.0 / 90.0],
 			"wake": ["res://assets/party/sanjeev_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
+			# Digging through rubble (the gym's way to the SAC).
+			"rifle": ["res://assets/party/sanjeev_rifle.png", 112, [0, 1, 0, 2, 3, 2], 5.0, true],
 			# Melee: staff poke. Magic: points the wand and casts.
 			"attack": ["res://assets/party/sanjeev_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			"cast": ["res://assets/party/sanjeev_cast.png", 96, [0, 1, 2, 3, 3], 1000.0 / 160.0],
@@ -78,6 +80,8 @@ const ART := {
 			# Knocked out: sits down on the floor and reads the Torah.
 			"down": ["res://assets/party/joseph_down.png", 144, [0, 1, 2, 3], 1000.0 / 220.0],
 			"wake": ["res://assets/party/joseph_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
+			# Digging through rubble (the gym's way to the SAC).
+			"rifle": ["res://assets/party/joseph_rifle.png", 112, [0, 1, 0, 2, 3, 2], 5.0, true],
 			# Melee: a punch, hot dog staff still in his other hand.
 			"attack": ["res://assets/party/joseph_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 		},

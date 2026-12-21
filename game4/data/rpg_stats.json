@@ -218,6 +218,16 @@
 			"arrow": true,
 			"power": 5,
 			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight Ben gets back half of the ones he shot (rounded up)."
+		},
+		"Small Health Potion": {
+			"icon": "potion",
+			"battle": "support",
+			"heal": 2,
+			"desc": "Heals 2 HP."
+		},
+		"Office Key": {
+			"icon": "key",
+			"desc": "Coach O'Connor had it on him. It opens the locked door in Dr. Parshall's office."
 		}
 	},
 	"enemies": {

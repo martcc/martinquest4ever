@@ -16,6 +16,7 @@ const FRIENDS_TALK := false
 const WAKE_SCENE := preload("res://scripts/gssm/wake_scene.gd")
 const FLIES := preload("res://scripts/gssm/flies.gd")
 const PILE_SCENE := preload("res://scripts/gssm/pile_scene.gd")
+const SAC_STORY := preload("res://scripts/gssm/sac_story.gd")
 ## Where the other two wake up in the courtyard, scattered away from you (x, from where you lie).
 const WAKE_SPOTS := [-390.0, 260.0]
 ## How close you have to be to use something.
@@ -38,6 +39,7 @@ var busy := true
 
 var _bg: Sprite2D
 var _marks: Node2D
+var _decals: Node2D
 var _party: Node2D
 var _camera: Camera2D
 var _ui: CanvasLayer
@@ -68,6 +70,9 @@ const EDGE_GLOW_DISTANCE := 900.0
 const EDGE_GLOW_COLOR := Color(0.45, 0.6, 0.72)
 const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
+## "solo" areas (the tunnel, Dr. Parshall's office): only whoever went into the tunnel is there.
+var _solo := ""
+var _story: Node
 
 
 func _ready() -> void:
@@ -77,6 +82,8 @@ func _ready() -> void:
 	_bg.scale = Vector2.ONE * SCALE
 	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_bg)
+	_decals = Node2D.new()
+	add_child(_decals)
 	_marks = Node2D.new()
 	add_child(_marks)
 	_party = Node2D.new()
@@ -119,14 +126,17 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ building
 
-func _make_party() -> void:
+func _make_party(solo := "") -> void:
 	var me: String = Game.player_character if Game.PARTY.has(Game.player_character) else Game.PARTY[0]
+	if solo != "":
+		me = solo
+	_solo = solo
 	player = PartyMember.new()
 	player.id = me
 	player.name = me.capitalize()
 	var prev: PartyMember = player
 	for id: String in Game.PARTY:
-		if id == me:
+		if id == me or solo != "":
 			continue
 		var f := Follower.new()
 		f.id = id
@@ -142,11 +152,22 @@ func _make_party() -> void:
 func _enter_area(id: String, x: float) -> void:
 	area_id = id
 	area = RPG.level["areas"][id]
+	# Who's here: everyone, or just the one who crawled into the tunnel.
+	var solo: String = SAC_STORY.tunnel_who() if area.get("solo", false) else ""
+	if solo != _solo:
+		var facing := player.facing
+		for m in [player] + followers:
+			m.queue_free()
+		followers.clear()
+		_make_party(solo)
+		player.face(facing)
+		player.controllable = not busy
 	var width := float(area["width"])
 	_bg.texture = load("res://assets/gssm/bg_%s.png" % id)
 	_camera.limit_right = int(width)
 	player.min_x = 50.0
 	player.max_x = width - 50.0
+	_apply_block()
 	player.position = Vector2(clampf(x, 60.0, width - 60.0), GROUND_Y)
 	for f in followers:
 		f.hold = false
@@ -157,12 +178,91 @@ func _enter_area(id: String, x: float) -> void:
 	_camera.reset_smoothing()
 	_searched.clear()
 	RPG.set_flag("visited/" + id)
+	refresh_decals()
 	_build_marks()
 	_map.queue_redraw()
 	RPG.set_place(id, player.position.x)
 	_show_area_card(area["name"])
 	_set_ambience(String(area.get("ambience", "")), float(area.get("ambience_db", -12.0)))
 	Game.log_beat("gssm: entered %s" % id)
+
+
+## "block": {"x", "unless"} in an area: you can't walk past x until the flag is set (the office's
+## locked door).
+func _apply_block() -> void:
+	player.max_x = float(area["width"]) - 50.0
+	var b: Dictionary = area.get("block", {})
+	if not b.is_empty() and not RPG.has_flag(String(b.get("unless", ""))):
+		player.max_x = float(b["x"])
+
+
+## Runs an area's "enter_scene" the first time you come in (after the fade in).
+func _enter_scene() -> void:
+	var sc := String(area.get("enter_scene", ""))
+	if sc == "" or RPG.has_flag(area_id + "/enter_scene"):
+		return
+	RPG.set_flag(area_id + "/enter_scene")
+	_begin()
+	await _run_story(sc, {})
+	_end()
+
+
+func _run_story(scene: String, t: Dictionary) -> void:
+	if _story == null:
+		_story = SAC_STORY.new()
+		_story.level = self
+		add_child(_story)
+	await _story.run(scene, t)
+
+
+## Pictures laid over the background ("decals" in the area), each shown "if" a flag is set and/or
+## "unless" one is. tex is a full-size layer (same size as the background) unless it gives "x"/"y".
+func refresh_decals() -> void:
+	for c in _decals.get_children():
+		c.queue_free()
+	for d: Dictionary in area.get("decals", []):
+		if d.has("if") and not RPG.has_flag(String(d["if"])):
+			continue
+		if d.has("unless") and RPG.has_flag(String(d["unless"])):
+			continue
+		var sp := Sprite2D.new()
+		sp.texture = load(String(d["tex"]))
+		sp.centered = false
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp.scale = Vector2.ONE * SCALE
+		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
+		_decals.add_child(sp)
+	_apply_block()
+
+
+## Shakes the camera for `time` seconds, up to `amp` pixels, easing off.
+func shake(time: float, amp: float) -> void:
+	var t := 0.0
+	while t < time:
+		var k := amp * (1.0 - t / time)
+		_camera.offset = Vector2(randf_range(-k, k), randf_range(-k, k) * 0.6)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_camera.offset = Vector2.ZERO
+
+
+## Scripted move to another area's door (fades in from black; the caller fades out).
+func go_to(target_area: String, door_id: String, faded := false) -> void:
+	if not faded:
+		await Game.fade_to(1.0, 0.35)
+	await _arrive(target_area, door_id)
+
+
+func _arrive(target_area: String, target_door: String) -> void:
+	var x := 200.0
+	for other: Dictionary in RPG.level["areas"][target_area]["things"]:
+		if other["id"] == target_door:
+			x = other["x"]
+	var w := float(RPG.level["areas"][target_area]["width"])
+	player.face(1 if x < w / 2.0 else -1)
+	_enter_area(target_area, x)
+	await Game.fade_to(0.0, 0.35)
+	await _enter_scene()
 
 
 ## A glint over hidden things the party has found but not picked up. (No name tags over doors:
@@ -427,7 +527,16 @@ func _process(delta: float) -> void:
 	var px := player.position.x
 	var best := USE_DISTANCE
 	for t: Dictionary in area["things"]:
+		if not _present(t):
+			continue
 		var d := absf(t["x"] - px)
+		if t["kind"] == "trigger":
+			# walking past it plays its story beat, once per visit
+			if not _searched.has(t["id"]) and px >= float(t["x"]):
+				_searched[t["id"]] = true
+				_fire_trigger(t)
+				return
+			continue
 		if t["kind"] == "battle":
 			if not _done(t) and px <= t["x"]:
 				_start_battle(t)
@@ -472,6 +581,21 @@ func _verb(t: Dictionary) -> String:
 		"blocked":
 			return "LOOK AT "
 	return "INSPECT "
+
+
+func _fire_trigger(t: Dictionary) -> void:
+	_begin()
+	await _run_story(String(t["story"]), t)
+	_end()
+
+
+## "if"/"unless" on a thing: it's only there once a flag is set / until it is.
+func _present(t: Dictionary) -> bool:
+	if t.has("if") and not RPG.has_flag(String(t["if"])):
+		return false
+	if t.has("unless") and RPG.has_flag(String(t["unless"])):
+		return false
+	return true
 
 
 func _usable(t: Dictionary) -> bool:
@@ -549,6 +673,9 @@ func _use(t: Dictionary) -> void:
 				add_child(scene)
 				await scene.play()
 				scene.queue_free()
+			elif t.has("story"):
+				await _run_story(String(t["story"]), t)
+				_build_marks()
 			await say_lines(t.get("lines", []))
 			if t.has("check"):
 				await _skill_check(t)
@@ -659,15 +786,8 @@ func _go_through(t: Dictionary) -> void:
 	var target_area := to.get_slice(":", 0)
 	var target_door := to.get_slice(":", 1)
 	await Game.fade_to(1.0, 0.35)
-	var x := 200.0
-	for other: Dictionary in RPG.level["areas"][target_area]["things"]:
-		if other["id"] == target_door:
-			x = other["x"]
 	# Come out of the door facing into the room.
-	var w := float(RPG.level["areas"][target_area]["width"])
-	player.face(1 if x < w / 2.0 else -1)
-	_enter_area(target_area, x)
-	await Game.fade_to(0.0, 0.35)
+	await _arrive(target_area, target_door)
 
 
 func _talk_to(f: Follower) -> void:
@@ -750,6 +870,9 @@ func _start_battle(t: Dictionary) -> void:
 	if _amb:
 		create_tween().tween_property(_amb, "volume_db", _amb_db, 2.0)
 	RPG.set_flag(_key(t))
+	for it in t.get("reward", []):
+		RPG.add_item(String(it[0]), int(it[1]))
+		toast("+ " + String(it[0]).to_upper())
 	_refresh_bag()
 	_build_marks()   # exits that wait for this fight light up
 	if RPG.any_level_up():
