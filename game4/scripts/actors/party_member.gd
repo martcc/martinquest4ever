@@ -316,7 +316,12 @@ func get_up(time := 0.7) -> void:
 		sprite.play(&"idle")
 		return
 	if sprite.animation == &"down":
-		sprite.play_backwards(&"down")
+		if sprite.sprite_frames.has_animation(&"wake"):
+			# Knocked out in a fight: gets back up with the wake-up animation (comes to, props up,
+			# gets to a knee and stands) instead of the fall played backwards.
+			sprite.play(&"wake")
+		else:
+			sprite.play_backwards(&"down")
 		await sprite.animation_finished
 		sprite.play(&"idle")
 		return
