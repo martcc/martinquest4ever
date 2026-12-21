@@ -3,23 +3,22 @@ extends Node2D
 ## rooms) is built from data/gssm_level.json when you walk through a door.
 ##
 ## E does everything: go through a door, look at something, loot it, or talk to whoever is next to
-## you. Hidden things are found with Perception: the party's passive Perception spots them when you
-## walk by, or crouch (S) next to the spot to search for it yourself. Some things have an
-## Investigation check on a d20. The gym fight is a turn-based battle (scripts/battle/battle.gd).
+## you. Hidden things catch your eye when you walk by. No dice unless a thing is marked "roll": true
+## in the level file; then it's a plain d20 with no bonuses. The gym fight is a turn-based battle (scripts/battle/battle.gd).
 
 const SCALE := 4.0
+const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 ## Top of the black hint bar along the bottom of the screen.
 const HINT_BAR_Y := 556.0
 const GROUND_Y := 536.0
 ## How close you have to be to use something.
 const USE_DISTANCE := 80.0
 const TALK_DISTANCE := 150.0
-## Passive perception notices hidden things from this far away.
+## Hidden things catch your eye from this far away.
 const NOTICE_DISTANCE := 260.0
 const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden"]
 
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
-const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
@@ -45,10 +44,10 @@ var _bag: Label
 var _toast: Label
 var _map: Control
 var _talk_box: CanvasLayer
-var dice: CanvasLayer
 var _near: Dictionary = {}
 var _near_friend: Follower = null
 var _searched: Dictionary = {}
+var dice: CanvasLayer
 var _glints: Dictionary = {}
 ## Exits at the very edge of an area ("edge": "left"/"right" in the level file): a pulsing glow
 ## on that side of the screen, and the place's name on a black box that fades in as you get close.
@@ -253,6 +252,8 @@ func _build_ui() -> void:
 	_prompt.visible = false
 	add_child(_prompt)
 
+	dice = DICE_UI.new()
+	add_child(dice)
 	_ui = CanvasLayer.new()
 	_ui.layer = 5
 	add_child(_ui)
@@ -270,7 +271,7 @@ func _build_ui() -> void:
 	_prompt_name.add_theme_color_override("font_color", Color.WHITE)
 	_prompt_name.visible = false
 	_ui.add_child(_prompt_name)
-	var keys := _small_label("S  CROUCH / SEARCH     TAB  MENU", 11)
+	var keys := _small_label("S  CROUCH     TAB  MENU", 11)
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	keys.position = Vector2(724, HINT_BAR_Y + 4)
 	keys.size = Vector2(282, 36)
@@ -306,8 +307,6 @@ func _build_ui() -> void:
 	_ui.add_child(_map)
 	_talk_box = TALK_BOX.new()
 	add_child(_talk_box)
-	dice = DICE_UI.new()
-	add_child(dice)
 	_refresh_bag()
 
 
@@ -501,6 +500,9 @@ func _use(t: Dictionary) -> void:
 			if t.has("check"):
 				await _skill_check(t)
 		"loot", "hidden":
+			if t.get("roll", false) and not await _search_roll(t):
+				_end()
+				return
 			await say_lines(t.get("lines", []))
 			for it in t.get("items", []):
 				RPG.add_item(it[0], int(it[1]))
@@ -521,68 +523,45 @@ func _use(t: Dictionary) -> void:
 	_end()
 
 
-## Investigation check: whoever you play rolls d20 + their Investigation.
+## A closer look plays the "pass" lines. Nothing rolls unless the check is marked "roll": true in
+## the level file (Martin picks which ones): then it's a plain d20 against "dc", no bonuses.
 func _skill_check(t: Dictionary) -> void:
 	var check: Dictionary = t["check"]
-	if RPG.has_flag(_key(t, "/passed")):
-		await say_lines(check["pass"])
-		return
-	var skill: String = check["skill"]
-	var who := player.id
-	var mod := RPG.skill(who, skill)
-	if not await dice.ask("ROLL %s?" % skill.to_upper(), "%s  %s" % [Game.PARTY_INFO[who]["name"], Dice.mod_text(mod)]):
-		Game.log_beat("gssm: declined %s check on %s" % [skill, t["id"]])
-		return
-	var passed: bool = await dice.check("%s CHECK  -  %s" % [skill.to_upper(), Game.PARTY_INFO[who]["name"]],
-			Dice.d20(), mod, int(check["dc"]), "DC")
-	Game.log_beat("gssm: %s check on %s: %s" % [skill, t["id"], "pass" if passed else "fail"])
-	if passed:
-		RPG.set_flag(_key(t, "/passed"))
-		await say_lines(check["pass"])
-	else:
-		await say_lines(check["fail"])
+	if check.get("roll", false) and not RPG.has_flag(_key(t, "/passed")):
+		if not await dice.ask("ROLL FOR IT?", "NEED %d OR HIGHER ON A d20" % int(check["dc"])):
+			return
+		if not await dice.check(t.get("label", "ROLL"), Dice.d20(), 0, int(check["dc"]), "DC"):
+			await say_lines(check["fail"])
+			return
+	RPG.set_flag(_key(t, "/passed"))
+	Game.log_beat("gssm: looked closer at %s" % t["id"])
+	await say_lines(check["pass"])
 
 
-## Passive Perception (10 + the best Perception in the party) spots it from a distance; failing
-## that, crouching right next to it rolls the player's own Perception (once per visit).
+## Walking near a hidden thing makes it catch your eye; E picks it up. Nothing rolls unless Martin
+## marks the thing with "roll": true in the level file: then grabbing it is a plain d20 against its
+## "dc", no bonuses, and a miss leaves it stuck until you come back to the room.
 func _check_hidden(t: Dictionary, d: float) -> void:
 	if _seen(t) or _done(t):
 		return
-	var dc := int(t.get("dc", 12))
-	if d <= NOTICE_DISTANCE and not _searched.has(t["id"] + "/passive"):
-		_searched[t["id"] + "/passive"] = true
-		var best_id := player.id
-		for id: String in Game.PARTY:
-			if RPG.skill(id, "perception") > RPG.skill(best_id, "perception"):
-				best_id = id
-		var passive := 10 + RPG.skill(best_id, "perception")
-		if passive >= dc:
-			_reveal(t)
-			toast("%s NOTICED SOMETHING   (passive Perception %d)" % [Game.PARTY_INFO[best_id]["name"], passive])
-			Game.log_beat("gssm: %s noticed %s passively" % [best_id, t["id"]])
-			return
-	var crouching := player.sprite.animation in [&"crouch", &"crouch_idle", &"crouch_walk"]
-	if crouching and d <= USE_DISTANCE and not _searched.has(t["id"] + "/active"):
-		_searched[t["id"] + "/active"] = true
-		_search(t)
-
-
-func _search(t: Dictionary) -> void:
-	_begin()
-	var who := player.id
-	var mod := RPG.skill(who, "perception")
-	if not await dice.ask("ROLL PERCEPTION?", "%s SEARCHES  %s" % [Game.PARTY_INFO[who]["name"], Dice.mod_text(mod)]):
-		Game.log_beat("gssm: declined to search %s" % t["id"])
-		_end()
-		return
-	var passed: bool = await dice.check("PERCEPTION  -  %s SEARCHES" % Game.PARTY_INFO[who]["name"],
-			Dice.d20(), RPG.skill(who, "perception"), int(t.get("dc", 12)), "DC")
-	Game.log_beat("gssm: searched %s: %s" % [t["id"], "found" if passed else "nothing"])
-	if passed:
+	if d <= NOTICE_DISTANCE:
 		_reveal(t)
-	else:
-		toast("NOTHING HERE...")
-	_end()
+		toast("SOMETHING CATCHES YOUR EYE")
+		Game.log_beat("gssm: spotted %s" % t["id"])
+
+
+func _search_roll(t: Dictionary) -> bool:
+	if _searched.has(t["id"]):
+		toast("NO LUCK. MAYBE LATER.")
+		return false
+	if not await dice.ask("ROLL TO GRAB IT?", "NEED %d OR HIGHER ON A d20" % int(t.get("dc", 12))):
+		return false
+	_searched[t["id"]] = true
+	var ok: bool = await dice.check(t.get("label", "SEARCH"), Dice.d20(), 0, int(t.get("dc", 12)), "DC")
+	Game.log_beat("gssm: rolled for %s: %s" % [t["id"], "got it" if ok else "missed"])
+	if not ok:
+		toast("IT WON'T COME LOOSE.")
+	return ok
 
 
 func _reveal(t: Dictionary) -> void:

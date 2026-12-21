@@ -461,6 +461,8 @@ func check(title: String, d: Dictionary, mod: int, target: int, target_name := "
 	if rolls.size() > 1:
 		other = str(rolls[1] if rolls[0] == kept else rolls[0])
 	var math := "%d %s = %d   vs %s %d" % [kept, Dice.mod_text(mod), total, target_name, target]
+	if mod == 0:
+		math = "ROLLED %d   NEEDED %d" % [kept, target]
 	await _show_result(kept, other, math, verdict, Color(0.5, 1, 0.6) if passed else Color(1, 0.45, 0.4))
 	return passed
 

@@ -46,10 +46,6 @@ func _run() -> void:
 	if plan == "gssm_glow":
 		await _glow_tour()
 		return
-	if plan == "gssm_dice":
-		await _dice_tour()
-		get_tree().quit()
-		return
 	await _walk_to("pile")
 	await _shot("courtyard_pile_prompt")
 	await _tap(KEY_E)
@@ -84,12 +80,11 @@ func _run() -> void:
 	await _walk_to("locker")
 	await _tap(KEY_E)
 	await _settle(true)
-	# Crouch-search under the bench.
-	await _walk_to("bench", true)
-	_press(KEY_S)
-	await _wait(0.6)
+	# Walking up to the bench is enough to spot what's under it; E picks it up.
+	await _walk_to("bench")
+	await _wait(0.4)
+	await _tap(KEY_E)
 	await _settle(true)
-	_release(KEY_S)
 	await _shot("locker_room_after")
 	print("[pilot] silver %d, items %s" % [RPG.silver, RPG.items])
 	await _tap(KEY_TAB)
@@ -213,14 +208,20 @@ func _walk_to(thing_id: String, any_spot := false) -> void:
 	await _wait(0.2)
 
 
-## Presses U until nothing is going on (dialogue and dice popups).
+## Presses U until nothing is going on (dialogue, the yes/no box, a die roll). With shoot, grabs
+## the yes/no box and the landed die.
 func _settle(shoot := false) -> void:
-	var shot_taken := false
+	var asked := false
+	var landed := false
 	while lvl.busy or lvl._talk_box.is_open:
-		if shoot and not shot_taken and lvl.dice._root.visible:
-			await _wait(0.5)
-			await _shot("dice")
-			shot_taken = true
+		if shoot and not asked and lvl.dice._ask_open:
+			await _wait(0.3)
+			await _shot("roll_ask")
+			asked = true
+		if shoot and not landed and lvl.dice._landed and lvl.dice._root.visible:
+			await _wait(1.4)
+			await _shot("roll_landed")
+			landed = true
 		await _tap(KEY_U)
 		await _wait(0.15)
 	await _wait(0.3)
@@ -316,27 +317,6 @@ func _tap(code: Key) -> void:
 	_press(code)
 	await _wait(0.08)
 	_release(code)
-
-
-## --autopilot=gssm_dice: inspect the body pile, answer YES to the Investigation roll and watch
-## the 3D die roll, shooting the question, the tumble and the result.
-func _dice_tour() -> void:
-	await _walk_to("pile")
-	await _tap(KEY_E)
-	while not lvl.dice._ask_open:
-		if lvl._talk_box.is_open:
-			await _tap(KEY_U)
-		await _wait(0.2)
-	await _wait(0.4)
-	await _shot("dice_ask")
-	await _tap(KEY_E)
-	var n := 0
-	while lvl.dice._root.visible:
-		await _wait(0.5)
-		if lvl.dice._root.visible and n < 30:
-			await _shot("dice_roll")
-			n += 1
-	await _settle()
 
 
 ## --autopilot=gssm_glow: stand at a few distances from the courtyard's gym exit and shoot the
