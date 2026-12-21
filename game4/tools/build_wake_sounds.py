@@ -1,7 +1,6 @@
 """Placeholder sounds for the chapter 1 wake-up, until recorded ones replace them (same names):
   assets/sfx/wind.wav      ~7 s of gusting wind for the pull-back over the courtyard
   assets/sfx/ambience.wav  10 s seamless loop of quiet wind, the courtyard's background noise
-  assets/sfx/sniff.wav     two quick sniffs (Sanjeev noticing the smell)
   assets/sfx/flies.wav     4 s seamless loop of flies buzzing (the body pile)
   assets/sfx/reveal.wav    ~5 s low hit and dissonant drone (seeing who is in the pile)
 Mono 22 kHz. Run from game4/:  python tools/build_wake_sounds.py
@@ -56,18 +55,8 @@ fade = np.linspace(0.0, 1.0, nx)
 loop[:nx] = a[:nx] * fade + a[n:n + nx] * (1.0 - fade)
 write("ambience.wav", loop, 0.5)
 
-# Sniff sniff: short bursts of breathy noise, rising then cut.
-n = int(RATE * 0.75)
-x = rng.standard_normal(n)
-x = x - lowpass(x, 0.08)            # keep the hiss, drop the rumble
-x = lowpass(x, 0.35)
-env = np.zeros(n)
-for start, length in ((0.02, 0.16), (0.28, 0.24)):
-    s, ln = int(RATE * start), int(RATE * length)
-    ramp = np.linspace(0.0, 1.0, ln) ** 1.5
-    ramp[-int(ln * 0.12):] *= np.linspace(1.0, 0.0, int(ln * 0.12))
-    env[s:s + ln] = ramp
-write("sniff.wav", x * env, 0.7)
+# sniff.wav is not made here any more: it's the take Martin picked (two sniffs and a gag).
+rng.standard_normal(int(RATE * 0.75))   # what the old sniff drew, so later sounds stay the same
 
 # Flies: a few buzzing "wings" (thin, bright tones around 180-320 Hz) that wobble in pitch and
 # swell in and out, like flies flying past. Built to loop: every wobble fits the 4 s exactly.
