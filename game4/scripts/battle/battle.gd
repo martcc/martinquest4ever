@@ -42,7 +42,9 @@ const ENEMY_ART := {
 	"coach": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
-			"idle": ["res://assets/enemies/coach_whistle.png", 96, [0], 1.0, true],
+			# arms crossed, breathing; sits on the floor out of breath when he goes down
+			"idle": ["res://assets/enemies/coach_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
+			"down": ["res://assets/enemies/coach_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/coach_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
 			# ball throw: ready, wind-up, arm back, whip, release (ball flies), follow-through
 			"throw": ["res://assets/enemies/coach_throw.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0, false],
@@ -57,7 +59,9 @@ const ENEMY_ART := {
 	"mabel": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
-			"idle": ["res://assets/enemies/mabel_serve.png", 96, [5], 1.0, true, true],
+			# ready stance, bouncing; takes a knee with a fist up when down
+			"idle": ["res://assets/enemies/mabel_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
+			"down": ["res://assets/enemies/mabel_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
 			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 		},
@@ -66,7 +70,9 @@ const ENEMY_ART := {
 	"kevius": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
-			"idle": ["res://assets/enemies/kevius_serve.png", 96, [5], 1.0, true, true],
+			# ready stance, bouncing; takes a knee with a fist up when down
+			"idle": ["res://assets/enemies/kevius_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
+			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
 			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 		},
@@ -1295,9 +1301,14 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				(t["node"] as Node2D).modulate = Color.WHITE
 			_say("%s is knocked out!" % t["name"])
 		else:
+			var node: Node2D = t["node"]
 			var tw := create_tween().set_parallel()
-			tw.tween_property(t["node"], "rotation", PI / 2.2, 0.35)
-			tw.tween_property(t["node"], "modulate", Color(0.45, 0.45, 0.5, 0.8), 0.35)
+			if node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(&"down"):
+				(node as AnimatedSprite2D).play(&"down")
+				tw.tween_property(node, "modulate", Color(0.8, 0.8, 0.85), 0.35)
+			else:
+				tw.tween_property(node, "rotation", PI / 2.2, 0.35)
+				tw.tween_property(node, "modulate", Color(0.45, 0.45, 0.5, 0.8), 0.35)
 			_say("%s goes down!" % t["name"])
 			if source.get("id", "") == "joseph":
 				source["shield"] = maxi(source["shield"], 2)
