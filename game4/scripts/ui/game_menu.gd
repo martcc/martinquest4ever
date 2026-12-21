@@ -216,6 +216,8 @@ func _draw_member(id: String) -> void:
 				cost = "%d MP" % int(mv["mana"])
 			elif int(mv.get("stamina", 0)) > 0:
 				cost = "%d STA" % int(mv["stamina"])
+			elif mv.get("arrows", false):
+				cost = "1 ARROW"
 			# Each move gets its own outlined box.
 			var lines := ceilf(float(mv.get("desc", "").length()) / 36.0)
 			var bh := 26.0 + 11.0 * lines
@@ -241,16 +243,17 @@ func _draw_member(id: String) -> void:
 	var used := 0
 	for k in _pending:
 		used += int(_pending[k])
-	var per: Dictionary = RPG.stats["leveling"]["per_point"]
 	for i in RPG.STATS.size():
 		var k: String = RPG.STATS[i]
-		var row := _label(right, Vector2(20, 284 + i * 22), Vector2(300, 16), 10)
+		var row := _label(right, Vector2(14, 284 + i * 22), Vector2(316, 16), 9)
 		var add := int(_pending.get(k, 0))
 		var now := RPG.stat(id, k)
-		row.text = ("> " if pts > 0 and i == _stat_index else "  ") + "%-8s %3d" % [RPG.STAT_NAMES[k], now]
+		# points, then what they come to (8 HP, x1.3, 8%)
+		row.text = ("> " if pts > 0 and i == _stat_index else "  ") + "%-9s%3d %-6s" % [RPG.STAT_NAMES[k], now, RPG.stat_text(k, now)]
 		if add > 0:
-			row.text += "  -> %d" % RPG.stat(id, k, add)
-		row.text += "   (+%d/pt)" % int(per[k]) if pts > 0 else ""
+			row.text += " >%d %s" % [RPG.stat(id, k, add), RPG.stat_text(k, RPG.stat(id, k, add))]
+		elif now >= RPG.MAX_POINTS:
+			row.text += " MAX"
 		row.add_theme_color_override("font_color", GOLD if (pts > 0 and i == _stat_index) else (Color(0.4, 1, 0.5) if add > 0 else TEXT))
 	var foot := _label(right, Vector2(20, 422), Vector2(300, 70), 9)
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -314,7 +317,7 @@ func _draw_items() -> void:
 			tag.text = "BATTLE ITEM: DAMAGE"
 			tag.add_theme_color_override("font_color", Color(1, 0.45, 0.4))
 		_:
-			tag.text = "KEY ITEM" if info.get("key", false) else "NOT FOR FIGHTS"
+			tag.text = "KEY ITEM" if info.get("key", false) else ("AMMO: BEN'S LONGBOW" if info.get("arrow", false) else "NOT FOR FIGHTS")
 			tag.add_theme_color_override("font_color", DIM)
 	var have := _label(right, Vector2(172, 92), Vector2(330, 16), 10)
 	have.text = "YOU HAVE %d" % int(RPG.items[item])
@@ -374,7 +377,7 @@ func _side(d: int) -> void:
 		var used := 0
 		for s in _pending:
 			used += int(_pending[s])
-		if d > 0 and used < RPG.points_of(_page):
+		if d > 0 and used < RPG.points_of(_page) and RPG.stat(_page, k) + int(_pending.get(k, 0)) < RPG.MAX_POINTS:
 			_pending[k] = int(_pending.get(k, 0)) + 1
 		elif d < 0 and int(_pending.get(k, 0)) > 0:
 			_pending[k] = int(_pending[k]) - 1

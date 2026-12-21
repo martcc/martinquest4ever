@@ -1,17 +1,22 @@
 extends CanvasLayer
 ## Turn-based party battle, no dice. Numbers live in data/rpg_stats.json.
-## - Damage = move power + attacker's ATK - target's DEF (at least 1).
+## - Six stats in points, 0 to 20 (RPG.stat(), formulas in rpg_state.gd): HP, DEFENSE, ATTACK,
+##   STAMINA, INTELLECT, MANA. HP / MANA / STAMINA bars are 2 + 2 per point (50 at 20).
+## - Damage = move power x (ATTACK for physical, INTELLECT for magic: x1 + 0.1 per point)
+##   x (1 - target's DEFENSE: 2% + 2% per point, 50% at 20), rounded up once, at least 1.
 ## - No timing presses: pick a move and it does exactly what its description says.
-## - Six stats (HP, ATTACK, DEFENSE, SPEED, MANA, STAMINA) from RPG.stat(), so the points put in on
-##   level ups count. MAGIC costs MANA, PHYSICAL specials cost STAMINA. GUARD braces until your next
-##   turn: damage x0.5, minus another 10% per point of DEFENSE (down to x0.2), and gives back
-##   2 STAMINA and 1 MANA. Winning gives XP (RPG.give_xp).
+## - MAGIC costs MANA, PHYSICAL moves can cost STAMINA. GUARD braces until your next turn (damage
+##   taken x0.5, after DEFENSE) and gives back 1 STAMINA. MANA carries over between fights and
+##   only a long rest or a potion refills it (RPG.rest()). Winning gives XP (RPG.give_xp).
+## - Ben's LONGBOW shoots arrows from the bag (pick which in an ARROWS menu); the arrow sets the
+##   power. No arrows: LONGBOW (NO ARROWS), greyed out. After a win he gets back half of the arrows
+##   he shot, rounded up. Trying a lost fight again gives back the ones shot in it.
 ## - The box at the bottom: when it isn't your turn it shows up to four party slots (portrait, HP,
 ##   MANA and STAMINA bars). On your turn: portrait on the left, the menu (ACTIONS > PHYSICAL / MAGIC,
 ##   ITEMS, GUARD) in the middle, and a box on the right describing what's picked. Targets are
 ##   picked with an arrow on the stage; items can go on either side (support items start on the
 ##   leftmost party member, damage items on the rightmost enemy).
-## - Turn order: everyone is ranked by SPEED once at the start of the fight (ties decided at random)
+## - Turn order: everyone is ranked by STAMINA points once at the start of the fight (ties decided at random)
 ##   and numbered 1 to n; each fighter has a little numbered triangle over their head, blue for the
 ##   party, red for enemies, green for whoever's turn it is.
 ## - Darkness (the gym): everyone but Ben (From the Closet) hits for 1 less, and Ben's bow hits
@@ -20,6 +25,12 @@ extends CanvasLayer
 ##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
 ##   turns of Monkey Mode.
+## - Joseph: PRAY (free) kneels with the glizzy glowing until his next turn, then a star of David
+##   spins over the target and sinks into them: ENDURANCE (+10% DEFENSE) or STRENGTH (+0.1 to the
+##   ATTACK and INTELLECT multipliers) for 3 of the target's turns, or 2 STAMINA back. One active
+##   prayer at a time. RIZZ (3 MANA): the enemy can't attack Joseph for 3 of its turns (pops if
+##   he's the last one standing). Effects show as icons with turns left, in a row with the turn
+##   triangle over the fighter's head.
 ## - Everyone down = try again.
 ##
 ## Controls: W/S to pick, A/D (or W/S) to move the target arrow, U/E/Enter to confirm, I/Esc to go back a menu.
@@ -140,6 +151,8 @@ var _eat_pending := false
 var _eaten := false
 var _coach: Dictionary = {}
 var _bonus_xp := 0
+## Arrows shot this fight: item name -> count (half come back after a win).
+var _arrows_shot: Dictionary = {}
 
 var _bg: TextureRect
 var _dark_rect: ColorRect
@@ -165,6 +178,9 @@ var _options: Array = []
 var _index := 0
 var _targets: Array[Dictionary] = []
 var _hit_sfx: AudioStreamPlayer
+## Joseph's prayer waiting to land at the start of his next turn: {"prayer": {...}, "target": c}.
+var _prayer: Dictionary = {}
+var _pray_glow: Node2D = null
 
 
 func _ready() -> void:
@@ -381,6 +397,9 @@ func _setup() -> void:
 	_eaten = false
 	_coach = {}
 	_bonus_xp = 0
+	_arrows_shot = {}
+	_prayer = {}
+	_pray_glow = null
 	# The player's character stands in front (rightmost).
 	var ids: Array = Game.PARTY.duplicate()
 	ids.erase(level.player.id)
@@ -399,11 +418,14 @@ func _setup() -> void:
 		m.set_physics_process(false)   # the battle drives their animations, not the walking code
 		m.use_side_idle()
 		m.face(1)
-		var hp := RPG.stat(id, "hp")
+		var hp := RPG.pool(RPG.stat(id, "hp"))
+		var mana_max := RPG.pool(RPG.stat(id, "mana"))
+		var sta := RPG.pool(RPG.stat(id, "stamina"))
+		# "spd" is the turn-order value: STAMINA points.
 		var c := {"id": id, "name": s["name"], "side": "party", "hp": hp, "max": hp,
-			"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "spd": RPG.stat(id, "spd"),
-			"mana": RPG.stat(id, "mana"), "mana_max": RPG.stat(id, "mana"),
-			"stamina": RPG.stat(id, "stamina"), "sta_max": RPG.stat(id, "stamina"),
+			"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
+			"spd": RPG.stat(id, "stamina"),
+			"mana": RPG.mana_now(id), "mana_max": mana_max, "stamina": sta, "sta_max": sta,
 			"node": m, "down": false, "guard": false, "shield": 0, "zap": null,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -433,9 +455,10 @@ func _setup() -> void:
 		t.z_index = int(spot[1]) - 300
 		_stage.add_child(t)
 		var c := {"id": list[i], "name": e["name"], "side": "enemy", "hp": int(e["hp"]), "max": int(e["hp"]),
-			"atk": int(e["atk"]), "def": int(e["def"]), "spd": int(e["spd"]), "attacks": e["attacks"],
-			"mana": int(e.get("mana", 0)), "mana_max": int(e.get("mana", 0)),
-			"stamina": int(e.get("stamina", 0)), "sta_max": int(e.get("stamina", 0)),
+			"atk": int(e["atk"]), "def": int(e["def"]), "int": int(e.get("int", 0)),
+			"spd": int(e.get("stamina", 0)), "attacks": e["attacks"],
+			"mana": RPG.pool(int(e.get("mana", 0))), "mana_max": RPG.pool(int(e.get("mana", 0))),
+			"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
 			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -461,7 +484,7 @@ func _rank() -> void:
 		c["num"] = i + 1
 		order.append(c)
 		c["badge"] = _badge(c)
-	Game.log_beat("battle: order " + ", ".join(order.map(func(c: Dictionary) -> String: return "%d %s (spd %d)" % [c["num"], c["name"], c["spd"]])))
+	Game.log_beat("battle: order " + ", ".join(order.map(func(c: Dictionary) -> String: return "%d %s (sta %d)" % [c["num"], c["name"], c["spd"]])))
 
 
 ## The little numbered triangle over a fighter's head.
@@ -600,7 +623,7 @@ func _refresh() -> void:
 		_set_bar(_turn_bars["hp"], _current["hp"], _current["max"])
 		_set_bar(_turn_bars["mana"], _current["mana"], _current["mana_max"])
 		_set_bar(_turn_bars["stamina"], _current["stamina"], _current["sta_max"])
-	_status.text = ("DARK" if dark else "LIT") + "   BANANAS %d" % int(RPG.items.get("Banana", 0))
+	_status.text = ("DARK" if dark else "LIT") + "   BANANAS %d   ARROWS %d" % [int(RPG.items.get("Banana", 0)), int(RPG.items.get("Arrow", 0))]
 
 
 func _monkey() -> Dictionary:
@@ -628,6 +651,7 @@ func _run() -> void:
 				await _party_turn(c)
 			else:
 				await _enemy_turn(c)
+			await _tick_effects(c)
 			if _eat_pending and not _alive(party).is_empty():
 				await _coach_eats()
 		_current = {}
@@ -667,6 +691,8 @@ func _party_turn(c: Dictionary) -> void:
 		await _joseph_start(c)
 		if c["down"]:
 			return
+		if not _prayer.is_empty():
+			await _bless(c)
 	if c["id"] == "sanjeev" and _has_monkey() and monkey_turns == 0 and monkey_meter >= int(_monkey()["meter"]):
 		monkey_turns = int(_monkey()["turns"])
 		monkey_meter = 0
@@ -724,13 +750,12 @@ func _turn_menu(c: Dictionary) -> Array:
 
 
 func _turn_menu_pick(c: Dictionary) -> Array:
-	var guard_pct := int(round((1.0 - _guard_mult(c)) * 100.0))
 	while true:
 		_say("%s: WHAT WILL YOU DO?" % c["name"])
 		var root := [
 			{"name": "ACTIONS", "desc": "Fight. PHYSICAL moves use STAMINA, MAGIC uses MANA."},
 			{"name": "ITEMS", "desc": "Use something from the bag. Bananas, batteries..."},
-			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take %d%% less damage (more DEFENSE, more blocked) and get back 2 STAMINA and 1 MANA." % guard_pct}]
+			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take half damage (after DEFENSE) and get back 1 STAMINA. (MANA only comes back with a long rest or a potion.)"}]
 		var r: int = await _choose_option(c["name"], root, false)
 		if r == 2:
 			return [root[2], {}]
@@ -753,6 +778,48 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 	return []
 
 
+## PRAY: pick a prayer. Returns the pray move with the prayer in it (aimed at the party), or null.
+func _prayers_menu(pray: Dictionary, c: Dictionary) -> Variant:
+	var opts: Array = []
+	for pr: Dictionary in RPG.member(c["id"]).get("prayers", []):
+		var o := pr.duplicate()
+		o["name"] = "PRAY FOR " + String(pr["name"])
+		o["cost"] = "(CAN ONLY HAVE ONE ACTIVE PRAYER AT A TIME)"
+		opts.append(o)
+	var i: int = await _choose_option("PRAYERS", opts, true)
+	if i < 0:
+		return null
+	var act := pray.duplicate()
+	act["prayer"] = RPG.member(c["id"])["prayers"][i]
+	act["ally"] = true
+	return act
+
+
+## Arrows in the bag, for Ben's LONGBOW: [item name, ...].
+func _arrow_items() -> Array:
+	var out: Array = []
+	for item: String in RPG.items:
+		if RPG.stats["items"].get(item, {}).get("arrow", false) and int(RPG.items[item]) > 0:
+			out.append(item)
+	return out
+
+
+## LONGBOW: pick an arrow. Returns the bow move with the arrow's power, or null to go back.
+func _arrows_menu(bow: Dictionary) -> Variant:
+	var opts: Array = []
+	for item: String in _arrow_items():
+		var info: Dictionary = RPG.stats["items"][item]
+		opts.append({"name": "%s  x%d" % [item.to_upper(), int(RPG.items[item])], "item": item,
+			"desc": info.get("desc", ""), "cost": "POWER %d" % int(info.get("power", 0))})
+	var i: int = await _choose_option("ARROWS", opts, true)
+	if i < 0:
+		return null
+	var act := bow.duplicate()
+	act["arrow"] = opts[i]["item"]
+	act["power"] = int(RPG.stats["items"][opts[i]["item"]].get("power", 0))
+	return act
+
+
 func _moves_menu(c: Dictionary, kind: String) -> Variant:
 	var moves: Array = RPG.member(c["id"])["moves"]
 	if c["id"] == "sanjeev" and monkey_turns > 0:
@@ -767,7 +834,12 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		o["cost"] = ("COST %d MANA" % mana) if mana > 0 else (("COST %d STAMINA" % sta) if sta > 0 else "FREE")
 		if m.has("power"):
 			o["cost"] += "     POWER %d" % int(m["power"])
-		if mana > c["mana"]:
+		if m.get("arrows", false):
+			o["cost"] = "1 ARROW"
+		if m.get("arrows", false) and _arrow_items().is_empty():
+			o["name"] = "%s (NO ARROWS)" % m["name"]
+			o["blocked"] = "No arrows left."
+		elif mana > c["mana"]:
 			o["blocked"] = "Not enough MANA for that."
 		elif sta > c["stamina"]:
 			o["blocked"] = "Not enough STAMINA for that."
@@ -786,6 +858,16 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		if act.has("blocked"):
 			_say(act["blocked"])
 			continue
+		if act.get("arrows", false):
+			var shot: Variant = await _arrows_menu(act)
+			if shot == null:
+				continue
+			act = shot
+		if act.get("pray", false):
+			var pr: Variant = await _prayers_menu(act, c)
+			if pr == null:
+				continue
+			act = pr
 		var target: Variant = {}
 		if act.get("ally", false):
 			target = await _choose_target(_by_x(_alive(party)), 0)
@@ -835,9 +917,18 @@ func _by_x(list: Array[Dictionary]) -> Array[Dictionary]:
 	return out
 
 
-## Damage multiplier while guarding: x0.5, minus 10% per DEFENSE point, never below x0.2.
-func _guard_mult(c: Dictionary) -> float:
-	return maxf(0.2, 0.5 - 0.1 * float(c["def"]))
+## Damage multiplier while guarding (on top of DEFENSE).
+func _guard_mult(_c: Dictionary) -> float:
+	return 0.5
+
+
+## The damage formula: power x ATTACK or INTELLECT multiplier x (1 - DEFENSE), rounded up, at
+## least 1. pierce skips DEFENSE; flat is added after the multipliers (the darkness's -1 / +1).
+func _damage(power: int, boost_points: int, t: Dictionary, pierce := false, flat := 0, attacker: Dictionary = {}) -> int:
+	var d := float(power) * (RPG.power_mult(boost_points) + _effect_sum(attacker, "mult_bonus"))
+	if not pierce:
+		d *= 1.0 - minf(0.9, RPG.defense_cut(int(t["def"])) + _effect_sum(t, "def_bonus"))
+	return maxi(1, int(ceil(d - 0.0001)) + flat)
 
 
 func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
@@ -848,9 +939,8 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	var kind: String = act.get("kind", "")
 	if kind == "guard":
 		c["guard"] = true
-		c["stamina"] = mini(c["sta_max"], c["stamina"] + 2)
-		c["mana"] = mini(c["mana_max"], c["mana"] + 1)
-		_say("%s braces." % c["name"])
+		c["stamina"] = mini(c["sta_max"], c["stamina"] + 1)
+		_say("%s braces and catches a breath. +1 STAMINA" % c["name"])
 		_refresh()
 		await _wait(0.7)
 		return
@@ -867,6 +957,9 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 			await _wait(0.3)
 			await _hurt(target, int(info.get("power", 1)), c)
 		_refresh()
+		return
+	if act.has("prayer"):
+		await _kneel(c, act["prayer"], target)
 		return
 	if act.has("shield"):
 		target["shield"] = int(act["shield"])
@@ -900,36 +993,44 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	else:
 		targets.append(target)
 	var focus: Dictionary = targets[0] if targets.size() == 1 else enemies[1] if not enemies[1]["down"] else targets[0]
-	_say(act["name"].split("   ")[0] + "!")
+	if act.has("arrow"):
+		RPG.use_item(act["arrow"])
+		_arrows_shot[act["arrow"]] = int(_arrows_shot.get(act["arrow"], 0)) + 1
+		_say("%s! (%d %s left)" % [act["name"], int(RPG.items.get(act["arrow"], 0)), "ARROW" if int(RPG.items.get(act["arrow"], 0)) == 1 else "ARROWS"])
+	else:
+		_say(act["name"].split("   ")[0] + "!")
 	# Melee: walk over, attack, (hit), walk back. Ranged (Ben's bow) and magic: from where they stand.
 	# Moves with their own animation ("anim") move the character themselves.
-	var ranged: bool = act.get("ranged", false) or act.get("kind", "") == "magic" or act.has("anim")
+	var ranged: bool = not act.get("melee", false) and (act.get("ranged", false) or act.get("kind", "") == "magic" or act.has("anim"))
 	if not ranged:
 		await _step_in(c, focus)
 	await _attack_anim(c, act, focus)
-	var atk: int = c["atk"]
-	if c["id"] == "sanjeev" and monkey_turns > 0:
-		atk = int(_monkey()["atk"])
+	var boost: int = c["int"] if act.get("kind", "physical") == "magic" else c["atk"]
+	if c["id"] == "sanjeev" and monkey_turns > 0 and act.get("kind", "physical") != "magic":
+		boost = int(_monkey()["atk"])
 	for t in targets:
 		if act.get("stun", false):
 			t["stun"] = true
 			_say("%s gets on the floor and grovels." % t["name"])
 			_refresh()
 			continue
-		var power := int(act.get("power", 0)) + atk
+		var flat := 0
 		if dark and act.has("dark_bonus"):
-			power += int(act["dark_bonus"])
+			flat += int(act["dark_bonus"])
 		if dark and c["id"] != "ben":
-			power -= 1
-		var dmg := maxi(1, power - (0 if act.get("pierce", false) else int(t["def"])))
-		if act.has("execute") and t["hp"] - dmg <= int(act["execute"]) and t["hp"] > 0:
-			dmg = t["hp"]
-			_say("SHADOW BACKSHOT! Right in the back.")
+			flat -= 1
+		if act.has("rizz"):
+			await _rizz_heart(t, int(act["rizz"]))
+			continue
+		var dmg := _damage(int(act.get("power", 0)), boost, t, act.get("pierce", false), flat, c)
 		await _hurt(t, dmg, c)
 		if act.get("weaken", false) and not t["down"]:
 			t["weak"] = true
 		if act.has("charge") and not t["down"]:
 			c["zap"] = t
+	if c["node"] is PartyMember and String(act.get("anim", "")) in ["bash", "rizz"]:
+		(c["node"] as PartyMember).sprite.play(&"idle")
+		(c["node"] as PartyMember).rotation = 0.0
 	if String(act.get("anim", "")) == "backshot" and c["node"] is PartyMember:
 		await _shadow_home(c["node"] as PartyMember, c)
 	elif not ranged:
@@ -990,6 +1091,12 @@ func _face(node: Node2D, dir: int) -> void:
 ## flies across the stage.
 func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 	var node: Node2D = c["node"]
+	if node is PartyMember and String(act.get("anim", "")) == "bash":
+		await _glizzy_bash(node as PartyMember)
+		return
+	if node is PartyMember and String(act.get("anim", "")) == "rizz":
+		await _rizz_pose(node as PartyMember)
+		return
 	# Moves with their own animation ("anim" in rpg_stats.json).
 	if node is PartyMember and act.has("anim"):
 		var pm := node as PartyMember
@@ -1216,6 +1323,9 @@ func _enemy_turn(e: Dictionary) -> void:
 		return
 	var atk: Dictionary = e["attacks"][randi() % e["attacks"].size()]
 	var pool := _alive(party)
+	# Rizzed: leaves Joseph alone while anyone else is still up.
+	if _has_effect(e, "rizz") and pool.size() > 1:
+		pool = pool.filter(func(p: Dictionary) -> bool: return p["id"] != "joseph")
 	var targets: Array[Dictionary] = []
 	if atk.get("all", false):
 		targets = pool
@@ -1233,11 +1343,11 @@ func _enemy_turn(e: Dictionary) -> void:
 			continue
 		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
 		_face(node, -1)
-		var dmg := maxi(1, int(atk.get("power", 0)) + int(e["atk"]) - int(t["def"]))
+		var dmg := _damage(int(atk.get("power", 0)), int(e["atk"]), t, false, 0, e)
 		if e["weak"]:
 			dmg = maxi(0, dmg - 1)
 		if t["guard"]:
-			dmg = int(floor(dmg * _guard_mult(t)))
+			dmg = int(ceil(dmg * _guard_mult(t)))
 		if not move.is_empty() and node is AnimatedSprite2D:
 			var spr := node as AnimatedSprite2D
 			spr.play(StringName(move[0]))
@@ -1360,9 +1470,13 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 	if t["hp"] <= 0 and not t["down"]:
 		t["down"] = true
 		t["shield"] = 0
+		_clear_effects(t)
 		if t["side"] == "party":
 			(t["node"] as PartyMember).knock_down()
 			t["zap"] = null
+			if t["id"] == "joseph" and not _prayer.is_empty():
+				_prayer = {}
+				_end_glow()
 			if t["id"] == "sanjeev" and monkey_turns > 0:
 				monkey_turns = 0
 				(t["node"] as Node2D).modulate = Color.WHITE
@@ -1382,6 +1496,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				_say("%s goes down!  RIZZ ABSORPTION: Joseph gets a 2 HP shield." % t["name"])
 		Game.log_beat("battle: %s down" % t["name"])
 		_refresh()
+		await _rizz_check()
 		await _wait(0.9)
 
 
@@ -1506,9 +1621,10 @@ func _star_player_arrives() -> void:
 	# She joins the fight: an HP bar, and a place in the turn order by SPEED.
 	var height := float(art["height"]) * t.scale.y
 	var c := {"id": id, "name": e["name"], "side": "enemy", "hp": int(e["hp"]), "max": int(e["hp"]),
-		"atk": int(e["atk"]), "def": int(e["def"]), "spd": int(e["spd"]), "attacks": e["attacks"],
-		"mana": int(e.get("mana", 0)), "mana_max": int(e.get("mana", 0)),
-		"stamina": int(e.get("stamina", 0)), "sta_max": int(e.get("stamina", 0)),
+		"atk": int(e["atk"]), "def": int(e["def"]), "int": int(e.get("int", 0)),
+		"spd": int(e.get("stamina", 0)), "attacks": e["attacks"],
+		"mana": RPG.pool(int(e.get("mana", 0))), "mana_max": RPG.pool(int(e.get("mana", 0))),
+		"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
 		"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 		"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 	c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -1588,6 +1704,245 @@ func _rumble() -> void:
 	await tw.finished
 
 
+# ------------------------------------------------------------------ Joseph: PRAY, GLIZZY BASH, RIZZ
+
+## Effects on a fighter (blessings, rizz): {"kind", "turns", "def_bonus"/"mult_bonus", "node"}.
+func _effects(c: Dictionary) -> Array:
+	if not c.has("effects"):
+		c["effects"] = []
+	return c["effects"]
+
+
+func _has_effect(c: Dictionary, kind: String) -> bool:
+	for e: Dictionary in _effects(c):
+		if e["kind"] == kind:
+			return true
+	return false
+
+
+func _effect_sum(c: Dictionary, key: String) -> float:
+	if c.is_empty():
+		return 0.0
+	var v := 0.0
+	for e: Dictionary in _effects(c):
+		v += float(e.get(key, 0.0))
+	return v
+
+
+## Puts an effect on a fighter, with its icon (and turns left) beside the turn triangle.
+func _add_effect(c: Dictionary, kind: String, icon: String, turns: int, extra := {}) -> Dictionary:
+	var holder := Node2D.new()
+	holder.z_index = 505
+	_stage.add_child(holder)
+	var spr := Sprite2D.new()
+	spr.texture = load("res://assets/fx/icon_%s.png" % icon)
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.scale = Vector2.ONE * 2.0
+	holder.add_child(spr)
+	var n := _label(Vector2(-2, -3), Vector2(24, 16), 11, holder)
+	n.text = str(turns)
+	n.add_theme_color_override("font_outline_color", Color.BLACK)
+	n.add_theme_constant_override("outline_size", 4)
+	var e := {"kind": kind, "turns": turns, "node": holder, "num": n}
+	e.merge(extra)
+	_effects(c).append(e)
+	_layout_badge(c)
+	return e
+
+
+func _remove_effect(c: Dictionary, e: Dictionary) -> void:
+	_effects(c).erase(e)
+	if is_instance_valid(e["node"]):
+		(e["node"] as Node).queue_free()
+	_layout_badge(c)
+
+
+func _clear_effects(c: Dictionary) -> void:
+	for e: Dictionary in _effects(c).duplicate():
+		_remove_effect(c, e)
+
+
+## The row over a fighter's head: turn triangle, then effect icons, centred together.
+func _layout_badge(c: Dictionary, animate := true) -> void:
+	if not c.has("badge"):
+		return
+	var effs := _effects(c)
+	var w := 26.0 + effs.size() * 30.0
+	var y := float(c["top"]) - 62.0
+	var x := float(c["x"]) - w / 2.0 + 13.0
+	var b: Dictionary = c["badge"]
+	for k in ["tri", "edge"]:
+		_slide(b[k], Vector2(x, y), animate)
+	_slide(b["num"], Vector2(x - 12.0, y - 14.0), animate)
+	for i in effs.size():
+		var holder: Node2D = effs[i]["node"]
+		_slide(holder, Vector2(x + 30.0 * (i + 1), y - 2.0), animate and holder.position != Vector2.ZERO)
+
+
+func _slide(node: CanvasItem, to: Vector2, animate: bool) -> void:
+	if not animate:
+		node.set("position", to)
+		return
+	create_tween().tween_property(node, "position", to, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## End of a fighter's turn: their effects count down; at 0 they're gone.
+func _tick_effects(c: Dictionary) -> void:
+	for e: Dictionary in _effects(c).duplicate():
+		e["turns"] = int(e["turns"]) - 1
+		if int(e["turns"]) <= 0:
+			_remove_effect(c, e)
+			_say("%s's %s wears off." % [c["name"], "rizz" if e["kind"] == "rizz" else "blessing"])
+			await _wait(0.4)
+		else:
+			(e["num"] as Label).text = str(e["turns"])
+
+
+## RIZZ pops the moment Joseph is the only one in the party still standing.
+func _rizz_check() -> void:
+	var up := _alive(party)
+	if up.size() != 1 or up[0]["id"] != "joseph":
+		return
+	for e in enemies:
+		for eff: Dictionary in _effects(e).duplicate():
+			if eff["kind"] == "rizz":
+				var holder: Node2D = eff["node"]
+				var tw := create_tween().set_parallel()
+				tw.tween_property(holder, "scale", Vector2.ONE * 1.8, 0.15)
+				tw.tween_property(holder, "modulate:a", 0.0, 0.15)
+				_float_number(e, "RIZZ POPS", Color(1, 0.5, 0.65))
+				await tw.finished
+				_remove_effect(e, eff)
+
+
+## PRAY: Joseph kneels (he stays down there, the glizzy glowing, until his next turn).
+func _kneel(c: Dictionary, prayer: Dictionary, target: Dictionary) -> void:
+	var pm := c["node"] as PartyMember
+	_prayer = {"prayer": prayer, "target": target}
+	_say("JOSEPH KNEELS AND PRAYS FOR %s%s." % ["" if is_same(target, c) else target["name"] + "'S ", String(prayer["name"])])
+	pm.sprite.play(&"crouch")
+	await pm.sprite.animation_finished
+	_pray_glow = _fx_sprite("res://assets/fx/fx_glow.png", 21, 6.0, true, 2.75)
+	_pray_glow.z_index = pm.z_index + 1
+	_pray_glow.position = _sheet_point(pm, Vector2(61, 45))
+	_pray_glow.modulate.a = 0.0
+	create_tween().tween_property(_pray_glow, "modulate:a", 0.85, 0.4)
+	await _wait(0.8)
+
+
+func _end_glow() -> void:
+	if _pray_glow != null and is_instance_valid(_pray_glow):
+		_pray_glow.queue_free()
+	_pray_glow = null
+
+
+## A point on the 96 x 120 party sheet frames (feet at y 117, centred) in stage coordinates.
+func _sheet_point(pm: PartyMember, px: Vector2) -> Vector2:
+	return pm.position + Vector2(px.x - 48.0, px.y - 117.0) * PartyMember.pixel_scale(pm.id) * pm.scale.x
+
+
+## Start of Joseph's turn after a prayer: the star of David spins over the target, sinks into
+## them and flashes; the blessing replaces any other active prayer.
+func _bless(c: Dictionary) -> void:
+	var prayer: Dictionary = _prayer["prayer"]
+	var t: Dictionary = _prayer["target"]
+	_prayer = {}
+	_end_glow()
+	(c["node"] as PartyMember).sprite.play(&"idle")
+	(c["node"] as PartyMember).use_side_idle()
+	if t["down"]:
+		_say("The prayer for %s goes unanswered." % t["name"])
+		await _wait(0.8)
+		return
+	var star := Sprite2D.new()
+	star.texture = load("res://assets/fx/star_david.png")
+	star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	star.z_index = 900
+	star.scale = Vector2.ZERO
+	var node: Node2D = t["node"]
+	var mid := Vector2(t["x"], (float(t["top"]) + float(t["y"])) / 2.0)
+	star.position = Vector2(t["x"], float(t["top"]) - 30.0)
+	_stage.add_child(star)
+	_say("A blessing comes down on %s." % t["name"])
+	var tw := create_tween().set_parallel()
+	tw.tween_property(star, "scale", Vector2.ONE * 3.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(star, "rotation", TAU * 2.0, 1.3)
+	await _wait(1.0)
+	var down := create_tween().set_parallel()
+	down.tween_property(star, "position", mid, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	down.tween_property(star, "scale", Vector2.ONE * 0.8, 0.35)
+	await down.finished
+	star.queue_free()
+	var flash := create_tween()
+	flash.tween_property(node, "modulate", Color(3.0, 3.0, 2.4), 0.05)
+	flash.tween_property(node, "modulate", Color.WHITE, 0.3)
+	# One prayer at a time: earlier blessings end.
+	for p in party:
+		for e: Dictionary in _effects(p).duplicate():
+			if e["kind"] == "prayer":
+				_remove_effect(p, e)
+	if prayer.has("stamina"):
+		t["stamina"] = mini(t["sta_max"], t["stamina"] + int(prayer["stamina"]))
+		_float_number(t, "+%d STAMINA" % int(prayer["stamina"]), Color(0.5, 1, 0.55))
+		_say("%s is blessed with STAMINA. +%d" % [t["name"], int(prayer["stamina"])])
+	else:
+		var extra := {}
+		for k in ["def_bonus", "mult_bonus"]:
+			if prayer.has(k):
+				extra[k] = float(prayer[k])
+		_add_effect(t, "prayer", String(prayer.get("icon", "shield")), int(prayer.get("turns", 3)), extra)
+		_say("%s is blessed with %s." % [t["name"], String(prayer["name"])])
+	_refresh()
+	await _wait(0.9)
+
+
+## GLIZZY BASH (stand-in pose until the real one is cut from video): staff up, then down hard.
+func _glizzy_bash(pm: PartyMember) -> void:
+	pm.face(1)
+	pm.sprite.play(&"staff_raise")
+	await pm.sprite.animation_finished
+	await _wait(0.12)
+	var tw := create_tween()
+	tw.tween_property(pm, "rotation", 0.32, 0.07)
+	tw.tween_property(pm, "rotation", 0.32, 0.12)
+	tw.tween_property(pm, "rotation", 0.0, 0.15)
+	await get_tree().create_timer(0.08).timeout
+
+
+## RIZZ (stand-in pose): turns to the crowd and shows off, puffing up twice.
+func _rizz_pose(pm: PartyMember) -> void:
+	pm.sprite.play(&"idle")
+	var base := pm.scale
+	var tw := create_tween()
+	for i in 2:
+		tw.tween_property(pm, "scale", base * Vector2(1.08, 1.04), 0.14)
+		tw.tween_property(pm, "scale", base, 0.14)
+	await tw.finished
+	pm.use_side_idle()
+
+
+## The heart pops up over the rizzed enemy, then slides into the row beside its turn triangle.
+func _rizz_heart(t: Dictionary, turns: int) -> void:
+	for e: Dictionary in _effects(t).duplicate():
+		if e["kind"] == "rizz":
+			_remove_effect(t, e)
+	var e := _add_effect(t, "rizz", "heart", turns)
+	var holder: Node2D = e["node"]
+	var final_pos := holder.position
+	holder.position = Vector2(t["x"], float(t["top"]) + 10.0)
+	holder.scale = Vector2.ZERO
+	var tw := create_tween()
+	tw.tween_property(holder, "scale", Vector2.ONE * 1.8, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(holder, "position:y", float(t["top"]) - 20.0, 0.35)
+	tw.tween_interval(0.25)
+	tw.set_parallel()
+	tw.tween_property(holder, "scale", Vector2.ONE, 0.3)
+	tw.tween_property(holder, "position", final_pos, 0.3)
+	_say("RIZZ! %s is smitten: won't attack Joseph for %d turns." % [t["name"], turns])
+	await tw.finished
+	_layout_badge(t, false)
+
+
 # ------------------------------------------------------------------ the end
 
 func _victory() -> void:
@@ -1597,7 +1952,17 @@ func _victory() -> void:
 		xp += int(RPG.stats["enemies"][e["id"]].get("xp", 0))
 	xp += _bonus_xp
 	var ups := RPG.give_xp(xp)
-	_say("VICTORY!   +%d XP" % xp)
+	var loot := ""
+	for item: String in _arrows_shot:
+		var back := int(ceil(int(_arrows_shot[item]) / 2.0))
+		if back > 0:
+			RPG.add_item(item, back)
+			loot += "   %d %s (RECOVERED)" % [back, (item + ("S" if back != 1 else "")).to_upper()]
+	_arrows_shot = {}
+	# MANA carries over to the next fight (only a long rest or a potion refills it).
+	for p in party:
+		RPG.set_mana(p["id"], int(p["mana"]))
+	_say("VICTORY!   +%d XP%s" % [xp, loot])
 	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s" % [round_no, xp, ups])
 	await _wait(1.4)
 	if not ups.is_empty():
@@ -1621,6 +1986,11 @@ func _defeat() -> void:
 	await _choose_option("", [{"name": "TRY AGAIN", "desc": "Start the fight over."}])
 	_show_turn_box(false)
 	await Game.fade_to(1.0, 0.4)
+	# A fresh try: the arrows shot in the lost fight come back.
+	for item: String in _arrows_shot:
+		RPG.add_item(item, int(_arrows_shot[item]))
+	# For now a retry also refills MANA, so nobody gets stuck with none (no potions or rests yet).
+	RPG.rest()
 	_setup()
 	await Game.fade_to(0.0, 0.4)
 	_run()
@@ -1686,7 +2056,7 @@ func _place_arrow() -> void:
 	_arrow.position = Vector2(t["x"], t["top"] - 82.0)
 	_arrow.visible = true
 	_desc_title.text = t["name"]
-	_menu_desc.text = "HP %d/%d    ATTACK %d    DEFENSE %d    SPEED %d" % [t["hp"], t["max"], t["atk"], t["def"], t["spd"]]
+	_menu_desc.text = "HP %d/%d    ATTACK %d    DEFENSE %d    INTELLECT %d    STAMINA %d" % [t["hp"], t["max"], t["atk"], t["def"], t["int"], t["spd"]]
 	_desc_cost.text = "DOWN" if t["down"] else ""
 
 
