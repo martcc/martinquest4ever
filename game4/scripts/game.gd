@@ -3,9 +3,42 @@ extends Node
 ## fullscreen toggle and the "press any button" check used by the menus.
 
 const SAVE_PATH := "user://save.cfg"
+## Autopilot test runs use their own save so they never touch a real one.
+const AUTOPILOT_SAVE_PATH := "user://save_autopilot.cfg"
+
+const SCREENSAVER := "res://scenes/screensaver.tscn"
+const TITLE := "res://scenes/title.tscn"
+const PROLOGUE := "res://scenes/tutorial.tscn"
+const MAIN_MENU := "res://scenes/main_menu.tscn"
+const CHARACTER_SELECT := "res://scenes/character_select.tscn"
+
+## Chapter 1 party (Martin isn't in it). The player picks one in the character select and wakes
+## up as him; the other two are in the courtyard and say their line when you press E next to them.
+const PARTY := ["joseph", "sanjeev", "ben"]
+const PARTY_INFO := {
+	"joseph": {"name": "JOSEPH", "color": Color(0.97, 0.96, 0.88), "line": "Bro... what happened to the school?"},
+	"sanjeev": {"name": "SANJEEV", "color": Color(0.0, 0.325, 0.608), "line": "Where are we? What's going on?"},
+	"ben": {"name": "BEN", "color": Color(0.45, 0.52, 0.3), "line": "I'm a stupid monkey."},
+}
+## The black screen with the three typed quotes between the intro and the main menu.
+const QUOTES := "res://scenes/quotes.tscn"
+
+## Where "Continue" takes you, per saved chapter.
+const CHAPTER_SCENES := {
+	"courtyard": "res://scenes/gssm.tscn",
+	"gssm": "res://scenes/gssm.tscn",
+}
 
 ## How the prologue ended: "", "skinwalker", "martin_died", "protect_yes" or "protect_no".
+## Empty means the intro has never been finished, so the game boots into it.
 var prologue_outcome := ""
+## The chapter the main game is at ("" until New Game is picked). Continue loads it.
+var chapter := ""
+## Who the player is in chapter 1 ("joseph", "sanjeev" or "ben"); picked on the character select.
+var player_character := "joseph"
+## Test start: which point of the prologue to jump to ("" = from the beginning).
+## Set by the test menu (F9) or `-- --start=<point>`; the prologue reads and clears it.
+var test_start := ""
 ## True when the dev autopilot is driving (turns on story logging).
 var autopilot := false
 
@@ -33,8 +66,9 @@ func _ready() -> void:
 	_ui_sound = AudioStreamPlayer.new()
 	_ui_sound.volume_db = -14.0
 	add_child(_ui_sound)
-	_load()
 	_start_dev_autopilot()
+	_load()
+	_start_dev_menu()
 
 
 ## Menu "select" blip. Lives here so it keeps playing across scene changes.
@@ -146,17 +180,122 @@ func change_scene(path: String, fade_out := 0.6, fade_in := 0.6) -> void:
 		fade_to(0.0, fade_in)
 
 
+# ------------------------------------------------------------------ saving
+
+## True once the intro (screensaver, title, prologue) has been played to one of its endings.
+func intro_done() -> bool:
+	return prologue_outcome != ""
+
+
+## True once a main game has been started (the menu then says CONTINUE instead of NEW GAME).
+func has_game() -> bool:
+	return chapter != ""
+
+
+## Where the game opens: the intro on the very first launch, the main menu after that.
+func boot_scene() -> String:
+	return MAIN_MENU if intro_done() else SCREENSAVER
+
+
+## The scene "Continue" opens.
+func chapter_scene() -> String:
+	return CHAPTER_SCENES.get(chapter, CHAPTER_SCENES["courtyard"])
+
+
 func set_prologue_outcome(outcome: String) -> void:
 	prologue_outcome = outcome
+	save()
+
+
+func set_player_character(id: String) -> void:
+	player_character = id
+	save()
+
+
+func set_chapter(id: String) -> void:
+	chapter = id
+	save()
+
+
+## The intro is over: the main game starts from nothing (menu says NEW GAME, empty bag,
+## everyone back to waking up in the courtyard). The prologue ending is kept.
+func start_fresh_game() -> void:
+	chapter = ""
+	player_character = PARTY[0]
+	RPG.clear()
+	save()
+
+
+## One save file holds everything: the intro ending, the chapter, who you play, and the RPG
+## state (bag, levels, flags, where you are). Sections:
+##   [story] prologue_outcome   [progress] chapter, character
+##   [bag] items, silver   [party] progress   [world] flags, area, x   (written by RPG)
+func save() -> void:
+	write_save(save_path())
+
+
+func write_save(path: String) -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("story", "prologue_outcome", outcome)
-	cfg.save(SAVE_PATH)
+	cfg.set_value("story", "prologue_outcome", prologue_outcome)
+	cfg.set_value("progress", "chapter", chapter)
+	cfg.set_value("progress", "character", player_character)
+	RPG.write_to(cfg)
+	cfg.save(path)
+
+
+## Loads a whole save file (a player's save or a test preset) into the game and makes it the
+## current save. Returns false if the file can't be read.
+func load_save_file(path: String) -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		push_warning("Can't read save file " + path)
+		return false
+	_read(cfg)
+	RPG.read_from(cfg)
+	save()
+	return true
+
+
+## Forget everything, as if the game was just installed.
+func wipe_save() -> void:
+	prologue_outcome = ""
+	chapter = ""
+	player_character = PARTY[0]
+	RPG.clear()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path()))
+	# Old builds kept the RPG part in its own file.
+	if not autopilot:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RPG.OLD_SAVE_PATH))
+
+
+func save_path() -> String:
+	return AUTOPILOT_SAVE_PATH if autopilot else SAVE_PATH
 
 
 func _load() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
-		prologue_outcome = cfg.get_value("story", "prologue_outcome", "")
+	if cfg.load(save_path()) == OK:
+		_read(cfg)
+
+
+func _read(cfg: ConfigFile) -> void:
+	prologue_outcome = cfg.get_value("story", "prologue_outcome", "")
+	chapter = cfg.get_value("progress", "chapter", "")
+	player_character = cfg.get_value("progress", "character", PARTY[0])
+
+
+# ------------------------------------------------------------------ test start
+
+## The test menu (F9) and `-- --start=<point>` only exist in debug runs (playing from the
+## Godot editor), never in an exported release build.
+func _start_dev_menu() -> void:
+	if not OS.is_debug_build():
+		return
+	var menu: Node = load("res://scripts/dev/test_menu.gd").new()
+	add_child(menu)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--start="):
+			menu.call_deferred("jump", arg.get_slice("=", 1))
 
 
 var _clock := 0.0

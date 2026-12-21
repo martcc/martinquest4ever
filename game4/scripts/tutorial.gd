@@ -74,7 +74,12 @@ func _ready() -> void:
 	_set_aura(0.0)
 	camera.position = Vector2(martin.position.x, 300.0)
 	camera.reset_smoothing()
-	_intro()
+	var start := Game.test_start
+	Game.test_start = ""
+	if start == "":
+		_intro()
+	else:
+		_test_start(start)
 
 
 func _process(delta: float) -> void:
@@ -118,6 +123,37 @@ func _intro() -> void:
 	music.play()
 	await _wait(0.15)
 	phase = Phase.EXPLORE
+	_give_control()
+
+
+## Test start (F9 menu): skip the intro and drop Martin near Jace, Mary already on his shoulder.
+##   jace  - a bit before Mary's warning      stall - same, but her three waits are 3 s each
+##   win   - next to Jace, who has 1 HP       lose  - next to Jace, Martin has 1 HP
+func _test_start(start: String) -> void:
+	Game.log_beat("test start: " + start)
+	var near := start == "win" or start == "lose"
+	martin.position.x = jake.position.x - (90.0 if near else approach_distance + 150.0)
+	camera.position.x = martin.position.x
+	camera.reset_smoothing()
+	mary.position.x = martin.position.x - mary.follow_gap
+	mary.set_form_now(Mary.Form.SHOULDER)
+	if start == "stall":
+		stall_times = [3.0, 3.0, 3.0]
+	if start == "win":
+		jake.health = 1
+	if start == "lose":
+		martin.health = 1
+	hud.set_health(martin.health, martin.max_health)
+	hud.fade(true, 0.0)
+	music.play()
+	Game.fade_to(0.0, 0.4)
+	if near:
+		# Mary's warning already happened: the punch hint is up and the fight starts on the first hit.
+		phase = Phase.WAIT_FIGHT
+		hud.show_hint("PUNCH:  " + Game.punch_button_name())
+		_whiff_checked = true
+	else:
+		phase = Phase.EXPLORE
 	_give_control()
 
 
@@ -198,7 +234,7 @@ func _on_jake_died(_f: Fighter) -> void:
 	else:
 		Game.set_prologue_outcome("protect_no")
 		await dialogue.play(_lines["protect_no"])
-	_cut_to_black_and_end(3.0)
+	_cut_to_black_and_end(1.0)
 
 
 func _on_martin_died(_f: Fighter) -> void:
@@ -213,7 +249,7 @@ func _on_martin_died(_f: Fighter) -> void:
 	await _wait(0.6)
 	Game.set_prologue_outcome("martin_died")
 	await dialogue.play(_lines["martin_died"])
-	_cut_to_black_and_end(3.0)
+	_cut_to_black_and_end(1.0)
 
 
 func _skinwalker_ending() -> void:
@@ -231,12 +267,9 @@ func _skinwalker_ending() -> void:
 	await dialogue.play(_lines["stall_3"])
 	# No jumpscare and no grey: the drone stops, she just stands there, cold, then the game "crashes".
 	drone.stop()
-	await Game.disc_crash()
-	dialogue.close()
 	Game.set_prologue_outcome("skinwalker")
-	await _wait(3.0)
-	# The fake out: as if the game crashed back to the start.
-	Game.change_scene("res://scenes/screensaver.tscn", 0.0, 2.5)
+	# Same as the other endings: the crash, the black, the quotes, then the main menu.
+	_cut_to_black_and_end(1.0)
 
 
 ## The "realistic" death shared by both fight endings: music cuts, the last punch lands, the
@@ -261,8 +294,9 @@ func _cut_to_black_and_end(hold: float) -> void:
 	music.stop()
 	drone.stop()
 	await _wait(hold)
-	# TODO: hand over to the RPG chapter here once it exists.
-	Game.change_scene("res://scenes/screensaver.tscn", 0.0, 2.0)
+	# The intro is over for good: the screen stays black, the quotes are typed out, then the
+	# main menu. From now on the game opens on the main menu.
+	Game.change_scene(Game.QUOTES, 0.0, -1.0)
 
 
 # ------------------------------------------------------------------ helpers
