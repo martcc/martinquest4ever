@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfaf3emgqj7r1"
-path="res://.godot/imported/fx_fireball.png-7b5053709ec3c1eac7b6817524ece932.ctex"
+path="res://.godot/imported/fx_firebolt.png-dbdd5a54ab784d7330ec0802a9d7c097.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/fx_fireball.png"
-dest_files=["res://.godot/imported/fx_fireball.png-7b5053709ec3c1eac7b6817524ece932.ctex"]
+source_file="res://assets/fx/fx_firebolt.png"
+dest_files=["res://.godot/imported/fx_firebolt.png-dbdd5a54ab784d7330ec0802a9d7c097.ctex"]
 
 [params]
 

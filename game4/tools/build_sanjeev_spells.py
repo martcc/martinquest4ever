@@ -8,7 +8,7 @@ Strips for Sanjeev, 176 x 100 frames, facing right, feet on y=97 (same as his at
                         (loop while the lightning pours out)  5 follow-through
 
 Effects (drawn by the battle at the same 2.75 px scale as the characters):
-  fx_fireball.png       24 x 16, 2 frames: the flying fireball, flames trailing left
+  fx_firebolt.png       24 x 16, 2 frames: the flying fireball, flames trailing left
   fx_explosion.png      40 x 40, 6 frames: flash, fireball, smoke, gone
   fx_crackle.png        160 x 168, 6 frames: lightning over the whole enemy side, from the top of
                         the screen. Placed with its top-left at stage (560, 0) it strikes the
@@ -217,7 +217,7 @@ def crackle_strip() -> list[np.ndarray]:
     return frames
 
 
-def fx_fireball() -> list[np.ndarray]:
+def fx_firebolt() -> list[np.ndarray]:
     out = []
     for k in range(2):
         f = blank(24, 16)
@@ -338,7 +338,7 @@ def save(frames: list[np.ndarray], path: Path) -> None:
 def main() -> None:
     save(fireball_strip(), PARTY / "sanjeev_firebolt.png")
     save(crackle_strip(), PARTY / "sanjeev_crackle.png")
-    save(fx_fireball(), FX / "fx_fireball.png")
+    save(fx_firebolt(), FX / "fx_firebolt.png")
     save(fx_explosion(), FX / "fx_explosion.png")
 
 

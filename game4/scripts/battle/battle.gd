@@ -1015,7 +1015,7 @@ func _firebolt(pm: PartyMember, focus: Dictionary) -> void:
 	await _frames(pm, &"firebolt", [[0, 0.12], [1, 0.13], [2, 0.13], [3, 0.11], [4, 0.11], [3, 0.11], [4, 0.11], [3, 0.11], [4, 0.16], [5, 0.0]])
 	var start := _art_point(pm, Vector2(130, 40))
 	var end := Vector2(focus["x"], (float(focus["top"]) + float(focus["y"])) / 2.0)
-	var ball := _fx_sprite("res://assets/fx/fx_fireball.png", 24, 16.0, true, 2.75)
+	var ball := _fx_sprite("res://assets/fx/fx_firebolt.png", 24, 16.0, true, 2.75)
 	ball.offset = Vector2(-4, 0)   # the ball, not the tail, leads
 	ball.position = start
 	var tw := create_tween()
