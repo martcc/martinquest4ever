@@ -293,6 +293,28 @@
 			"mana": 1,
 			"stamina": 4,
 			"xp": 4
+		},
+		"star": {
+			"name": "STAR PLAYER",
+			"token": "mabel",
+			"hp": 14,
+			"atk": 3,
+			"def": 1,
+			"attacks": [
+				{
+					"name": "MEGA SPIKE",
+					"power": 0
+				},
+				{
+					"name": "SHOCKWAVE SPIKE",
+					"power": -2,
+					"all": true
+				}
+			],
+			"spd": 3,
+			"mana": 0,
+			"stamina": 6,
+			"xp": 12
 		}
 	},
 	"battles": {
@@ -320,7 +342,51 @@
 					"DM",
 					"The gym goes quiet."
 				]
-			]
+			],
+			"boss": {
+				"enemy": "star",
+				"heal_at": 0.4,
+				"whistle": [
+					[
+						"COACH O'CONNOR",
+						"Oh, I didn't want to have to do this..."
+					]
+				],
+				"call": [
+					[
+						"COACH O'CONNOR",
+						"COME OUT, MY STAR PLAYER!"
+					]
+				],
+				"arrive": [
+					[
+						"DM",
+						"Anne Hacket walks out of the locker room. Number 14. She stops."
+					]
+				],
+				"after": [
+					[
+						"DM",
+						"Anne Hacket is gone. STAR PLAYER is here."
+					],
+					[
+						"DM",
+						"Coach O'Connor runs for the corner to watch."
+					]
+				],
+				"worried": [
+					[
+						"COACH O'CONNOR",
+						"Anne Hacket, are you ok?"
+					]
+				],
+				"eaten": [
+					[
+						"DM",
+						"STAR PLAYER eats Coach O'Connor. She gets all her HP back!"
+					]
+				]
+			}
 		}
 	},
 	"leveling": {
