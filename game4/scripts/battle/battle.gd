@@ -19,8 +19,8 @@ extends CanvasLayer
 ## - Turn order: everyone is ranked by STAMINA points once at the start of the fight (ties decided at random)
 ##   and numbered 1 to n; each fighter has a little numbered triangle over their head, blue for the
 ##   party, red for enemies, green for whoever's turn it is.
-## - Darkness (the gym): everyone but Ben (From the Closet) hits for 1 less, and Ben's bow hits
-##   harder. Sanjeev's LIGHT ends it.
+## - Darkness (the gym): Ben's bow hits for 1 more (From the Closet) and SHADOW BACKSHOT works.
+##   Nobody else is affected.
 ## - Joseph's Rizz Bolt keeps zapping its target for 1 at the start of his turns until he gets hit.
 ##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
@@ -1039,8 +1039,6 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		var flat := 0
 		if dark and act.has("dark_bonus"):
 			flat += int(act["dark_bonus"])
-		if dark and c["id"] != "ben":
-			flat -= 1
 		if act.has("rizz"):
 			await _rizz_heart(t, int(act["rizz"]))
 			continue
