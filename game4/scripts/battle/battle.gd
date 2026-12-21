@@ -1127,8 +1127,11 @@ func _shadow_slide(pm: PartyMember, to: Vector2, z: int) -> void:
 	pm.sprite.play(&"shadow")
 	pm.sprite.pause()
 	pm.z_index = z
-	var tw := create_tween()
-	tw.tween_property(pm, "position", to, clampf(pm.position.distance_to(to) / 900.0, 0.3, 0.7))
+	var time := clampf(pm.position.distance_to(to) / 900.0, 0.3, 0.7)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(pm, "position", to, time)
+	# grows or shrinks with depth on the way, like _walk, so he rises at the target's size
+	tw.tween_property(pm, "scale", pm.scale * (to.y - DEPTH_Y0) / (pm.position.y - DEPTH_Y0), time)
 	var k := 0
 	while tw.is_running():
 		pm.sprite.frame = 7 + k % 2
