@@ -2,6 +2,7 @@
   assets/sfx/wind.wav      ~7 s of gusting wind for the pull-back over the courtyard
   assets/sfx/ambience.wav  10 s seamless loop of quiet wind, the courtyard's background noise
   assets/sfx/sniff.wav     two quick sniffs (Sanjeev noticing the smell)
+  assets/sfx/flies.wav     4 s seamless loop of flies buzzing (the body pile)
 Mono 22 kHz. Run from game4/:  python tools/build_wake_sounds.py
 """
 from pathlib import Path
@@ -66,3 +67,20 @@ for start, length in ((0.02, 0.16), (0.28, 0.24)):
     ramp[-int(ln * 0.12):] *= np.linspace(1.0, 0.0, int(ln * 0.12))
     env[s:s + ln] = ramp
 write("sniff.wav", x * env, 0.7)
+
+# Flies: a few buzzing "wings" (thin, bright tones around 180-320 Hz) that wobble in pitch and
+# swell in and out, like flies flying past. Built to loop: every wobble fits the 4 s exactly.
+L = 4.0
+n = int(RATE * L)
+t = np.arange(n) / RATE
+buzz = np.zeros(n)
+for k, (f0, depth, rate, swell) in enumerate([(190, 18, 5, 1), (236, 25, 7, 2), (282, 14, 4, 3), (318, 22, 6, 1)]):
+    f = f0 + depth * np.sin(2 * np.pi * rate / L * 4 * t / 4 + k)   # whole cycles in L
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    phase *= (round(phase[-1] / (2 * np.pi)) * 2 * np.pi) / phase[-1]  # end on a whole turn
+    saw = 2 * ((phase / (2 * np.pi)) % 1.0) - 1
+    amp = 0.5 + 0.5 * np.sin(2 * np.pi * swell / L * t + k * 1.7)
+    buzz += saw * amp ** 2
+buzz = buzz - lowpass(buzz, 0.03)     # thin it out
+buzz = lowpass(buzz, 0.5)
+write("flies.wav", buzz, 0.6)

@@ -12,8 +12,9 @@ const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 const HINT_BAR_Y := 556.0
 const GROUND_Y := 536.0
 const WAKE_SCENE := preload("res://scripts/gssm/wake_scene.gd")
-## Where the other two wake up in the courtyard (x), scattered away from you.
-const WAKE_SPOTS := [1090.0, 1690.0]
+const FLIES := preload("res://scripts/gssm/flies.gd")
+## Where the other two wake up in the courtyard, scattered away from you (x, from where you lie).
+const WAKE_SPOTS := [-390.0, 260.0]
 ## How close you have to be to use something.
 const USE_DISTANCE := 80.0
 const TALK_DISTANCE := 150.0
@@ -95,7 +96,8 @@ func _ready() -> void:
 		player.lie_down()
 		for i in followers.size():
 			followers[i].hold = true
-			followers[i].position.x = WAKE_SPOTS[i % WAKE_SPOTS.size()]
+			followers[i].position.x = clampf(player.position.x + WAKE_SPOTS[i % WAKE_SPOTS.size()],
+					80.0, float(area["width"]) - 80.0)
 			followers[i].face(1 if followers[i].position.x < player.position.x else -1)
 			followers[i].lie_down()
 		wake = WAKE_SCENE.new()
@@ -167,6 +169,10 @@ func _build_marks() -> void:
 			_add_edge_exit(t)
 		if t["kind"] == "hidden" and _seen(t) and not _done(t):
 			_add_glint(t)
+		if t.get("flies", false):
+			var fl := FLIES.new()
+			fl.position = Vector2(float(t["x"]) + 40.0, GROUND_Y - 90)
+			_marks.add_child(fl)
 
 
 func _add_edge_exit(t: Dictionary) -> void:
@@ -511,6 +517,10 @@ func _use(t: Dictionary) -> void:
 			if t.has("check"):
 				await _skill_check(t)
 		"loot", "hidden":
+			if t.has("tiers"):
+				await _tier_roll(t)
+				_end()
+				return
 			if t.get("roll", false) and not await _search_roll(t):
 				_end()
 				return
@@ -559,6 +569,35 @@ func _check_hidden(t: Dictionary, d: float) -> void:
 		_reveal(t)
 		toast("SOMETHING CATCHES YOUR EYE")
 		Game.log_beat("gssm: spotted %s" % t["id"])
+
+
+## A plain d20 (no bonuses) that decides how much you find: "tiers" in the level file is a list of
+## [highest roll, how many, lines], checked in order. One roll per thing; saying no leaves it there.
+func _tier_roll(t: Dictionary) -> void:
+	if not await dice.ask(String(t.get("ask", "ROLL PERCEPTION?")), ""):
+		return
+	var tiers: Array = t["tiers"]
+	var pick := func(n: int) -> Array:
+		for tier: Array in tiers:
+			if n <= int(tier[0]):
+				return tier
+		return tiers[-1]
+	var n: int = await dice.raw(String(t.get("roll_title", "PERCEPTION")), func(r: int) -> String:
+		var c: int = int(pick.call(r)[1])
+		return "NOTHING" if c == 0 else "%d %s" % [c, String(t.get("item", "Silver")).to_upper()])
+	var tier: Array = pick.call(n)
+	Game.log_beat("gssm: rolled %d for %s" % [n, t["id"]])
+	if tier.size() > 2:
+		await say_lines(tier[2])
+	var amount := int(tier[1])
+	if amount > 0:
+		RPG.add_item(String(t.get("item", "Silver")), amount)
+		toast("+ %d %s" % [amount, String(t.get("item", "Silver")).to_upper()])
+		_refresh_bag()
+	RPG.set_flag(_key(t))
+	if _glints.has(t["id"]):
+		_glints[t["id"]].queue_free()
+		_glints.erase(t["id"])
 
 
 func _search_roll(t: Dictionary) -> bool:

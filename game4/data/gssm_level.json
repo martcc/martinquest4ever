@@ -5,16 +5,17 @@
 		"courtyard": {
 			"name": "THE COURTYARD", "width": 1668, "map": [0.5, 0.62], "outdoor": true,
 			"things": [
-				{"id": "pile", "kind": "inspect", "x": 1412, "label": "PILE OF BODIES",
-					"lines": [["DM", "A giant pile of bodies is heaped against the front doors."], ["DM", "It stinks."]],
-					"check": {"skill": "investigation", "dc": 10,
-						"pass": [["DM", "You look closer at the faces."], ["DM", "They're the teachers. All of them, piled up."]],
-						"fail": [["DM", "You can't bring yourself to look any closer."]]}},
+				{"id": "pile", "kind": "inspect", "x": 1412, "label": "PILE OF BODIES", "flies": true,
+					"lines": [["DM", "A giant pile of bodies is heaped against the front doors."], ["DM", "It stinks."],
+						["DM", "You look closer at the faces."], ["DM", "They're the teachers. All of them, piled up."]]},
 				{"id": "front_doors", "kind": "blocked", "x": 1578, "label": "FRONT DOORS",
 					"lines": [["DM", "The bodies are piled up against the doors. You'll have to find another way in."]]},
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:courtyard_door"},
-				{"id": "ash", "kind": "hidden", "x": 1101, "dc": 12, "label": "SOMETHING IN THE RUBBLE", "items": [["Silver", 5]],
-					"lines": [["DM", "Half buried in the rubble: a few silver coins."]]}
+				{"id": "ash", "kind": "hidden", "x": 1101, "label": "SOMETHING IN THE RUBBLE", "item": "Silver",
+					"tiers": [[5, 0, [["DM", "Just ash and broken glass."]]],
+						[10, 1, [["DM", "Half buried in the rubble: a silver coin."]]],
+						[15, 2, [["DM", "Half buried in the rubble: two silver coins."]]],
+						[20, 3, [["DM", "Half buried in the rubble: three silver coins."]]]]}
 			]
 		},
 		"gym": {
