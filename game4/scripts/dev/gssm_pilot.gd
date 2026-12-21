@@ -3,13 +3,12 @@ extends Node
 ##   godot --path game4 -- --autopilot=gssm            plays the loop with fake key presses
 ##   godot --path game4 -- --autopilot=gssm --shots=DIR also saves screenshots to DIR (needs a window)
 ## Wakes up as Sanjeev, checks the pile, walks into the gym, fights the battle by always picking
-## the first move and target, pressing U when the timing ring lines up, then walks the Vishnu hallway and loots the locker room.
+## the first move and target, then walks the Vishnu hallway and loots the locker room.
 
 var plan := "gssm"
 var shots := ""
 var _n := 0
 var lvl: Node
-var _presses := 0
 
 
 func _ready() -> void:
@@ -55,7 +54,8 @@ func _run() -> void:
 		await _wait(0.05)
 	_release(KEY_A)
 	await _fight()
-	print("[pilot] after battle, area %s, fight flag %s, timed presses %d" % [lvl.area_id, RPG.has_flag("gym/fight"), _presses])
+	print("[pilot] after battle, area %s, fight flag %s" % [lvl.area_id, RPG.has_flag("gym/fight")])
+	await _menu_tour()
 	await _walk_to("volley_bin")
 	await _tap(KEY_E)
 	await _settle(true)
@@ -78,8 +78,40 @@ func _run() -> void:
 	_release(KEY_S)
 	await _shot("locker_room_after")
 	print("[pilot] silver %d, items %s" % [RPG.silver, RPG.items])
+	await _tap(KEY_TAB)
+	await _wait(0.4)
+	await _tap(KEY_D)
+	await _wait(0.3)
+	await _shot("menu_items")
+	await _tap(KEY_TAB)
+	await _wait(0.3)
 	print("[pilot] done")
 	get_tree().quit()
+
+
+## Opens the game menu, spends level-up points on Joseph, looks at the items tab, closes it.
+func _menu_tour() -> void:
+	await _wait(0.6)
+	await _shot("after_battle_toast")
+	await _wait(2.5)
+	await _tap(KEY_TAB)
+	await _wait(0.5)
+	await _shot("menu_party")
+	await _tap(KEY_U)
+	await _wait(0.3)
+	await _tap(KEY_D)
+	await _tap(KEY_D)
+	await _tap(KEY_S)
+	await _tap(KEY_D)
+	await _wait(0.3)
+	await _shot("menu_levelup")
+	await _tap(KEY_U)
+	await _wait(0.3)
+	await _shot("menu_spent")
+	print("[pilot] joseph lv %d, points left %d, spent %s" % [RPG.level_of("joseph"), RPG.points_of("joseph"), RPG.progress.get("joseph", {}).get("spent", {})])
+	await _tap(KEY_TAB)
+	await _wait(0.5)
+	print("[pilot] menu closed, busy ", lvl.busy)
 
 
 ## Holds A or D until the thing is the one you'd use (or, with any_spot, until standing on its x).
@@ -123,24 +155,21 @@ func _settle(shoot := false) -> void:
 func _fight() -> void:
 	var b: Node = null
 	var t := 0.0
-	var shot_at := [3.0, 9.0, 16.0, 26.0]
+	var shot_at := [3.0, 16.0]
+	var turn_shots := 0
 	while t < 240.0:
 		for c in lvl.get_children():
 			if c.get_script() == lvl.BATTLE:
 				b = c
 		if b == null and not lvl.busy:
 			return
+		if b and is_instance_valid(b) and b._choosing == "menu" and turn_shots < 3:
+			await _wait(0.3)
+			turn_shots += 1
+			await _shot("battle_turn")
 		if b and not shot_at.is_empty() and t >= shot_at[0]:
 			shot_at.pop_front()
 			await _shot("battle")
-		if b and is_instance_valid(b) and b._cmd_on:
-			# Timed press: wait for the ring to line up, like a player would.
-			if b.cmd_zone >= 1:
-				await _tap(KEY_U)
-				_presses += 1
-			await _wait(0.016)
-			t += 0.016
-			continue
 		await _tap(KEY_U)
 		await _wait(0.12)
 		t += 0.2
