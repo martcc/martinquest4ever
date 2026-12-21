@@ -52,6 +52,25 @@ const ENEMY_ART := {
 		},
 		"moves": {"DODGEBALL": ["throw", 4], "WHISTLE BLAST": ["whistle", 4]},
 	},
+	# The volleyball team: tosses the ball up, jumps, spikes it (hit frame 3, ball flies on 4).
+	"mabel": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {
+			"idle": ["res://assets/enemies/mabel_serve.png", 96, [5], 1.0, true],
+			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false],
+		},
+		"moves": {"SPIKE": ["serve", 4]},
+	},
+	"kevius": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {
+			"idle": ["res://assets/enemies/kevius_serve.png", 96, [5], 1.0, true],
+			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false],
+		},
+		"moves": {"SERVE": ["serve", 4]},
+	},
 }
 ## Where the back wall meets the floor, and the vanishing point of the floor boards.
 const HORIZON_Y := 330.0
