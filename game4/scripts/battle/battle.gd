@@ -203,8 +203,8 @@ func _build_box() -> void:
 		var nm := _label(Vector2(112, 6), Vector2(132, 16), 11, slot)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var bars := {"hp": _bar(slot, Vector2(112, 24), 128, "HP", HP_COLOR),
-			"mana": _bar(slot, Vector2(112, 50), 128, "MANA", MANA_COLOR),
-			"stamina": _bar(slot, Vector2(112, 76), 128, "STAMINA", STA_COLOR)}
+			"mana": _bar(slot, Vector2(112, 76), 128, "MANA", MANA_COLOR),
+			"stamina": _bar(slot, Vector2(112, 50), 128, "STAMINA", STA_COLOR)}
 		var note := _label(Vector2(112, 104), Vector2(132, 14), 9, slot)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		note.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
@@ -228,8 +228,8 @@ func _build_box() -> void:
 	_turn_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_turn_name.add_theme_color_override("font_color", TURN_COLOR)
 	_turn_bars = {"hp": _bar(left, Vector2(112, 24), 128, "HP", HP_COLOR),
-		"mana": _bar(left, Vector2(112, 50), 128, "MANA", MANA_COLOR),
-		"stamina": _bar(left, Vector2(112, 76), 128, "STAMINA", STA_COLOR)}
+		"mana": _bar(left, Vector2(112, 76), 128, "MANA", MANA_COLOR),
+		"stamina": _bar(left, Vector2(112, 50), 128, "STAMINA", STA_COLOR)}
 	var mid := Panel.new()
 	mid.position = Vector2(262, BOX_Y)
 	mid.size = Vector2(300, BOX_H)
