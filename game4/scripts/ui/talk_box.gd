@@ -3,6 +3,7 @@ extends CanvasLayer
 ## framed portrait, name tag and typewriter text.
 ##   await talk_box.say("SANJEEV", Color(0.0, 0.325, 0.608), "Where are we? What's going on?", 1.0, "sanjeev")
 ## E (interact) or confirm finishes the typing, then closes the box.
+## Lines can use [b]bold[/b] (a thicker version of the game font).
 
 signal _closed
 
@@ -17,7 +18,7 @@ var _visible_f := 0.0
 var _box: Control
 var _panel: Panel
 var _name_tag: Label
-var _text: Label
+var _text: RichTextLabel
 var _next: Label
 var _backdrop: TextureRect
 var _portrait: TextureRect
@@ -57,12 +58,23 @@ func _ready() -> void:
 	_name_tag.add_theme_stylebox_override("normal", tag)
 	_panel.add_child(_name_tag)
 
-	_text = Label.new()
+	_text = RichTextLabel.new()
+	_text.bbcode_enabled = true
+	_text.scroll_active = false
+	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_text.position = Vector2(250, 50)
 	_text.size = Vector2(680, 96)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.add_theme_font_size_override("font_size", 15)
-	_text.add_theme_constant_override("line_spacing", 10)
+	var font: Font = load("res://assets/fonts/PressStart2P-Regular.ttf")
+	var bold := FontVariation.new()
+	bold.base_font = font
+	bold.variation_embolden = 1.2
+	_text.add_theme_font_override("normal_font", font)
+	_text.add_theme_font_override("bold_font", bold)
+	_text.add_theme_font_size_override("normal_font_size", 15)
+	_text.add_theme_font_size_override("bold_font_size", 15)
+	_text.add_theme_constant_override("line_separation", 10)
 	_panel.add_child(_text)
 
 	_next = Label.new()
@@ -94,13 +106,18 @@ func _portrait_rect() -> TextureRect:
 
 
 ## who: the party member's id ("ben", "sanjeev", "joseph") for the portrait; empty shows none.
+## An empty speaker is narration: no name tag, and the text takes the whole box.
 func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -> void:
+	var narration := speaker == ""
+	_name_tag.visible = not narration
+	_text.position = Vector2(40, 34) if narration else Vector2(250, 50)
+	_text.size = Vector2(870, 110) if narration else Vector2(680, 96)
 	_name_tag.text = speaker
 	(_name_tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = color
 	# dark tag colours (Duke blue) get white text, light ones dark text
 	_name_tag.add_theme_color_override("font_color", Color.WHITE if color.get_luminance() < 0.45 else Color(0.1, 0.03, 0.08))
 	(_panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color = color
-	_next.add_theme_color_override("font_color", color)
+	_next.add_theme_color_override("font_color", Color.WHITE if narration else color)
 	_backdrop.texture = _load(who + "_backdrop")
 	_portrait.texture = _load(who)
 	_frame.texture = _load(who + "_frame")
@@ -120,7 +137,7 @@ func _load(name: String) -> Texture2D:
 
 
 func _typing() -> bool:
-	return _text.visible_characters < _text.text.length()
+	return _text.visible_characters < _text.get_total_character_count()
 
 
 func _process(delta: float) -> void:
@@ -130,9 +147,10 @@ func _process(delta: float) -> void:
 	if _typing():
 		var before := _text.visible_characters
 		_visible_f += chars_per_second * delta
-		_text.visible_characters = mini(int(_visible_f), _text.text.length())
+		var total := _text.get_total_character_count()
+		_text.visible_characters = mini(int(_visible_f), total)
 		if _text.visible_characters != before and _text.visible_characters % 2 == 0 \
-				and _text.text[_text.visible_characters - 1] != " ":
+				and _text.get_parsed_text()[_text.visible_characters - 1] != " ":
 			_blip.play()
 	_next.visible = not _typing() and fmod(_age, 0.8) < 0.5
 
@@ -146,7 +164,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _age < input_grace:
 		return
 	if _typing():
-		_text.visible_characters = _text.text.length()
+		_text.visible_characters = _text.get_total_character_count()
 		return
 	_box.visible = false
 	is_open = false

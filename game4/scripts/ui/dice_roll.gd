@@ -14,6 +14,7 @@ extends CanvasLayer
 @export var hold_time := 1.0
 
 var _root: Control
+var _void: TextureRect
 var _shade: ColorRect
 var _die: Control
 var _num: Label
@@ -161,7 +162,25 @@ func _build_tray() -> void:
 	_vp.size = Vector2i(270, 180)          # drawn at 2x with nearest filtering: chunky pixels
 	_vp.own_world_3d = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_vp.transparent_bg = true               # no table: the die tumbles in the dark over the game
 	add_child(_vp)
+	# A soft pool of darkness behind it, fading out to nothing.
+	var img := Image.create(96, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 96:
+			var r := Vector2((x - 47.5) / 48.0, (y - 31.5) / 32.0).length()
+			var a := 0.95 * (1.0 - smoothstep(0.35, 1.0, r))
+			img.set_pixel(x, y, Color(0.02, 0.0, 0.04, a))
+	var void_tex := ImageTexture.create_from_image(img)
+	_void = TextureRect.new()
+	_void.texture = void_tex
+	_void.stretch_mode = TextureRect.STRETCH_SCALE
+	_void.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_void.position = Vector2(512 - 420, 40)
+	_void.size = Vector2(840, 560)
+	_void.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_void)
+	_void.visible = false
 	_view = TextureRect.new()
 	_view.texture = _vp.get_texture()
 	_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -174,7 +193,7 @@ func _build_tray() -> void:
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.04, 0.05)
+	env.background_color = Color(0, 0, 0, 0)   # fully clear, or the tray rectangle shows up grey
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.55, 0.6)
 	env.ambient_light_energy = 0.6
@@ -190,16 +209,9 @@ func _build_tray() -> void:
 	_cam.fov = 42.0
 	_vp.add_child(_cam)
 
-	# Felt floor and a wooden rim; invisible walls keep the die in.
-	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(0.16, 0.2, 0.15)
-	floor_mat.roughness = 1.0
-	_static_box(Vector3(TRAY.x, 1, TRAY.y), Vector3(0, -0.5, 0), floor_mat)
-	var rim_mat := StandardMaterial3D.new()
-	rim_mat.albedo_color = Color(0.3, 0.2, 0.13)
+	# An invisible floor and walls keep the die in; nothing of the tray is drawn.
+	_static_box(Vector3(TRAY.x, 1, TRAY.y), Vector3(0, -0.5, 0), null)
 	for side in [-1, 1]:
-		_static_box(Vector3(TRAY.x + 1.0, 1.0, 0.5), Vector3(0, 0.5, side * (TRAY.y + 0.5) / 2.0), rim_mat)
-		_static_box(Vector3(0.5, 1.0, TRAY.y), Vector3(side * (TRAY.x + 0.5) / 2.0, 0.5, 0), rim_mat)
 		_static_box(Vector3(TRAY.x, 10, 0.5), Vector3(0, 5.5, side * (TRAY.y + 0.5) / 2.0), null)
 		_static_box(Vector3(0.5, 10, TRAY.y), Vector3(side * (TRAY.x + 0.5) / 2.0, 5.5, 0), null)
 	_static_box(Vector3(TRAY.x, 0.5, TRAY.y), Vector3(0, 10.5, 0), null)   # lid
@@ -478,6 +490,8 @@ func _roll_for_real(title: String) -> int:
 	_num2.text = ""
 	_die.visible = false
 	_view.visible = true
+	_void.visible = true
+	_shade.visible = false
 	_shade.position = Vector2(222, 78)
 	_shade.size = Vector2(580, 472)
 	_title.position = Vector2(222, 86)
@@ -510,6 +524,8 @@ func _show_result(kept: int, second: String, math: String, verdict: String, colo
 
 func _restore_flat_layout() -> void:
 	_view.visible = false
+	_void.visible = false
+	_shade.visible = true
 	_die.visible = true
 	_shade.position = Vector2(312, 170)
 	_shade.size = Vector2(400, 250)

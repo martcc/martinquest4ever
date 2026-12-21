@@ -1,11 +1,11 @@
 extends Node
 ## Chapter 1 RPG state, autoloaded as "RPG": the stat sheets (data/rpg_stats.json), the bag
 ## (items and silver), each party member's level, XP and the stat points they've put in, what has
-## been looted or found, battles won, and where in the GSSM the party is. Saved to its own file
-## next to the main save.
+## been looted or found, battles won, and where in the GSSM the party is. Saved inside the one
+## save file with everything else (Game.save / Game.load_save_file).
 
-const SAVE_PATH := "user://rpg.cfg"
-const AUTOPILOT_SAVE_PATH := "user://rpg_autopilot.cfg"
+## Older builds saved this part in its own file; it's read once if the main save has no RPG part.
+const OLD_SAVE_PATH := "user://rpg.cfg"
 const STATS_PATH := "res://data/rpg_stats.json"
 const LEVEL_PATH := "res://data/gssm_level.json"
 
@@ -175,30 +175,34 @@ func set_place(area_id: String, x: float) -> void:
 
 ## Fresh chapter: empty bag, nothing found, back at the start.
 func reset() -> void:
+	clear()
+	save()
+
+
+## Same as reset() without writing the save (the caller saves).
+func clear() -> void:
 	items = {}
 	silver = 0
 	progress = {}
 	flags = {}
 	area = ""
 	area_x = 0.0
-	save()
 
 
 func save() -> void:
-	var cfg := ConfigFile.new()
+	Game.save()
+
+
+func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("bag", "items", items)
 	cfg.set_value("bag", "silver", silver)
 	cfg.set_value("party", "progress", progress)
 	cfg.set_value("world", "flags", flags)
 	cfg.set_value("world", "area", area)
 	cfg.set_value("world", "x", area_x)
-	cfg.save(_path())
 
 
-func _load() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(_path()) != OK:
-		return
+func read_from(cfg: ConfigFile) -> void:
 	items = cfg.get_value("bag", "items", {})
 	silver = cfg.get_value("bag", "silver", 0)
 	progress = cfg.get_value("party", "progress", {})
@@ -207,8 +211,9 @@ func _load() -> void:
 	area_x = cfg.get_value("world", "x", 0.0)
 
 
-func _path() -> String:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--autopilot="):
-			return AUTOPILOT_SAVE_PATH
-	return SAVE_PATH
+func _load() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(Game.save_path()) == OK and cfg.has_section("bag"):
+		read_from(cfg)
+	elif not Game.autopilot and cfg.load(OLD_SAVE_PATH) == OK:
+		read_from(cfg)

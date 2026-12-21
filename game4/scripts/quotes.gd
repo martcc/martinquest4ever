@@ -34,6 +34,8 @@ func _ready() -> void:
 func _run() -> void:
 	# The scene is already black (its own background); drop the global fade so the text is visible.
 	Game.set_black(false)
+	# The intro is done for good: whatever was saved before, the main game starts over.
+	Game.start_fresh_game()
 	Game.log_beat("quotes: black")
 	# All three labels exist from the start (empty), so the block doesn't jump as lines appear.
 	var labels: Array[Label] = []

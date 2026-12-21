@@ -715,7 +715,15 @@ func _joseph_start(c: Dictionary) -> void:
 
 ## The whole turn menu: ACTIONS (PHYSICAL / MAGIC > moves), ITEMS, GUARD, then a target.
 ## Returns [action, target]. I/Esc goes back a level.
+## The "select" sound plays once, when the move is locked in, not on every cursor step.
 func _turn_menu(c: Dictionary) -> Array:
+	var pick: Array = await _turn_menu_pick(c)
+	if not pick.is_empty():
+		Game.play_select()
+	return pick
+
+
+func _turn_menu_pick(c: Dictionary) -> Array:
 	var guard_pct := int(round((1.0 - _guard_mult(c)) * 100.0))
 	while true:
 		_say("%s: WHAT WILL YOU DO?" % c["name"])
@@ -777,7 +785,6 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		var act: Dictionary = opts[i]
 		if act.has("blocked"):
 			_say(act["blocked"])
-			Game.play_select()
 			continue
 		var target: Variant = {}
 		if act.get("ally", false):
@@ -809,7 +816,6 @@ func _items_menu(c: Dictionary) -> Variant:
 		var o: Dictionary = opts[i]
 		if o.has("blocked"):
 			_say(o["blocked"])
-			Game.play_select()
 			continue
 		# Either side can be picked; support starts on the leftmost party member, damage on the
 		# rightmost enemy.
@@ -1690,14 +1696,11 @@ func _process(_delta: float) -> void:
 	if _choosing == "menu":
 		if _just(&"move_up") or _just(&"ui_up"):
 			_index = wrapi(_index - 1, 0, _options.size())
-			Game.play_select()
 			_draw_menu()
 		elif _just(&"crouch") or _just(&"ui_down"):
 			_index = wrapi(_index + 1, 0, _options.size())
-			Game.play_select()
 			_draw_menu()
 		elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
-			Game.play_select()
 			_choosing = ""
 			_picked.emit(_index)
 		elif _can_back and (_just(&"special") or _just(&"ui_cancel")):
@@ -1707,14 +1710,11 @@ func _process(_delta: float) -> void:
 		_arrow.position.y = _targets[_index]["top"] - 82.0 + sin(Time.get_ticks_msec() / 120.0) * 5.0
 		if _just(&"move_left") or _just(&"ui_left") or _just(&"move_up"):
 			_index = wrapi(_index - 1, 0, _targets.size())
-			Game.play_select()
 			_place_arrow()
 		elif _just(&"move_right") or _just(&"ui_right") or _just(&"crouch"):
 			_index = wrapi(_index + 1, 0, _targets.size())
-			Game.play_select()
 			_place_arrow()
 		elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
-			Game.play_select()
 			_choosing = ""
 			_picked.emit(_index)
 		elif _just(&"special") or _just(&"ui_cancel"):
