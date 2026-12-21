@@ -68,6 +68,11 @@ const ENEMY_ART := {
 			"point": ["res://assets/enemies/coach_whistle.png", 96, [3, 4, 5, 4], 1000.0 / 160.0, true],
 		},
 		"moves": {"DODGEBALL": ["throw", 4], "WHISTLE BLAST": ["whistle", 4]},
+		# whistle sounds: [frame index in the animation, sound] (see _enemy_sfx)
+		"sfx": {
+			"whistle": [[3, "res://assets/sfx/whistle_tweet.wav"], [7, "res://assets/sfx/whistle_long.wav"]],
+			"point_up": [[2, "res://assets/sfx/whistle_tweet.wav"]],
+		},
 	},
 	# The volleyball team: tosses the ball up, jumps, spikes it (hit frame 3, ball flies on 4).
 	"mabel": {
@@ -1430,8 +1435,22 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 	s.centered = true
 	s.offset = Vector2(0, float(art.get("offset", -50.0)))   # 100 px strips: feet on the node's position
 	s.flip_h = true
+	var sfx: Dictionary = art.get("sfx", {})
+	if not sfx.is_empty():
+		var player := AudioStreamPlayer.new()
+		player.volume_db = -6.0
+		s.add_child(player)
+		s.frame_changed.connect(_enemy_sfx.bind(s, player, sfx))
 	s.play(&"idle")
 	return s
+
+
+## Plays an enemy's sound when its animation reaches the frame listed in ENEMY_ART "sfx".
+func _enemy_sfx(s: AnimatedSprite2D, player: AudioStreamPlayer, sfx: Dictionary) -> void:
+	for e in sfx.get(String(s.animation), []):
+		if s.frame == int(e[0]):
+			player.stream = load(e[1])
+			player.play()
 
 
 ## While another enemy attacks, anyone with a "point" animation (Coach O'Connor) raises his arm and
