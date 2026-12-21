@@ -287,14 +287,7 @@ func _run_moves() -> void:
 			await _tap(KEY_U)            # target
 			await _wait(0.1)
 			continue
-		if b._choosing == "menu" and not b._options.is_empty() and b._options[b._index].has("blocked"):
-			# out of STAMINA: back to the top and GUARD
-			for i in 3:
-				await _tap(KEY_I)
-				await _wait(0.1)
-			await _tap(KEY_S)
-			await _tap(KEY_S)
-			await _wait(0.1)
+		await _unstick(b)
 		await _tap(KEY_U)
 		await _wait(0.05)
 		t += 0.13
@@ -413,12 +406,17 @@ func _fight() -> void:
 	var t := 0.0
 	var shot_at := [3.0, 16.0]
 	var turn_shots := 0
+	var seen_battle := false
 	while t < 240.0:
 		for c in lvl.get_children():
 			if c.get_script() == lvl.BATTLE:
 				b = c
-		if b == null and not lvl.busy:
+		# Before the fight there can be talk (U moves it on); only give up once a fight has come
+		# and gone, or nothing has started after 60 s.
+		if b == null and not lvl.busy and (seen_battle or t > 60.0):
 			return
+		if b != null:
+			seen_battle = true
 		if b and is_instance_valid(b) and b._choosing == "menu" and turn_shots < 3:
 			await _wait(0.3)
 			turn_shots += 1
@@ -426,12 +424,27 @@ func _fight() -> void:
 		if b and not shot_at.is_empty() and t >= shot_at[0]:
 			shot_at.pop_front()
 			await _shot("battle")
+		if b and is_instance_valid(b):
+			await _unstick(b)
 		await _tap(KEY_U)
 		await _wait(0.12)
 		t += 0.2
 		if b and not is_instance_valid(b):
 			b = null
 	print("[pilot] battle timed out")
+
+
+## Always pressing U gets stuck on a greyed-out option (no STAMINA for the move, ITEMS already
+## used this turn): back out to the top of the turn menu and GUARD instead.
+func _unstick(b: Node) -> void:
+	if b._choosing != "menu" or b._options.is_empty() or not b._options[b._index].has("blocked"):
+		return
+	for i in 3:
+		await _tap(KEY_I)
+		await _wait(0.1)
+	await _tap(KEY_S)
+	await _tap(KEY_S)
+	await _wait(0.1)
 
 
 func _shot(name: String) -> void:
