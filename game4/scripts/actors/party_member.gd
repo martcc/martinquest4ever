@@ -55,6 +55,8 @@ const ART := {
 			# Knocked out: goes stiff and falls flat on his back, no stagger.
 			"down": ["res://assets/party/sanjeev_down.png", 176, [0, 1, 2, 3, 4], 1000.0 / 90.0],
 			"wake": ["res://assets/party/sanjeev_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
+			# Digging through rubble (the gym's way to the SAC).
+			"rifle": ["res://assets/party/sanjeev_rifle.png", 112, [0, 1, 0, 2, 3, 2], 5.0, true],
 			# Melee: staff poke. Magic: points the wand and casts.
 			"attack": ["res://assets/party/sanjeev_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			"cast": ["res://assets/party/sanjeev_cast.png", 96, [0, 1, 2, 3, 3], 1000.0 / 160.0],
@@ -78,6 +80,8 @@ const ART := {
 			# Knocked out: sits down on the floor and reads the Torah.
 			"down": ["res://assets/party/joseph_down.png", 144, [0, 1, 2, 3], 1000.0 / 220.0],
 			"wake": ["res://assets/party/joseph_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
+			# Digging through rubble (the gym's way to the SAC).
+			"rifle": ["res://assets/party/joseph_rifle.png", 112, [0, 1, 0, 2, 3, 2], 5.0, true],
 			# Melee: a punch, hot dog staff still in his other hand.
 			"attack": ["res://assets/party/joseph_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 		},
@@ -101,6 +105,8 @@ var facing := 1
 var sprite: AnimatedSprite2D
 ## True while the crouch animation plays backwards to stand up.
 var _rising := false
+## Low places (the tunnel): stays crouched the whole time, whatever the crouch key says.
+var force_crouch := false
 ## True once use_side_idle() has swapped the idle for a side-on pose (it then mirrors with facing).
 var side_idle := false
 
@@ -241,14 +247,18 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if not scripted and not sprite.animation in [&"idle", &"down", &"wake", &"rifle", &"puke_in", &"puke"]:
+		if force_crouch and not scripted and sprite.sprite_frames.has_animation(&"crouch_idle"):
+			# too low to stand (the tunnel): stays down through talk, rumbles and fades too
+			if sprite.animation != &"crouch_idle":
+				sprite.play(&"crouch_idle")
+		elif not scripted and not sprite.animation in [&"idle", &"down", &"wake", &"rifle", &"puke_in", &"puke"]:
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")
 	var moving := absf(dir) > 0.2
 	var frames := sprite.sprite_frames
 	var can_crouch := frames.has_animation(&"crouch")
-	var crouch := can_crouch and Input.is_action_pressed(&"crouch")
+	var crouch := can_crouch and (force_crouch or Input.is_action_pressed(&"crouch"))
 	if moving:
 		face(int(signf(dir)))
 		var step := speed * (CROUCH_SPEED if crouch else 1.0)
@@ -312,7 +322,12 @@ func get_up(time := 0.7) -> void:
 		sprite.play(&"idle")
 		return
 	if sprite.animation == &"down":
-		sprite.play_backwards(&"down")
+		if sprite.sprite_frames.has_animation(&"wake"):
+			# Knocked out in a fight: gets back up with the wake-up animation (comes to, props up,
+			# gets to a knee and stands) instead of the fall played backwards.
+			sprite.play(&"wake")
+		else:
+			sprite.play_backwards(&"down")
 		await sprite.animation_finished
 		sprite.play(&"idle")
 		return

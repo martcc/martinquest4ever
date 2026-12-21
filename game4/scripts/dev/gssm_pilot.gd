@@ -63,6 +63,8 @@ func _run() -> void:
 	await _tap(KEY_E)
 	await _wait(1.2)
 	print("[pilot] area: ", lvl.area_id)
+	# Talk through the gym's entrance lines (Joseph, then Sanjeev about the rubble).
+	await _settle(true)
 	await _shot("gym")
 	# Walk left into the battle.
 	_press(KEY_A)
@@ -187,6 +189,7 @@ func _run_moves() -> void:
 				b = c
 	while b.enemies.is_empty():
 		await _wait(0.1)
+	RPG.add_item("Banana", 1)
 	for e: Dictionary in b.enemies:
 		e["hp"] = 12
 		e["max"] = 12
@@ -197,6 +200,7 @@ func _run_moves() -> void:
 	var hp := {}
 	var ben_turns := 0
 	var jo_turns := 0
+	var item_tried := false
 	var last_log := ""
 	var t := 0.0
 	while t < 300.0 and is_instance_valid(b) and b.visible:
@@ -214,6 +218,23 @@ func _run_moves() -> void:
 			for c: Dictionary in b.party + b.enemies:
 				for e: Dictionary in c.get("effects", []):
 					print("[pilot]   effect on %s: %s %d turns" % [c["name"], e["kind"], e["turns"]])
+		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "sanjeev" and b._menu_title.text.begins_with("SANJEEV") and not item_tried:
+			# one free item, then still a move
+			item_tried = true
+			await _wait(0.3)
+			await _tap(KEY_S)              # ITEMS
+			await _tap(KEY_U)
+			await _wait(0.2)
+			print("[pilot] items: ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
+			await _tap(KEY_U)              # first item
+			await _wait(0.2)
+			await _tap(KEY_U)              # first target
+			while b._choosing != "menu":
+				await _wait(0.1)
+			await _wait(0.3)
+			await _shot("sanjeev_after_item")
+			print("[pilot] after the item, still %s's turn: %s, ITEMS: %s" % [b._current["name"], b._menu_title.text, b._options[1].get("blocked", "open")])
+			continue
 		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "joseph" and b._menu_title.text.begins_with("JOSEPH") and jo_turns < 3:
 			jo_turns += 1
 			await _wait(0.3)
@@ -268,14 +289,7 @@ func _run_moves() -> void:
 			await _tap(KEY_U)            # target
 			await _wait(0.1)
 			continue
-		if b._choosing == "menu" and not b._options.is_empty() and b._options[b._index].has("blocked"):
-			# out of STAMINA: back to the top and GUARD
-			for i in 3:
-				await _tap(KEY_I)
-				await _wait(0.1)
-			await _tap(KEY_S)
-			await _tap(KEY_S)
-			await _wait(0.1)
+		await _unstick(b)
 		await _tap(KEY_U)
 		await _wait(0.05)
 		t += 0.13
@@ -394,12 +408,25 @@ func _fight() -> void:
 	var t := 0.0
 	var shot_at := [3.0, 16.0]
 	var turn_shots := 0
-	while t < 240.0:
+	var seen_battle := false
+	while t < 400.0:
 		for c in lvl.get_children():
 			if c.get_script() == lvl.BATTLE:
 				b = c
-		if b == null and not lvl.busy:
+		# Before the fight there can be talk (U moves it on); only give up once a fight has come
+		# and gone, or nothing has started after 60 s.
+		if b == null and not lvl.busy and (seen_battle or t > 60.0):
 			return
+		if b != null and not seen_battle:
+			seen_battle = true
+			# The pilot only ever picks the first move, which isn't enough to win the gym fight
+			# at the real numbers: give the party 40 HP and max ATTACK so the test reaches the end.
+			while is_instance_valid(b) and b.party.is_empty():
+				await _wait(0.1)
+			for p: Dictionary in b.party:
+				p["hp"] = 40
+				p["max"] = 40
+				p["atk"] = 20
 		if b and is_instance_valid(b) and b._choosing == "menu" and turn_shots < 3:
 			await _wait(0.3)
 			turn_shots += 1
@@ -407,12 +434,27 @@ func _fight() -> void:
 		if b and not shot_at.is_empty() and t >= shot_at[0]:
 			shot_at.pop_front()
 			await _shot("battle")
+		if b and is_instance_valid(b):
+			await _unstick(b)
 		await _tap(KEY_U)
 		await _wait(0.12)
 		t += 0.2
 		if b and not is_instance_valid(b):
 			b = null
 	print("[pilot] battle timed out")
+
+
+## Always pressing U gets stuck on a greyed-out option (no STAMINA for the move, ITEMS already
+## used this turn): back out to the top of the turn menu and GUARD instead.
+func _unstick(b: Node) -> void:
+	if b._choosing != "menu" or b._options.is_empty() or not b._options[b._index].has("blocked"):
+		return
+	for i in 3:
+		await _tap(KEY_I)
+		await _wait(0.1)
+	await _tap(KEY_S)
+	await _tap(KEY_S)
+	await _wait(0.1)
 
 
 func _shot(name: String) -> void:

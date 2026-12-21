@@ -7,8 +7,13 @@ on, in line with the side-scrolling view. Then everything is wrecked: grime, pee
 holes in the roof letting light in, fallen banners and ceiling panels, broken planks, a torn net,
 warped boards and debris.
 
+Past the courtyard door, on the right (x 496-640), the way to the SAC: the ceiling has come down
+in front of its doorway, leaving a heap of concrete, block and rebar. tools/build_gym.py also
+writes assets/gssm/gym_rubble_hole.png, the crack dug through the bottom of the heap (a decal the
+level lays on once it's found; HOLE_AT is where its top-left goes, in bg pixels).
+
 Things in data/gssm_level.json line up with it (bg x = level x / 4): hallway door 35, weight racks
-90, volleyball bin 190, the fight 337 (in front of the bleachers), courtyard door 470.
+90, volleyball bin 190, the fight 337 (in front of the bleachers), courtyard door 470, rubble 592.
 Run from game4/:  python tools/build_gym.py
 """
 from pathlib import Path
@@ -17,7 +22,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H = 512, 150
+W, H = 640, 150
 WALL_TOP, FLOOR_Y = 14, 112
 rnd = random.Random(11)
 nrng = np.random.default_rng(11)
@@ -364,6 +369,65 @@ for hx, hy in ((480, 56), (112, 66)):                    # holes punched through
     rect(hx, hy, hx + 9, hy + 6, (30, 28, 30))
     rect(hx - 1, hy + 6, hx + 10, hy + 7, (120, 120, 116))
 
+
+# ------------------------------------------------------------------ the way to the SAC, caved in
+# A plain single doorway with a SAC sign, the roof above it fallen in, and the rubble burying it
+# completely: only slivers of black peek out at the top corners until it's dug.
+SAC_X0, SAC_X1, SAC_TOP = 576, 610, 72
+rect(SAC_X0 - 3, SAC_TOP - 3, SAC_X1 + 3, FLOOR_Y, (84, 84, 88))  # frame
+rect(SAC_X0, SAC_TOP, SAC_X1, FLOOR_Y, (22, 20, 24))              # dark beyond
+rect(SAC_X0 + 6, SAC_TOP - 13, SAC_X0 + 28, SAC_TOP - 5, (24, 40, 84))   # sign
+text(SAC_X0 + 11, SAC_TOP - 11, "SAC", (220, 222, 230))
+line(SAC_X0 + 6, SAC_TOP - 5, SAC_X0 + 10, SAC_TOP - 2, (60, 60, 64))    # hanging off one screw
+# the roof over it, gone: sky, and slabs of ceiling hanging down
+for y in range(0, WALL_TOP + 6):
+    j = rnd.randint(-2, 2)
+    rect(536 + j + y // 3, y, 632 + rnd.randint(-2, 2) - y // 4, y + 1, (148, 150, 150))
+for sx, sw, drop in ((538, 20, 18), (566, 14, 26), (604, 22, 14)):
+    for k in range(drop):
+        rect(sx + k // 3, WALL_TOP - 2 + k, sx + sw - k // 4, WALL_TOP - 1 + k, (96, 96, 100) if k % 4 else (120, 120, 124))
+    rect(sx + drop // 3, WALL_TOP - 2 + drop, sx + sw - drop // 4, WALL_TOP + drop, (60, 60, 64))
+for k in range(30):                                               # rebar poking out
+    px(580 + k // 2, WALL_TOP + 2 + k, (120, 70, 40))
+    px(612 - k // 3, WALL_TOP + 4 + k, (110, 64, 36))
+# the heap: chunks piled back to front, tallest in front of the doorway
+def heap_h(x):
+    return max(0.0, 52 * (1 - ((x - 592) / 64) ** 2))
+chunks = []
+# packed rubble filling the doorway itself, up to just under the lintel; the two top corners
+# are left open a few pixels so a little black shows
+for _ in range(260):
+    x = rnd.uniform(SAC_X0 + 2, SAC_X1 - 2)
+    edge = min(x - SAC_X0, SAC_X1 - x)
+    lift = 0 if edge > 7 else (7 - edge) * 0.9
+    chunks.append((rnd.uniform(SAC_TOP + 1 + lift, FLOOR_Y - 2), x))
+for _ in range(420):
+    x = rnd.uniform(522, 640)
+    top = FLOOR_Y + 8 - heap_h(x) * rnd.uniform(0.15, 1.0)
+    chunks.append((top, x))
+chunks.sort()
+for top, x in chunks:
+    inside = SAC_X0 < x < SAC_X1 and top < 92
+    w = rnd.randint(3, 6) if inside else rnd.randint(4, 12)
+    h = rnd.randint(3, 8)
+    tone = rnd.choice([(150, 150, 148), (128, 128, 128), (170, 168, 160), (110, 108, 104), (188, 188, 182), (96, 90, 84)])
+    x0, y0 = int(x - w / 2), int(top)
+    rect(x0, y0, x0 + w, y0 + h, tone)
+    rect(x0, y0, x0 + w, y0 + 1, tuple(min(255, c + 30) for c in tone))      # lit top
+    rect(x0, y0 + h - 1, x0 + w, y0 + h, (40, 40, 44))                         # shadow under
+    if tone == (188, 188, 182) and rnd.random() < 0.6:                       # a chunk of block wall
+        rect(x0 + w // 2, y0 + 1, x0 + w // 2 + 1, y0 + h - 1, (160, 160, 154))
+for _ in range(10):                                               # rebar and a bent pipe
+    x = rnd.randint(540, 636)
+    y = int(FLOOR_Y + 6 - heap_h(x) * rnd.uniform(0.3, 0.9))
+    line(x, y, x + rnd.randint(-8, 8), y - rnd.randint(4, 10), (118, 68, 38))
+line(560, 100, 600, 74, (90, 94, 100))
+line(560, 101, 600, 75, (64, 68, 74))
+for _ in range(160):                                              # grit spilling over the floor
+    x = int(nrng.normal(592, 40))
+    y = rnd.randrange(FLOOR_Y + 2, H)
+    rect(x, y, x + rnd.randint(1, 3), y + 1, rnd.choice([(140, 140, 138), (110, 108, 104), (170, 168, 160)]))
+
 # ------------------------------------------------------------------ light
 light = np.full((H, W), 0.8)
 yy, xx = np.mgrid[0:H, 0:W]
@@ -381,3 +445,26 @@ im = Image.fromarray(out, "RGB").quantize(colors=64, method=Image.Quantize.MEDIA
 dest = ROOT / "assets" / "gssm" / "bg_gym.png"
 im.save(dest)
 print("wrote", dest)
+
+# The crack dug through the bottom of the heap: dark, ragged, a few stones pushed out to the sides.
+HOLE_AT = (580, 92)
+hw, hh = 26, 22
+hole = np.zeros((hh, hw, 4), np.uint8)
+hr = random.Random(5)
+for y in range(hh):
+    t = y / (hh - 1)
+    half = 3 + 7 * min(1.0, t * 1.6) + hr.uniform(-1, 1)
+    cx = hw / 2 + hr.uniform(-0.6, 0.6)
+    for x in range(hw):
+        d = abs(x - cx)
+        if d <= half:
+            k = 1 - d / (half + 1)
+            hole[y, x] = (int(10 + 10 * (1 - k)), int(8 + 8 * (1 - k)), int(12 + 8 * (1 - k)), 255)
+        elif d <= half + 1.5:
+            hole[y, x] = (70, 70, 72, 255)                     # broken edge
+for sx, sy in ((1, 14), (20, 15), (3, 18), (22, 18)):          # stones shoved aside
+    hole[sy:sy + 2, sx:sx + 3] = (160, 160, 156, 255)
+    hole[sy + 2, sx:sx + 3] = (50, 50, 54, 255)
+hdest = ROOT / "assets" / "gssm" / "gym_rubble_hole.png"
+Image.fromarray(hole, "RGBA").save(hdest)
+print("wrote", hdest, "at", HOLE_AT)

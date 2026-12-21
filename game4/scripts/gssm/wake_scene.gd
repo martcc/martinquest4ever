@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Chapter 1 opening (new game only). You come to on the courtyard lawn inside a cloud of darkness:
 ## only your own character is visible, and the clear spot around you throbs like a headache.
-## You talk to yourself, get up, close your eyes (eyelids shut the screen) and count to three.
+## You talk to yourself, get up, close your eyes (the screen cuts to black) and count to three.
 ## The other two lie somewhere else in the courtyard, out of sight in the dark. You open your
 ## eyes, the picture starts close on you and pulls back over the courtyard with the wind blowing,
 ## and at the end of the pull-back the other two get up (the level does that part). The wind
@@ -16,7 +16,7 @@ const LINES := {
 	"standing": [["player", "I need to get it together..."]],
 	"eyes_closed": [
 		["player", "..."],
-		["player", "Okay... on three..."],
+		["player", "Ok... on three..."],
 		["player", "One..."],
 		["player", "Two..."],
 	],
@@ -28,7 +28,7 @@ const LINES := {
 	"huddle_1": [
 		["joseph", "Bro... what happened to the school?", "joseph_old"],
 		["sanjeev", "Benjamin, what's going on?"],
-		["ben", "Sanjeev, if I knew, I would tell you."],
+		["ben", "Sanjeev. If I knew I would tell you."],
 		["ben", "I woke up here, same as you."],
 		["sanjeev", "Well... why am I wearing these robes... and..."],
 	],
@@ -48,7 +48,7 @@ const LINES := {
 		["joseph", "I also have this Glizzy Staff?"],
 		["ben", "You must be some sort of [b]Glizzy Rabi[/b]."],
 		["ben", "And Sanjeev, you're wearing a blue robe, you're, like, the [b]Duke Wizard[/b]?"],
-		["sanjeev", "Okay, and what are you?"],
+		["sanjeev", "Ok, and what are you?"],
 		["ben", "Ummm. [b]Archer Guy[/b]?"],
 	],
 	# (Ben slips into his shadow)
@@ -175,10 +175,8 @@ func play() -> void:
 	await p.get_up(1.1)
 	await get_tree().create_timer(0.4).timeout
 	await level.say_lines(LINES["standing"])
-	# A slow blink that stays shut.
-	await _eyes(0.35, 0.5)
-	await _eyes(0.6, 0.35)
-	await _eyes(0.0, 0.9)
+	# Eyes shut: the screen just cuts to black (no eyelids closing; they only open).
+	_mat.set_shader_parameter("eye_open", 0.0)
 	await get_tree().create_timer(0.8).timeout
 	await level.say_lines(LINES["eyes_closed"])
 	# Eyes open: the picture is close on you, and the darkness is gone.

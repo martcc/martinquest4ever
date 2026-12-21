@@ -26,6 +26,7 @@
 					"id": "bash",
 					"name": "GLIZZY BASH",
 					"anim": "bash",
+					"melee": true,
 					"power": 3,
 					"stamina": 2,
 					"desc": "Bashes them over the head with the glizzy. Power 3.",
@@ -43,6 +44,7 @@
 					"id": "rizz",
 					"name": "RIZZ",
 					"anim": "rizz",
+					"melee": true,
 					"rizz": 3,
 					"mana": 3,
 					"desc": "Walks up and rizzes an enemy: it can't attack Joseph for its next 3 turns (unless he's the only one left).",
@@ -159,7 +161,7 @@
 					"arrows": true,
 					"dark_bonus": 1,
 					"ranged": true,
-					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the power. From the Closet: +1 in the dark, and Ben doesn't lose the 1 damage everyone else does in the dark.",
+					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the power. From the Closet: +1 in the dark.",
 					"kind": "physical"
 				},
 				{
@@ -216,6 +218,16 @@
 			"arrow": true,
 			"power": 5,
 			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight Ben gets back half of the ones he shot (rounded up)."
+		},
+		"Small Health Potion": {
+			"icon": "potion",
+			"battle": "support",
+			"heal": 2,
+			"desc": "Heals 2 HP."
+		},
+		"Office Key": {
+			"icon": "key",
+			"desc": "Coach O'Connor had it on him. It opens the locked door in Dr. Parshall's office."
 		}
 	},
 	"enemies": {

@@ -19,8 +19,8 @@ extends CanvasLayer
 ## - Turn order: everyone is ranked by STAMINA points once at the start of the fight (ties decided at random)
 ##   and numbered 1 to n; each fighter has a little numbered triangle over their head, blue for the
 ##   party, red for enemies, green for whoever's turn it is.
-## - Darkness (the gym): everyone but Ben (From the Closet) hits for 1 less, and Ben's bow hits
-##   harder. Sanjeev's LIGHT ends it.
+## - Darkness (the gym): Ben's bow hits for 1 more (From the Closet) and SHADOW BACKSHOT works.
+##   Nobody else is affected.
 ## - Joseph's Rizz Bolt keeps zapping its target for 1 at the start of his turns until he gets hit.
 ##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
@@ -31,6 +31,7 @@ extends CanvasLayer
 ##   prayer at a time. RIZZ (3 MANA): the enemy can't attack Joseph for 3 of its turns (pops if
 ##   he's the last one standing). Effects show as icons with turns left, in a row with the turn
 ##   triangle over the fighter's head.
+## - ITEMS: one item a turn doesn't use the turn up; after it you still pick a move.
 ## - Everyone down = try again.
 ##
 ## Controls: W/S to pick, A/D (or W/S) to move the target arrow, U/E/Enter to confirm, I/Esc to go back a menu.
@@ -180,6 +181,8 @@ var _targets: Array[Dictionary] = []
 var _hit_sfx: AudioStreamPlayer
 ## Joseph's prayer waiting to land at the start of his next turn: {"prayer": {...}, "target": c}.
 var _prayer: Dictionary = {}
+## Used this turn's free item already (ITEMS greys out until the next turn).
+var _item_used := false
 var _pray_glow: Node2D = null
 
 
@@ -708,12 +711,27 @@ func _party_turn(c: Dictionary) -> void:
 	bob.tween_property(node, "position:y", c["y"], 0.25)
 	_turn_portrait.set_who(c["id"])
 	_turn_name.text = c["name"]
-	_show_turn_box(true)
-	_refresh()
-	var picked: Array = await _turn_menu(c)
-	_show_turn_box(false)
+	# One item a turn is free: use it, then still pick a move.
+	_item_used = false
+	var picked: Array = []
+	while true:
+		_show_turn_box(true)
+		_refresh()
+		picked = await _turn_menu(c)
+		_show_turn_box(false)
+		if String(picked[0].get("kind", "")) == "item" and not _item_used:
+			_item_used = true
+			await _do_party_action(c, picked[0], picked[1])
+			if c["down"] or _alive(enemies).is_empty() or _alive(party).is_empty():
+				picked = []
+				break
+			continue
+		break
 	bob.kill()
 	node.position.y = c["y"]
+	if picked.is_empty():
+		_refresh()
+		return
 	await _do_party_action(c, picked[0], picked[1])
 	if c["id"] == "sanjeev" and monkey_turns > 0:
 		monkey_turns -= 1
@@ -754,11 +772,15 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 		_say("%s: WHAT WILL YOU DO?" % c["name"])
 		var root := [
 			{"name": "ACTIONS", "desc": "Fight. PHYSICAL moves use STAMINA, MAGIC uses MANA."},
-			{"name": "ITEMS", "desc": "Use something from the bag. Bananas, batteries..."},
+			{"name": "ITEMS", "desc": "Use something from the bag. One item a turn, and you still get to act after it."} if not _item_used else
+				{"name": "ITEMS", "blocked": "Already used an item this turn.", "desc": "One item a turn. Pick a move now."},
 			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take half damage (after DEFENSE) and get back 1 STAMINA. (MANA only comes back with a long rest or a potion.)"}]
 		var r: int = await _choose_option(c["name"], root, false)
 		if r == 2:
 			return [root[2], {}]
+		if r == 1 and root[1].has("blocked"):
+			_say(root[1]["blocked"])
+			continue
 		if r == 1:
 			var it: Variant = await _items_menu(c)
 			if it != null:
@@ -1017,8 +1039,6 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		var flat := 0
 		if dark and act.has("dark_bonus"):
 			flat += int(act["dark_bonus"])
-		if dark and c["id"] != "ben":
-			flat -= 1
 		if act.has("rizz"):
 			await _rizz_heart(t, int(act["rizz"]))
 			continue
