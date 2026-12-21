@@ -16,7 +16,7 @@ const LINES := {
 	"standing": [["player", "I need to get it together..."]],
 	"eyes_closed": [
 		["player", "..."],
-		["player", "Okay... on three..."],
+		["player", "Ok... on three..."],
 		["player", "One..."],
 		["player", "Two..."],
 	],
@@ -28,7 +28,7 @@ const LINES := {
 	"huddle_1": [
 		["joseph", "Bro... what happened to the school?", "joseph_old"],
 		["sanjeev", "Benjamin, what's going on?"],
-		["ben", "Sanjeev, if I knew, I would tell you."],
+		["ben", "Sanjeev. If I knew I would tell you."],
 		["ben", "I woke up here, same as you."],
 		["sanjeev", "Well... why am I wearing these robes... and..."],
 	],
@@ -48,7 +48,7 @@ const LINES := {
 		["joseph", "I also have this Glizzy Staff?"],
 		["ben", "You must be some sort of [b]Glizzy Rabi[/b]."],
 		["ben", "And Sanjeev, you're wearing a blue robe, you're, like, the [b]Duke Wizard[/b]?"],
-		["sanjeev", "Okay, and what are you?"],
+		["sanjeev", "Ok, and what are you?"],
 		["ben", "Ummm. [b]Archer Guy[/b]?"],
 	],
 	# (Ben slips into his shadow)
