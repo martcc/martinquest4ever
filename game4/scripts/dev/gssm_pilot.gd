@@ -155,7 +155,7 @@ func _settle(shoot := false) -> void:
 ## Watches the fight every frame and grabs one shot each of: someone walking over, Ben's arrow
 ## in flight, and a red hit flash.
 func _watch_fight() -> void:
-	var want := {"battle_walk": true, "battle_arrow": true, "battle_hit": true}
+	var want := {"battle_walk": true, "battle_bow": true, "battle_arrow": true, "battle_hit": true}
 	var t := 0.0
 	while not want.is_empty() and t < 200.0:
 		await get_tree().process_frame
@@ -168,6 +168,9 @@ func _watch_fight() -> void:
 			continue
 		for c: Dictionary in b.party:
 			var pm := c["node"] as PartyMember
+			if want.has("battle_bow") and pm.sprite.animation == &"bow" and pm.sprite.frame == 2:
+				want.erase("battle_bow")
+				await _shot("battle_bow")
 			if want.has("battle_walk") and pm.sprite.animation == &"walk" and absf(pm.position.x - c["x"]) > 60.0:
 				want.erase("battle_walk")
 				await _shot("battle_walk")

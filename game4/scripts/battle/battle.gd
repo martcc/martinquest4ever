@@ -878,8 +878,14 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 		for n in names:
 			if pm.sprite.sprite_frames.has_animation(n):
 				pm.sprite.play(n)
-				await pm.sprite.animation_finished
 				played = true
+				if n == &"bow":
+					# the arrow leaves on the release frame and flies while he finishes the motion
+					while pm.sprite.is_playing() and pm.sprite.frame < 4:
+						await get_tree().process_frame
+					await _arrow_shot(node, focus)
+				if pm.sprite.is_playing():
+					await pm.sprite.animation_finished
 				break
 	if not played:
 		var x := node.position.x
@@ -891,7 +897,7 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 			tw.tween_property(node, "position:x", x + 26.0, 0.08)
 			tw.tween_property(node, "position:x", x, 0.14)
 		await tw.finished
-	if act.get("ranged", false) and not magic:
+	if act.get("ranged", false) and not magic and not played:
 		await _arrow_shot(node, focus)
 	if node is PartyMember and played:
 		(node as PartyMember).sprite.play(&"idle")
@@ -908,7 +914,8 @@ func _arrow_shot(from: Node2D, focus: Dictionary) -> void:
 	tip.polygon = PackedVector2Array([Vector2(22, -5), Vector2(32, 0), Vector2(22, 5)])
 	tip.color = Color(0.8, 0.82, 0.88)
 	a.add_child(tip)
-	var start := from.position + Vector2(30, -110)
+	# where the arrow sits on the bow at the release frame (source px from the feet, x2.75 art scale)
+	var start := from.position + Vector2(30, -65) * 2.75 * from.scale.x
 	var end := Vector2(focus["x"] - 20.0, focus["top"] + 70.0)
 	a.position = start
 	_stage.add_child(a)

@@ -15,7 +15,8 @@ const PLACEHOLDER_SCALE := {}
 ## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
 ## the bottom. scale puts them at Martin's on-screen height. Each animation is [frames, fps, loops].
 ## idle and walk are required; crouch (going down, played backwards to stand), crouch_idle and
-## crouch_walk are used when the character has them.
+## crouch_walk are used when the character has them. An animation can come from its own strip:
+## a fourth entry {"tex", "w", "h"} (feet still 2 px above that strip's bottom).
 const ART := {
 	"ben": {
 		"tex": "res://assets/party/ben_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 76 px figure -> 209 px
@@ -25,6 +26,8 @@ const ART := {
 		"crouch": [[10, 11, 12, 13], 14.0, false],
 		"crouch_idle": [[13], 1.0, true],
 		"crouch_walk": [[14, 15, 16, 17, 18, 19, 20, 21], 1000.0 / 150.0, true],
+		# draw, aim, release on frame 4, back to rest (the battle fires the arrow on frame 4)
+		"bow": [[0, 1, 2, 3, 4, 5], 1000.0 / 110.0, false, {"tex": "res://assets/party/ben_bow.png", "w": 96, "h": 112}],
 	},
 	"sanjeev": {
 		"tex": "res://assets/party/sanjeev_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 77 px to the hat brim -> 6'0"
@@ -69,12 +72,23 @@ func _ready() -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Feet on the node's position.
 	if ART.has(id):
-		sprite.offset = Vector2(0, -ART[id]["h"] / 2.0 + 2.0)
+		sprite.animation_changed.connect(_fit_offset)
 	else:
 		sprite.offset = Vector2(0, -FRAME_H / 2.0)
 	add_child(sprite)
 	sprite.play(&"idle")
+	if ART.has(id):
+		_fit_offset()
 	face(facing)
+
+
+## Keeps the feet on the node's position for animations whose strip is a different height.
+func _fit_offset() -> void:
+	var entry: Variant = ART[id].get(String(sprite.animation))
+	var h: float = ART[id]["h"]
+	if entry is Array and entry.size() > 3:
+		h = entry[3]["h"]
+	sprite.offset = Vector2(0, -h / 2.0 + 2.0)
 
 
 static func pixel_scale(who: String) -> float:
@@ -111,16 +125,25 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 	var tex: Texture2D = load(art["tex"])
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk", &"staff_raise"]:
-		if not art.has(anim):
+	for key: String in art:
+		if not art[key] is Array:
 			continue
+		var anim := StringName(key)
+		var entry: Array = art[key]
+		var src := tex
+		var w: int = art["w"]
+		var h: int = art["h"]
+		if entry.size() > 3:
+			src = load(entry[3]["tex"])
+			w = entry[3]["w"]
+			h = entry[3]["h"]
 		frames.add_animation(anim)
-		frames.set_animation_speed(anim, art[anim][1])
-		frames.set_animation_loop(anim, art[anim][2] if art[anim].size() > 2 else true)
-		for i in art[anim][0]:
+		frames.set_animation_speed(anim, entry[1])
+		frames.set_animation_loop(anim, entry[2] if entry.size() > 2 else true)
+		for i in entry[0]:
 			var at := AtlasTexture.new()
-			at.atlas = tex
-			at.region = Rect2(i * art["w"], 0, art["w"], art["h"])
+			at.atlas = src
+			at.region = Rect2(i * w, 0, w, h)
 			frames.add_frame(anim, at)
 	return frames
 
