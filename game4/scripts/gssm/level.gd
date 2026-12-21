@@ -632,6 +632,8 @@ func say_lines(lines: Array) -> void:
 		var who: String = l[0]
 		if who == "player":
 			who = player.id
+		# optional third entry: a different portrait for this one line
+		var face: String = String(l[2]) if l.size() > 2 else ""
 		if who == "DM":
 			await _talk_box.say("DM", DM_COLOR, l[1], VOICE_PITCH["DM"], "")
 		elif not Game.PARTY_INFO.has(who):
@@ -639,22 +641,20 @@ func say_lines(lines: Array) -> void:
 			await _talk_box.say(who, Color(0.75, 0.2, 0.18), l[1], 0.7, "")
 		else:
 			var info: Dictionary = Game.PARTY_INFO[who]
-			await _talk_box.say(info["name"], info["color"], l[1], VOICE_PITCH.get(who, 0.8), who)
+			await _talk_box.say(info["name"], info["color"], l[1], VOICE_PITCH.get(who, 0.8), face if face != "" else who)
 
 
 # ------------------------------------------------------------------ wake up, battle
 
 func _wake_up(wake: Node) -> void:
 	# You come to in the dark (wake_scene.gd). At the end of the pull-back the other two get up
-	# where they lay and stay there.
+	# where they lay, walk over and the three of you talk; then they follow you.
 	await wake.play()
 	for f in followers:
 		f.get_up(1.1)
 		await get_tree().create_timer(0.6).timeout
 	await get_tree().create_timer(1.0).timeout
-	get_tree().create_timer(3.0).timeout.connect(wake.queue_free)  # after the wind fades
-	await say_lines([["DM", "You wake up in the courtyard of GSSM, dressed as adventurers."],
-		["DM", "The school is caved in and overgrown. Nobody has been here in a long time. It smells like death."]])
+	await wake.huddle()
 
 
 func _start_battle(t: Dictionary) -> void:

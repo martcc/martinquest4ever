@@ -4,7 +4,9 @@ extends CanvasLayer
 ## You talk to yourself, get up, close your eyes (eyelids shut the screen) and count to three.
 ## The other two lie somewhere else in the courtyard, out of sight in the dark. You open your
 ## eyes, the picture starts close on you and pulls back over the courtyard with the wind blowing,
-## and at the end of the pull-back the other two get up (the level does that part).
+## and at the end of the pull-back the other two get up (the level does that part). The wind
+## settles into the courtyard's background noise, the other two walk over and the three of you
+## talk it out (huddle()); then they line up behind you and you can move.
 ##
 ## Lines are in LINES below. The level calls play() once the screen starts fading in.
 
@@ -22,6 +24,46 @@ const LINES := {
 		["player", "...."],
 		["player", "what the fuck?"],
 	],
+	# Third entry (optional) = portrait to use for that line instead of the speaker's own.
+	"huddle_1": [
+		["joseph", "Bro... what happened to the school?", "joseph_old"],
+		["sanjeev", "Benjamin, what's going on?"],
+		["ben", "Sanjeev. If I knew I would tell you."],
+		["ben", "I woke up here, same as you."],
+		["sanjeev", "Well... why am I wearing these robes... and..."],
+	],
+	# (sniff)
+	"huddle_2": [
+		["sanjeev", "WHAT IS THAT SMELL?"],
+		["joseph", "God, that fucking REEKS."],
+		["sanjeev", "Benjamin, do you smell that?"],
+		["ben", "No, Sanjeev, I don't smell the rotting flesh 10 feet away from us."],
+		["joseph", "Guys, seriously."],
+		["joseph", "What happened to the school?", "joseph_old"],
+		["ben", "I don't know. But it's clear a lot of things have changed since graduation."],
+		["joseph", "Does anyone remember how we got here?"],
+		["joseph", "Or how we got into these clothes?"],
+		["sanjeev", "Joseph, why do you have a Yamaca on? I thought you got arrested at Columbia protesting for Palestine?"],
+		["joseph", "Dude, I don't know."],
+		["joseph", "I also have this Glizzy Staff?"],
+		["ben", "You must be some sort of [b]Glizzy Rabi[/b]."],
+		["ben", "and Sanjeev, you're wearing a blue robe, you're, like, the [b]Duke Wizard[/b]?"],
+		["sanjeev", "Ok, and what are you?"],
+		["ben", "Ummm. [b]Archer Guy[/b]?"],
+	],
+	# (Ben slips into his shadow)
+	"huddle_3": [["sanjeev", "BENJAMIN!"]],
+	# (Ben comes back out in the same spot)
+	"huddle_4": [
+		["sanjeev", "BENJAMIN! DON'T EVER DO THAT AGAIN!"],
+		["joseph", "What the hell was that Benjamin"],
+		["ben", "I have no idea... it just kinda happened"],
+		["joseph", "I don't think you're a normal archer. You just slipped into your own shadow."],
+		["sanjeev", "[b]The Shadow Born.[/b]"],
+		["joseph", "Maybe we can all do stuff like that?"],
+		["player", "Now Isn't the time to think about that though, we need to figure out what the hell is going on."],
+		["player", "Let's stick together for now."],
+	],
 }
 
 ## How close the picture starts when you open your eyes, and how long the pull-back takes.
@@ -30,6 +72,13 @@ const LINES := {
 ## Extra time on the wide shot, wind still blowing, before the others get up.
 @export var linger_time := 1.6
 const WIND := preload("res://assets/sfx/wind.wav")
+const AMBIENCE := preload("res://assets/sfx/ambience.wav")
+const SNIFF := preload("res://assets/sfx/sniff.wav")
+## How far from you the other two stand in the huddle.
+@export var huddle_gap := 115.0
+@export var walk_speed := 200.0
+
+var _ambience: AudioStreamPlayer
 
 ## Radius of the clear spot around you, in screen pixels.
 @export var clear_radius := 170.0
@@ -156,6 +205,100 @@ func play() -> void:
 	tw.tween_property(cam, "position:y", follow_y, zoom_out_time)
 	await tw.finished
 	await get_tree().create_timer(linger_time).timeout
-	# The wind dies down by itself while the others get up.
+	# The gust dies down into the courtyard's background noise (a quiet loop that stays on
+	# while you're in the courtyard).
+	_ambience = AudioStreamPlayer.new()
+	var loop: AudioStreamWAV = AMBIENCE.duplicate()
+	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	loop.loop_begin = 0
+	loop.loop_end = loop.data.size() / 2  # 16-bit mono: frames = bytes / 2
+	_ambience.stream = loop
+	_ambience.volume_db = -40.0
+	add_child(_ambience)
+	_ambience.play()
+	create_tween().tween_property(_ambience, "volume_db", -20.0, 3.0)
 	create_tween().tween_property(wind, "volume_db", -40.0, 3.0).finished.connect(wind.queue_free)
 	_rect.visible = false
+
+
+## After everyone is up: the other two walk over, the talk, then they fall in behind you.
+func huddle() -> void:
+	var p: PartyMember = level.player
+	var friends: Array = level.followers
+	# whoever is left of you stands on your left, the other on your right
+	var left: PartyMember = friends[0] if friends[0].position.x < friends[1].position.x else friends[1]
+	var right: PartyMember = friends[1] if left == friends[0] else friends[0]
+	await get_tree().create_timer(0.4).timeout
+	_walk_to(left, p.position.x - huddle_gap)
+	await _walk_to(right, p.position.x + huddle_gap)
+	await get_tree().create_timer(0.4).timeout
+	for f in friends:
+		f.face_towards(p.position.x)
+	await level.say_lines(LINES["huddle_1"])
+	var sniff := AudioStreamPlayer.new()
+	sniff.stream = SNIFF
+	sniff.volume_db = -4.0
+	add_child(sniff)
+	sniff.play()
+	await sniff.finished
+	sniff.queue_free()
+	await get_tree().create_timer(0.35).timeout
+	await level.say_lines(LINES["huddle_2"])
+	var ben := _member("ben")
+	await _sink(ben)
+	await level.say_lines(LINES["huddle_3"])
+	await _rise(ben)
+	await level.say_lines(LINES["huddle_4"])
+	# From here on they follow you again.
+	for f in friends:
+		f.hold = false
+
+
+## The ambience fades out once you leave the courtyard; then this node goes.
+func _physics_process(_delta: float) -> void:
+	if _ambience and level and level.area_id != "courtyard":
+		var a := _ambience
+		_ambience = null
+		create_tween().tween_property(a, "volume_db", -50.0, 1.5).finished.connect(queue_free)
+
+
+func _member(id: String) -> PartyMember:
+	if level.player.id == id:
+		return level.player
+	for f in level.followers:
+		if f.id == id:
+			return f
+	return null
+
+
+func _walk_to(m: PartyMember, x: float) -> void:
+	var d := absf(x - m.position.x)
+	if d < 4.0:
+		return
+	m.face(1 if x > m.position.x else -1)
+	m.sprite.play(&"walk")
+	var tw := create_tween()
+	tw.tween_property(m, "position:x", x, d / walk_speed)
+	await tw.finished
+	m.sprite.play(&"idle")
+
+
+## Ben melts into his own shadow and comes back up in the same spot (his battle "shadow" strip).
+func _sink(m: PartyMember) -> void:
+	await _frames(m, [0, 1, 2, 3, 4, 5, 6], 0.09)
+	await get_tree().create_timer(0.5).timeout
+
+
+func _rise(m: PartyMember) -> void:
+	await _frames(m, [6, 5, 4, 3, 2, 1, 0], 0.08)
+	m.sprite.play(&"idle")
+
+
+func _frames(m: PartyMember, frames: Array, step: float) -> void:
+	if not m.sprite.sprite_frames.has_animation(&"shadow"):
+		return
+	m.sprite.play(&"shadow")
+	m.sprite.pause()
+	for f in frames:
+		m.sprite.frame = f
+		await get_tree().create_timer(step).timeout

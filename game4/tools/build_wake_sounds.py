@@ -1,0 +1,68 @@
+"""Placeholder sounds for the chapter 1 wake-up, until recorded ones replace them (same names):
+  assets/sfx/wind.wav      ~7 s of gusting wind for the pull-back over the courtyard
+  assets/sfx/ambience.wav  10 s seamless loop of quiet wind, the courtyard's background noise
+  assets/sfx/sniff.wav     two quick sniffs (Sanjeev noticing the smell)
+Mono 22 kHz. Run from game4/:  python tools/build_wake_sounds.py
+"""
+from pathlib import Path
+import wave
+import numpy as np
+
+RATE = 22050
+SFX = Path(__file__).resolve().parent.parent / "assets" / "sfx"
+rng = np.random.default_rng(7)
+
+
+def lowpass(x, cutoff):
+    out = np.empty_like(x)
+    y = 0.0
+    for i in range(len(x)):
+        y += cutoff * (x[i] - y)
+        out[i] = y
+    return out
+
+
+def write(name, sig, peak=0.8):
+    sig = sig / np.max(np.abs(sig)) * peak
+    with wave.open(str(SFX / name), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes((sig * 32767).astype(np.int16).tobytes())
+    print("wrote", SFX / name)
+
+
+def wind(seconds, seed):
+    n = int(RATE * seconds)
+    x = np.random.default_rng(seed).standard_normal(n)
+    x = lowpass(lowpass(x, 0.02), 0.05)
+    t = np.arange(n) / RATE
+    gust = 0.55 + 0.3 * np.sin(2 * np.pi * 0.23 * t) + 0.15 * np.sin(2 * np.pi * 0.61 * t + 1.3)
+    return x * gust, t
+
+
+# Pull-back gust: fades in and out.
+w, t = wind(7.0, 7)
+write("wind.wav", w * np.minimum(1.0, t / 1.2) * np.minimum(1.0, (7.0 - t) / 1.8))
+
+# Background loop: the end crossfades into the start so it loops without a click.
+L, X = 10.0, 1.5
+a, t = wind(L + X, 11)
+n, nx = int(RATE * L), int(RATE * X)
+loop = a[:n].copy()
+fade = np.linspace(0.0, 1.0, nx)
+loop[:nx] = a[:nx] * fade + a[n:n + nx] * (1.0 - fade)
+write("ambience.wav", loop, 0.5)
+
+# Sniff sniff: short bursts of breathy noise, rising then cut.
+n = int(RATE * 0.75)
+x = rng.standard_normal(n)
+x = x - lowpass(x, 0.08)            # keep the hiss, drop the rumble
+x = lowpass(x, 0.35)
+env = np.zeros(n)
+for start, length in ((0.02, 0.16), (0.28, 0.24)):
+    s, ln = int(RATE * start), int(RATE * length)
+    ramp = np.linspace(0.0, 1.0, ln) ** 1.5
+    ramp[-int(ln * 0.12):] *= np.linspace(1.0, 0.0, int(ln * 0.12))
+    env[s:s + ln] = ramp
+write("sniff.wav", x * env, 0.7)
