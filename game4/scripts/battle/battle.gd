@@ -34,14 +34,17 @@ const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 
 ## Enemies with finished animation strips instead of a token. Strips are rows of frames, facing
 ## right, 100 px tall, feet 2 px above the bottom; "scale" is art px -> screen px at the front party
 ## spot (same as the party, 2.75), so a spot's token scale is divided by ENEMY_TO_PARTY.
-## Each anim: [texture, frame width, frames, fps, loops]. "moves" picks the animation per attack,
+## Each anim: [texture, frame width, frames, fps, loops, faces_left]; a strip drawn facing left
+## (the volleyball serves) gets a sixth entry true and is mirrored on load. "moves" picks the animation per attack,
 ## "hit" is the frame the damage lands on. "point" plays while the other enemies attack.
 const ENEMY_TO_PARTY := 3.14
 const ENEMY_ART := {
 	"coach": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
-			"idle": ["res://assets/enemies/coach_whistle.png", 96, [0], 1.0, true],
+			# arms crossed, breathing; sits on the floor out of breath when he goes down
+			"idle": ["res://assets/enemies/coach_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
+			"down": ["res://assets/enemies/coach_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/coach_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
 			# ball throw: ready, wind-up, arm back, whip, release (ball flies), follow-through
 			"throw": ["res://assets/enemies/coach_throw.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0, false],
@@ -51,6 +54,29 @@ const ENEMY_ART := {
 			"point": ["res://assets/enemies/coach_whistle.png", 96, [3, 4, 5, 4], 1000.0 / 160.0, true],
 		},
 		"moves": {"DODGEBALL": ["throw", 4], "WHISTLE BLAST": ["whistle", 4]},
+	},
+	# The volleyball team: tosses the ball up, jumps, spikes it (hit frame 3, ball flies on 4).
+	"mabel": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {
+			# ready stance, bouncing; takes a knee with a fist up when down
+			"idle": ["res://assets/enemies/mabel_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
+			"down": ["res://assets/enemies/mabel_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
+			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
+		},
+		"moves": {"SPIKE": ["serve", 4]},
+	},
+	"kevius": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {
+			# ready stance, bouncing; takes a knee with a fist up when down
+			"idle": ["res://assets/enemies/kevius_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
+			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
+			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
+		},
+		"moves": {"SERVE": ["serve", 4]},
 	},
 }
 ## Where the back wall meets the floor, and the vanishing point of the floor boards.
@@ -819,7 +845,8 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	var focus: Dictionary = targets[0] if targets.size() == 1 else enemies[1] if not enemies[1]["down"] else targets[0]
 	_say(act["name"].split("   ")[0] + "!")
 	# Melee: walk over, attack, (hit), walk back. Ranged (Ben's bow) and magic: from where they stand.
-	var ranged: bool = act.get("ranged", false) or act.get("kind", "") == "magic"
+	# Moves with their own animation ("anim") move the character themselves.
+	var ranged: bool = act.get("ranged", false) or act.get("kind", "") == "magic" or act.has("anim")
 	if not ranged:
 		await _step_in(c, focus)
 	await _attack_anim(c, act, focus)
@@ -846,7 +873,9 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 			t["weak"] = true
 		if act.has("charge") and not t["down"]:
 			c["zap"] = t
-	if not ranged:
+	if String(act.get("anim", "")) == "backshot" and c["node"] is PartyMember:
+		await _shadow_home(c["node"] as PartyMember, c)
+	elif not ranged:
 		await _step_back(c)
 	_refresh()
 	await _wait(0.3)
@@ -901,6 +930,25 @@ func _face(node: Node2D, dir: int) -> void:
 ## flies across the stage.
 func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 	var node: Node2D = c["node"]
+	# Moves with their own animation ("anim" in rpg_stats.json).
+	if node is PartyMember and act.has("anim"):
+		var pm := node as PartyMember
+		var anim := StringName(act["anim"])
+		if pm.sprite.sprite_frames.has_animation(anim):
+			pm.face(1)
+			match anim:
+				&"firebolt":
+					await _firebolt(pm, focus)
+				&"crackle":
+					await _crackle(pm)
+				&"backshot":
+					await _backshot(pm, focus)
+					return   # he stays behind the target for the hit, then _shadow_home
+				_:
+					pm.sprite.play(anim)
+					await pm.sprite.animation_finished
+			pm.sprite.play(&"idle")
+			return
 	var magic: bool = act.get("kind", "") == "magic"
 	var names: Array[StringName] = []
 	if magic:
@@ -939,6 +987,135 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 		await _arrow_shot(node, focus)
 	if node is PartyMember and played:
 		(node as PartyMember).sprite.play(&"idle")
+
+
+## Shows frames of a party member's strip one at a time: [[frame, seconds], ...].
+func _frames(pm: PartyMember, anim: StringName, seq: Array) -> void:
+	pm.sprite.play(anim)
+	pm.sprite.pause()
+	for step in seq:
+		pm.sprite.frame = int(step[0])
+		await _wait(float(step[1]))
+
+
+## A point of a party member's art (strip px, feet on y=97, frame centre x=88) on the stage.
+func _art_point(pm: PartyMember, px: Vector2) -> Vector2:
+	return pm.position + Vector2(px.x - 88.0, px.y - 97.0) * PartyMember.pixel_scale(pm.id) * pm.scale.x
+
+
+func _fx_sprite(tex_path: String, w: int, fps: float, loop: bool, scale_px: float) -> AnimatedSprite2D:
+	var tex: Texture2D = load(tex_path)
+	var frames := SpriteFrames.new()
+	frames.set_animation_speed(&"default", fps)
+	frames.set_animation_loop(&"default", loop)
+	for i in tex.get_width() / w:
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(i * w, 0, w, tex.get_height())
+		frames.add_frame(&"default", at)
+	var s := AnimatedSprite2D.new()
+	s.sprite_frames = frames
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.scale = Vector2.ONE * scale_px
+	s.z_index = 800
+	_stage.add_child(s)
+	s.play(&"default")
+	return s
+
+
+## FIREBOLT: Sanjeev charges a ball of fire at his hip, throws it, and it bursts on the target.
+func _firebolt(pm: PartyMember, focus: Dictionary) -> void:
+	await _frames(pm, &"firebolt", [[0, 0.12], [1, 0.13], [2, 0.13], [3, 0.11], [4, 0.11], [3, 0.11], [4, 0.11], [3, 0.11], [4, 0.16], [5, 0.0]])
+	var start := _art_point(pm, Vector2(130, 40))
+	var end := Vector2(focus["x"], (float(focus["top"]) + float(focus["y"])) / 2.0)
+	var ball := _fx_sprite("res://assets/fx/fx_firebolt.png", 24, 16.0, true, 2.75)
+	ball.offset = Vector2(-4, 0)   # the ball, not the tail, leads
+	ball.position = start
+	var tw := create_tween()
+	tw.tween_property(ball, "position", end, clampf(start.distance_to(end) / 1300.0, 0.2, 0.45))
+	await _wait(0.12)
+	pm.sprite.frame = 6
+	await tw.finished
+	ball.queue_free()
+	var boom := _fx_sprite("res://assets/fx/fx_explosion.png", 40, 11.0, false, 3.3)
+	boom.position = end
+	boom.animation_finished.connect(boom.queue_free)
+
+
+## CRACKLE: lightning pours from Sanjeev's hand to every enemy at once, Palpatine style.
+func _crackle(pm: PartyMember) -> void:
+	await _frames(pm, &"crackle", [[0, 0.3], [1, 0.12]])
+	var web := LightningWeb.new()
+	web.z_index = 800
+	web.from = _art_point(pm, Vector2(129, 40))
+	var hit := _alive(enemies)
+	for e in hit:
+		web.targets.append(Vector2(e["x"], (float(e["top"]) + float(e["y"])) / 2.0))
+	_stage.add_child(web)
+	var was: Array[Color] = []
+	for e in hit:
+		was.append((e["node"] as Node2D).modulate)
+	for k in 14:
+		pm.sprite.frame = 2 + k % 3
+		web.flicker()
+		for i in hit.size():
+			(hit[i]["node"] as Node2D).modulate = Color(2.2, 2.4, 3.0) if k % 2 else was[i]
+		await _wait(0.06)
+	for i in hit.size():
+		(hit[i]["node"] as Node2D).modulate = was[i]
+	web.queue_free()
+	pm.sprite.frame = 5
+	await _wait(0.25)
+
+
+## Ben slides along the floor as a shadow pool (frames 7-8 of his "shadow" strip).
+func _shadow_slide(pm: PartyMember, to: Vector2, z: int) -> void:
+	pm.sprite.play(&"shadow")
+	pm.sprite.pause()
+	pm.z_index = z
+	var tw := create_tween()
+	tw.tween_property(pm, "position", to, clampf(pm.position.distance_to(to) / 900.0, 0.3, 0.7))
+	var k := 0
+	while tw.is_running():
+		pm.sprite.frame = 7 + k % 2
+		k += 1
+		await _wait(0.06)
+
+
+func _sink(pm: PartyMember) -> void:
+	await _frames(pm, &"shadow", [[0, 0.09], [1, 0.09], [2, 0.09], [3, 0.09], [4, 0.09], [5, 0.09], [6, 0.09]])
+
+
+func _rise(pm: PartyMember) -> void:
+	await _frames(pm, &"shadow", [[6, 0.08], [5, 0.08], [4, 0.08], [3, 0.08], [2, 0.08], [1, 0.08], [0, 0.08]])
+
+
+## SHADOW BACKSHOT: Ben melts into his shadow, slides across the floor, rises behind the target
+## and hits it with a powerful hip thrust (it gets shoved forward). The hit lands after this.
+func _backshot(pm: PartyMember, focus: Dictionary) -> void:
+	await _sink(pm)
+	await _shadow_slide(pm, Vector2(focus["x"] + 78.0, focus["y"]), int(focus["y"]) - 298)
+	pm.face(-1)
+	await _rise(pm)
+	var target: Node2D = focus["node"]
+	var home := target.position
+	for step in [[0, 0.11, 0.0], [1, 0.09, -6.0], [0, 0.11, 0.0], [1, 0.09, -6.0], [2, 0.18, 0.0], [3, 0.08, -18.0], [3, 0.22, -26.0], [4, 0.16, -10.0]]:
+		pm.sprite.play(&"backshot")
+		pm.sprite.pause()
+		pm.sprite.frame = int(step[0])
+		target.position = home + Vector2(float(step[2]), 0)
+		await _wait(float(step[1]))
+	var tw := create_tween()
+	tw.tween_property(target, "position", home, 0.2)
+
+
+## After the backshot: back into the shadow, slide home, rise facing the enemies.
+func _shadow_home(pm: PartyMember, c: Dictionary) -> void:
+	await _sink(pm)
+	await _shadow_slide(pm, Vector2(c["x"], c["y"]), int(c["y"]) - 300)
+	pm.face(1)
+	await _rise(pm)
+	pm.sprite.play(&"idle")
 
 
 func _arrow_shot(from: Node2D, focus: Dictionary) -> void:
@@ -1036,13 +1213,21 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 		var a: Array = anims[n]
 		var tex: Texture2D = load(a[0])
 		var w: int = a[1]
+		var mirrored: bool = a.size() > 5 and a[5]
+		if mirrored:
+			var img := tex.get_image()
+			img.flip_x()
+			tex = ImageTexture.create_from_image(img)
 		frames.add_animation(n)
 		frames.set_animation_speed(n, a[3])
 		frames.set_animation_loop(n, a[4])
 		for f in a[2]:
 			var at := AtlasTexture.new()
 			at.atlas = tex
-			at.region = Rect2(int(f) * w, 0, w, tex.get_height())
+			var col := int(f)
+			if mirrored:
+				col = tex.get_width() / w - 1 - col
+			at.region = Rect2(col * w, 0, w, tex.get_height())
 			frames.add_frame(n, at)
 	var s := AnimatedSprite2D.new()
 	s.sprite_frames = frames
@@ -1116,9 +1301,14 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				(t["node"] as Node2D).modulate = Color.WHITE
 			_say("%s is knocked out!" % t["name"])
 		else:
+			var node: Node2D = t["node"]
 			var tw := create_tween().set_parallel()
-			tw.tween_property(t["node"], "rotation", PI / 2.2, 0.35)
-			tw.tween_property(t["node"], "modulate", Color(0.45, 0.45, 0.5, 0.8), 0.35)
+			if node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(&"down"):
+				(node as AnimatedSprite2D).play(&"down")
+				tw.tween_property(node, "modulate", Color(0.8, 0.8, 0.85), 0.35)
+			else:
+				tw.tween_property(node, "rotation", PI / 2.2, 0.35)
+				tw.tween_property(node, "modulate", Color(0.45, 0.45, 0.5, 0.8), 0.35)
 			_say("%s goes down!" % t["name"])
 			if source.get("id", "") == "joseph":
 				source["shield"] = maxi(source["shield"], 2)

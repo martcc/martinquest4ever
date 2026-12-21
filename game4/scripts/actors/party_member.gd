@@ -33,6 +33,10 @@ const ART := {
 			"down": ["res://assets/party/ben_down.png", 128, [0, 1, 2, 3], 1000.0 / 170.0],
 			# Melee: stabs with an arrow held like a dagger.
 			"attack": ["res://assets/party/ben_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
+			# SHADOW BACKSHOT: 0-6 melts into his shadow and sinks (backwards to rise), 7-8 the pool
+			# sliding along; then the hip thrust: 0/1 thrusts, 2 big wind-up, 3 big thrust, 4 rest.
+			"shadow": ["res://assets/party/ben_shadow.png", 176, [0, 1, 2, 3, 4, 5, 6, 7, 8], 11.0],
+			"backshot": ["res://assets/party/ben_backshot.png", 176, [0, 1, 2, 3, 4], 9.0],
 		},
 	},
 	"sanjeev": {
@@ -49,6 +53,10 @@ const ART := {
 			# Melee: staff poke. Magic: points the wand and casts.
 			"attack": ["res://assets/party/sanjeev_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			"cast": ["res://assets/party/sanjeev_cast.png", 96, [0, 1, 2, 3, 3], 1000.0 / 160.0],
+			# FIREBOLT: 0 ready, 1-4 charging at the hip, 5 throw, 6 follow-through (battle.gd times them)
+			"firebolt": ["res://assets/party/sanjeev_firebolt.png", 176, [0, 1, 2, 3, 4, 5, 6], 1000.0 / 110.0],
+			# CRACKLE: 0 ready, 1 arm out, 2-4 lightning pouring from the hand, 5 follow-through
+			"crackle": ["res://assets/party/sanjeev_crackle.png", 176, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0],
 		},
 	},
 	"joseph": {
