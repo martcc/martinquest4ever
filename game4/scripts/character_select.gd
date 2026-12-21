@@ -19,8 +19,7 @@ const PICKED_SHIFT := 28.0
 const TITLE_X := 250.0
 const CHART_POS := Vector2(790.0, 290.0)
 
-@export var drop_time := 0.45
-@export var drop_gap := 0.3
+@export var slide_time := 0.55
 @export var type_speed := 30.0
 
 var _index := 0
@@ -78,23 +77,26 @@ func _ready() -> void:
 	_name.visible = false
 	add_child(_name)
 
-	# Slide in: each disk drops in from the top with a little bounce, then its title types out.
-	_intro = create_tween()
+	# Slide in: all three disks slide in together from the left (no sound), then the titles type out.
+	_refresh(false)
 	for i in ORDER.size():
-		_intro.tween_interval(drop_gap if i > 0 else 0.4)
-		_intro.tween_property(_disks[i], "position:y", ROW_Y[i], drop_time) \
-				.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		_intro.tween_callback(Game.play_select)
+		_disks[i].position = Vector2(-160.0, ROW_Y[i])
+	_intro = create_tween()
+	_intro.tween_interval(0.4)
+	for i in ORDER.size():
+		var tw: Tween = _intro if i == 0 else _intro.parallel()
+		tw.tween_property(_disks[i], "position:x", DISK_X, slide_time) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i in ORDER.size():
 		_intro.tween_property(_titles[i], "visible_characters", TITLES[ORDER[i]].length(),
 				TITLES[ORDER[i]].length() / type_speed)
 	_intro.tween_interval(0.2)
 	_intro.finished.connect(_intro_done)
-	_refresh(false)
 
 
 func _intro_done() -> void:
 	for i in ORDER.size():
-		_disks[i].position.y = ROW_Y[i]
+		_disks[i].position = Vector2(DISK_X, ROW_Y[i])
 		_titles[i].visible_characters = -1
 	_ready_to_pick = true
 	_chart.visible = true

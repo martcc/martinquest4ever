@@ -245,9 +245,12 @@ func huddle() -> void:
 	await get_tree().create_timer(0.35).timeout
 	await level.say_lines(LINES["huddle_2"])
 	var ben := _member("ben")
+	# Scripted, so nothing snaps him back to idle mid-melt (as the leader he'd otherwise be reset).
+	ben.scripted = true
 	await _sink(ben)
 	await level.say_lines(LINES["huddle_3"])
 	await _rise(ben)
+	ben.scripted = false
 	await level.say_lines(LINES["huddle_4"])
 	# From here on they follow you again.
 	for f in friends:
