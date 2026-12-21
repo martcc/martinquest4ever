@@ -12,17 +12,17 @@ extends CanvasLayer
 
 ## What you say, in order. "player" is whoever you picked.
 const LINES := {
-	"lying": [["player", "ughhh... my head... it's pounding..."]],
-	"standing": [["player", "i need to get it together..."]],
+	"lying": [["player", "Ughhh... my head... it's pounding..."]],
+	"standing": [["player", "I need to get it together..."]],
 	"eyes_closed": [
 		["player", "..."],
-		["player", "ok... on three..."],
-		["player", "one..."],
-		["player", "two..."],
+		["player", "Ok... on three..."],
+		["player", "One..."],
+		["player", "Two..."],
 	],
 	"eyes_open": [
 		["player", "...."],
-		["player", "what the fuck?"],
+		["player", "What the fuck?"],
 	],
 	# Third entry (optional) = portrait to use for that line instead of the speaker's own.
 	"huddle_1": [
@@ -47,7 +47,7 @@ const LINES := {
 		["joseph", "Dude, I don't know."],
 		["joseph", "I also have this Glizzy Staff?"],
 		["ben", "You must be some sort of [b]Glizzy Rabi[/b]."],
-		["ben", "and Sanjeev, you're wearing a blue robe, you're, like, the [b]Duke Wizard[/b]?"],
+		["ben", "And Sanjeev, you're wearing a blue robe, you're, like, the [b]Duke Wizard[/b]?"],
 		["sanjeev", "Ok, and what are you?"],
 		["ben", "Ummm. [b]Archer Guy[/b]?"],
 	],
@@ -61,7 +61,7 @@ const LINES := {
 		["joseph", "I don't think you're a normal archer. You just slipped into your own shadow."],
 		["sanjeev", "[b]The Shadow Born.[/b]"],
 		["joseph", "Maybe we can all do stuff like that?"],
-		["player", "Now Isn't the time to think about that though, we need to figure out what the hell is going on."],
+		["player", "Now isn't the time to think about that though, we need to figure out what the hell is going on."],
 		["player", "Let's stick together for now."],
 	],
 }
