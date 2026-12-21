@@ -10,6 +10,9 @@ const AXES := [["hp", "HP"], ["atk", "ATK"], ["def", "DEF"], ["spd", "SPD"], ["m
 @export var radius := 36.0
 @export var font_size := 7
 @export var show_numbers := true
+## Optional: what each spoke's edge stands for, instead of leveling.chart_max (the character
+## select uses the best starting value in the party, so strengths are easy to compare).
+var maxes: Dictionary = {}
 var _stats: Dictionary = {}
 var _preview: Dictionary = {}
 var _color := Color(0.35, 0.6, 1.0)
@@ -30,11 +33,11 @@ func _point(i: int, r: float) -> Vector2:
 
 
 func _shape(values: Dictionary) -> PackedVector2Array:
-	var maxes: Dictionary = RPG.stats["leveling"]["chart_max"]
+	var edge: Dictionary = maxes if not maxes.is_empty() else RPG.stats["leveling"]["chart_max"]
 	var pts := PackedVector2Array()
 	for i in AXES.size():
 		var k: String = AXES[i][0]
-		var f := clampf(float(values.get(k, 0)) / float(maxes[k]), 0.04, 1.0)
+		var f := clampf(float(values.get(k, 0)) / float(maxf(1.0, float(edge[k]))), 0.04, 1.0)
 		pts.append(_point(i, radius * f))
 	return pts
 
