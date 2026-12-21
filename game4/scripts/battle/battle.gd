@@ -921,6 +921,22 @@ func _face(node: Node2D, dir: int) -> void:
 ## flies across the stage.
 func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 	var node: Node2D = c["node"]
+	# Moves with their own animation ("anim" in rpg_stats.json).
+	if node is PartyMember and act.has("anim"):
+		var pm := node as PartyMember
+		var anim := StringName(act["anim"])
+		if pm.sprite.sprite_frames.has_animation(anim):
+			pm.face(1)
+			match anim:
+				&"firebolt":
+					await _firebolt(pm, focus)
+				&"crackle":
+					await _crackle(pm)
+				_:
+					pm.sprite.play(anim)
+					await pm.sprite.animation_finished
+			pm.sprite.play(&"idle")
+			return
 	var magic: bool = act.get("kind", "") == "magic"
 	var names: Array[StringName] = []
 	if magic:
@@ -959,6 +975,85 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 		await _arrow_shot(node, focus)
 	if node is PartyMember and played:
 		(node as PartyMember).sprite.play(&"idle")
+
+
+## Shows frames of a party member's strip one at a time: [[frame, seconds], ...].
+func _frames(pm: PartyMember, anim: StringName, seq: Array) -> void:
+	pm.sprite.play(anim)
+	pm.sprite.pause()
+	for step in seq:
+		pm.sprite.frame = int(step[0])
+		await _wait(float(step[1]))
+
+
+## A point of a party member's art (strip px, feet on y=97, frame centre x=88) on the stage.
+func _art_point(pm: PartyMember, px: Vector2) -> Vector2:
+	return pm.position + Vector2(px.x - 88.0, px.y - 97.0) * PartyMember.pixel_scale(pm.id) * pm.scale.x
+
+
+func _fx_sprite(tex_path: String, w: int, fps: float, loop: bool, scale_px: float) -> AnimatedSprite2D:
+	var tex: Texture2D = load(tex_path)
+	var frames := SpriteFrames.new()
+	frames.set_animation_speed(&"default", fps)
+	frames.set_animation_loop(&"default", loop)
+	for i in tex.get_width() / w:
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(i * w, 0, w, tex.get_height())
+		frames.add_frame(&"default", at)
+	var s := AnimatedSprite2D.new()
+	s.sprite_frames = frames
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.scale = Vector2.ONE * scale_px
+	s.z_index = 800
+	_stage.add_child(s)
+	s.play(&"default")
+	return s
+
+
+## FIREBOLT: Sanjeev charges a ball of fire at his hip, throws it, and it bursts on the target.
+func _firebolt(pm: PartyMember, focus: Dictionary) -> void:
+	await _frames(pm, &"firebolt", [[0, 0.12], [1, 0.13], [2, 0.13], [3, 0.11], [4, 0.11], [3, 0.11], [4, 0.11], [3, 0.11], [4, 0.16], [5, 0.0]])
+	var start := _art_point(pm, Vector2(130, 40))
+	var end := Vector2(focus["x"], (float(focus["top"]) + float(focus["y"])) / 2.0)
+	var ball := _fx_sprite("res://assets/fx/fx_fireball.png", 24, 16.0, true, 2.75)
+	ball.offset = Vector2(-4, 0)   # the ball, not the tail, leads
+	ball.position = start
+	var tw := create_tween()
+	tw.tween_property(ball, "position", end, clampf(start.distance_to(end) / 1300.0, 0.2, 0.45))
+	await _wait(0.12)
+	pm.sprite.frame = 6
+	await tw.finished
+	ball.queue_free()
+	var boom := _fx_sprite("res://assets/fx/fx_explosion.png", 40, 11.0, false, 3.3)
+	boom.position = end
+	boom.animation_finished.connect(boom.queue_free)
+
+
+## CRACKLE: lightning pours from Sanjeev's hand to every enemy at once, Palpatine style.
+func _crackle(pm: PartyMember) -> void:
+	await _frames(pm, &"crackle", [[0, 0.3], [1, 0.12]])
+	var web := LightningWeb.new()
+	web.z_index = 800
+	web.from = _art_point(pm, Vector2(129, 40))
+	var hit := _alive(enemies)
+	for e in hit:
+		web.targets.append(Vector2(e["x"], (float(e["top"]) + float(e["y"])) / 2.0))
+	_stage.add_child(web)
+	var was: Array[Color] = []
+	for e in hit:
+		was.append((e["node"] as Node2D).modulate)
+	for k in 14:
+		pm.sprite.frame = 2 + k % 3
+		web.flicker()
+		for i in hit.size():
+			(hit[i]["node"] as Node2D).modulate = Color(2.2, 2.4, 3.0) if k % 2 else was[i]
+		await _wait(0.06)
+	for i in hit.size():
+		(hit[i]["node"] as Node2D).modulate = was[i]
+	web.queue_free()
+	pm.sprite.frame = 5
+	await _wait(0.25)
 
 
 func _arrow_shot(from: Node2D, focus: Dictionary) -> void:

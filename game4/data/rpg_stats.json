@@ -80,21 +80,23 @@
 					"kind": "physical"
 				},
 				{
-					"id": "mind_sliver",
-					"name": "MIND SLIVER",
+					"id": "firebolt",
+					"name": "FIREBOLT",
+					"anim": "firebolt",
 					"power": 3,
 					"pierce": true,
-					"desc": "Psychic, power 3. Ignores DEF.",
+					"desc": "Charges a bolt of fire and throws it. Power 3. Ignores DEF.",
 					"mana": 1,
 					"kind": "magic"
 				},
 				{
-					"id": "gust",
-					"name": "GUST",
+					"id": "crackle",
+					"name": "CRACKLE",
+					"anim": "crackle",
 					"power": 1,
 					"all": true,
 					"weaken": true,
-					"desc": "Hits every enemy for power 1 and blows them back: their next attack does 1 less.",
+					"desc": "Lightning from his hand hits every enemy for power 1 and rattles them: their next attack does 1 less.",
 					"mana": 2,
 					"kind": "magic"
 				},

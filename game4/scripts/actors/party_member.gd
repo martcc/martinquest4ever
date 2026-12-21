@@ -49,6 +49,10 @@ const ART := {
 			# Melee: staff poke. Magic: points the wand and casts.
 			"attack": ["res://assets/party/sanjeev_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			"cast": ["res://assets/party/sanjeev_cast.png", 96, [0, 1, 2, 3, 3], 1000.0 / 160.0],
+			# FIREBOLT: 0 ready, 1-4 charging at the hip, 5 throw, 6 follow-through (battle.gd times them)
+			"firebolt": ["res://assets/party/sanjeev_firebolt.png", 176, [0, 1, 2, 3, 4, 5, 6], 1000.0 / 110.0],
+			# CRACKLE: 0 ready, 1 arm out, 2-4 lightning pouring from the hand, 5 follow-through
+			"crackle": ["res://assets/party/sanjeev_crackle.png", 176, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0],
 		},
 	},
 	"joseph": {
