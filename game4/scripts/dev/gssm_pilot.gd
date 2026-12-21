@@ -152,7 +152,39 @@ func _settle(shoot := false) -> void:
 	await _wait(0.3)
 
 
+## Watches the fight every frame and grabs one shot each of: someone walking over, Ben's arrow
+## in flight, and a red hit flash.
+func _watch_fight() -> void:
+	var want := {"battle_walk": true, "battle_arrow": true, "battle_hit": true}
+	var t := 0.0
+	while not want.is_empty() and t < 200.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var b: Node = null
+		for c in lvl.get_children():
+			if c.get_script() == lvl.BATTLE:
+				b = c
+		if b == null:
+			continue
+		for c: Dictionary in b.party:
+			var pm := c["node"] as PartyMember
+			if want.has("battle_walk") and pm.sprite.animation == &"walk" and absf(pm.position.x - c["x"]) > 60.0:
+				want.erase("battle_walk")
+				await _shot("battle_walk")
+		for c: Dictionary in b.party + b.enemies:
+			if want.has("battle_hit") and (c["node"] as Node2D).modulate.g < 0.3 and not c["down"]:
+				want.erase("battle_hit")
+				await _shot("battle_hit")
+		if want.has("battle_arrow"):
+			for n in b._stage.get_children():
+				if n is Line2D and String(n.name).begins_with("Arrow"):
+					want.erase("battle_arrow")
+					await _shot("battle_arrow")
+					break
+
+
 func _fight() -> void:
+	_watch_fight()
 	var b: Node = null
 	var t := 0.0
 	var shot_at := [3.0, 16.0]

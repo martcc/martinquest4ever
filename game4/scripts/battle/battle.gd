@@ -35,6 +35,11 @@ const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 
 const HORIZON_Y := 330.0
 const VANISH := Vector2(512, 40)
 const PORTRAIT_BOX := preload("res://scripts/ui/portrait_box.gd")
+const HP_COLOR := Color(0.9, 0.22, 0.2)
+const MANA_COLOR := Color(0.35, 0.55, 1.0)
+const STA_COLOR := Color(0.3, 0.85, 0.4)
+const BOX_Y := 466.0
+const BOX_H := 128.0
 const PARTY_COLOR := Color(0.35, 0.6, 1.0)
 const ENEMY_COLOR := Color(0.95, 0.35, 0.3)
 const TURN_COLOR := Color(0.35, 1.0, 0.45)
@@ -156,14 +161,17 @@ func _panel_style(border: Color) -> StyleBoxFlat:
 
 
 ## A labelled bar: returns {"fill": ColorRect, "num": Label, "w": width}.
+## A stat bar: the tag on the left and "999/999" on the right above a full-width bar.
 func _bar(parent: Control, pos: Vector2, w: float, tag: String, color: Color) -> Dictionary:
-	var t := _label(pos, Vector2(34, 12), 8, parent)
+	var t := _label(pos, Vector2(40, 13), 9, parent)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	t.text = tag
-	t.add_theme_color_override("font_color", color.lightened(0.3))
+	t.add_theme_color_override("font_color", color.lightened(0.35))
+	var num := _label(pos + Vector2(w - 90, 0), Vector2(90, 13), 9, parent)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var back := ColorRect.new()
 	back.color = Color(0, 0, 0, 0.85)
-	back.position = pos + Vector2(34, 1)
+	back.position = pos + Vector2(0, 14)
 	back.size = Vector2(w, 9)
 	parent.add_child(back)
 	var fill := ColorRect.new()
@@ -171,8 +179,6 @@ func _bar(parent: Control, pos: Vector2, w: float, tag: String, color: Color) ->
 	fill.position = back.position + Vector2(1, 1)
 	fill.size = Vector2(w - 2, 7)
 	parent.add_child(fill)
-	var num := _label(back.position + Vector2(w + 4, -1), Vector2(64, 12), 8, parent)
-	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return {"fill": fill, "num": num, "w": w - 2}
 
 
@@ -185,21 +191,21 @@ func _build_box() -> void:
 	# Not your turn: four slots.
 	for i in 4:
 		var slot := Panel.new()
-		slot.position = Vector2(8 + i * 254, 484)
-		slot.size = Vector2(248, 110)
+		slot.position = Vector2(8 + i * 254, BOX_Y)
+		slot.size = Vector2(248, BOX_H)
 		slot.add_theme_stylebox_override("panel", _panel_style(Color(0.35, 0.35, 0.42)))
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(slot)
 		var pb := PORTRAIT_BOX.new()
-		pb.position = Vector2(4, 4)
+		pb.position = Vector2(4, 13)
 		pb.size = Vector2(102, 102)
 		slot.add_child(pb)
 		var nm := _label(Vector2(112, 6), Vector2(132, 16), 11, slot)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var bars := {"hp": _bar(slot, Vector2(112, 30), 60, "HP", Color(0.3, 0.85, 0.4)),
-			"mana": _bar(slot, Vector2(112, 48), 60, "MP", Color(0.35, 0.55, 1.0)),
-			"stamina": _bar(slot, Vector2(112, 66), 60, "STA", Color(0.95, 0.75, 0.25))}
-		var note := _label(Vector2(112, 86), Vector2(132, 14), 8, slot)
+		var bars := {"hp": _bar(slot, Vector2(112, 24), 128, "HP", HP_COLOR),
+			"mana": _bar(slot, Vector2(112, 50), 128, "MANA", MANA_COLOR),
+			"stamina": _bar(slot, Vector2(112, 76), 128, "STAMINA", STA_COLOR)}
+		var note := _label(Vector2(112, 104), Vector2(132, 14), 9, slot)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		note.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
 		_slots.append({"panel": slot, "portrait": pb, "name": nm, "bars": bars, "note": note})
@@ -209,24 +215,24 @@ func _build_box() -> void:
 	_turn_box.visible = false
 	add_child(_turn_box)
 	var left := Panel.new()
-	left.position = Vector2(8, 484)
-	left.size = Vector2(248, 110)
+	left.position = Vector2(8, BOX_Y)
+	left.size = Vector2(248, BOX_H)
 	left.add_theme_stylebox_override("panel", _panel_style(PARTY_COLOR))
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_turn_box.add_child(left)
 	_turn_portrait = PORTRAIT_BOX.new()
-	_turn_portrait.position = Vector2(4, 4)
+	_turn_portrait.position = Vector2(4, 13)
 	_turn_portrait.size = Vector2(102, 102)
 	left.add_child(_turn_portrait)
 	_turn_name = _label(Vector2(112, 6), Vector2(132, 16), 11, left)
 	_turn_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_turn_name.add_theme_color_override("font_color", TURN_COLOR)
-	_turn_bars = {"hp": _bar(left, Vector2(112, 30), 60, "HP", Color(0.3, 0.85, 0.4)),
-		"mana": _bar(left, Vector2(112, 48), 60, "MP", Color(0.35, 0.55, 1.0)),
-		"stamina": _bar(left, Vector2(112, 66), 60, "STA", Color(0.95, 0.75, 0.25))}
+	_turn_bars = {"hp": _bar(left, Vector2(112, 24), 128, "HP", HP_COLOR),
+		"mana": _bar(left, Vector2(112, 50), 128, "MANA", MANA_COLOR),
+		"stamina": _bar(left, Vector2(112, 76), 128, "STAMINA", STA_COLOR)}
 	var mid := Panel.new()
-	mid.position = Vector2(262, 484)
-	mid.size = Vector2(300, 110)
+	mid.position = Vector2(262, BOX_Y)
+	mid.size = Vector2(300, BOX_H)
 	mid.add_theme_stylebox_override("panel", _panel_style(Color(0.85, 0.82, 0.72)))
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_turn_box.add_child(mid)
@@ -234,24 +240,24 @@ func _build_box() -> void:
 	_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_menu_title.add_theme_color_override("font_color", Color(0.7, 0.68, 0.6))
 	for i in 6:
-		var l := _label(Vector2(10, 22 + i * 14), Vector2(284, 14), 11, mid)
+		var l := _label(Vector2(10, 24 + i * 16), Vector2(284, 15), 11, mid)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_menu_labels.append(l)
 	var right := Panel.new()
-	right.position = Vector2(568, 484)
-	right.size = Vector2(448, 110)
+	right.position = Vector2(568, BOX_Y)
+	right.size = Vector2(448, BOX_H)
 	right.add_theme_stylebox_override("panel", _panel_style(Color(0.85, 0.82, 0.72)))
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_turn_box.add_child(right)
 	_desc_title = _label(Vector2(12, 6), Vector2(424, 16), 12, right)
 	_desc_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_desc_title.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
-	_menu_desc = _label(Vector2(12, 26), Vector2(424, 60), 10, right)
+	_menu_desc = _label(Vector2(12, 26), Vector2(424, 76), 10, right)
 	_menu_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_menu_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_menu_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu_desc.add_theme_color_override("font_color", Color(0.85, 0.82, 0.76))
-	_desc_cost = _label(Vector2(12, 88), Vector2(424, 16), 9, right)
+	_desc_cost = _label(Vector2(12, 106), Vector2(424, 16), 9, right)
 	_desc_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_desc_cost.add_theme_color_override("font_color", Color(0.6, 0.8, 1.0))
 
@@ -303,6 +309,7 @@ func _setup() -> void:
 		m.scale = Vector2.ONE * spot[2]
 		m.z_index = int(spot[1]) - 300
 		_stage.add_child(m)
+		m.set_physics_process(false)   # the battle drives their animations, not the walking code
 		m.face(1)
 		var hp := RPG.stat(id, "hp")
 		var c := {"id": id, "name": s["name"], "side": "party", "hp": hp, "max": hp,
@@ -445,7 +452,7 @@ func _refresh() -> void:
 		b["name"].text = c["name"]
 		var f := clampf(float(c["hp"]) / float(c["max"]), 0.0, 1.0)
 		b["fill"].size.x = 80.0 * f
-		b["fill"].color = Color(0.3, 0.85, 0.4) if f > 0.5 else (Color(0.95, 0.75, 0.2) if f > 0.25 else Color(0.9, 0.25, 0.2))
+		b["fill"].color = HP_COLOR
 		var tags := ""
 		if c["shield"] > 0:
 			tags += "  [%d]" % c["shield"]
@@ -475,12 +482,12 @@ func _refresh() -> void:
 		var c: Dictionary = party[i]
 		sl["portrait"].set_who(c["id"])
 		sl["portrait"].modulate = Color(0.45, 0.45, 0.5) if c["down"] else Color.WHITE
-		sl["name"].text = c["name"] + ("  DOWN" if c["down"] else "")
+		sl["name"].text = c["name"]
 		sl["name"].add_theme_color_override("font_color", TURN_COLOR if is_same(c, _current) else PARTY_COLOR.lightened(0.45))
 		_set_bar(sl["bars"]["hp"], c["hp"], c["max"])
 		_set_bar(sl["bars"]["mana"], c["mana"], c["mana_max"])
 		_set_bar(sl["bars"]["stamina"], c["stamina"], c["sta_max"])
-		var note := ""
+		var note := "DOWN  " if c["down"] else ""
 		if c["guard"]:
 			note += "GUARD  "
 		if c["shield"] > 0:
@@ -779,8 +786,11 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		targets.append(target)
 	var focus: Dictionary = targets[0] if targets.size() == 1 else enemies[1] if not enemies[1]["down"] else targets[0]
 	_say(act["name"].split("   ")[0] + "!")
-	await _step_in(c, focus)
-	await _wait(0.15)
+	# Melee: walk over, attack, (hit), walk back. Ranged (Ben's bow) and magic: from where they stand.
+	var ranged: bool = act.get("ranged", false) or act.get("kind", "") == "magic"
+	if not ranged:
+		await _step_in(c, focus)
+	await _attack_anim(c, act, focus)
 	var atk: int = c["atk"]
 	if c["id"] == "sanjeev" and monkey_turns > 0:
 		atk = int(_monkey()["atk"])
@@ -804,7 +814,8 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 			t["weak"] = true
 		if act.has("charge") and not t["down"]:
 			c["zap"] = t
-	await _step_back(c)
+	if not ranged:
+		await _step_back(c)
 	_refresh()
 	await _wait(0.3)
 
@@ -817,23 +828,94 @@ func _member(id: String) -> Variant:
 
 
 func _step_in(c: Dictionary, t: Dictionary) -> void:
-	var node: Node2D = c["node"]
+	await _walk(c["node"], Vector2(t["x"] - 120.0, t["y"]), int(t["y"]) - 299)
+
+
+func _step_back(c: Dictionary) -> void:
+	await _walk(c["node"], Vector2(c["x"], c["y"]), int(c["y"]) - 300)
+	_face(c["node"], 1)
+
+
+## Walks a fighter to a spot, with the walk animation for party members.
+func _walk(node: Node2D, to: Vector2, z: int) -> void:
+	var dist := node.position.distance_to(to)
+	if dist < 2.0:
+		return
+	var time := clampf(dist / 520.0, 0.25, 0.8)
+	_face(node, 1 if to.x > node.position.x else -1)
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"walk")
-	var tw := create_tween().set_parallel()
-	tw.tween_property(node, "position", Vector2(t["x"] - 120.0, t["y"]), 0.3)
-	node.z_index = int(t["y"]) - 299
+	node.z_index = z
+	var tw := create_tween()
+	tw.tween_property(node, "position", to, time)
 	await tw.finished
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"idle")
 
 
-func _step_back(c: Dictionary) -> void:
+func _face(node: Node2D, dir: int) -> void:
+	if node is PartyMember:
+		(node as PartyMember).face(dir)
+
+
+## Plays the attack: the character's own animation when they have one ("attack" up close, "bow"
+## for Ben's arrow, "cast" or Joseph's staff raise for magic), otherwise a quick lunge. Ben's arrow
+## flies across the stage.
+func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 	var node: Node2D = c["node"]
+	var magic: bool = act.get("kind", "") == "magic"
+	var names: Array[StringName] = []
+	if magic:
+		names = [&"cast", &"staff_raise"]
+	elif act.get("ranged", false):
+		names = [&"bow"]
+	else:
+		names = [&"attack"]
+	var played := false
+	if node is PartyMember:
+		var pm := node as PartyMember
+		pm.face(1)
+		for n in names:
+			if pm.sprite.sprite_frames.has_animation(n):
+				pm.sprite.play(n)
+				await pm.sprite.animation_finished
+				played = true
+				break
+	if not played:
+		var x := node.position.x
+		var tw := create_tween()
+		if magic:
+			tw.tween_property(node, "position:y", node.position.y - 14.0, 0.12)
+			tw.tween_property(node, "position:y", node.position.y, 0.12)
+		else:
+			tw.tween_property(node, "position:x", x + 26.0, 0.08)
+			tw.tween_property(node, "position:x", x, 0.14)
+		await tw.finished
+	if act.get("ranged", false) and not magic:
+		await _arrow_shot(node, focus)
+	if node is PartyMember and played:
+		(node as PartyMember).sprite.play(&"idle")
+
+
+func _arrow_shot(from: Node2D, focus: Dictionary) -> void:
+	var a := Line2D.new()
+	a.name = "Arrow"
+	a.points = PackedVector2Array([Vector2(-22, 0), Vector2(22, 0)])
+	a.width = 3.0
+	a.default_color = Color(0.85, 0.75, 0.55)
+	a.z_index = 800
+	var tip := Polygon2D.new()
+	tip.polygon = PackedVector2Array([Vector2(22, -5), Vector2(32, 0), Vector2(22, 5)])
+	tip.color = Color(0.8, 0.82, 0.88)
+	a.add_child(tip)
+	var start := from.position + Vector2(30, -110)
+	var end := Vector2(focus["x"] - 20.0, focus["top"] + 70.0)
+	a.position = start
+	_stage.add_child(a)
 	var tw := create_tween()
-	tw.tween_property(node, "position", Vector2(c["x"], c["y"]), 0.3)
+	tw.tween_property(a, "position", end, clampf(start.distance_to(end) / 1400.0, 0.15, 0.4))
 	await tw.finished
-	node.z_index = int(c["y"]) - 300
+	a.queue_free()
 
 
 # ------------------------------------------------------------------ enemy turns
@@ -857,10 +939,11 @@ func _enemy_turn(e: Dictionary) -> void:
 	_say("%s uses %s!" % [e["name"], atk["name"]])
 	var node: Node2D = e["node"]
 	var focus: Dictionary = targets[0] if targets.size() == 1 else party[1]
-	var tw := create_tween()
-	tw.tween_property(node, "position", Vector2(focus["x"] + 150.0, focus["y"]), 0.35)
-	node.z_index = int(focus["y"]) - 299
-	await tw.finished
+	await _walk(node, Vector2(focus["x"] + 150.0, focus["y"]), int(focus["y"]) - 299)
+	var lunge := create_tween()
+	lunge.tween_property(node, "position:x", node.position.x - 30.0, 0.08)
+	lunge.tween_property(node, "position:x", node.position.x, 0.14)
+	await lunge.finished
 	await _wait(0.15)
 	for t in targets:
 		var dmg := maxi(1, int(atk.get("power", 0)) + int(e["atk"]) - int(t["def"]))
@@ -870,10 +953,7 @@ func _enemy_turn(e: Dictionary) -> void:
 			dmg = int(floor(dmg * _guard_mult(t)))
 		await _hurt(t, dmg, e)
 	e["weak"] = false
-	tw = create_tween()
-	tw.tween_property(node, "position", Vector2(e["x"], e["y"]), 0.3)
-	await tw.finished
-	node.z_index = int(e["y"]) - 300
+	await _walk(node, Vector2(e["x"], e["y"]), int(e["y"]) - 300)
 	_refresh()
 
 
@@ -956,16 +1036,17 @@ func _float_number(t: Dictionary, text: String, color: Color) -> void:
 	tw.chain().tween_callback(l.queue_free)
 
 
+## Getting hit: the fighter flashes red and shakes, then fades back to normal.
 func _shake(node: Node2D) -> void:
 	var x := node.position.x
 	var was := node.modulate
-	node.modulate = Color(1, 0.4, 0.4)
+	node.modulate = Color(1.0, 0.15, 0.15)
 	var tw := create_tween()
-	for i in 4:
-		tw.tween_property(node, "position:x", x + (8.0 if i % 2 == 0 else -8.0), 0.04)
+	for i in 6:
+		tw.tween_property(node, "position:x", x + (10.0 if i % 2 == 0 else -10.0) * (1.0 - i / 7.0), 0.04)
 	tw.tween_property(node, "position:x", x, 0.04)
+	tw.tween_property(node, "modulate", was, 0.25)
 	await tw.finished
-	node.modulate = was
 
 
 # ------------------------------------------------------------------ the end
