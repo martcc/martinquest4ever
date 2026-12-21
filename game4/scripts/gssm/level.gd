@@ -58,6 +58,10 @@ var _glints: Dictionary = {}
 ## Exits at the very edge of an area ("edge": "left"/"right" in the level file): a pulsing glow
 ## on that side of the screen, and the place's name on a black box that fades in as you get close.
 var _edges: Array[Dictionary] = []
+## The area's background loop ("ambience" in the level file), faded in and out between areas.
+var _amb: AudioStreamPlayer
+var _amb_path := ""
+var _amb_db := -12.0
 const EDGE_TITLE_DISTANCE := 320.0
 const EDGE_GLOW_DISTANCE := 900.0
 ## Cold and dim, not cheerful: a pale, sickly blue-grey (a thing can set its own "glow": [r, g, b]).
@@ -157,6 +161,7 @@ func _enter_area(id: String, x: float) -> void:
 	_map.queue_redraw()
 	RPG.set_place(id, player.position.x)
 	_show_area_card(area["name"])
+	_set_ambience(String(area.get("ambience", "")), float(area.get("ambience_db", -12.0)))
 	Game.log_beat("gssm: entered %s" % id)
 
 
@@ -706,6 +711,31 @@ func _wake_up(wake: Node) -> void:
 	await wake.huddle()
 
 
+func _set_ambience(path: String, db: float) -> void:
+	if path == _amb_path:
+		return
+	_amb_path = path
+	_amb_db = db
+	if _amb:
+		var old := _amb
+		_amb = null
+		var out := create_tween()
+		out.tween_property(old, "volume_db", -60.0, 1.2)
+		out.tween_callback(old.queue_free)
+	if path == "":
+		return
+	var loop: AudioStreamWAV = (load(path) as AudioStreamWAV).duplicate()
+	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	loop.loop_begin = 0
+	loop.loop_end = loop.data.size() / 2  # 16-bit mono: frames = bytes / 2
+	_amb = AudioStreamPlayer.new()
+	_amb.stream = loop
+	_amb.volume_db = -40.0
+	add_child(_amb)
+	_amb.play()
+	create_tween().tween_property(_amb, "volume_db", _amb_db, 2.0)
+
+
 func _start_battle(t: Dictionary) -> void:
 	_begin()
 	Game.log_beat("gssm: battle %s" % t["battle"])
@@ -713,8 +743,12 @@ func _start_battle(t: Dictionary) -> void:
 	b.battle_id = t["battle"]
 	b.level = self
 	add_child(b)
+	if _amb:
+		create_tween().tween_property(_amb, "volume_db", _amb_db - 14.0, 1.0)   # under the fight
 	await b.finished
 	b.queue_free()
+	if _amb:
+		create_tween().tween_property(_amb, "volume_db", _amb_db, 2.0)
 	RPG.set_flag(_key(t))
 	_refresh_bag()
 	_build_marks()   # exits that wait for this fight light up

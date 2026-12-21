@@ -17,7 +17,7 @@
 			]
 		},
 		"gym": {
-			"name": "THE GYM", "width": 2048, "map": [0.18, 0.78],
+			"name": "THE GYM", "width": 2048, "map": [0.18, 0.78], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -8.0,
 			"things": [
 				{"id": "courtyard_door", "kind": "door", "x": 1880, "edge": "right", "at_door": true, "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
 				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym"},
