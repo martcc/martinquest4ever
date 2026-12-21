@@ -1,17 +1,22 @@
 extends CanvasLayer
 ## Turn-based party battle, no dice. Numbers live in data/rpg_stats.json.
-## - Damage = move power + attacker's ATK - target's DEF (at least 1).
+## - Six stats in points, 0 to 20 (RPG.stat(), formulas in rpg_state.gd): HP, DEFENSE, ATTACK,
+##   STAMINA, INTELLECT, MANA. HP / MANA / STAMINA bars are 2 + 2 per point (50 at 20).
+## - Damage = move power x (ATTACK for physical, INTELLECT for magic: x1 + 0.1 per point)
+##   x (1 - target's DEFENSE: 2% + 2% per point, 50% at 20), rounded up once, at least 1.
 ## - No timing presses: pick a move and it does exactly what its description says.
-## - Six stats (HP, ATTACK, DEFENSE, SPEED, MANA, STAMINA) from RPG.stat(), so the points put in on
-##   level ups count. MAGIC costs MANA, PHYSICAL specials cost STAMINA. GUARD braces until your next
-##   turn: damage x0.5, minus another 10% per point of DEFENSE (down to x0.2), and gives back
-##   2 STAMINA and 1 MANA. Winning gives XP (RPG.give_xp).
+## - MAGIC costs MANA, PHYSICAL moves can cost STAMINA. GUARD braces until your next turn (damage
+##   taken x0.5, after DEFENSE) and gives back 1 STAMINA. MANA carries over between fights and
+##   only a long rest or a potion refills it (RPG.rest()). Winning gives XP (RPG.give_xp).
+## - Ben's LONGBOW shoots arrows from the bag (pick which in an ARROWS menu); the arrow sets the
+##   power. No arrows: LONGBOW (NO ARROWS), greyed out. After a win he gets back half of the arrows
+##   he shot, rounded up. Trying a lost fight again gives back the ones shot in it.
 ## - The box at the bottom: when it isn't your turn it shows up to four party slots (portrait, HP,
 ##   MANA and STAMINA bars). On your turn: portrait on the left, the menu (ACTIONS > PHYSICAL / MAGIC,
 ##   ITEMS, GUARD) in the middle, and a box on the right describing what's picked. Targets are
 ##   picked with an arrow on the stage; items can go on either side (support items start on the
 ##   leftmost party member, damage items on the rightmost enemy).
-## - Turn order: everyone is ranked by SPEED once at the start of the fight (ties decided at random)
+## - Turn order: everyone is ranked by STAMINA points once at the start of the fight (ties decided at random)
 ##   and numbered 1 to n; each fighter has a little numbered triangle over their head, blue for the
 ##   party, red for enemies, green for whoever's turn it is.
 ## - Darkness (the gym): everyone but Ben (From the Closet) hits for 1 less, and Ben's bow hits
@@ -140,6 +145,8 @@ var _eat_pending := false
 var _eaten := false
 var _coach: Dictionary = {}
 var _bonus_xp := 0
+## Arrows shot this fight: item name -> count (half come back after a win).
+var _arrows_shot: Dictionary = {}
 
 var _bg: TextureRect
 var _dark_rect: ColorRect
@@ -381,6 +388,7 @@ func _setup() -> void:
 	_eaten = false
 	_coach = {}
 	_bonus_xp = 0
+	_arrows_shot = {}
 	# The player's character stands in front (rightmost).
 	var ids: Array = Game.PARTY.duplicate()
 	ids.erase(level.player.id)
@@ -399,11 +407,14 @@ func _setup() -> void:
 		m.set_physics_process(false)   # the battle drives their animations, not the walking code
 		m.use_side_idle()
 		m.face(1)
-		var hp := RPG.stat(id, "hp")
+		var hp := RPG.pool(RPG.stat(id, "hp"))
+		var mana_max := RPG.pool(RPG.stat(id, "mana"))
+		var sta := RPG.pool(RPG.stat(id, "stamina"))
+		# "spd" is the turn-order value: STAMINA points.
 		var c := {"id": id, "name": s["name"], "side": "party", "hp": hp, "max": hp,
-			"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "spd": RPG.stat(id, "spd"),
-			"mana": RPG.stat(id, "mana"), "mana_max": RPG.stat(id, "mana"),
-			"stamina": RPG.stat(id, "stamina"), "sta_max": RPG.stat(id, "stamina"),
+			"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
+			"spd": RPG.stat(id, "stamina"),
+			"mana": RPG.mana_now(id), "mana_max": mana_max, "stamina": sta, "sta_max": sta,
 			"node": m, "down": false, "guard": false, "shield": 0, "zap": null,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -433,9 +444,10 @@ func _setup() -> void:
 		t.z_index = int(spot[1]) - 300
 		_stage.add_child(t)
 		var c := {"id": list[i], "name": e["name"], "side": "enemy", "hp": int(e["hp"]), "max": int(e["hp"]),
-			"atk": int(e["atk"]), "def": int(e["def"]), "spd": int(e["spd"]), "attacks": e["attacks"],
-			"mana": int(e.get("mana", 0)), "mana_max": int(e.get("mana", 0)),
-			"stamina": int(e.get("stamina", 0)), "sta_max": int(e.get("stamina", 0)),
+			"atk": int(e["atk"]), "def": int(e["def"]), "int": int(e.get("int", 0)),
+			"spd": int(e.get("stamina", 0)), "attacks": e["attacks"],
+			"mana": RPG.pool(int(e.get("mana", 0))), "mana_max": RPG.pool(int(e.get("mana", 0))),
+			"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
 			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -461,7 +473,7 @@ func _rank() -> void:
 		c["num"] = i + 1
 		order.append(c)
 		c["badge"] = _badge(c)
-	Game.log_beat("battle: order " + ", ".join(order.map(func(c: Dictionary) -> String: return "%d %s (spd %d)" % [c["num"], c["name"], c["spd"]])))
+	Game.log_beat("battle: order " + ", ".join(order.map(func(c: Dictionary) -> String: return "%d %s (sta %d)" % [c["num"], c["name"], c["spd"]])))
 
 
 ## The little numbered triangle over a fighter's head.
@@ -600,7 +612,7 @@ func _refresh() -> void:
 		_set_bar(_turn_bars["hp"], _current["hp"], _current["max"])
 		_set_bar(_turn_bars["mana"], _current["mana"], _current["mana_max"])
 		_set_bar(_turn_bars["stamina"], _current["stamina"], _current["sta_max"])
-	_status.text = ("DARK" if dark else "LIT") + "   BANANAS %d" % int(RPG.items.get("Banana", 0))
+	_status.text = ("DARK" if dark else "LIT") + "   BANANAS %d   ARROWS %d" % [int(RPG.items.get("Banana", 0)), int(RPG.items.get("Arrow", 0))]
 
 
 func _monkey() -> Dictionary:
@@ -724,13 +736,12 @@ func _turn_menu(c: Dictionary) -> Array:
 
 
 func _turn_menu_pick(c: Dictionary) -> Array:
-	var guard_pct := int(round((1.0 - _guard_mult(c)) * 100.0))
 	while true:
 		_say("%s: WHAT WILL YOU DO?" % c["name"])
 		var root := [
 			{"name": "ACTIONS", "desc": "Fight. PHYSICAL moves use STAMINA, MAGIC uses MANA."},
 			{"name": "ITEMS", "desc": "Use something from the bag. Bananas, batteries..."},
-			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take %d%% less damage (more DEFENSE, more blocked) and get back 2 STAMINA and 1 MANA." % guard_pct}]
+			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take half damage (after DEFENSE) and get back 1 STAMINA. (MANA only comes back with a long rest or a potion.)"}]
 		var r: int = await _choose_option(c["name"], root, false)
 		if r == 2:
 			return [root[2], {}]
@@ -753,6 +764,31 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 	return []
 
 
+## Arrows in the bag, for Ben's LONGBOW: [item name, ...].
+func _arrow_items() -> Array:
+	var out: Array = []
+	for item: String in RPG.items:
+		if RPG.stats["items"].get(item, {}).get("arrow", false) and int(RPG.items[item]) > 0:
+			out.append(item)
+	return out
+
+
+## LONGBOW: pick an arrow. Returns the bow move with the arrow's power, or null to go back.
+func _arrows_menu(bow: Dictionary) -> Variant:
+	var opts: Array = []
+	for item: String in _arrow_items():
+		var info: Dictionary = RPG.stats["items"][item]
+		opts.append({"name": "%s  x%d" % [item.to_upper(), int(RPG.items[item])], "item": item,
+			"desc": info.get("desc", ""), "cost": "POWER %d" % int(info.get("power", 0))})
+	var i: int = await _choose_option("ARROWS", opts, true)
+	if i < 0:
+		return null
+	var act := bow.duplicate()
+	act["arrow"] = opts[i]["item"]
+	act["power"] = int(RPG.stats["items"][opts[i]["item"]].get("power", 0))
+	return act
+
+
 func _moves_menu(c: Dictionary, kind: String) -> Variant:
 	var moves: Array = RPG.member(c["id"])["moves"]
 	if c["id"] == "sanjeev" and monkey_turns > 0:
@@ -767,7 +803,12 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		o["cost"] = ("COST %d MANA" % mana) if mana > 0 else (("COST %d STAMINA" % sta) if sta > 0 else "FREE")
 		if m.has("power"):
 			o["cost"] += "     POWER %d" % int(m["power"])
-		if mana > c["mana"]:
+		if m.get("arrows", false):
+			o["cost"] = "1 ARROW"
+		if m.get("arrows", false) and _arrow_items().is_empty():
+			o["name"] = "%s (NO ARROWS)" % m["name"]
+			o["blocked"] = "No arrows left."
+		elif mana > c["mana"]:
 			o["blocked"] = "Not enough MANA for that."
 		elif sta > c["stamina"]:
 			o["blocked"] = "Not enough STAMINA for that."
@@ -786,6 +827,11 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		if act.has("blocked"):
 			_say(act["blocked"])
 			continue
+		if act.get("arrows", false):
+			var shot: Variant = await _arrows_menu(act)
+			if shot == null:
+				continue
+			act = shot
 		var target: Variant = {}
 		if act.get("ally", false):
 			target = await _choose_target(_by_x(_alive(party)), 0)
@@ -835,9 +881,18 @@ func _by_x(list: Array[Dictionary]) -> Array[Dictionary]:
 	return out
 
 
-## Damage multiplier while guarding: x0.5, minus 10% per DEFENSE point, never below x0.2.
-func _guard_mult(c: Dictionary) -> float:
-	return maxf(0.2, 0.5 - 0.1 * float(c["def"]))
+## Damage multiplier while guarding (on top of DEFENSE).
+func _guard_mult(_c: Dictionary) -> float:
+	return 0.5
+
+
+## The damage formula: power x ATTACK or INTELLECT multiplier x (1 - DEFENSE), rounded up, at
+## least 1. pierce skips DEFENSE; flat is added after the multipliers (the darkness's -1 / +1).
+func _damage(power: int, boost_points: int, t: Dictionary, pierce := false, flat := 0) -> int:
+	var d := float(power) * RPG.power_mult(boost_points)
+	if not pierce:
+		d *= 1.0 - RPG.defense_cut(int(t["def"]))
+	return maxi(1, int(ceil(d - 0.0001)) + flat)
 
 
 func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
@@ -848,9 +903,8 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	var kind: String = act.get("kind", "")
 	if kind == "guard":
 		c["guard"] = true
-		c["stamina"] = mini(c["sta_max"], c["stamina"] + 2)
-		c["mana"] = mini(c["mana_max"], c["mana"] + 1)
-		_say("%s braces." % c["name"])
+		c["stamina"] = mini(c["sta_max"], c["stamina"] + 1)
+		_say("%s braces and catches a breath. +1 STAMINA" % c["name"])
 		_refresh()
 		await _wait(0.7)
 		return
@@ -900,31 +954,33 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	else:
 		targets.append(target)
 	var focus: Dictionary = targets[0] if targets.size() == 1 else enemies[1] if not enemies[1]["down"] else targets[0]
-	_say(act["name"].split("   ")[0] + "!")
+	if act.has("arrow"):
+		RPG.use_item(act["arrow"])
+		_arrows_shot[act["arrow"]] = int(_arrows_shot.get(act["arrow"], 0)) + 1
+		_say("%s! (%d %s left)" % [act["name"], int(RPG.items.get(act["arrow"], 0)), "ARROW" if int(RPG.items.get(act["arrow"], 0)) == 1 else "ARROWS"])
+	else:
+		_say(act["name"].split("   ")[0] + "!")
 	# Melee: walk over, attack, (hit), walk back. Ranged (Ben's bow) and magic: from where they stand.
 	# Moves with their own animation ("anim") move the character themselves.
 	var ranged: bool = act.get("ranged", false) or act.get("kind", "") == "magic" or act.has("anim")
 	if not ranged:
 		await _step_in(c, focus)
 	await _attack_anim(c, act, focus)
-	var atk: int = c["atk"]
-	if c["id"] == "sanjeev" and monkey_turns > 0:
-		atk = int(_monkey()["atk"])
+	var boost: int = c["int"] if act.get("kind", "physical") == "magic" else c["atk"]
+	if c["id"] == "sanjeev" and monkey_turns > 0 and act.get("kind", "physical") != "magic":
+		boost = int(_monkey()["atk"])
 	for t in targets:
 		if act.get("stun", false):
 			t["stun"] = true
 			_say("%s gets on the floor and grovels." % t["name"])
 			_refresh()
 			continue
-		var power := int(act.get("power", 0)) + atk
+		var flat := 0
 		if dark and act.has("dark_bonus"):
-			power += int(act["dark_bonus"])
+			flat += int(act["dark_bonus"])
 		if dark and c["id"] != "ben":
-			power -= 1
-		var dmg := maxi(1, power - (0 if act.get("pierce", false) else int(t["def"])))
-		if act.has("execute") and t["hp"] - dmg <= int(act["execute"]) and t["hp"] > 0:
-			dmg = t["hp"]
-			_say("SHADOW BACKSHOT! Right in the back.")
+			flat -= 1
+		var dmg := _damage(int(act.get("power", 0)), boost, t, act.get("pierce", false), flat)
 		await _hurt(t, dmg, c)
 		if act.get("weaken", false) and not t["down"]:
 			t["weak"] = true
@@ -1233,11 +1289,11 @@ func _enemy_turn(e: Dictionary) -> void:
 			continue
 		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
 		_face(node, -1)
-		var dmg := maxi(1, int(atk.get("power", 0)) + int(e["atk"]) - int(t["def"]))
+		var dmg := _damage(int(atk.get("power", 0)), int(e["atk"]), t)
 		if e["weak"]:
 			dmg = maxi(0, dmg - 1)
 		if t["guard"]:
-			dmg = int(floor(dmg * _guard_mult(t)))
+			dmg = int(ceil(dmg * _guard_mult(t)))
 		if not move.is_empty() and node is AnimatedSprite2D:
 			var spr := node as AnimatedSprite2D
 			spr.play(StringName(move[0]))
@@ -1506,9 +1562,10 @@ func _star_player_arrives() -> void:
 	# She joins the fight: an HP bar, and a place in the turn order by SPEED.
 	var height := float(art["height"]) * t.scale.y
 	var c := {"id": id, "name": e["name"], "side": "enemy", "hp": int(e["hp"]), "max": int(e["hp"]),
-		"atk": int(e["atk"]), "def": int(e["def"]), "spd": int(e["spd"]), "attacks": e["attacks"],
-		"mana": int(e.get("mana", 0)), "mana_max": int(e.get("mana", 0)),
-		"stamina": int(e.get("stamina", 0)), "sta_max": int(e.get("stamina", 0)),
+		"atk": int(e["atk"]), "def": int(e["def"]), "int": int(e.get("int", 0)),
+		"spd": int(e.get("stamina", 0)), "attacks": e["attacks"],
+		"mana": RPG.pool(int(e.get("mana", 0))), "mana_max": RPG.pool(int(e.get("mana", 0))),
+		"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
 		"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 		"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 	c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -1597,7 +1654,17 @@ func _victory() -> void:
 		xp += int(RPG.stats["enemies"][e["id"]].get("xp", 0))
 	xp += _bonus_xp
 	var ups := RPG.give_xp(xp)
-	_say("VICTORY!   +%d XP" % xp)
+	var loot := ""
+	for item: String in _arrows_shot:
+		var back := int(ceil(int(_arrows_shot[item]) / 2.0))
+		if back > 0:
+			RPG.add_item(item, back)
+			loot += "   %d %s (RECOVERED)" % [back, (item + ("S" if back != 1 else "")).to_upper()]
+	_arrows_shot = {}
+	# MANA carries over to the next fight (only a long rest or a potion refills it).
+	for p in party:
+		RPG.set_mana(p["id"], int(p["mana"]))
+	_say("VICTORY!   +%d XP%s" % [xp, loot])
 	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s" % [round_no, xp, ups])
 	await _wait(1.4)
 	if not ups.is_empty():
@@ -1621,6 +1688,11 @@ func _defeat() -> void:
 	await _choose_option("", [{"name": "TRY AGAIN", "desc": "Start the fight over."}])
 	_show_turn_box(false)
 	await Game.fade_to(1.0, 0.4)
+	# A fresh try: the arrows shot in the lost fight come back.
+	for item: String in _arrows_shot:
+		RPG.add_item(item, int(_arrows_shot[item]))
+	# For now a retry also refills MANA, so nobody gets stuck with none (no potions or rests yet).
+	RPG.rest()
 	_setup()
 	await Game.fade_to(0.0, 0.4)
 	_run()
@@ -1686,7 +1758,7 @@ func _place_arrow() -> void:
 	_arrow.position = Vector2(t["x"], t["top"] - 82.0)
 	_arrow.visible = true
 	_desc_title.text = t["name"]
-	_menu_desc.text = "HP %d/%d    ATTACK %d    DEFENSE %d    SPEED %d" % [t["hp"], t["max"], t["atk"], t["def"], t["spd"]]
+	_menu_desc.text = "HP %d/%d    ATTACK %d    DEFENSE %d    INTELLECT %d    STAMINA %d" % [t["hp"], t["max"], t["atk"], t["def"], t["int"], t["spd"]]
 	_desc_cost.text = "DOWN" if t["down"] else ""
 
 

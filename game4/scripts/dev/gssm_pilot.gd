@@ -4,6 +4,9 @@ extends Node
 ##   godot --path game4 -- --autopilot=gssm --shots=DIR also saves screenshots to DIR (needs a window)
 ##   godot --path game4 -- --autopilot=gssm_star        jumps into the gym fight with the team on 1 HP
 ##                                                       to play STAR PLAYER's entrance and the Coach heal
+##   godot --path game4 -- --autopilot=gssm_moves       jumps into the gym fight and plays it through the
+##                                                       menus: Ben's LONGBOW / ARROWS until he runs out,
+##                                                       prints every hit, then the arrows recovered
 ## Wakes up as Sanjeev, checks the pile, walks into the gym, fights the battle by always picking
 ## the first move and target, then walks the Vishnu hallway and loots the locker room.
 
@@ -24,6 +27,9 @@ func _ready() -> void:
 func _run() -> void:
 	if plan == "gssm_star":
 		await _run_star()
+		return
+	if plan == "gssm_moves":
+		await _run_moves()
 		return
 	RPG.reset()
 	Game.set_prologue_outcome("protect_yes")
@@ -155,6 +161,87 @@ func _run_star() -> void:
 	for e: Dictionary in b.enemies:
 		print("[pilot] %s hp %d/%d down %s" % [e["name"], e["hp"], e["max"], e["down"]])
 	print("[pilot] star test done, saw ", seen.keys())
+	get_tree().quit()
+
+
+## --autopilot=gssm_moves: the gym fight through the real menus. Enemies get 12 HP so it lasts a few rounds.
+func _run_moves() -> void:
+	RPG.reset()
+	Game.set_prologue_outcome("protect_yes")
+	Game.set_player_character("sanjeev")
+	RPG.set_place("gym", 1500.0)
+	Game.set_chapter("gssm")
+	Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.1, -1.0)
+	await _wait(1.0)
+	lvl = get_tree().current_scene
+	await _settle()
+	_press(KEY_A)
+	while not lvl.busy:
+		await _wait(0.05)
+	_release(KEY_A)
+	var b: Node = null
+	while b == null:
+		await _wait(0.1)
+		for c in lvl.get_children():
+			if c.get_script() == lvl.BATTLE:
+				b = c
+	while b.enemies.is_empty():
+		await _wait(0.1)
+	for e: Dictionary in b.enemies:
+		e["hp"] = 12
+		e["max"] = 12
+	for p: Dictionary in b.party:
+		print("[pilot] %s hp %d mana %d/%d stamina %d atk %d def %d int %d" % [p["name"], p["hp"], p["mana"], p["mana_max"], p["stamina"], p["atk"], p["def"], p["int"]])
+		p["hp"] = 40
+		p["max"] = 40
+	var hp := {}
+	var ben_turns := 0
+	var t := 0.0
+	while t < 300.0 and is_instance_valid(b) and b.visible:
+		for c: Dictionary in b.party + b.enemies:
+			var k: String = c["name"]
+			if hp.has(k) and int(hp[k]) != int(c["hp"]):
+				print("[pilot] %s %d -> %d   (%s)" % [k, hp[k], c["hp"], b._log.text])
+			hp[k] = c["hp"]
+		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "ben" and b._menu_title.text.begins_with("BEN"):
+			ben_turns += 1
+			await _wait(0.3)
+			await _shot("ben_%d_root" % ben_turns)
+			await _tap(KEY_U)            # ACTIONS
+			await _wait(0.2)
+			await _tap(KEY_U)            # PHYSICAL
+			await _wait(0.3)
+			await _shot("ben_%d_physical" % ben_turns)
+			print("[pilot] ben's moves: ", b._options.map(func(o: Dictionary) -> String: return o["name"] + (" [blocked]" if o.has("blocked") else "")))
+			if b._options[0].has("blocked"):
+				await _tap(KEY_S)
+				await _tap(KEY_S)     # PUNCH
+				await _wait(0.2)
+				await _tap(KEY_U)
+			else:
+				await _tap(KEY_U)        # LONGBOW -> ARROWS
+				await _wait(0.3)
+				await _shot("ben_%d_arrows" % ben_turns)
+				print("[pilot] arrows menu: ", b._menu_title.text, " ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
+				await _tap(KEY_U)
+			await _wait(0.2)
+			await _tap(KEY_U)            # target
+			await _wait(0.1)
+			continue
+		if b._choosing == "menu" and not b._options.is_empty() and b._options[b._index].has("blocked"):
+			# out of STAMINA: back to the top and GUARD
+			for i in 3:
+				await _tap(KEY_I)
+				await _wait(0.1)
+			await _tap(KEY_S)
+			await _tap(KEY_S)
+			await _wait(0.1)
+		await _tap(KEY_U)
+		await _wait(0.05)
+		t += 0.13
+	print("[pilot] after the fight: arrows %d, log %s" % [int(RPG.items.get("Arrow", 0)), b._log.text])
+	for id: String in ["joseph", "sanjeev", "ben"]:
+		print("[pilot] %s mana now %d" % [id, RPG.mana_now(id)])
 	get_tree().quit()
 
 
