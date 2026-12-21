@@ -81,9 +81,9 @@ const ENEMY_ART := {
 		"moves": {"SERVE": ["serve", 4]},
 	},
 	# STAR PLAYER (Anne Hacket): Coach O'Connor's last resort once the team is down. Strips are
-	# 128 px tall (feet 2 px above the bottom, hence "offset"); normal Anne is 76 px, hulked out ~100.
+	# 150 px tall (feet 2 px above the bottom, hence "offset"; the headroom is for Coach held overhead); normal Anne is 76 px, hulked out ~100.
 	"star": {
-		"scale": 2.75, "height": 100.0, "offset": -64.0,
+		"scale": 2.75, "height": 108.0, "offset": -75.0,
 		"anims": {
 			"walk_in": ["res://assets/enemies/anne_walk.png", 128, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 170.0, true],
 			"stand": ["res://assets/enemies/star_transform.png", 128, [0], 1.0, false],
