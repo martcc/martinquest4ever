@@ -34,7 +34,8 @@ const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 
 ## Enemies with finished animation strips instead of a token. Strips are rows of frames, facing
 ## right, 100 px tall, feet 2 px above the bottom; "scale" is art px -> screen px at the front party
 ## spot (same as the party, 2.75), so a spot's token scale is divided by ENEMY_TO_PARTY.
-## Each anim: [texture, frame width, frames, fps, loops]. "moves" picks the animation per attack,
+## Each anim: [texture, frame width, frames, fps, loops, faces_left]; a strip drawn facing left
+## (the volleyball serves) gets a sixth entry true and is mirrored on load. "moves" picks the animation per attack,
 ## "hit" is the frame the damage lands on. "point" plays while the other enemies attack.
 const ENEMY_TO_PARTY := 3.14
 const ENEMY_ART := {
@@ -56,18 +57,18 @@ const ENEMY_ART := {
 	"mabel": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
-			"idle": ["res://assets/enemies/mabel_serve.png", 96, [5], 1.0, true],
+			"idle": ["res://assets/enemies/mabel_serve.png", 96, [5], 1.0, true, true],
 			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
-			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false],
+			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 		},
 		"moves": {"SPIKE": ["serve", 4]},
 	},
 	"kevius": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
-			"idle": ["res://assets/enemies/kevius_serve.png", 96, [5], 1.0, true],
+			"idle": ["res://assets/enemies/kevius_serve.png", 96, [5], 1.0, true, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
-			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false],
+			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 		},
 		"moves": {"SERVE": ["serve", 4]},
 	},
@@ -1055,13 +1056,21 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 		var a: Array = anims[n]
 		var tex: Texture2D = load(a[0])
 		var w: int = a[1]
+		var mirrored: bool = a.size() > 5 and a[5]
+		if mirrored:
+			var img := tex.get_image()
+			img.flip_x()
+			tex = ImageTexture.create_from_image(img)
 		frames.add_animation(n)
 		frames.set_animation_speed(n, a[3])
 		frames.set_animation_loop(n, a[4])
 		for f in a[2]:
 			var at := AtlasTexture.new()
 			at.atlas = tex
-			at.region = Rect2(int(f) * w, 0, w, tex.get_height())
+			var col := int(f)
+			if mirrored:
+				col = tex.get_width() / w - 1 - col
+			at.region = Rect2(col * w, 0, w, tex.get_height())
 			frames.add_frame(n, at)
 	var s := AnimatedSprite2D.new()
 	s.sprite_frames = frames
