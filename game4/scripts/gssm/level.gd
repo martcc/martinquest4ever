@@ -626,6 +626,9 @@ func say_lines(lines: Array) -> void:
 			who = player.id
 		if who == "DM":
 			await _talk_box.say("DM", DM_COLOR, l[1], VOICE_PITCH["DM"], "")
+		elif not Game.PARTY_INFO.has(who):
+			# anyone outside the party (an enemy shouting mid-fight): their name as written, red tag
+			await _talk_box.say(who, Color(0.75, 0.2, 0.18), l[1], 0.7, "")
 		else:
 			var info: Dictionary = Game.PARTY_INFO[who]
 			await _talk_box.say(info["name"], info["color"], l[1], VOICE_PITCH.get(who, 0.8), who)
