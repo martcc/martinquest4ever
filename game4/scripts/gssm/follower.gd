@@ -7,6 +7,8 @@ extends PartyMember
 var leader: PartyMember
 ## How far behind the leader to stay.
 var gap := 95.0
+## Stays where it is instead of following (the chapter 1 wake-up, until you leave the area).
+var hold := false
 @export var follow_speed := 240.0
 ## True from when the follower falls behind until the leader stops and the follower is back in
 ## place. Walking only while "too far" made the follower stop for a frame every time it caught up,
@@ -16,6 +18,8 @@ var _leader_last_x := 0.0
 
 
 func _physics_process(delta: float) -> void:
+	if hold:
+		return
 	if leader == null or controllable:
 		super(delta)
 		return

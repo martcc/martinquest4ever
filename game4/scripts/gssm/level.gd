@@ -11,6 +11,9 @@ const SCALE := 4.0
 ## Top of the black hint bar along the bottom of the screen.
 const HINT_BAR_Y := 556.0
 const GROUND_Y := 536.0
+const WAKE_SCENE := preload("res://scripts/gssm/wake_scene.gd")
+## Where the other two wake up in the courtyard (x), scattered away from you.
+const WAKE_SPOTS := [1090.0, 1690.0]
 ## How close you have to be to use something.
 const USE_DISTANCE := 80.0
 const TALK_DISTANCE := 150.0
@@ -76,16 +79,23 @@ func _ready() -> void:
 	var where: String = start["area"] if fresh else RPG.area
 	var x: float = start["x"] if fresh else RPG.area_x
 	_enter_area(where, x)
+	var wake: Node = null
 	if fresh:
-		# No opening shot: everyone is already lying on the lawn when the black slowly lifts,
-		# like they're coming to.
+		# No opening shot: everyone is lying scattered around the lawn when the black slowly
+		# lifts, and you only see yourself through the darkness (scripts/gssm/wake_scene.gd).
 		player.lie_down()
-		for f in followers:
-			f.lie_down()
+		for i in followers.size():
+			followers[i].hold = true
+			followers[i].position.x = WAKE_SPOTS[i % WAKE_SPOTS.size()]
+			followers[i].face(1 if followers[i].position.x < player.position.x else -1)
+			followers[i].lie_down()
+		wake = WAKE_SCENE.new()
+		wake.level = self
+		add_child(wake)
 	Game.fade_to(0.0, 3.5 if fresh else 0.6)
 	Game.log_beat("gssm: %s in %s as %s" % ["woke up" if fresh else "continued", where, player.id])
 	if fresh:
-		await _wake_up()
+		await _wake_up(wake)
 	busy = false
 	player.controllable = true
 
@@ -122,6 +132,7 @@ func _enter_area(id: String, x: float) -> void:
 	player.max_x = width - 50.0
 	player.position = Vector2(clampf(x, 60.0, width - 60.0), GROUND_Y)
 	for f in followers:
+		f.hold = false
 		f.snap()
 		f.position.y = GROUND_Y
 		f.position.x = clampf(f.position.x, 40.0, width - 40.0)
@@ -537,15 +548,15 @@ func say_lines(lines: Array) -> void:
 
 # ------------------------------------------------------------------ wake up, battle
 
-func _wake_up() -> void:
-	# Coming to: still on the ground while the black lifts, then you get up first and the
-	# others follow one by one.
-	await get_tree().create_timer(3.0).timeout
-	await player.get_up()
+func _wake_up(wake: Node) -> void:
+	# You come to in the dark (wake_scene.gd). At the end of the pull-back the other two get up
+	# where they lay and stay there.
+	await wake.play()
 	for f in followers:
-		await get_tree().create_timer(0.5).timeout
-		f.get_up()
-	await get_tree().create_timer(0.8).timeout
+		f.get_up(1.1)
+		await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(1.0).timeout
+	get_tree().create_timer(3.0).timeout.connect(wake.queue_free)  # after the wind fades
 	await say_lines([["DM", "You wake up in the courtyard of GSSM, dressed as adventurers."],
 		["DM", "The school is caved in and overgrown. Nobody has been here in a long time. It smells like death."]])
 
