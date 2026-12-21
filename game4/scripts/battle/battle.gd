@@ -31,6 +31,28 @@ signal _picked(index: int)
 ## depth (further back = higher up and smaller). [x, feet y, scale]
 const PARTY_SPOTS := [[100.0, 372.0, 0.70], [255.0, 410.0, 0.78], [410.0, 452.0, 0.86]]
 const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 2.2]]
+## Enemies with finished animation strips instead of a token. Strips are rows of frames, facing
+## right, 100 px tall, feet 2 px above the bottom; "scale" is art px -> screen px at the front party
+## spot (same as the party, 2.75), so a spot's token scale is divided by ENEMY_TO_PARTY.
+## Each anim: [texture, frame width, frames, fps, loops]. "moves" picks the animation per attack,
+## "hit" is the frame the damage lands on. "point" plays while the other enemies attack.
+const ENEMY_TO_PARTY := 3.14
+const ENEMY_ART := {
+	"coach": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {
+			"idle": ["res://assets/enemies/coach_whistle.png", 96, [0], 1.0, true],
+			"walk": ["res://assets/enemies/coach_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			# ball throw: ready, wind-up, arm back, whip, release (ball flies), follow-through
+			"throw": ["res://assets/enemies/coach_throw.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0, false],
+			# whistle to his lips while he points, blows twice
+			"whistle": ["res://assets/enemies/coach_whistle.png", 96, [0, 1, 2, 3, 4, 5, 4, 3, 4, 5], 1000.0 / 140.0, false],
+			"point_up": ["res://assets/enemies/coach_whistle.png", 96, [0, 1, 2, 3], 1000.0 / 140.0, false],
+			"point": ["res://assets/enemies/coach_whistle.png", 96, [3, 4, 5, 4], 1000.0 / 160.0, true],
+		},
+		"moves": {"DODGEBALL": ["throw", 4], "WHISTLE BLAST": ["whistle", 4]},
+	},
+}
 ## Where the back wall meets the floor, and the vanishing point of the floor boards.
 const HORIZON_Y := 330.0
 const VANISH := Vector2(512, 40)
@@ -325,12 +347,22 @@ func _setup() -> void:
 		var e: Dictionary = RPG.stats["enemies"][list[i]]
 		var spot: Array = ENEMY_SPOTS[i]
 		_shadow(spot, 1.0 / 3.0)
-		var t := Sprite2D.new()
-		t.texture = load("res://assets/gssm/tokens/%s.png" % e["token"])
-		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		t.scale = Vector2.ONE * spot[2]
-		t.centered = true
-		t.offset = Vector2(0, -t.texture.get_height() / 2.0)
+		var t: Node2D
+		var height: float
+		if ENEMY_ART.has(list[i]):
+			var art: Dictionary = ENEMY_ART[list[i]]
+			t = _enemy_sprite(art)
+			t.scale = Vector2.ONE * float(art["scale"]) * spot[2] / ENEMY_TO_PARTY
+			height = float(art["height"]) * t.scale.y
+		else:
+			var tok := Sprite2D.new()
+			tok.texture = load("res://assets/gssm/tokens/%s.png" % e["token"])
+			tok.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			tok.scale = Vector2.ONE * spot[2]
+			tok.centered = true
+			tok.offset = Vector2(0, -tok.texture.get_height() / 2.0)
+			t = tok
+			height = tok.texture.get_height() * spot[2]
 		t.position = Vector2(spot[0], spot[1])
 		t.z_index = int(spot[1]) - 300
 		_stage.add_child(t)
@@ -339,7 +371,7 @@ func _setup() -> void:
 			"mana": int(e.get("mana", 0)), "mana_max": int(e.get("mana", 0)),
 			"stamina": int(e.get("stamina", 0)), "sta_max": int(e.get("stamina", 0)),
 			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
-			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - t.texture.get_height() * spot[2] - 8.0}
+			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		enemies.append(c)
 	_rank()
@@ -845,17 +877,23 @@ func _walk(node: Node2D, to: Vector2, z: int) -> void:
 	_face(node, 1 if to.x > node.position.x else -1)
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"walk")
+	elif node is AnimatedSprite2D:
+		(node as AnimatedSprite2D).play(&"walk")
 	node.z_index = z
 	var tw := create_tween()
 	tw.tween_property(node, "position", to, time)
 	await tw.finished
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"idle")
+	elif node is AnimatedSprite2D:
+		(node as AnimatedSprite2D).play(&"idle")
 
 
 func _face(node: Node2D, dir: int) -> void:
 	if node is PartyMember:
 		(node as PartyMember).face(dir)
+	elif node is AnimatedSprite2D:
+		(node as AnimatedSprite2D).flip_h = dir < 0   # enemy art faces right
 
 
 ## Plays the attack: the character's own animation when they have one ("attack" up close, "bow"
@@ -945,23 +983,91 @@ func _enemy_turn(e: Dictionary) -> void:
 		targets.append(_pick_victim(pool))
 	_say("%s uses %s!" % [e["name"], atk["name"]])
 	var node: Node2D = e["node"]
-	var focus: Dictionary = targets[0] if targets.size() == 1 else party[1]
-	await _walk(node, Vector2(focus["x"] + 150.0, focus["y"]), int(focus["y"]) - 299)
-	var lunge := create_tween()
-	lunge.tween_property(node, "position:x", node.position.x - 30.0, 0.08)
-	lunge.tween_property(node, "position:x", node.position.x, 0.14)
-	await lunge.finished
-	await _wait(0.15)
+	var art: Dictionary = ENEMY_ART.get(e["id"], {})
+	var move: Array = art.get("moves", {}).get(atk["name"], [])
+	var pointers := _point_along(e)
+	# One target at a time: walk up to them, attack, the damage lands, then on to the next one
+	# (a move that hits everyone visits each of them in turn), then back to his spot.
 	for t in targets:
+		if t["down"]:
+			continue
+		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
+		_face(node, -1)
 		var dmg := maxi(1, int(atk.get("power", 0)) + int(e["atk"]) - int(t["def"]))
 		if e["weak"]:
 			dmg = maxi(0, dmg - 1)
 		if t["guard"]:
 			dmg = int(floor(dmg * _guard_mult(t)))
-		await _hurt(t, dmg, e)
+		if not move.is_empty() and node is AnimatedSprite2D:
+			var spr := node as AnimatedSprite2D
+			spr.play(StringName(move[0]))
+			while spr.is_playing() and spr.frame < int(move[1]):
+				await get_tree().process_frame
+			await _hurt(t, dmg, e)
+			if spr.is_playing():
+				await spr.animation_finished
+			spr.play(&"idle")
+		else:
+			var lunge := create_tween()
+			lunge.tween_property(node, "position:x", node.position.x - 30.0, 0.08)
+			lunge.tween_property(node, "position:x", node.position.x, 0.14)
+			await lunge.finished
+			await _wait(0.15)
+			await _hurt(t, dmg, e)
 	e["weak"] = false
 	await _walk(node, Vector2(e["x"], e["y"]), int(e["y"]) - 300)
+	_face(node, -1)
+	for p in pointers:
+		(p as AnimatedSprite2D).play(&"idle")
 	_refresh()
+
+
+func _hold_point(spr: AnimatedSprite2D) -> void:
+	if spr.animation == &"point_up":
+		spr.play(&"point")
+
+
+## Builds an animated enemy from its strips (see ENEMY_ART). Faces left, standing.
+func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
+	var frames := SpriteFrames.new()
+	frames.remove_animation(&"default")
+	var anims: Dictionary = art["anims"]
+	for n in anims:
+		var a: Array = anims[n]
+		var tex: Texture2D = load(a[0])
+		var w: int = a[1]
+		frames.add_animation(n)
+		frames.set_animation_speed(n, a[3])
+		frames.set_animation_loop(n, a[4])
+		for f in a[2]:
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(int(f) * w, 0, w, tex.get_height())
+			frames.add_frame(n, at)
+	var s := AnimatedSprite2D.new()
+	s.sprite_frames = frames
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.centered = true
+	s.offset = Vector2(0, -50.0)   # 100 px strips: feet on the node's position
+	s.flip_h = true
+	s.play(&"idle")
+	return s
+
+
+## While another enemy attacks, anyone with a "point" animation (Coach O'Connor) raises his arm and
+## points at the party, mind-controlling them, until the attack is over.
+func _point_along(attacker: Dictionary) -> Array:
+	var out := []
+	for o in enemies:
+		if o == attacker or o["down"] or not (o["node"] is AnimatedSprite2D):
+			continue
+		var spr := o["node"] as AnimatedSprite2D
+		if not spr.sprite_frames.has_animation(&"point"):
+			continue
+		spr.play(&"point_up")
+		spr.animation_finished.connect(_hold_point.bind(spr), CONNECT_ONE_SHOT)
+		out.append(spr)
+	return out
 
 
 ## Enemies go for whoever is weakest: lowest HP, half the time; anyone otherwise.
