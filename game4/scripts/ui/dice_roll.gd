@@ -31,7 +31,7 @@ var _sfx: AudioStreamPlayer
 const PHI := 1.618034
 const TRAY := Vector2(9.0, 6.0)      # floor size in metres (the die is 2 m across)
 ## Less than Earth's gravity and a wide tray: the roll is slow enough to follow.
-@export var tray_gravity := 5.5
+@export var tray_gravity := 12.4   # 5.5 x 1.5^2: with the throw x1.5, the same roll plays 1.5x faster
 @export var roll_max_time := 9.0
 var _vp: SubViewport
 var _view: TextureRect
@@ -374,8 +374,8 @@ func _throw() -> int:
 			Vector3((-1 if from_left else 1) * (TRAY.x / 2.0 - 1.3), 3.0, randf_range(-1.2, 1.2)))
 	# thrown across the tray, roughly at the middle
 	var aim := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-0.8, 0.8)) - Vector3(_d20.global_position.x, 0.0, _d20.global_position.z)
-	_d20.linear_velocity = aim.normalized() * randf_range(7.0, 9.0) + Vector3(0, randf_range(0.0, 1.0), 0)
-	_d20.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
+	_d20.linear_velocity = aim.normalized() * randf_range(10.5, 13.5) + Vector3(0, randf_range(0.0, 1.5), 0)
+	_d20.angular_velocity = Vector3(randf_range(-13.5, 13.5), randf_range(-13.5, 13.5), randf_range(-13.5, 13.5))
 	var t := 0.0
 	var still := 0.0
 	var last_v := 0.0
@@ -391,7 +391,7 @@ func _throw() -> int:
 		last_v = v
 		if v < 0.06 and _d20.angular_velocity.length() < 0.06:
 			still += dt
-			if still > 0.35:
+			if still > 0.22:
 				if _top_dot() > 0.93:
 					break
 				# balanced on an edge: nudge it over
@@ -429,7 +429,7 @@ func _close_up() -> void:
 	var start := _cam.global_transform
 	var end_pos := p + Vector3(0, 4.6, 0.9)
 	var end := Transform3D(Basis.looking_at(p - end_pos, Vector3.UP), end_pos)
-	tw.tween_method(func(k: float) -> void: _cam.global_transform = start.interpolate_with(end, k), 0.0, 1.0, 0.9)
+	tw.tween_method(func(k: float) -> void: _cam.global_transform = start.interpolate_with(end, k), 0.0, 1.0, 0.6)
 	await tw.finished
 
 
