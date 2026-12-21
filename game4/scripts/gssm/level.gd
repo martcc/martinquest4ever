@@ -182,6 +182,8 @@ func _add_edge_exit(t: Dictionary) -> void:
 	# A soft radial light spilling out of the exit: brightest at the edge, nothing past ~2/3 of a screen.
 	var grad := Gradient.new()
 	var c := EDGE_GLOW_COLOR
+	if t.get("at_door", false):
+		c = Color(0.3, 0.55, 1.0)   # deeper blue, so it reads on a white wall
 	if t.has("glow"):
 		c = Color(t["glow"][0], t["glow"][1], t["glow"][2])
 	grad.set_color(0, Color(c, 0.9))
@@ -192,15 +194,21 @@ func _add_edge_exit(t: Dictionary) -> void:
 	tex.fill = GradientTexture2D.FILL_RADIAL
 	tex.width = 128
 	tex.height = 128
-	tex.fill_from = Vector2(0.0 if left else 1.0, 0.62)
-	tex.fill_to = Vector2(1.0 if left else 0.0, 0.62)
+	# "at_door": the light comes out of a door drawn in the room instead of off the screen's edge.
+	var at_door: bool = t.get("at_door", false)
+	tex.fill_from = Vector2(0.5 if at_door else (0.0 if left else 1.0), 0.62)
+	tex.fill_to = Vector2(1.0 if at_door or left else 0.0, 0.62)
 	var glow := TextureRect.new()
 	glow.texture = tex
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
 	glow.size = Vector2(420, 560)
 	glow.position = Vector2(0.0 if left else width - 420.0, GROUND_Y - 420)
+	if at_door:
+		# Round the door itself. Mixed in rather than added, so it still shows on a white wall.
+		glow.size = Vector2(520, 460)
+		glow.position = Vector2(float(t["x"]) - 260.0, GROUND_Y - 170.0 - 0.62 * 460.0)
 	glow.material = CanvasItemMaterial.new()
-	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_MIX if at_door else CanvasItemMaterial.BLEND_MODE_ADD
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marks.add_child(glow)
 	# The name, on the same kind of black box as the area title.
@@ -214,11 +222,13 @@ func _add_edge_exit(t: Dictionary) -> void:
 	var w := font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 48.0
 	box.size = Vector2(w, 44)
 	box.position = Vector2(24.0 if left else width - 24.0 - w, GROUND_Y - 440)
+	if at_door:
+		box.position.x = clampf(float(t["x"]) - w / 2.0, 24.0, width - 24.0 - w)
 	name_label.size = box.size
 	box.add_child(name_label)
 	box.modulate.a = 0.0
 	_marks.add_child(box)
-	_edges.append({"thing": t, "glow": glow, "box": box, "left": left})
+	_edges.append({"thing": t, "glow": glow, "box": box, "left": left, "at_door": at_door})
 
 
 func _update_edges(delta: float) -> bool:
@@ -227,13 +237,16 @@ func _update_edges(delta: float) -> bool:
 	var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 350.0)
 	for e: Dictionary in _edges:
 		var d: float = px if e["left"] else width - px
+		if e["at_door"]:
+			d = absf(px - float(e["thing"]["x"]))
 		# The closer you are, the brighter it gets; it fades out as you walk away.
 		var near := 1.0 - smoothstep(80.0, EDGE_GLOW_DISTANCE, d)
 		e["glow"].modulate.a = near * (0.35 + 0.65 * pulse)
 		var target := 1.0 if d <= EDGE_TITLE_DISTANCE and not busy else 0.0
 		e["box"].modulate.a = move_toward(e["box"].modulate.a, target, delta * 2.0)
 		# Walking into the edge goes through, same as pressing E.
-		if d <= EDGE_WALK_OUT and not busy and player.controllable:
+		# (door exits are used with E, like any door: you arrive standing in them)
+		if not e["at_door"] and d <= EDGE_WALK_OUT and not busy and player.controllable:
 			_use(e["thing"])
 			return true
 	return false
@@ -323,6 +336,7 @@ func _build_ui() -> void:
 	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map.draw.connect(_draw_map)
 	_ui.add_child(_map)
+	_map.visible = false   # minimap off for now; the area name takes the top-right corner
 	_talk_box = TALK_BOX.new()
 	add_child(_talk_box)
 	_refresh_bag()
@@ -361,16 +375,19 @@ func _show_area_card(text: String) -> void:
 	var font := _area_card.get_theme_font("font")
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 64.0
 	_area_box.size = Vector2(w, 52)
-	_area_box.position = Vector2((1024 - w) / 2.0, 224)
 	_area_card.position = Vector2.ZERO
 	_area_card.size = _area_box.size
+	# Slides in from the right into the top-right corner, sits there long enough to read, slides back out.
+	var shown := Vector2(1024 - 18 - w, 18)
+	var hidden := Vector2(1024 + 8, 18)
 	if _area_tween:
 		_area_tween.kill()
-	_area_box.modulate.a = 0.0
+	_area_box.position = hidden
+	_area_box.modulate.a = 1.0
 	_area_tween = create_tween()
-	_area_tween.tween_property(_area_box, "modulate:a", 1.0, 0.5)
-	_area_tween.tween_interval(1.4)
-	_area_tween.tween_property(_area_box, "modulate:a", 0.0, 0.8)
+	_area_tween.tween_property(_area_box, "position", shown, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_area_tween.tween_interval(2.6)
+	_area_tween.tween_property(_area_box, "position", hidden, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 
 
 func toast(text: String) -> void:
@@ -590,9 +607,8 @@ func _tier_roll(t: Dictionary) -> void:
 			if n <= int(tier[0]):
 				return tier
 		return tiers[-1]
-	var n: int = await dice.raw(String(t.get("roll_title", "PERCEPTION")), func(r: int) -> String:
-		var c: int = int(pick.call(r)[1])
-		return "NOTHING" if c == 0 else "%d %s" % [c, String(t.get("item", "Silver")).to_upper()])
+	# Just "ROLLED n" under the die: what it gets you comes out in the narration after.
+	var n: int = await dice.raw(String(t.get("roll_title", "PERCEPTION")))
 	var tier: Array = pick.call(n)
 	Game.log_beat("gssm: rolled %d for %s" % [n, t["id"]])
 	if tier.size() > 2:

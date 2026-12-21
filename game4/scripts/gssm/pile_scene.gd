@@ -229,7 +229,7 @@ func _show_closeup() -> CanvasLayer:
 	layer.add_child(bg)
 	var pic := TextureRect.new()
 	pic.texture = CLOSEUP
-	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # a photo, not pixel art
 	pic.stretch_mode = TextureRect.STRETCH_SCALE
 	var size := get_viewport().get_visible_rect().size
 	pic.size = size
