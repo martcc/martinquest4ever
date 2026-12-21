@@ -57,6 +57,12 @@ def main() -> None:
         my, mx = np.nonzero(m)
         cy, cx = (my.min() + my.max()) / 2, (mx.min() + mx.max()) / 2
         f = paint_out(f, m)
+        # the fill can pull in a brown pixel from the book; inside the D it must be robe blue
+        rgb = f[:, :, :3].astype(int)
+        box = np.zeros(f.shape[:2], bool)
+        box[my.min() : my.max() + 1, mx.min() : mx.max() + 1] = True
+        brown = box & (f[:, :, 3] > 0) & (rgb[:, :, 0] > rgb[:, :, 2] + 15)
+        f = paint_out(f, brown)
         oy, ox = int(round(cy - dcy)), int(round(cx - dcx))
         for y, x in zip(ys, xs):
             ty, tx = y + oy, x + ox
