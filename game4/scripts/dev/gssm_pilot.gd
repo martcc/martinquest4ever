@@ -2,6 +2,8 @@ extends Node
 ## Testing aid for chapter 1 (never loaded in normal play):
 ##   godot --path game4 -- --autopilot=gssm            plays the loop with fake key presses
 ##   godot --path game4 -- --autopilot=gssm --shots=DIR also saves screenshots to DIR (needs a window)
+##   godot --path game4 -- --autopilot=gssm_star        jumps into the gym fight with the team on 1 HP
+##                                                       to play STAR PLAYER's entrance and the Coach heal
 ## Wakes up as Sanjeev, checks the pile, walks into the gym, fights the battle by always picking
 ## the first move and target, then walks the Vishnu hallway and loots the locker room.
 
@@ -20,6 +22,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if plan == "gssm_star":
+		await _run_star()
+		return
 	RPG.reset()
 	Game.set_prologue_outcome("protect_yes")
 	Game.set_player_character("sanjeev")
@@ -86,6 +91,66 @@ func _run() -> void:
 	await _tap(KEY_TAB)
 	await _wait(0.3)
 	print("[pilot] done")
+	get_tree().quit()
+
+
+## Gym fight, fast: the team starts on 1 HP so STAR PLAYER shows up right away; the party hits
+## harder so she gets low and Coach O'Connor feeds himself to her. Shots of each step.
+func _run_star() -> void:
+	RPG.reset()
+	Game.set_prologue_outcome("protect_yes")
+	Game.set_player_character("sanjeev")
+	RPG.set_place("gym", 1500.0)
+	Game.set_chapter("gssm")
+	Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.1, -1.0)
+	await _wait(1.0)
+	lvl = get_tree().current_scene
+	await _settle()
+	_press(KEY_A)
+	while not lvl.busy:
+		await _wait(0.05)
+	_release(KEY_A)
+	var b: Node = null
+	while b == null:
+		await _wait(0.1)
+		for c in lvl.get_children():
+			if c.get_script() == lvl.BATTLE:
+				b = c
+	while b.enemies.is_empty():
+		await _wait(0.1)
+	for e: Dictionary in b.enemies:
+		e["hp"] = 1
+	for p: Dictionary in b.party:
+		p["hp"] = 40
+		p["max"] = 40
+		p["atk"] = 4
+	var seen := {}
+	var t := 0.0
+	while t < 400.0 and is_instance_valid(b) and b.visible:
+		var star: Node = null
+		for n in b._stage.get_children():
+			if n is AnimatedSprite2D and (n as AnimatedSprite2D).sprite_frames.has_animation(&"transform"):
+				star = n
+		if star:
+			var a := String((star as AnimatedSprite2D).animation)
+			var key := "%s_%d" % [a, (star as AnimatedSprite2D).frame]
+			for want in ["walk_in_3", "stand_0", "transform_6", "transform_11", "spike_3", "eat_2", "eat_5", "eat_9", "down_0"]:
+				if key == want and not seen.has(want):
+					seen[want] = true
+					print("[pilot] star: ", want, "  coach eaten: ", b._eaten, "  log: ", b._log.text)
+					await _shot("star_" + want)
+		if b._boss_done and not seen.has("corner") and not b._coach.is_empty() and absf((b._coach["node"] as Node2D).position.x - b.COACH_CORNER[0]) < 2.0:
+			seen["corner"] = true
+			await _shot("star_coach_corner")
+		if seen.has("down_0"):
+			await _wait(3.0)
+			break
+		await _tap(KEY_U)
+		await _wait(0.05)
+		t += 0.13
+	for e: Dictionary in b.enemies:
+		print("[pilot] %s hp %d/%d down %s" % [e["name"], e["hp"], e["max"], e["down"]])
+	print("[pilot] star test done, saw ", seen.keys())
 	get_tree().quit()
 
 

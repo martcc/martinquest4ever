@@ -80,7 +80,33 @@ const ENEMY_ART := {
 		},
 		"moves": {"SERVE": ["serve", 4]},
 	},
+	# STAR PLAYER (Anne Hacket): Coach O'Connor's last resort once the team is down. Strips are
+	# 128 px tall (feet 2 px above the bottom, hence "offset"); normal Anne is 76 px, hulked out ~100.
+	"star": {
+		"scale": 2.75, "height": 100.0, "offset": -64.0,
+		"anims": {
+			"walk_in": ["res://assets/enemies/anne_walk.png", 128, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 170.0, true],
+			"stand": ["res://assets/enemies/star_transform.png", 128, [0], 1.0, false],
+			# hunches, swells, rips the jersey, roars in a double-biceps flex
+			"transform": ["res://assets/enemies/star_transform.png", 128, [0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 7], 1000.0 / 260.0, false],
+			"idle": ["res://assets/enemies/star_idle.png", 128, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
+			"walk": ["res://assets/enemies/star_walk.png", 128, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 120.0, true],
+			# crouch, jump, cock the arm, SPIKE (frame 3), land, stand
+			"spike": ["res://assets/enemies/star_spike.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 130.0, false],
+			"down": ["res://assets/enemies/star_down.png", 128, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
+			# grabs Coach, lifts him, swallows him, pats her stomach (Coach is drawn in, on her left)
+			"eat": ["res://assets/enemies/star_eat.png", 220, [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5], 1000.0 / 300.0, false],
+		},
+		"moves": {"MEGA SPIKE": ["spike", 3], "SHOCKWAVE SPIKE": ["spike", 3]},
+	},
 }
+## Where STAR PLAYER stands (between the front and middle enemy spots), where she walks in from,
+## and the back corner Coach O'Connor runs to once she's out. [x, feet y, depth scale]
+const STAR_SPOT := [720.0, 432.0, 2.575]
+const STAR_ENTRY := Vector2(1120.0, 432.0)
+const COACH_CORNER := [985.0, 350.0, 2.06]
+## In the "eat" strip Coach stands this many art px to her side (left, once she faces the party).
+const EAT_COACH_DX := 85.0
 ## Where the back wall meets the floor, and the vanishing point of the floor boards.
 const HORIZON_Y := 330.0
 const VANISH := Vector2(512, 40)
@@ -108,6 +134,12 @@ var dark := false
 var monkey_meter := 0
 var monkey_turns := 0
 var round_no := 0
+# STAR PLAYER (the gym's second phase, "boss" in the battle's data)
+var _boss_done := false
+var _eat_pending := false
+var _eaten := false
+var _coach: Dictionary = {}
+var _bonus_xp := 0
 
 var _bg: TextureRect
 var _dark_rect: ColorRect
@@ -344,6 +376,11 @@ func _setup() -> void:
 	monkey_meter = 0
 	monkey_turns = 0
 	round_no = 0
+	_boss_done = false
+	_eat_pending = false
+	_eaten = false
+	_coach = {}
+	_bonus_xp = 0
 	# The player's character stands in front (rightmost).
 	var ids: Array = Game.PARTY.duplicate()
 	ids.erase(level.player.id)
@@ -445,7 +482,7 @@ func _badge(c: Dictionary) -> Dictionary:
 	var n := _label(at + Vector2(-12, -14), Vector2(24, 16), 11, _stage)
 	n.z_index = 504
 	n.text = str(c["num"])
-	return {"tri": tri, "num": n}
+	return {"tri": tri, "edge": edge, "num": n}
 
 
 func _color_of(c: Dictionary) -> Color:
@@ -504,7 +541,7 @@ func _hp_bar(center: Vector2) -> Dictionary:
 	fill.z_index = 501
 	_stage.add_child(fill)
 	var num := _label(center + Vector2(-60, -4), Vector2(120, 16), 10, _stage)
-	return {"name": name_l, "fill": fill, "num": num}
+	return {"name": name_l, "back": back, "fill": fill, "num": num}
 
 
 func _refresh() -> void:
@@ -591,11 +628,16 @@ func _run() -> void:
 				await _party_turn(c)
 			else:
 				await _enemy_turn(c)
+			if _eat_pending and not _alive(party).is_empty():
+				await _coach_eats()
 		_current = {}
 		if _alive(party).is_empty():
 			await _defeat()
 			return
 		if _alive(enemies).is_empty():
+			if data.has("boss") and not _boss_done:
+				await _star_player_arrives()
+				continue
 			await _victory()
 			return
 
@@ -1245,7 +1287,7 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 	s.sprite_frames = frames
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.centered = true
-	s.offset = Vector2(0, -50.0)   # 100 px strips: feet on the node's position
+	s.offset = Vector2(0, float(art.get("offset", -50.0)))   # 100 px strips: feet on the node's position
 	s.flip_h = true
 	s.play(&"idle")
 	return s
@@ -1287,6 +1329,10 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		t["shield"] -= soak
 		dmg -= soak
 	t["hp"] = maxi(0, t["hp"] - dmg)
+	# STAR PLAYER can't go down before Coach O'Connor feeds himself to her: low HP sets it up.
+	if t["id"] == _boss_id() and not _eaten and t["hp"] <= int(ceil(t["max"] * float(data["boss"].get("heal_at", 0.4)))):
+		t["hp"] = maxi(1, t["hp"])
+		_eat_pending = true
 	_float_number(t, "-%d" % dmg if dmg > 0 else "0", Color(1, 0.35, 0.3) if dmg > 0 else Color(0.8, 0.8, 0.85))
 	if dmg > 0:
 		_hit_sfx.pitch_scale = 0.5
@@ -1364,6 +1410,175 @@ func _shake(node: Node2D) -> void:
 	await tw.finished
 
 
+# ------------------------------------------------------------------ STAR PLAYER
+
+func _boss_id() -> String:
+	return String(data["boss"]["enemy"]) if data.has("boss") else ""
+
+
+## Takes a fighter's HP bar and turn badge off the stage (Coach once he stops fighting).
+func _hide_fighter_ui(c: Dictionary) -> void:
+	for k in c["bar"]:
+		(c["bar"][k] as CanvasItem).visible = false
+	if c.has("badge"):
+		for k in c["badge"]:
+			(c["badge"][k] as CanvasItem).visible = false
+
+
+## The whole team is down: Coach O'Connor gets back up, says he didn't want to do this, blows his
+## whistle and calls his STAR PLAYER. Anne Hacket walks out slowly, stops, hulks out, and joins the
+## fight; Coach runs to the back corner and stops being an enemy.
+func _star_player_arrives() -> void:
+	_boss_done = true
+	var boss: Dictionary = data["boss"]
+	_turn_label.text = ""
+	_say("")
+	Game.log_beat("battle: STAR PLAYER phase")
+	for e in enemies:
+		if e["id"] == "coach":
+			_coach = e
+	if not _coach.is_empty():
+		enemies.erase(_coach)
+		order.erase(_coach)
+		_bonus_xp += int(RPG.stats["enemies"]["coach"].get("xp", 0))
+		_hide_fighter_ui(_coach)
+		var cn := _coach["node"] as AnimatedSprite2D
+		create_tween().tween_property(cn, "modulate", Color.WHITE, 0.3)
+		cn.play(&"idle")
+		await _wait(0.5)
+	await level.say_lines(boss.get("whistle", []))
+	if not _coach.is_empty():
+		var cn := _coach["node"] as AnimatedSprite2D
+		cn.play(&"whistle")
+		await cn.animation_finished
+		cn.play(&"idle")
+	await level.say_lines(boss.get("call", []))
+
+	# Anne Hacket walks in slowly from the right and stops at her spot.
+	var id: String = boss["enemy"]
+	var e: Dictionary = RPG.stats["enemies"][id]
+	var art: Dictionary = ENEMY_ART[id]
+	var spot: Array = STAR_SPOT
+	var t := _enemy_sprite(art)
+	t.scale = Vector2.ONE * float(art["scale"]) * spot[2] / ENEMY_TO_PARTY
+	t.position = STAR_ENTRY
+	t.z_index = int(spot[1]) - 300
+	_stage.add_child(t)
+	t.play(&"walk_in")
+	var walk := create_tween()
+	walk.tween_property(t, "position", Vector2(spot[0], spot[1]), 3.2)
+	await walk.finished
+	t.play(&"stand")
+	await _wait(0.9)
+	await level.say_lines(boss.get("arrive", []))
+	t.play(&"transform")
+	await t.animation_finished
+	_hit_sfx.pitch_scale = 0.35
+	_hit_sfx.play()
+	await _rumble()
+	t.play(&"idle")
+
+	# Coach runs to the back corner and just watches from there.
+	if not _coach.is_empty():
+		var cn := _coach["node"] as AnimatedSprite2D
+		cn.speed_scale = 1.6
+		cn.play(&"walk")
+		cn.flip_h = false
+		cn.z_index = int(COACH_CORNER[1]) - 300
+		var run := create_tween().set_parallel()
+		run.tween_property(cn, "position", Vector2(COACH_CORNER[0], COACH_CORNER[1]), 0.9)
+		run.tween_property(cn, "scale", Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * COACH_CORNER[2] / ENEMY_TO_PARTY, 0.9)
+		await run.finished
+		cn.speed_scale = 1.0
+		cn.flip_h = true
+		cn.play(&"idle")
+	await level.say_lines(boss.get("after", []))
+
+	# She joins the fight: an HP bar, and a place in the turn order by SPEED.
+	var height := float(art["height"]) * t.scale.y
+	var c := {"id": id, "name": e["name"], "side": "enemy", "hp": int(e["hp"]), "max": int(e["hp"]),
+		"atk": int(e["atk"]), "def": int(e["def"]), "spd": int(e["spd"]), "attacks": e["attacks"],
+		"mana": int(e.get("mana", 0)), "mana_max": int(e.get("mana", 0)),
+		"stamina": int(e.get("stamina", 0)), "sta_max": int(e.get("stamina", 0)),
+		"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
+		"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
+	c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
+	enemies.append(c)
+	var at := order.size()
+	for i in order.size():
+		if int(order[i]["spd"]) < int(c["spd"]):
+			at = i
+			break
+	order.insert(at, c)
+	for i in order.size():
+		order[i]["num"] = i + 1
+		if order[i].has("badge"):
+			order[i]["badge"]["num"].text = str(i + 1)
+	c["badge"] = _badge(c)
+	_refresh()
+
+
+## STAR PLAYER is low: Coach O'Connor comes over to check on her, she eats him and gets all her
+## HP back. Happens once.
+func _coach_eats() -> void:
+	_eat_pending = false
+	_eaten = true
+	var star: Dictionary = {}
+	for e in enemies:
+		if e["id"] == _boss_id():
+			star = e
+	if star.is_empty() or _coach.is_empty():
+		return
+	var boss: Dictionary = data["boss"]
+	var sn := star["node"] as AnimatedSprite2D
+	var cn := _coach["node"] as AnimatedSprite2D
+	_turn_label.text = ""
+	_say("")
+	await _wait(0.4)
+	# Coach walks up to her side (her left as she faces the party), at her depth.
+	cn.play(&"walk")
+	cn.flip_h = true
+	cn.z_index = int(star["y"]) - 299
+	var to := Vector2(star["x"] - EAT_COACH_DX * sn.scale.x, star["y"])
+	var walk := create_tween().set_parallel()
+	walk.tween_property(cn, "position", to, 1.4)
+	walk.tween_property(cn, "scale", Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * float(star["s"]) / ENEMY_TO_PARTY, 1.4)
+	await walk.finished
+	cn.flip_h = false
+	cn.play(&"idle")
+	await level.say_lines(boss.get("worried", []))
+	# The "eat" strip draws Coach in, so the real one disappears as it starts.
+	cn.visible = false
+	sn.play(&"eat")
+	await sn.animation_finished
+	sn.play(&"idle")
+	_hit_sfx.pitch_scale = 0.3
+	_hit_sfx.play()
+	_heal(star, int(star["max"]) - int(star["hp"]))
+	Game.log_beat("battle: STAR PLAYER eats Coach O'Connor, back to full HP")
+	cn.queue_free()
+	_coach = {}
+	await level.say_lines(boss.get("eaten", []))
+	_refresh()
+
+
+## A big moment: the stage shakes and flashes white.
+func _rumble() -> void:
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 1, 0.75)
+	flash.size = Vector2(1024, 600)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(flash)
+	var f := create_tween()
+	f.tween_property(flash, "modulate:a", 0.0, 0.5)
+	f.tween_callback(flash.queue_free)
+	var tw := create_tween()
+	for i in 8:
+		tw.tween_property(_stage, "position", Vector2((8.0 if i % 2 == 0 else -8.0) * (1.0 - i / 9.0), 0.0), 0.04)
+	tw.tween_property(_stage, "position", Vector2.ZERO, 0.04)
+	await tw.finished
+
+
 # ------------------------------------------------------------------ the end
 
 func _victory() -> void:
@@ -1371,6 +1586,7 @@ func _victory() -> void:
 	var xp := 0
 	for e in enemies:
 		xp += int(RPG.stats["enemies"][e["id"]].get("xp", 0))
+	xp += _bonus_xp
 	var ups := RPG.give_xp(xp)
 	_say("VICTORY!   +%d XP" % xp)
 	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s" % [round_no, xp, ups])
