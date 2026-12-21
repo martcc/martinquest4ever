@@ -11,6 +11,8 @@ const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 ## Top of the black hint bar along the bottom of the screen.
 const HINT_BAR_Y := 556.0
 const GROUND_Y := 536.0
+## Pressing E next to a friend talks to them. Off for now: they have nothing to say yet.
+const FRIENDS_TALK := false
 const WAKE_SCENE := preload("res://scripts/gssm/wake_scene.gd")
 const FLIES := preload("res://scripts/gssm/flies.gd")
 const PILE_SCENE := preload("res://scripts/gssm/pile_scene.gd")
@@ -429,7 +431,7 @@ func _process(delta: float) -> void:
 		if d <= best:
 			best = d
 			_near = t
-	if _near.is_empty():
+	if _near.is_empty() and FRIENDS_TALK:
 		var fb := TALK_DISTANCE
 		for f in followers:
 			var d := absf(f.position.x - px)
