@@ -15,9 +15,14 @@ const POINTS := [
 	["prologue_lose", "Prologue: next to Jace, Martin has 1 HP (death ending)"],
 	["main_menu", "Main menu"],
 	["character_select", "Chapter 1: character select"],
-	["courtyard", "Chapter 1: GSSM courtyard (as Joseph)"],
-	["courtyard_sanjeev", "Chapter 1: GSSM courtyard (as Sanjeev)"],
-	["courtyard_ben", "Chapter 1: GSSM courtyard (as Ben)"],
+	["courtyard", "Chapter 1: GSSM, wake up in the courtyard (as Joseph, bag emptied)"],
+	["courtyard_sanjeev", "Chapter 1: GSSM, wake up in the courtyard (as Sanjeev, bag emptied)"],
+	["courtyard_ben", "Chapter 1: GSSM, wake up in the courtyard (as Ben, bag emptied)"],
+	["gssm_battle", "Chapter 1: gym, right before the fight (2 bananas)"],
+	["gssm_west_hall", "Chapter 1: Vishnu hallway (gym fight won)"],
+	["gssm_rotunda", "Chapter 1: main office (gym fight won)"],
+	["gssm_east_hall", "Chapter 1: east hall (gym fight won)"],
+	["gssm_south_hall", "Chapter 1: south hall, stairs to Dr. Monkey (gym fight won)"],
 ]
 
 const SAVE_ACTIONS := [
@@ -27,7 +32,7 @@ const SAVE_ACTIONS := [
 	["outcome:martin_died", "Save: prologue ending = Martin died"],
 	["outcome:skinwalker", "Save: prologue ending = skinwalker"],
 	["chapter:", "Save: no game started (menu says NEW GAME)"],
-	["chapter:courtyard", "Save: game at the courtyard (menu says CONTINUE)"],
+	["chapter:courtyard", "Save: game at chapter 1 (menu says CONTINUE)"],
 ]
 
 var _panel: PanelContainer
@@ -135,7 +140,20 @@ func jump(point: String) -> void:
 			var who := point.trim_prefix("courtyard").trim_prefix("_")
 			Game.set_player_character(who if who != "" else "joseph")
 			Game.set_chapter("courtyard")
+			RPG.reset()
 			Game.change_scene(Game.CHAPTER_SCENES["courtyard"], 0.2, -1.0)
+		"gssm_battle":
+			RPG.reset()
+			RPG.add_item("Banana", 2)
+			RPG.set_place("gym", 1500.0)
+			Game.set_chapter("gssm")
+			Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.2, -1.0)
+		"gssm_west_hall", "gssm_rotunda", "gssm_east_hall", "gssm_south_hall":
+			RPG.reset()
+			RPG.set_flag("gym/fight")
+			RPG.set_place(point.trim_prefix("gssm_"), 200.0)
+			Game.set_chapter("gssm")
+			Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.2, -1.0)
 		_:
 			if point.begins_with("prologue"):
 				Game.test_start = point.trim_prefix("prologue").trim_prefix("_")

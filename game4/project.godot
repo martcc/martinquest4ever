@@ -14,6 +14,7 @@ config/icon="res://icon.png"
 [autoload]
 
 Game="*res://scripts/game.gd"
+RPG="*res://scripts/rpg/rpg_state.gd"
 
 [display]
 

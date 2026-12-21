@@ -15,7 +15,8 @@ const PLACEHOLDER_SCALE := {}
 ## Finished animation strips. Each one is a row of frames, w x h px, facing right, feet 2 px above
 ## the bottom. scale puts them at Martin's on-screen height. Each animation is [frames, fps, loops].
 ## idle and walk are required; crouch (going down, played backwards to stand), crouch_idle and
-## crouch_walk are used when the character has them.
+## crouch_walk are used when the character has them. An animation can come from its own strip:
+## a fourth entry {"tex", "w", "h"} (feet still 2 px above that strip's bottom).
 const ART := {
 	"ben": {
 		"tex": "res://assets/party/ben_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 76 px figure -> 209 px
@@ -25,6 +26,18 @@ const ART := {
 		"crouch": [[10, 11, 12, 13], 14.0, false],
 		"crouch_idle": [[13], 1.0, true],
 		"crouch_walk": [[14, 15, 16, 17, 18, 19, 20, 21], 1000.0 / 150.0, true],
+		# draw, aim, release on frame 4, back to rest (the battle fires the arrow on frame 4)
+		"bow": [[0, 1, 2, 3, 4, 5], 1000.0 / 110.0, false, {"tex": "res://assets/party/ben_bow.png", "w": 96, "h": 112}],
+		"strips": {
+			# Knocked out: takes a knee, leaning on his bow, then looks up.
+			"down": ["res://assets/party/ben_down.png", 128, [0, 1, 2, 3], 1000.0 / 170.0],
+			# Melee: stabs with an arrow held like a dagger.
+			"attack": ["res://assets/party/ben_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
+			# SHADOW BACKSHOT: 0-6 melts into his shadow and sinks (backwards to rise), 7-8 the pool
+			# sliding along; then the hip thrust: 0/1 thrusts, 2 big wind-up, 3 big thrust, 4 rest.
+			"shadow": ["res://assets/party/ben_shadow.png", 176, [0, 1, 2, 3, 4, 5, 6, 7, 8], 11.0],
+			"backshot": ["res://assets/party/ben_backshot.png", 176, [0, 1, 2, 3, 4], 9.0],
+		},
 	},
 	"sanjeev": {
 		"tex": "res://assets/party/sanjeev_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 77 px to the hat brim -> 6'0"
@@ -34,6 +47,17 @@ const ART := {
 		"crouch": [[12, 13, 14, 15], 14.0, false],
 		"crouch_idle": [[15], 1.0, true],
 		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 150.0, true],
+		"strips": {
+			# Knocked out: goes stiff and falls flat on his back, no stagger.
+			"down": ["res://assets/party/sanjeev_down.png", 176, [0, 1, 2, 3, 4], 1000.0 / 90.0],
+			# Melee: staff poke. Magic: points the wand and casts.
+			"attack": ["res://assets/party/sanjeev_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
+			"cast": ["res://assets/party/sanjeev_cast.png", 96, [0, 1, 2, 3, 3], 1000.0 / 160.0],
+			# FIREBOLT: 0 ready, 1-4 charging at the hip, 5 throw, 6 follow-through (battle.gd times them)
+			"firebolt": ["res://assets/party/sanjeev_firebolt.png", 176, [0, 1, 2, 3, 4, 5, 6], 1000.0 / 110.0],
+			# CRACKLE: 0 ready, 1 arm out, 2-4 lightning pouring from the hand, 5 follow-through
+			"crackle": ["res://assets/party/sanjeev_crackle.png", 176, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0],
+		},
 	},
 	"joseph": {
 		"tex": "res://assets/party/joseph_anims.png", "w": 96, "h": 120, "scale": 2.75,  # 74 px kippah to soles -> 5'10"
@@ -45,6 +69,12 @@ const ART := {
 		"crouch_idle": [[11], 1.0, true],
 		"crouch_walk": [[12, 13, 14, 15], 1000.0 / 200.0, true],
 		"staff_raise": [[16, 17, 18, 19], 1000.0 / 250.0, false],
+		"strips": {
+			# Knocked out: sits down on the floor and reads the Torah.
+			"down": ["res://assets/party/joseph_down.png", 144, [0, 1, 2, 3], 1000.0 / 220.0],
+			# Melee: a punch, hot dog staff still in his other hand.
+			"attack": ["res://assets/party/joseph_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
+		},
 	},
 }
 const CROUCH_SPEED := 0.45
@@ -69,12 +99,23 @@ func _ready() -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Feet on the node's position.
 	if ART.has(id):
-		sprite.offset = Vector2(0, -ART[id]["h"] / 2.0 + 2.0)
+		sprite.animation_changed.connect(_fit_offset)
 	else:
 		sprite.offset = Vector2(0, -FRAME_H / 2.0)
 	add_child(sprite)
 	sprite.play(&"idle")
+	if ART.has(id):
+		_fit_offset()
 	face(facing)
+
+
+## Keeps the feet on the node's position for animations whose strip is a different height.
+func _fit_offset() -> void:
+	var entry: Variant = ART[id].get(String(sprite.animation))
+	var h: float = ART[id]["h"]
+	if entry is Array and entry.size() > 3:
+		h = entry[3]["h"]
+	sprite.offset = Vector2(0, -h / 2.0 + 2.0)
 
 
 static func pixel_scale(who: String) -> float:
@@ -111,16 +152,39 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 	var tex: Texture2D = load(art["tex"])
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for anim in [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk", &"staff_raise"]:
-		if not art.has(anim):
+	for key: String in art:
+		if not art[key] is Array:
 			continue
+		var anim := StringName(key)
+		var entry: Array = art[key]
+		var src := tex
+		var w: int = art["w"]
+		var h: int = art["h"]
+		if entry.size() > 3:
+			src = load(entry[3]["tex"])
+			w = entry[3]["w"]
+			h = entry[3]["h"]
 		frames.add_animation(anim)
-		frames.set_animation_speed(anim, art[anim][1])
-		frames.set_animation_loop(anim, art[anim][2] if art[anim].size() > 2 else true)
-		for i in art[anim][0]:
+		frames.set_animation_speed(anim, entry[1])
+		frames.set_animation_loop(anim, entry[2] if entry.size() > 2 else true)
+		for i in entry[0]:
 			var at := AtlasTexture.new()
-			at.atlas = tex
-			at.region = Rect2(i * art["w"], 0, art["w"], art["h"])
+			at.atlas = src
+			at.region = Rect2(i * w, 0, w, h)
+			frames.add_frame(anim, at)
+	# Extra one-shot animations in their own strips: name -> [texture, frame width, frames, fps].
+	# Same height and feet line as the main strip; frames are centred like the main ones.
+	var strips: Dictionary = art.get("strips", {})
+	for anim in strips:
+		var st: Array = strips[anim]
+		var stex: Texture2D = load(st[0])
+		frames.add_animation(anim)
+		frames.set_animation_speed(anim, st[3])
+		frames.set_animation_loop(anim, false)
+		for i in st[2]:
+			var at := AtlasTexture.new()
+			at.atlas = stex
+			at.region = Rect2(i * st[1], 0, st[1], art["h"])
 			frames.add_frame(anim, at)
 	return frames
 
@@ -149,7 +213,7 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if sprite.animation != &"idle":
+		if sprite.animation != &"idle" and sprite.animation != &"down":
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")
@@ -192,8 +256,24 @@ func lie_down() -> void:
 	sprite.position = Vector2(0, -8 * pixel_scale(id))
 
 
-## Sits up and stands, pivoting on the feet.
+## Knocked out in a fight: the character's own "down" animation (Ben takes a knee, Sanjeev falls
+## flat, Joseph sits and reads), held on its last frame. Falls back to lying on his back.
+func knock_down() -> void:
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	if sprite.sprite_frames.has_animation(&"down"):
+		sprite.play(&"down")
+	else:
+		lie_down()
+
+
+## Sits up and stands, pivoting on the feet. After knock_down, plays the down animation backwards.
 func get_up(time := 0.7) -> void:
+	if sprite.animation == &"down":
+		sprite.play_backwards(&"down")
+		await sprite.animation_finished
+		sprite.play(&"idle")
+		return
 	var tw := create_tween().set_parallel()
 	tw.tween_property(sprite, "rotation", 0.0, time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(sprite, "position", Vector2.ZERO, time)

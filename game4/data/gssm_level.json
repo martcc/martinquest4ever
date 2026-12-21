@@ -1,0 +1,164 @@
+{
+	"_about": "Chapter 1 level: the ruined GSSM, laid out after Martin's D&D map (session 0-1). The school is a U around the courtyard: gym and west hall on the left, the rotunda (main office) at the top, the east and south halls on the right, stairs up to Dr. Monkey at the end. x positions are screen pixels (backgrounds are drawn at 1/4 size). Things: door (E to go through, to = 'area:door_id'), blocked, inspect (lines, optional check), loot (items once), hidden (passive perception reveals it, crouch to search), body (inspect), battle (walk past x to start), stairs. Speakers: DM, player, joseph, sanjeev, ben.",
+	"start": {"area": "courtyard", "x": 1400},
+	"areas": {
+		"courtyard": {
+			"name": "THE COURTYARD", "width": 2400, "map": [0.5, 0.62], "outdoor": true,
+			"things": [
+				{"id": "pile", "kind": "inspect", "x": 1060, "label": "PILE OF BODIES",
+					"lines": [["DM", "A giant pile of bodies is heaped against the front doors."], ["DM", "It stinks."]],
+					"check": {"skill": "investigation", "dc": 10,
+						"pass": [["DM", "You look closer at the faces."], ["DM", "They're the teachers. All of them, piled up."]],
+						"fail": [["DM", "You can't bring yourself to look any closer."]]}},
+				{"id": "front_doors", "kind": "blocked", "x": 1184, "label": "FRONT DOORS",
+					"lines": [["DM", "The bodies are piled up against the doors. You'll have to find another way in."]]},
+				{"id": "gym_door", "kind": "door", "x": 300, "label": "GYM", "to": "gym:courtyard_door"},
+				{"id": "ash", "kind": "hidden", "x": 2150, "dc": 12, "label": "SOMETHING IN THE RUBBLE", "items": [["Silver", 5]],
+					"lines": [["DM", "Half buried in the rubble: a few silver coins."]]}
+			]
+		},
+		"gym": {
+			"name": "THE GYM", "width": 2048, "map": [0.18, 0.78],
+			"things": [
+				{"id": "courtyard_door", "kind": "door", "x": 1880, "label": "COURTYARD", "to": "courtyard:gym_door"},
+				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym"},
+				{"id": "volley_bin", "kind": "loot", "x": 760, "label": "VOLLEYBALL BIN", "items": [["Banana", 1]],
+					"lines": [["DM", "Under the deflated volleyballs, somebody stashed a banana."]]},
+				{"id": "racks", "kind": "inspect", "x": 360, "label": "WEIGHT RACKS",
+					"lines": [["DM", "The squat rack is bent in half."]]},
+				{"id": "hall_door", "kind": "door", "x": 140, "label": "HALLWAY", "to": "west_hall:gym_door"}
+			]
+		},
+		"west_hall": {
+			"name": "VISHNU HALLWAY", "width": 2816, "map": [0.22, 0.38],
+			"things": [
+				{"id": "gym_door", "kind": "door", "x": 150, "label": "GYM", "to": "gym:hall_door"},
+				{"id": "locker_door", "kind": "door", "x": 520, "label": "LOCKER ROOM", "to": "locker_room:door"},
+				{"id": "tobin", "kind": "body", "x": 780, "label": "TOBIN", "lines": [["DM", "Tobin. Dead."]]},
+				{"id": "lab_door", "kind": "door", "x": 1040, "label": "COMPUTER LAB", "to": "computer_lab:door"},
+				{"id": "varun", "kind": "body", "x": 1330, "label": "VARUN", "lines": [["DM", "Varun. Dead too."]]},
+				{"id": "robotics_door", "kind": "door", "x": 1620, "label": "ROBOTICS", "to": "robotics:door"},
+				{"id": "vishnu", "kind": "body", "x": 1930, "label": "VISHNU", "lines": [["DM", "Vishnu is in here. Dead too."]]},
+				{"id": "caf_door", "kind": "door", "x": 2260, "label": "CAF", "to": "caf:door"},
+				{"id": "ceiling", "kind": "hidden", "x": 2480, "dc": 14, "label": "LOOSE CEILING TILE", "items": [["Power Cell", 1]],
+					"lines": [["DM", "A Power Cell is wedged above a loose ceiling tile."]]},
+				{"id": "rotunda_door", "kind": "door", "x": 2680, "label": "ROTUNDA", "to": "rotunda:west_door"}
+			]
+		},
+		"rotunda": {
+			"name": "MAIN OFFICE", "width": 1792, "map": [0.5, 0.2],
+			"things": [
+				{"id": "west_door", "kind": "door", "x": 140, "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
+				{"id": "pile", "kind": "inspect", "x": 900, "label": "ANOTHER PILE",
+					"lines": [["DM", "Another pile of bodies, in the middle of the main office."]],
+					"check": {"skill": "investigation", "dc": 13,
+						"pass": [["DM", "Something white is caught in the pile. A torn piece of a lab coat."], ["DM", "[PLACEHOLDER hint that Martin did this. Still open in the story outline.]"]],
+						"fail": [["DM", "Just bodies. You don't want to dig."]]}},
+				{"id": "front_doors", "kind": "blocked", "x": 1120, "label": "FRONT DOORS",
+					"lines": [["DM", "The courtyard doors. The pile outside is holding them shut."]]},
+				{"id": "east_door", "kind": "door", "x": 1660, "label": "EAST HALL", "to": "east_hall:rotunda_door"}
+			]
+		},
+		"east_hall": {
+			"name": "EAST HALL", "width": 2816, "map": [0.8, 0.38],
+			"things": [
+				{"id": "rotunda_door", "kind": "door", "x": 150, "label": "ROTUNDA", "to": "rotunda:east_door"},
+				{"id": "volley_door", "kind": "door", "x": 620, "label": "VOLLEY SHOP", "to": "volley_shop:door"},
+				{"id": "godwin_door", "kind": "door", "x": 1300, "label": "GODWIN", "to": "godwin_class:door"},
+				{"id": "floor_crack", "kind": "hidden", "x": 1650, "dc": 11, "label": "CRACK IN THE FLOOR", "items": [["Silver", 8]],
+					"lines": [["DM", "Something glints in a crack in the floor. Silver."]]},
+				{"id": "greyson_door", "kind": "door", "x": 1960, "label": "GREYSON", "to": "greyson_room:door"},
+				{"id": "south_door", "kind": "door", "x": 2680, "label": "SOUTH HALL", "to": "south_hall:east_door"}
+			]
+		},
+		"south_hall": {
+			"name": "SOUTH HALL", "width": 2048, "map": [0.82, 0.8],
+			"things": [
+				{"id": "east_door", "kind": "door", "x": 150, "label": "EAST HALL", "to": "east_hall:south_door"},
+				{"id": "ra_door", "kind": "door", "x": 600, "label": "RA OFFICE", "to": "ra_office:door"},
+				{"id": "music_door", "kind": "door", "x": 1150, "label": "MUSIC ROOM", "to": "music_room:door"},
+				{"id": "stairs", "kind": "stairs", "x": 1820, "label": "STAIRS UP",
+					"lines": [["DM", "The stairs go up into the dark. Something up there smells like bananas."], ["DM", "DR. MONKEY'S FLOOR. [Boss fight coming next]"]]}
+			]
+		},
+		"locker_room": {
+			"name": "LOCKER ROOM", "width": 1024, "room": "lockers", "map": [0.1, 0.92],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:locker_door"},
+				{"id": "locker", "kind": "loot", "x": 620, "label": "OPEN LOCKER", "items": [["Silver", 15]],
+					"lines": [["DM", "One locker hangs open. There's a pouch of silver inside."]]},
+				{"id": "bench", "kind": "hidden", "x": 860, "dc": 13, "label": "UNDER THE BENCH", "items": [["Banana", 1]],
+					"lines": [["DM", "Under the bench: a banana. Still good, somehow."]]}
+			]
+		},
+		"computer_lab": {
+			"name": "COMPUTER LAB", "width": 1024, "room": "computers", "map": [0.3, 0.6],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:lab_door"},
+				{"id": "pc", "kind": "inspect", "x": 600, "label": "COMPUTER",
+					"lines": [["DM", "Every screen is smashed except one. It's showing static."]]}
+			]
+		},
+		"robotics": {
+			"name": "ROBOTICS ROOM", "width": 1024, "room": "robotics", "map": [0.2, 0.5],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:robotics_door"},
+				{"id": "chest", "kind": "loot", "x": 640, "label": "ROBOTICS CHEST", "items": [["Power Cell", 1], ["Silver", 10]],
+					"lines": [["DM", "The robotics chest. A Power Cell and some silver."]]},
+				{"id": "berserk", "kind": "inspect", "x": 860, "label": "WHITEBOARD",
+					"lines": [["DM", "Someone drew Berserk on the whiteboard."]]}
+			]
+		},
+		"caf": {
+			"name": "THE CAF", "width": 1024, "room": "caf", "map": [0.22, 0.22],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:caf_door"},
+				{"id": "bennett", "kind": "body", "x": 560, "label": "BENNETT", "lines": [["DM", "Bennett, slumped across a table. Dead."]]},
+				{"id": "tray", "kind": "loot", "x": 820, "label": "LUNCH TRAY", "items": [["Banana", 2]],
+					"lines": [["DM", "Two bananas on an abandoned tray."]]}
+			]
+		},
+		"volley_shop": {
+			"name": "VOLLEY SHOP", "width": 1024, "room": "shop", "map": [0.88, 0.5],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:volley_door"},
+				{"id": "bags", "kind": "loot", "x": 640, "label": "BAGS", "items": [["Silver", 12]],
+					"lines": [["DM", "Bags everywhere. You dig out 12 silver."]]}
+			]
+		},
+		"godwin_class": {
+			"name": "GODWIN'S CLASSROOM", "width": 1024, "room": "classroom", "map": [0.68, 0.6],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:godwin_door"},
+				{"id": "chalk", "kind": "inspect", "x": 600, "label": "CHALKBOARD",
+					"lines": [["DM", "Godwin's chalkboard. Half the board is burnt away."]]},
+				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "GODWIN'S DESK", "items": [["Silver", 6]],
+					"lines": [["DM", "A drawer in Godwin's desk is still locked. You pry it open: 6 silver."]]}
+			]
+		},
+		"greyson_room": {
+			"name": "GREYSON'S ROOM", "width": 1024, "room": "classroom", "map": [0.88, 0.66],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:greyson_door"},
+				{"id": "note", "kind": "loot", "x": 640, "label": "GREYSON'S NOTE", "items": [["Greyson's Note", 1]],
+					"lines": [["DM", "A note, left on the desk. It's Greyson's."], ["DM", "[PLACEHOLDER: what the note says]"]]}
+			]
+		},
+		"ra_office": {
+			"name": "RA OFFICE", "width": 1024, "room": "dorm", "map": [0.7, 0.9],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:ra_door"},
+				{"id": "beds", "kind": "hidden", "x": 700, "dc": 13, "label": "UNDER THE BED", "items": [["Power Cell", 1]],
+					"lines": [["DM", "Under one of the beds: a Power Cell."]]}
+			]
+		},
+		"music_room": {
+			"name": "MUSIC ROOM", "width": 1024, "room": "music", "map": [0.92, 0.92],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:music_door"},
+				{"id": "piano", "kind": "inspect", "x": 640, "label": "PIANO",
+					"lines": [["DM", "You press a key. The piano plays a note, slightly out of tune."]]}
+			]
+		}
+	}
+}

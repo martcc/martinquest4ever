@@ -30,4 +30,5 @@ func _unhandled_input(event: InputEvent) -> void:
 	Game.play_select()
 	if not Game.has_game():
 		Game.set_chapter("courtyard")
+		RPG.reset()  # NEW GAME: empty bag, back to waking up in the courtyard
 	Game.change_scene(Game.CHARACTER_SELECT, 0.6, 0.4)

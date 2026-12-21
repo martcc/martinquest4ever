@@ -23,7 +23,8 @@ const PARTY_INFO := {
 
 ## Where "Continue" takes you, per saved chapter.
 const CHAPTER_SCENES := {
-	"courtyard": "res://scenes/courtyard.tscn",
+	"courtyard": "res://scenes/gssm.tscn",
+	"gssm": "res://scenes/gssm.tscn",
 }
 
 ## How the prologue ended: "", "skinwalker", "martin_died", "protect_yes" or "protect_no".
