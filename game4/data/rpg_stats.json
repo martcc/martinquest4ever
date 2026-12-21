@@ -161,7 +161,7 @@
 					"arrows": true,
 					"dark_bonus": 1,
 					"ranged": true,
-					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the power. From the Closet: +1 in the dark, and Ben doesn't lose the 1 damage everyone else does in the dark.",
+					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the power. From the Closet: +1 in the dark.",
 					"kind": "physical"
 				},
 				{
