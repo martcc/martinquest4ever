@@ -31,6 +31,7 @@ const ART := {
 		"strips": {
 			# Knocked out: takes a knee, leaning on his bow, then looks up.
 			"down": ["res://assets/party/ben_down.png", 128, [0, 1, 2, 3], 1000.0 / 170.0],
+			"wake": ["res://assets/party/ben_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
 			# Melee: stabs with an arrow held like a dagger.
 			"attack": ["res://assets/party/ben_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			# SHADOW BACKSHOT: 0-6 melts into his shadow and sinks (backwards to rise), 7-8 the pool
@@ -50,6 +51,7 @@ const ART := {
 		"strips": {
 			# Knocked out: goes stiff and falls flat on his back, no stagger.
 			"down": ["res://assets/party/sanjeev_down.png", 176, [0, 1, 2, 3, 4], 1000.0 / 90.0],
+			"wake": ["res://assets/party/sanjeev_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
 			# Melee: staff poke. Magic: points the wand and casts.
 			"attack": ["res://assets/party/sanjeev_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			"cast": ["res://assets/party/sanjeev_cast.png", 96, [0, 1, 2, 3, 3], 1000.0 / 160.0],
@@ -72,6 +74,7 @@ const ART := {
 		"strips": {
 			# Knocked out: sits down on the floor and reads the Torah.
 			"down": ["res://assets/party/joseph_down.png", 144, [0, 1, 2, 3], 1000.0 / 220.0],
+			"wake": ["res://assets/party/joseph_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
 			# Melee: a punch, hot dog staff still in his other hand.
 			"attack": ["res://assets/party/joseph_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 		},
@@ -233,7 +236,7 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if sprite.animation != &"idle" and sprite.animation != &"down":
+		if not sprite.animation in [&"idle", &"down", &"wake"]:
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")
@@ -271,6 +274,14 @@ func _physics_process(delta: float) -> void:
 
 ## Wake-up pose: lying on his back on the ground, head away from where he faces.
 func lie_down() -> void:
+	if sprite.sprite_frames.has_animation(&"wake"):
+		# The character's own wake-up strip, held on its first frame (lying on his back).
+		sprite.rotation = 0.0
+		sprite.position = Vector2.ZERO
+		sprite.play(&"wake")
+		sprite.stop()
+		sprite.frame = 0
+		return
 	sprite.stop()
 	sprite.rotation = -PI / 2.0 * facing
 	sprite.position = Vector2(0, -8 * pixel_scale(id))
@@ -289,6 +300,12 @@ func knock_down() -> void:
 
 ## Sits up and stands, pivoting on the feet. After knock_down, plays the down animation backwards.
 func get_up(time := 0.7) -> void:
+	if sprite.animation == &"wake":
+		# Comes to, props up, gets to a knee and stands.
+		sprite.play(&"wake")
+		await sprite.animation_finished
+		sprite.play(&"idle")
+		return
 	if sprite.animation == &"down":
 		sprite.play_backwards(&"down")
 		await sprite.animation_finished
