@@ -123,9 +123,12 @@ func choose(question: String, options: Array, detail := "", cancel_index := -1) 
 	_ask_opts.clear()
 	_ask_names = options
 	_ask_cancel = cancel_index
-	var slot := 140.0 if options.size() <= 2 else 170.0
-	var w := maxf(360.0, slot * options.size() + 40.0)
 	var font := _ask_q.get_theme_font("font")
+	# each slot fits its name with the "> <" arrows round it, plus a gap, so arrows never overlap a neighbour
+	var slot := 140.0 if options.size() <= 2 else 170.0
+	for o in options:
+		slot = maxf(slot, font.get_string_size("> %s <" % String(o), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 36.0)
+	var w := maxf(360.0, slot * options.size() + 40.0)
 	w = maxf(w, font.get_string_size(question, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 48.0)
 	var x0 := 512.0 - w / 2.0
 	_ask_box.position.x = x0
