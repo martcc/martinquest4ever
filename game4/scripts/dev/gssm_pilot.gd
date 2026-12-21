@@ -4,6 +4,9 @@ extends Node
 ##   godot --path game4 -- --autopilot=gssm --shots=DIR also saves screenshots to DIR (needs a window)
 ##   godot --path game4 -- --autopilot=gssm_star        jumps into the gym fight with the team on 1 HP
 ##                                                       to play STAR PLAYER's entrance and the Coach heal
+##   godot --path game4 -- --autopilot=gssm_moves       jumps into the gym fight and plays it through the
+##                                                       menus: Ben's LONGBOW / ARROWS until he runs out,
+##                                                       prints every hit, then the arrows recovered
 ## Wakes up as Sanjeev, checks the pile, walks into the gym, fights the battle by always picking
 ## the first move and target, then walks the Vishnu hallway and loots the locker room.
 
@@ -24,6 +27,9 @@ func _ready() -> void:
 func _run() -> void:
 	if plan == "gssm_star":
 		await _run_star()
+		return
+	if plan == "gssm_moves":
+		await _run_moves()
 		return
 	RPG.reset()
 	Game.set_prologue_outcome("protect_yes")
@@ -46,21 +52,19 @@ func _run() -> void:
 	if plan == "gssm_glow":
 		await _glow_tour()
 		return
-	if plan == "gssm_dice":
-		await _dice_tour()
-		get_tree().quit()
-		return
 	await _walk_to("pile")
 	await _shot("courtyard_pile_prompt")
 	await _tap(KEY_E)
 	await _settle(true)
-	print("[pilot] pile check passed: ", RPG.has_flag("courtyard/pile/passed"))
+	print("[pilot] pile check passed: ", RPG.has_flag("courtyard/pile_scene"))
 	await _walk_to("gym_door")
 	await _wait(0.6)
 	await _shot("courtyard_gym_edge")
 	await _tap(KEY_E)
 	await _wait(1.2)
 	print("[pilot] area: ", lvl.area_id)
+	# Talk through the gym's entrance lines (Joseph, then Sanjeev about the rubble).
+	await _settle(true)
 	await _shot("gym")
 	# Walk left into the battle.
 	_press(KEY_A)
@@ -84,12 +88,11 @@ func _run() -> void:
 	await _walk_to("locker")
 	await _tap(KEY_E)
 	await _settle(true)
-	# Crouch-search under the bench.
-	await _walk_to("bench", true)
-	_press(KEY_S)
-	await _wait(0.6)
+	# Walking up to the bench is enough to spot what's under it; E picks it up.
+	await _walk_to("bench")
+	await _wait(0.4)
+	await _tap(KEY_E)
 	await _settle(true)
-	_release(KEY_S)
 	await _shot("locker_room_after")
 	print("[pilot] silver %d, items %s" % [RPG.silver, RPG.items])
 	await _tap(KEY_TAB)
@@ -163,6 +166,139 @@ func _run_star() -> void:
 	get_tree().quit()
 
 
+## --autopilot=gssm_moves: the gym fight through the real menus. Enemies get 12 HP so it lasts a few rounds.
+func _run_moves() -> void:
+	RPG.reset()
+	Game.set_prologue_outcome("protect_yes")
+	Game.set_player_character("sanjeev")
+	RPG.set_place("gym", 1500.0)
+	Game.set_chapter("gssm")
+	Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.1, -1.0)
+	await _wait(1.0)
+	lvl = get_tree().current_scene
+	await _settle()
+	_press(KEY_A)
+	while not lvl.busy:
+		await _wait(0.05)
+	_release(KEY_A)
+	var b: Node = null
+	while b == null:
+		await _wait(0.1)
+		for c in lvl.get_children():
+			if c.get_script() == lvl.BATTLE:
+				b = c
+	while b.enemies.is_empty():
+		await _wait(0.1)
+	RPG.add_item("Banana", 1)
+	for e: Dictionary in b.enemies:
+		e["hp"] = 12
+		e["max"] = 12
+	for p: Dictionary in b.party:
+		print("[pilot] %s hp %d mana %d/%d stamina %d atk %d def %d int %d" % [p["name"], p["hp"], p["mana"], p["mana_max"], p["stamina"], p["atk"], p["def"], p["int"]])
+		p["hp"] = 40
+		p["max"] = 40
+	var hp := {}
+	var ben_turns := 0
+	var jo_turns := 0
+	var item_tried := false
+	var last_log := ""
+	var t := 0.0
+	while t < 300.0 and is_instance_valid(b) and b.visible:
+		for c: Dictionary in b.party + b.enemies:
+			var k: String = c["name"]
+			if hp.has(k) and int(hp[k]) != int(c["hp"]):
+				print("[pilot] %s %d -> %d   (%s)" % [k, hp[k], c["hp"], b._log.text])
+			hp[k] = c["hp"]
+		if b._log.text != last_log:
+			last_log = b._log.text
+			for key in ["A blessing", "RIZZ!", "JOSEPH KNEELS", "is blessed", "GLIZZY"]:
+				if last_log.contains(key):
+					await _wait(0.5 if key != "A blessing" else 0.45)
+					await _shot("log_" + key.to_lower().replace(" ", "_").replace("!", ""))
+			for c: Dictionary in b.party + b.enemies:
+				for e: Dictionary in c.get("effects", []):
+					print("[pilot]   effect on %s: %s %d turns" % [c["name"], e["kind"], e["turns"]])
+		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "sanjeev" and b._menu_title.text.begins_with("SANJEEV") and not item_tried:
+			# one free item, then still a move
+			item_tried = true
+			await _wait(0.3)
+			await _tap(KEY_S)              # ITEMS
+			await _tap(KEY_U)
+			await _wait(0.2)
+			print("[pilot] items: ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
+			await _tap(KEY_U)              # first item
+			await _wait(0.2)
+			await _tap(KEY_U)              # first target
+			while b._choosing != "menu":
+				await _wait(0.1)
+			await _wait(0.3)
+			await _shot("sanjeev_after_item")
+			print("[pilot] after the item, still %s's turn: %s, ITEMS: %s" % [b._current["name"], b._menu_title.text, b._options[1].get("blocked", "open")])
+			continue
+		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "joseph" and b._menu_title.text.begins_with("JOSEPH") and jo_turns < 3:
+			jo_turns += 1
+			await _wait(0.3)
+			await _tap(KEY_U)              # ACTIONS
+			await _wait(0.15)
+			if jo_turns == 2:
+				await _tap(KEY_S)          # MAGIC
+				await _wait(0.1)
+			await _tap(KEY_U)
+			await _wait(0.25)
+			if jo_turns == 3:
+				await _tap(KEY_S)          # GLIZZY BASH
+				await _wait(0.1)
+			await _shot("joseph_%d_moves" % jo_turns)
+			print("[pilot] joseph's moves: ", b._options.map(func(o: Dictionary) -> String: return o["name"] + (" [blocked]" if o.has("blocked") else "")))
+			await _tap(KEY_U)
+			await _wait(0.25)
+			if jo_turns == 1:
+				await _shot("joseph_prayers")
+				print("[pilot] prayers: ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
+				await _tap(KEY_S)          # STRENGTH
+				await _wait(0.1)
+				await _tap(KEY_U)
+				await _wait(0.2)
+				await _tap(KEY_D)          # Ben
+				await _wait(0.1)
+			await _tap(KEY_U)              # target
+			await _wait(0.1)
+			continue
+		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "ben" and b._menu_title.text.begins_with("BEN"):
+			ben_turns += 1
+			await _wait(0.3)
+			await _shot("ben_%d_root" % ben_turns)
+			await _tap(KEY_U)            # ACTIONS
+			await _wait(0.2)
+			await _tap(KEY_U)            # PHYSICAL
+			await _wait(0.3)
+			await _shot("ben_%d_physical" % ben_turns)
+			print("[pilot] ben's moves: ", b._options.map(func(o: Dictionary) -> String: return o["name"] + (" [blocked]" if o.has("blocked") else "")))
+			if b._options[0].has("blocked"):
+				await _tap(KEY_S)
+				await _tap(KEY_S)     # PUNCH
+				await _wait(0.2)
+				await _tap(KEY_U)
+			else:
+				await _tap(KEY_U)        # LONGBOW -> ARROWS
+				await _wait(0.3)
+				await _shot("ben_%d_arrows" % ben_turns)
+				print("[pilot] arrows menu: ", b._menu_title.text, " ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
+				await _tap(KEY_U)
+			await _wait(0.2)
+			await _tap(KEY_U)            # target
+			await _wait(0.1)
+			continue
+		await _unstick(b)
+		await _tap(KEY_U)
+		await _wait(0.05)
+		t += 0.13
+	print("[pilot] after the fight: arrows %d, log %s" % [int(RPG.items.get("Arrow", 0)), last_log])
+	for id: String in ["joseph", "sanjeev", "ben"]:
+		print("[pilot] %s mana now %d" % [id, RPG.mana_now(id)])
+	get_tree().quit()
+
+
 ## Opens the game menu, spends level-up points on Joseph, looks at the items tab, closes it.
 func _menu_tour() -> void:
 	await _wait(0.6)
@@ -213,14 +349,20 @@ func _walk_to(thing_id: String, any_spot := false) -> void:
 	await _wait(0.2)
 
 
-## Presses U until nothing is going on (dialogue and dice popups).
+## Presses U until nothing is going on (dialogue, the yes/no box, a die roll). With shoot, grabs
+## the yes/no box and the landed die.
 func _settle(shoot := false) -> void:
-	var shot_taken := false
+	var asked := false
+	var landed := false
 	while lvl.busy or lvl._talk_box.is_open:
-		if shoot and not shot_taken and lvl.dice._root.visible:
-			await _wait(0.5)
-			await _shot("dice")
-			shot_taken = true
+		if shoot and not asked and lvl.dice._ask_open:
+			await _wait(0.3)
+			await _shot("roll_ask")
+			asked = true
+		if shoot and not landed and lvl.dice._landed and lvl.dice._root.visible:
+			await _wait(1.4)
+			await _shot("roll_landed")
+			landed = true
 		await _tap(KEY_U)
 		await _wait(0.15)
 	await _wait(0.3)
@@ -266,12 +408,25 @@ func _fight() -> void:
 	var t := 0.0
 	var shot_at := [3.0, 16.0]
 	var turn_shots := 0
-	while t < 240.0:
+	var seen_battle := false
+	while t < 400.0:
 		for c in lvl.get_children():
 			if c.get_script() == lvl.BATTLE:
 				b = c
-		if b == null and not lvl.busy:
+		# Before the fight there can be talk (U moves it on); only give up once a fight has come
+		# and gone, or nothing has started after 60 s.
+		if b == null and not lvl.busy and (seen_battle or t > 60.0):
 			return
+		if b != null and not seen_battle:
+			seen_battle = true
+			# The pilot only ever picks the first move, which isn't enough to win the gym fight
+			# at the real numbers: give the party 40 HP and max ATTACK so the test reaches the end.
+			while is_instance_valid(b) and b.party.is_empty():
+				await _wait(0.1)
+			for p: Dictionary in b.party:
+				p["hp"] = 40
+				p["max"] = 40
+				p["atk"] = 20
 		if b and is_instance_valid(b) and b._choosing == "menu" and turn_shots < 3:
 			await _wait(0.3)
 			turn_shots += 1
@@ -279,12 +434,27 @@ func _fight() -> void:
 		if b and not shot_at.is_empty() and t >= shot_at[0]:
 			shot_at.pop_front()
 			await _shot("battle")
+		if b and is_instance_valid(b):
+			await _unstick(b)
 		await _tap(KEY_U)
 		await _wait(0.12)
 		t += 0.2
 		if b and not is_instance_valid(b):
 			b = null
 	print("[pilot] battle timed out")
+
+
+## Always pressing U gets stuck on a greyed-out option (no STAMINA for the move, ITEMS already
+## used this turn): back out to the top of the turn menu and GUARD instead.
+func _unstick(b: Node) -> void:
+	if b._choosing != "menu" or b._options.is_empty() or not b._options[b._index].has("blocked"):
+		return
+	for i in 3:
+		await _tap(KEY_I)
+		await _wait(0.1)
+	await _tap(KEY_S)
+	await _tap(KEY_S)
+	await _wait(0.1)
 
 
 func _shot(name: String) -> void:
@@ -316,27 +486,6 @@ func _tap(code: Key) -> void:
 	_press(code)
 	await _wait(0.08)
 	_release(code)
-
-
-## --autopilot=gssm_dice: inspect the body pile, answer YES to the Investigation roll and watch
-## the 3D die roll, shooting the question, the tumble and the result.
-func _dice_tour() -> void:
-	await _walk_to("pile")
-	await _tap(KEY_E)
-	while not lvl.dice._ask_open:
-		if lvl._talk_box.is_open:
-			await _tap(KEY_U)
-		await _wait(0.2)
-	await _wait(0.4)
-	await _shot("dice_ask")
-	await _tap(KEY_E)
-	var n := 0
-	while lvl.dice._root.visible:
-		await _wait(0.5)
-		if lvl.dice._root.visible and n < 30:
-			await _shot("dice_roll")
-			n += 1
-	await _settle()
 
 
 ## --autopilot=gssm_glow: stand at a few distances from the courtyard's gym exit and shoot the

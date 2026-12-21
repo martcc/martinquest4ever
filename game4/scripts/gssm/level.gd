@@ -3,27 +3,33 @@ extends Node2D
 ## rooms) is built from data/gssm_level.json when you walk through a door.
 ##
 ## E does everything: go through a door, look at something, loot it, or talk to whoever is next to
-## you. Hidden things are found with Perception: the party's passive Perception spots them when you
-## walk by, or crouch (S) next to the spot to search for it yourself. Some things have an
-## Investigation check on a d20. The gym fight is a turn-based battle (scripts/battle/battle.gd).
+## you. Hidden things catch your eye when you walk by. No dice unless a thing is marked "roll": true
+## in the level file; then it's a plain d20 with no bonuses. The gym fight is a turn-based battle (scripts/battle/battle.gd).
 
 const SCALE := 4.0
+const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 ## Top of the black hint bar along the bottom of the screen.
 const HINT_BAR_Y := 556.0
 const GROUND_Y := 536.0
+## Pressing E next to a friend talks to them. Off for now: they have nothing to say yet.
+const FRIENDS_TALK := false
+const WAKE_SCENE := preload("res://scripts/gssm/wake_scene.gd")
+const FLIES := preload("res://scripts/gssm/flies.gd")
+const PILE_SCENE := preload("res://scripts/gssm/pile_scene.gd")
+const SAC_STORY := preload("res://scripts/gssm/sac_story.gd")
+## Where the other two wake up in the courtyard, scattered away from you (x, from where you lie).
+const WAKE_SPOTS := [-390.0, 260.0]
 ## How close you have to be to use something.
 const USE_DISTANCE := 80.0
 const TALK_DISTANCE := 150.0
-## Passive perception notices hidden things from this far away.
+## Hidden things catch your eye from this far away.
 const NOTICE_DISTANCE := 260.0
 const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden"]
 
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
-const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
-const DM_COLOR := Color(0.72, 0.66, 0.86)
 
 var area_id := ""
 var area: Dictionary = {}
@@ -33,6 +39,7 @@ var busy := true
 
 var _bg: Sprite2D
 var _marks: Node2D
+var _decals: Node2D
 var _party: Node2D
 var _camera: Camera2D
 var _ui: CanvasLayer
@@ -45,20 +52,27 @@ var _bag: Label
 var _toast: Label
 var _map: Control
 var _talk_box: CanvasLayer
-var dice: CanvasLayer
 var _near: Dictionary = {}
 var _near_friend: Follower = null
 var _searched: Dictionary = {}
+var dice: CanvasLayer
 var _glints: Dictionary = {}
 ## Exits at the very edge of an area ("edge": "left"/"right" in the level file): a pulsing glow
 ## on that side of the screen, and the place's name on a black box that fades in as you get close.
 var _edges: Array[Dictionary] = []
+## The area's background loop ("ambience" in the level file), faded in and out between areas.
+var _amb: AudioStreamPlayer
+var _amb_path := ""
+var _amb_db := -12.0
 const EDGE_TITLE_DISTANCE := 320.0
 const EDGE_GLOW_DISTANCE := 900.0
 ## Cold and dim, not cheerful: a pale, sickly blue-grey (a thing can set its own "glow": [r, g, b]).
 const EDGE_GLOW_COLOR := Color(0.45, 0.6, 0.72)
 const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
+## "solo" areas (the tunnel, Dr. Parshall's office): only whoever went into the tunnel is there.
+var _solo := ""
+var _story: Node
 
 
 func _ready() -> void:
@@ -68,6 +82,8 @@ func _ready() -> void:
 	_bg.scale = Vector2.ONE * SCALE
 	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_bg)
+	_decals = Node2D.new()
+	add_child(_decals)
 	_marks = Node2D.new()
 	add_child(_marks)
 	_party = Node2D.new()
@@ -86,30 +102,41 @@ func _ready() -> void:
 	var where: String = start["area"] if fresh else RPG.area
 	var x: float = start["x"] if fresh else RPG.area_x
 	_enter_area(where, x)
+	var wake: Node = null
 	if fresh:
-		# No opening shot: everyone is already lying on the lawn when the black slowly lifts,
-		# like they're coming to.
+		# No opening shot: everyone is lying scattered around the lawn when the black slowly
+		# lifts, and you only see yourself through the darkness (scripts/gssm/wake_scene.gd).
 		player.lie_down()
-		for f in followers:
-			f.lie_down()
+		for i in followers.size():
+			followers[i].hold = true
+			followers[i].position.x = clampf(player.position.x + WAKE_SPOTS[i % WAKE_SPOTS.size()],
+					80.0, float(area["width"]) - 80.0)
+			followers[i].face(1 if followers[i].position.x < player.position.x else -1)
+			followers[i].lie_down()
+		wake = WAKE_SCENE.new()
+		wake.level = self
+		add_child(wake)
 	Game.fade_to(0.0, 3.5 if fresh else 0.6)
 	Game.log_beat("gssm: %s in %s as %s" % ["woke up" if fresh else "continued", where, player.id])
 	if fresh:
-		await _wake_up()
+		await _wake_up(wake)
 	busy = false
 	player.controllable = true
 
 
 # ------------------------------------------------------------------ building
 
-func _make_party() -> void:
+func _make_party(solo := "") -> void:
 	var me: String = Game.player_character if Game.PARTY.has(Game.player_character) else Game.PARTY[0]
+	if solo != "":
+		me = solo
+	_solo = solo
 	player = PartyMember.new()
 	player.id = me
 	player.name = me.capitalize()
 	var prev: PartyMember = player
 	for id: String in Game.PARTY:
-		if id == me:
+		if id == me or solo != "":
 			continue
 		var f := Follower.new()
 		f.id = id
@@ -125,24 +152,117 @@ func _make_party() -> void:
 func _enter_area(id: String, x: float) -> void:
 	area_id = id
 	area = RPG.level["areas"][id]
+	# Who's here: everyone, or just the one who crawled into the tunnel.
+	var solo: String = SAC_STORY.tunnel_who() if area.get("solo", false) else ""
+	if solo != _solo:
+		var facing := player.facing
+		for m in [player] + followers:
+			m.queue_free()
+		followers.clear()
+		_make_party(solo)
+		player.face(facing)
+		player.controllable = not busy
 	var width := float(area["width"])
 	_bg.texture = load("res://assets/gssm/bg_%s.png" % id)
 	_camera.limit_right = int(width)
 	player.min_x = 50.0
 	player.max_x = width - 50.0
+	_apply_block()
 	player.position = Vector2(clampf(x, 60.0, width - 60.0), GROUND_Y)
 	for f in followers:
+		f.hold = false
 		f.snap()
 		f.position.y = GROUND_Y
 		f.position.x = clampf(f.position.x, 40.0, width - 40.0)
 	_camera.position = Vector2(player.position.x, 300.0)
 	_camera.reset_smoothing()
 	_searched.clear()
+	RPG.set_flag("visited/" + id)
+	refresh_decals()
 	_build_marks()
 	_map.queue_redraw()
 	RPG.set_place(id, player.position.x)
 	_show_area_card(area["name"])
+	_set_ambience(String(area.get("ambience", "")), float(area.get("ambience_db", -12.0)))
 	Game.log_beat("gssm: entered %s" % id)
+
+
+## "block": {"x", "unless"} in an area: you can't walk past x until the flag is set (the office's
+## locked door).
+func _apply_block() -> void:
+	player.max_x = float(area["width"]) - 50.0
+	var b: Dictionary = area.get("block", {})
+	if not b.is_empty() and not RPG.has_flag(String(b.get("unless", ""))):
+		player.max_x = float(b["x"])
+
+
+## Runs an area's "enter_scene" the first time you come in (after the fade in).
+func _enter_scene() -> void:
+	var sc := String(area.get("enter_scene", ""))
+	if sc == "" or RPG.has_flag(area_id + "/enter_scene"):
+		return
+	RPG.set_flag(area_id + "/enter_scene")
+	_begin()
+	await _run_story(sc, {})
+	_end()
+
+
+func _run_story(scene: String, t: Dictionary) -> void:
+	if _story == null:
+		_story = SAC_STORY.new()
+		_story.level = self
+		add_child(_story)
+	await _story.run(scene, t)
+
+
+## Pictures laid over the background ("decals" in the area), each shown "if" a flag is set and/or
+## "unless" one is. tex is a full-size layer (same size as the background) unless it gives "x"/"y".
+func refresh_decals() -> void:
+	for c in _decals.get_children():
+		c.queue_free()
+	for d: Dictionary in area.get("decals", []):
+		if d.has("if") and not RPG.has_flag(String(d["if"])):
+			continue
+		if d.has("unless") and RPG.has_flag(String(d["unless"])):
+			continue
+		var sp := Sprite2D.new()
+		sp.texture = load(String(d["tex"]))
+		sp.centered = false
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp.scale = Vector2.ONE * SCALE
+		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
+		_decals.add_child(sp)
+	_apply_block()
+
+
+## Shakes the camera for `time` seconds, up to `amp` pixels, easing off.
+func shake(time: float, amp: float) -> void:
+	var t := 0.0
+	while t < time:
+		var k := amp * (1.0 - t / time)
+		_camera.offset = Vector2(randf_range(-k, k), randf_range(-k, k) * 0.6)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_camera.offset = Vector2.ZERO
+
+
+## Scripted move to another area's door (fades in from black; the caller fades out).
+func go_to(target_area: String, door_id: String, faded := false) -> void:
+	if not faded:
+		await Game.fade_to(1.0, 0.35)
+	await _arrive(target_area, door_id)
+
+
+func _arrive(target_area: String, target_door: String) -> void:
+	var x := 200.0
+	for other: Dictionary in RPG.level["areas"][target_area]["things"]:
+		if other["id"] == target_door:
+			x = other["x"]
+	var w := float(RPG.level["areas"][target_area]["width"])
+	player.face(1 if x < w / 2.0 else -1)
+	_enter_area(target_area, x)
+	await Game.fade_to(0.0, 0.35)
+	await _enter_scene()
 
 
 ## A glint over hidden things the party has found but not picked up. (No name tags over doors:
@@ -153,10 +273,15 @@ func _build_marks() -> void:
 	_glints.clear()
 	_edges.clear()
 	for t: Dictionary in area["things"]:
-		if t.has("edge"):
+		# "after": a flag that has to be set first (the gym's way on only glows once the fight is won)
+		if t.has("edge") and (not t.has("after") or RPG.has_flag(t["after"])):
 			_add_edge_exit(t)
 		if t["kind"] == "hidden" and _seen(t) and not _done(t):
 			_add_glint(t)
+		if t.get("flies", false):
+			var fl := FLIES.new()
+			fl.position = Vector2(float(t["x"]) + 40.0, GROUND_Y - 90)
+			_marks.add_child(fl)
 
 
 func _add_edge_exit(t: Dictionary) -> void:
@@ -165,6 +290,8 @@ func _add_edge_exit(t: Dictionary) -> void:
 	# A soft radial light spilling out of the exit: brightest at the edge, nothing past ~2/3 of a screen.
 	var grad := Gradient.new()
 	var c := EDGE_GLOW_COLOR
+	if t.get("at_door", false):
+		c = Color(0.3, 0.55, 1.0)   # deeper blue, so it reads on a white wall
 	if t.has("glow"):
 		c = Color(t["glow"][0], t["glow"][1], t["glow"][2])
 	grad.set_color(0, Color(c, 0.9))
@@ -175,15 +302,21 @@ func _add_edge_exit(t: Dictionary) -> void:
 	tex.fill = GradientTexture2D.FILL_RADIAL
 	tex.width = 128
 	tex.height = 128
-	tex.fill_from = Vector2(0.0 if left else 1.0, 0.62)
-	tex.fill_to = Vector2(1.0 if left else 0.0, 0.62)
+	# "at_door": the light comes out of a door drawn in the room instead of off the screen's edge.
+	var at_door: bool = t.get("at_door", false)
+	tex.fill_from = Vector2(0.5 if at_door else (0.0 if left else 1.0), 0.62)
+	tex.fill_to = Vector2(1.0 if at_door or left else 0.0, 0.62)
 	var glow := TextureRect.new()
 	glow.texture = tex
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
 	glow.size = Vector2(420, 560)
 	glow.position = Vector2(0.0 if left else width - 420.0, GROUND_Y - 420)
+	if at_door:
+		# Round the door itself. Mixed in rather than added, so it still shows on a white wall.
+		glow.size = Vector2(520, 460)
+		glow.position = Vector2(float(t["x"]) - 260.0, GROUND_Y - 170.0 - 0.62 * 460.0)
 	glow.material = CanvasItemMaterial.new()
-	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_MIX if at_door else CanvasItemMaterial.BLEND_MODE_ADD
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marks.add_child(glow)
 	# The name, on the same kind of black box as the area title.
@@ -197,11 +330,16 @@ func _add_edge_exit(t: Dictionary) -> void:
 	var w := font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 48.0
 	box.size = Vector2(w, 44)
 	box.position = Vector2(24.0 if left else width - 24.0 - w, GROUND_Y - 440)
+	if at_door:
+		box.position.x = clampf(float(t["x"]) - w / 2.0, 24.0, width - 24.0 - w)
 	name_label.size = box.size
 	box.add_child(name_label)
 	box.modulate.a = 0.0
+	# No name over the way into somewhere you've never been ("always_title": true overrides).
+	var dest := String(t.get("to", "")).get_slice(":", 0)
+	box.visible = dest == "" or RPG.has_flag("visited/" + dest) or t.get("always_title", false)
 	_marks.add_child(box)
-	_edges.append({"thing": t, "glow": glow, "box": box, "left": left})
+	_edges.append({"thing": t, "glow": glow, "box": box, "left": left, "at_door": at_door})
 
 
 func _update_edges(delta: float) -> bool:
@@ -210,13 +348,16 @@ func _update_edges(delta: float) -> bool:
 	var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 350.0)
 	for e: Dictionary in _edges:
 		var d: float = px if e["left"] else width - px
+		if e["at_door"]:
+			d = absf(px - float(e["thing"]["x"]))
 		# The closer you are, the brighter it gets; it fades out as you walk away.
 		var near := 1.0 - smoothstep(80.0, EDGE_GLOW_DISTANCE, d)
 		e["glow"].modulate.a = near * (0.35 + 0.65 * pulse)
 		var target := 1.0 if d <= EDGE_TITLE_DISTANCE and not busy else 0.0
 		e["box"].modulate.a = move_toward(e["box"].modulate.a, target, delta * 2.0)
 		# Walking into the edge goes through, same as pressing E.
-		if d <= EDGE_WALK_OUT and not busy and player.controllable:
+		# (door exits are used with E, like any door: you arrive standing in them)
+		if not e["at_door"] and d <= EDGE_WALK_OUT and not busy and player.controllable:
 			_use(e["thing"])
 			return true
 	return false
@@ -253,6 +394,8 @@ func _build_ui() -> void:
 	_prompt.visible = false
 	add_child(_prompt)
 
+	dice = DICE_UI.new()
+	add_child(dice)
 	_ui = CanvasLayer.new()
 	_ui.layer = 5
 	add_child(_ui)
@@ -270,7 +413,7 @@ func _build_ui() -> void:
 	_prompt_name.add_theme_color_override("font_color", Color.WHITE)
 	_prompt_name.visible = false
 	_ui.add_child(_prompt_name)
-	var keys := _small_label("S  CROUCH / SEARCH     TAB  MENU", 11)
+	var keys := _small_label("S  CROUCH     TAB  MENU", 11)
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	keys.position = Vector2(724, HINT_BAR_Y + 4)
 	keys.size = Vector2(282, 36)
@@ -304,10 +447,9 @@ func _build_ui() -> void:
 	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map.draw.connect(_draw_map)
 	_ui.add_child(_map)
+	_map.visible = false   # minimap off for now; the area name takes the top-right corner
 	_talk_box = TALK_BOX.new()
 	add_child(_talk_box)
-	dice = DICE_UI.new()
-	add_child(dice)
 	_refresh_bag()
 
 
@@ -344,16 +486,19 @@ func _show_area_card(text: String) -> void:
 	var font := _area_card.get_theme_font("font")
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 64.0
 	_area_box.size = Vector2(w, 52)
-	_area_box.position = Vector2((1024 - w) / 2.0, 224)
 	_area_card.position = Vector2.ZERO
 	_area_card.size = _area_box.size
+	# Slides in from the right into the top-right corner, sits there long enough to read, slides back out.
+	var shown := Vector2(1024 - 18 - w, 18)
+	var hidden := Vector2(1024 + 8, 18)
 	if _area_tween:
 		_area_tween.kill()
-	_area_box.modulate.a = 0.0
+	_area_box.position = hidden
+	_area_box.modulate.a = 1.0
 	_area_tween = create_tween()
-	_area_tween.tween_property(_area_box, "modulate:a", 1.0, 0.5)
-	_area_tween.tween_interval(1.4)
-	_area_tween.tween_property(_area_box, "modulate:a", 0.0, 0.8)
+	_area_tween.tween_property(_area_box, "position", shown, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_area_tween.tween_interval(2.6)
+	_area_tween.tween_property(_area_box, "position", hidden, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 
 
 func toast(text: String) -> void:
@@ -382,7 +527,16 @@ func _process(delta: float) -> void:
 	var px := player.position.x
 	var best := USE_DISTANCE
 	for t: Dictionary in area["things"]:
+		if not _present(t):
+			continue
 		var d := absf(t["x"] - px)
+		if t["kind"] == "trigger":
+			# walking past it plays its story beat, once per visit
+			if not _searched.has(t["id"]) and px >= float(t["x"]):
+				_searched[t["id"]] = true
+				_fire_trigger(t)
+				return
+			continue
 		if t["kind"] == "battle":
 			if not _done(t) and px <= t["x"]:
 				_start_battle(t)
@@ -395,7 +549,7 @@ func _process(delta: float) -> void:
 		if d <= best:
 			best = d
 			_near = t
-	if _near.is_empty():
+	if _near.is_empty() and FRIENDS_TALK:
 		var fb := TALK_DISTANCE
 		for f in followers:
 			var d := absf(f.position.x - px)
@@ -427,6 +581,21 @@ func _verb(t: Dictionary) -> String:
 		"blocked":
 			return "LOOK AT "
 	return "INSPECT "
+
+
+func _fire_trigger(t: Dictionary) -> void:
+	_begin()
+	await _run_story(String(t["story"]), t)
+	_end()
+
+
+## "if"/"unless" on a thing: it's only there once a flag is set / until it is.
+func _present(t: Dictionary) -> bool:
+	if t.has("if") and not RPG.has_flag(String(t["if"])):
+		return false
+	if t.has("unless") and RPG.has_flag(String(t["unless"])):
+		return false
+	return true
 
 
 func _usable(t: Dictionary) -> bool:
@@ -497,10 +666,27 @@ func _use(t: Dictionary) -> void:
 		"door":
 			await _go_through(t)
 		"inspect":
+			if t.get("scene", "") == "pile":
+				var scene := PILE_SCENE.new()
+				scene.level = self
+				scene.thing = t
+				add_child(scene)
+				await scene.play()
+				scene.queue_free()
+			elif t.has("story"):
+				await _run_story(String(t["story"]), t)
+				_build_marks()
 			await say_lines(t.get("lines", []))
 			if t.has("check"):
 				await _skill_check(t)
 		"loot", "hidden":
+			if t.has("tiers"):
+				await _tier_roll(t)
+				_end()
+				return
+			if t.get("roll", false) and not await _search_roll(t):
+				_end()
+				return
 			await say_lines(t.get("lines", []))
 			for it in t.get("items", []):
 				RPG.add_item(it[0], int(it[1]))
@@ -521,68 +707,73 @@ func _use(t: Dictionary) -> void:
 	_end()
 
 
-## Investigation check: whoever you play rolls d20 + their Investigation.
+## A closer look plays the "pass" lines. Nothing rolls unless the check is marked "roll": true in
+## the level file (Martin picks which ones): then it's a plain d20 against "dc", no bonuses.
 func _skill_check(t: Dictionary) -> void:
 	var check: Dictionary = t["check"]
-	if RPG.has_flag(_key(t, "/passed")):
-		await say_lines(check["pass"])
-		return
-	var skill: String = check["skill"]
-	var who := player.id
-	var mod := RPG.skill(who, skill)
-	if not await dice.ask("ROLL %s?" % skill.to_upper(), "%s  %s" % [Game.PARTY_INFO[who]["name"], Dice.mod_text(mod)]):
-		Game.log_beat("gssm: declined %s check on %s" % [skill, t["id"]])
-		return
-	var passed: bool = await dice.check("%s CHECK  -  %s" % [skill.to_upper(), Game.PARTY_INFO[who]["name"]],
-			Dice.d20(), mod, int(check["dc"]), "DC")
-	Game.log_beat("gssm: %s check on %s: %s" % [skill, t["id"], "pass" if passed else "fail"])
-	if passed:
-		RPG.set_flag(_key(t, "/passed"))
-		await say_lines(check["pass"])
-	else:
-		await say_lines(check["fail"])
+	if check.get("roll", false) and not RPG.has_flag(_key(t, "/passed")):
+		if not await dice.ask("ROLL FOR IT?", "NEED %d OR HIGHER ON A d20" % int(check["dc"])):
+			return
+		if not await dice.check(t.get("label", "ROLL"), Dice.d20(), 0, int(check["dc"]), "DC"):
+			await say_lines(check["fail"])
+			return
+	RPG.set_flag(_key(t, "/passed"))
+	Game.log_beat("gssm: looked closer at %s" % t["id"])
+	await say_lines(check["pass"])
 
 
-## Passive Perception (10 + the best Perception in the party) spots it from a distance; failing
-## that, crouching right next to it rolls the player's own Perception (once per visit).
+## Walking near a hidden thing makes it catch your eye; E picks it up. Nothing rolls unless Martin
+## marks the thing with "roll": true in the level file: then grabbing it is a plain d20 against its
+## "dc", no bonuses, and a miss leaves it stuck until you come back to the room.
 func _check_hidden(t: Dictionary, d: float) -> void:
 	if _seen(t) or _done(t):
 		return
-	var dc := int(t.get("dc", 12))
-	if d <= NOTICE_DISTANCE and not _searched.has(t["id"] + "/passive"):
-		_searched[t["id"] + "/passive"] = true
-		var best_id := player.id
-		for id: String in Game.PARTY:
-			if RPG.skill(id, "perception") > RPG.skill(best_id, "perception"):
-				best_id = id
-		var passive := 10 + RPG.skill(best_id, "perception")
-		if passive >= dc:
-			_reveal(t)
-			toast("%s NOTICED SOMETHING   (passive Perception %d)" % [Game.PARTY_INFO[best_id]["name"], passive])
-			Game.log_beat("gssm: %s noticed %s passively" % [best_id, t["id"]])
-			return
-	var crouching := player.sprite.animation in [&"crouch", &"crouch_idle", &"crouch_walk"]
-	if crouching and d <= USE_DISTANCE and not _searched.has(t["id"] + "/active"):
-		_searched[t["id"] + "/active"] = true
-		_search(t)
-
-
-func _search(t: Dictionary) -> void:
-	_begin()
-	var who := player.id
-	var mod := RPG.skill(who, "perception")
-	if not await dice.ask("ROLL PERCEPTION?", "%s SEARCHES  %s" % [Game.PARTY_INFO[who]["name"], Dice.mod_text(mod)]):
-		Game.log_beat("gssm: declined to search %s" % t["id"])
-		_end()
-		return
-	var passed: bool = await dice.check("PERCEPTION  -  %s SEARCHES" % Game.PARTY_INFO[who]["name"],
-			Dice.d20(), RPG.skill(who, "perception"), int(t.get("dc", 12)), "DC")
-	Game.log_beat("gssm: searched %s: %s" % [t["id"], "found" if passed else "nothing"])
-	if passed:
+	if d <= NOTICE_DISTANCE:
 		_reveal(t)
-	else:
-		toast("NOTHING HERE...")
-	_end()
+		toast("SOMETHING CATCHES YOUR EYE")
+		Game.log_beat("gssm: spotted %s" % t["id"])
+
+
+## A plain d20 (no bonuses) that decides how much you find: "tiers" in the level file is a list of
+## [highest roll, how many, lines], checked in order. One roll per thing; saying no leaves it there.
+func _tier_roll(t: Dictionary) -> void:
+	if not await dice.ask(String(t.get("ask", "ROLL PERCEPTION?")), ""):
+		return
+	var tiers: Array = t["tiers"]
+	var pick := func(n: int) -> Array:
+		for tier: Array in tiers:
+			if n <= int(tier[0]):
+				return tier
+		return tiers[-1]
+	# Just "ROLLED n" under the die: what it gets you comes out in the narration after.
+	var n: int = await dice.raw(String(t.get("roll_title", "PERCEPTION")))
+	var tier: Array = pick.call(n)
+	Game.log_beat("gssm: rolled %d for %s" % [n, t["id"]])
+	if tier.size() > 2:
+		await say_lines(tier[2])
+	var amount := int(tier[1])
+	if amount > 0:
+		RPG.add_item(String(t.get("item", "Silver")), amount)
+		toast("+ %d %s" % [amount, String(t.get("item", "Silver")).to_upper()])
+		_refresh_bag()
+	RPG.set_flag(_key(t))
+	if _glints.has(t["id"]):
+		_glints[t["id"]].queue_free()
+		_glints.erase(t["id"])
+
+
+func _search_roll(t: Dictionary) -> bool:
+	if _searched.has(t["id"]):
+		toast("NO LUCK. MAYBE LATER.")
+		return false
+	if not await dice.ask("ROLL TO GRAB IT?", "NEED %d OR HIGHER ON A d20" % int(t.get("dc", 12))):
+		return false
+	_searched[t["id"]] = true
+	var ok: bool = await dice.check(t.get("label", "SEARCH"), Dice.d20(), 0, int(t.get("dc", 12)), "DC")
+	Game.log_beat("gssm: rolled for %s: %s" % [t["id"], "got it" if ok else "missed"])
+	if not ok:
+		toast("IT WON'T COME LOOSE.")
+	return ok
 
 
 func _reveal(t: Dictionary) -> void:
@@ -595,15 +786,8 @@ func _go_through(t: Dictionary) -> void:
 	var target_area := to.get_slice(":", 0)
 	var target_door := to.get_slice(":", 1)
 	await Game.fade_to(1.0, 0.35)
-	var x := 200.0
-	for other: Dictionary in RPG.level["areas"][target_area]["things"]:
-		if other["id"] == target_door:
-			x = other["x"]
 	# Come out of the door facing into the room.
-	var w := float(RPG.level["areas"][target_area]["width"])
-	player.face(1 if x < w / 2.0 else -1)
-	_enter_area(target_area, x)
-	await Game.fade_to(0.0, 0.35)
+	await _arrive(target_area, target_door)
 
 
 func _talk_to(f: Follower) -> void:
@@ -621,29 +805,55 @@ func say_lines(lines: Array) -> void:
 		var who: String = l[0]
 		if who == "player":
 			who = player.id
+		# optional third entry: a different portrait for this one line
+		var face: String = String(l[2]) if l.size() > 2 else ""
 		if who == "DM":
-			await _talk_box.say("DM", DM_COLOR, l[1], VOICE_PITCH["DM"], "")
+			# narration: no name, no portrait, plain text in a black-edged box
+			await _talk_box.say("", Color.BLACK, l[1], VOICE_PITCH["DM"], "")
 		elif not Game.PARTY_INFO.has(who):
 			# anyone outside the party (an enemy shouting mid-fight): their name as written, red tag
 			await _talk_box.say(who, Color(0.75, 0.2, 0.18), l[1], 0.7, "")
 		else:
 			var info: Dictionary = Game.PARTY_INFO[who]
-			await _talk_box.say(info["name"], info["color"], l[1], VOICE_PITCH.get(who, 0.8), who)
+			await _talk_box.say(info["name"], info["color"], l[1], VOICE_PITCH.get(who, 0.8), face if face != "" else who)
 
 
 # ------------------------------------------------------------------ wake up, battle
 
-func _wake_up() -> void:
-	# Coming to: still on the ground while the black lifts, then you get up first and the
-	# others follow one by one.
-	await get_tree().create_timer(3.0).timeout
-	await player.get_up()
+func _wake_up(wake: Node) -> void:
+	# You come to in the dark (wake_scene.gd). At the end of the pull-back the other two get up
+	# where they lay, walk over and the three of you talk; then they follow you.
+	await wake.play()
 	for f in followers:
-		await get_tree().create_timer(0.5).timeout
-		f.get_up()
-	await get_tree().create_timer(0.8).timeout
-	await say_lines([["DM", "You wake up in the courtyard of GSSM, dressed as adventurers."],
-		["DM", "The school is caved in and overgrown. Nobody has been here in a long time. It smells like death."]])
+		f.get_up(1.1)
+		await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(1.0).timeout
+	await wake.huddle()
+
+
+func _set_ambience(path: String, db: float) -> void:
+	if path == _amb_path:
+		return
+	_amb_path = path
+	_amb_db = db
+	if _amb:
+		var old := _amb
+		_amb = null
+		var out := create_tween()
+		out.tween_property(old, "volume_db", -60.0, 1.2)
+		out.tween_callback(old.queue_free)
+	if path == "":
+		return
+	var loop: AudioStreamWAV = (load(path) as AudioStreamWAV).duplicate()
+	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	loop.loop_begin = 0
+	loop.loop_end = loop.data.size() / 2  # 16-bit mono: frames = bytes / 2
+	_amb = AudioStreamPlayer.new()
+	_amb.stream = loop
+	_amb.volume_db = -40.0
+	add_child(_amb)
+	_amb.play()
+	create_tween().tween_property(_amb, "volume_db", _amb_db, 2.0)
 
 
 func _start_battle(t: Dictionary) -> void:
@@ -653,10 +863,18 @@ func _start_battle(t: Dictionary) -> void:
 	b.battle_id = t["battle"]
 	b.level = self
 	add_child(b)
+	if _amb:
+		create_tween().tween_property(_amb, "volume_db", _amb_db - 14.0, 1.0)   # under the fight
 	await b.finished
 	b.queue_free()
+	if _amb:
+		create_tween().tween_property(_amb, "volume_db", _amb_db, 2.0)
 	RPG.set_flag(_key(t))
+	for it in t.get("reward", []):
+		RPG.add_item(String(it[0]), int(it[1]))
+		toast("+ " + String(it[0]).to_upper())
 	_refresh_bag()
+	_build_marks()   # exits that wait for this fight light up
 	if RPG.any_level_up():
 		toast("LEVEL UP!  TAB: MENU")
 	_end()

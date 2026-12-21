@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Dice popups.
 ##   await dice.ask("ROLL PERCEPTION?", "SANJEEV  +2")                  -> true for YES
 ##   await dice.check("PERCEPTION (BEN)", Dice.d20(), 2, 12, "DC")      -> true on a pass
+##   await dice.raw("PERCEPTION")                                       -> the face rolled, 1-20
 ##   await dice.damage("RIZZ BOLT", Dice.roll("1d12"))
 ## check() throws a real d20: a 3D die tumbles across a tray with physics, slowed down, and the
 ## face that ends up on top is the roll (the d passed in only matters for advantage/disadvantage,
@@ -13,6 +14,7 @@ extends CanvasLayer
 @export var hold_time := 1.0
 
 var _root: Control
+var _void: TextureRect
 var _shade: ColorRect
 var _die: Control
 var _num: Label
@@ -29,7 +31,7 @@ var _sfx: AudioStreamPlayer
 const PHI := 1.618034
 const TRAY := Vector2(9.0, 6.0)      # floor size in metres (the die is 2 m across)
 ## Less than Earth's gravity and a wide tray: the roll is slow enough to follow.
-@export var tray_gravity := 5.5
+@export var tray_gravity := 12.4   # 5.5 x 1.5^2: with the throw x1.5, the same roll plays 1.5x faster
 @export var roll_max_time := 9.0
 var _vp: SubViewport
 var _view: TextureRect
@@ -42,12 +44,15 @@ var _knock: AudioStreamPlayer
 
 # --- yes / no
 var _ask_root: Control
+var _ask_box: ColorRect
+var _ask_names: Array = []
+var _ask_cancel := -1
 var _ask_q: Label
 var _ask_detail: Label
 var _ask_opts: Array[Label] = []
 var _ask_pick := 0
 var _ask_open := false
-signal _asked(yes: bool)
+signal _asked(pick: int)
 
 
 func _ready() -> void:
@@ -93,40 +98,62 @@ func _build_ask() -> void:
 	_ask_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ask_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ask_root)
-	var box := ColorRect.new()
-	box.color = Color(0, 0, 0, 0.72)
-	box.position = Vector2(332, 190)
-	box.size = Vector2(360, 150)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ask_root.add_child(box)
+	_ask_box = ColorRect.new()
+	_ask_box.color = Color(0, 0, 0, 0.72)
+	_ask_box.position = Vector2(332, 190)
+	_ask_box.size = Vector2(360, 150)
+	_ask_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ask_root.add_child(_ask_box)
 	_ask_q = _label(Vector2(332, 204), Vector2(360, 32), 22, _ask_root)
 	_ask_detail = _label(Vector2(332, 238), Vector2(360, 22), 13, _ask_root)
 	_ask_detail.add_theme_color_override("font_color", Color(0.75, 0.73, 0.68))
-	for i in 2:
-		var o := _label(Vector2(392 + i * 140, 284), Vector2(100, 34), 20, _ask_root)
-		o.text = ["YES", "NO"][i]
-		_ask_opts.append(o)
 	_ask_root.visible = false
 
 
 ## A yes/no box. Left/right (A/D) picks, E or Enter confirms; I or Esc means no.
 func ask(question: String, detail := "") -> bool:
+	return await choose(question, ["YES", "NO"], detail, 1) == 0
+
+
+## The same box with any options side by side (WHO SHOULD GO IN?). Returns the index picked;
+## I or Esc returns cancel_index (-1: can't back out).
+func choose(question: String, options: Array, detail := "", cancel_index := -1) -> int:
+	for o in _ask_opts:
+		o.queue_free()
+	_ask_opts.clear()
+	_ask_names = options
+	_ask_cancel = cancel_index
+	var slot := 140.0 if options.size() <= 2 else 170.0
+	var w := maxf(360.0, slot * options.size() + 40.0)
+	var font := _ask_q.get_theme_font("font")
+	w = maxf(w, font.get_string_size(question, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 48.0)
+	var x0 := 512.0 - w / 2.0
+	_ask_box.position.x = x0
+	_ask_box.size.x = w
+	_ask_q.position.x = x0
+	_ask_q.size.x = w
+	_ask_detail.position.x = x0
+	_ask_detail.size.x = w
+	for i in options.size():
+		var cx := 512.0 + (i - (options.size() - 1) / 2.0) * slot
+		var o := _label(Vector2(cx - slot / 2.0, 284), Vector2(slot, 34), 20, _ask_root)
+		_ask_opts.append(o)
 	_ask_q.text = question
 	_ask_detail.text = detail
 	_ask_pick = 0
 	_paint_ask()
 	_ask_root.visible = true
 	_ask_open = true
-	var yes: bool = await _asked
+	var pick: int = await _asked
 	_ask_open = false
 	_ask_root.visible = false
-	return yes
+	return pick
 
 
 func _paint_ask() -> void:
-	for i in 2:
+	for i in _ask_opts.size():
 		var on := i == _ask_pick
-		_ask_opts[i].text = ("> %s <" if on else "%s") % ["YES", "NO"][i]
+		_ask_opts[i].text = ("> %s <" if on else "%s") % String(_ask_names[i])
 		_ask_opts[i].add_theme_color_override("font_color", Color(1, 0.95, 0.8) if on else Color(0.5, 0.5, 0.5))
 
 
@@ -134,17 +161,18 @@ func _ask_input(event: InputEvent) -> void:
 	if event.is_echo() or not event.is_pressed():
 		return
 	if event.is_action(&"move_left") or event.is_action(&"ui_left"):
-		_ask_pick = 0
+		_ask_pick = maxi(0, _ask_pick - 1)
 	elif event.is_action(&"move_right") or event.is_action(&"ui_right"):
-		_ask_pick = 1
+		_ask_pick = mini(_ask_opts.size() - 1, _ask_pick + 1)
 	elif event.is_action(&"interact") or event.is_action(&"confirm") or event.is_action(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		Game.play_select()
-		_asked.emit(_ask_pick == 0)
+		_asked.emit(_ask_pick)
 		return
 	elif event.is_action(&"special") or event.is_action(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_asked.emit(false)
+		if _ask_cancel >= 0:
+			_asked.emit(_ask_cancel)
 		return
 	else:
 		return
@@ -160,7 +188,25 @@ func _build_tray() -> void:
 	_vp.size = Vector2i(270, 180)          # drawn at 2x with nearest filtering: chunky pixels
 	_vp.own_world_3d = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_vp.transparent_bg = true               # no table: the die tumbles in the dark over the game
 	add_child(_vp)
+	# A soft pool of darkness behind it, fading out to nothing.
+	var img := Image.create(96, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 96:
+			var r := Vector2((x - 47.5) / 48.0, (y - 31.5) / 32.0).length()
+			var a := 0.95 * (1.0 - smoothstep(0.35, 1.0, r))
+			img.set_pixel(x, y, Color(0.02, 0.0, 0.04, a))
+	var void_tex := ImageTexture.create_from_image(img)
+	_void = TextureRect.new()
+	_void.texture = void_tex
+	_void.stretch_mode = TextureRect.STRETCH_SCALE
+	_void.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_void.position = Vector2(512 - 420, 40)
+	_void.size = Vector2(840, 560)
+	_void.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_void)
+	_void.visible = false
 	_view = TextureRect.new()
 	_view.texture = _vp.get_texture()
 	_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -173,7 +219,7 @@ func _build_tray() -> void:
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.04, 0.05)
+	env.background_color = Color(0, 0, 0, 0)   # fully clear, or the tray rectangle shows up grey
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.55, 0.6)
 	env.ambient_light_energy = 0.6
@@ -189,16 +235,9 @@ func _build_tray() -> void:
 	_cam.fov = 42.0
 	_vp.add_child(_cam)
 
-	# Felt floor and a wooden rim; invisible walls keep the die in.
-	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(0.16, 0.2, 0.15)
-	floor_mat.roughness = 1.0
-	_static_box(Vector3(TRAY.x, 1, TRAY.y), Vector3(0, -0.5, 0), floor_mat)
-	var rim_mat := StandardMaterial3D.new()
-	rim_mat.albedo_color = Color(0.3, 0.2, 0.13)
+	# An invisible floor and walls keep the die in; nothing of the tray is drawn.
+	_static_box(Vector3(TRAY.x, 1, TRAY.y), Vector3(0, -0.5, 0), null)
 	for side in [-1, 1]:
-		_static_box(Vector3(TRAY.x + 1.0, 1.0, 0.5), Vector3(0, 0.5, side * (TRAY.y + 0.5) / 2.0), rim_mat)
-		_static_box(Vector3(0.5, 1.0, TRAY.y), Vector3(side * (TRAY.x + 0.5) / 2.0, 0.5, 0), rim_mat)
 		_static_box(Vector3(TRAY.x, 10, 0.5), Vector3(0, 5.5, side * (TRAY.y + 0.5) / 2.0), null)
 		_static_box(Vector3(0.5, 10, TRAY.y), Vector3(side * (TRAY.x + 0.5) / 2.0, 5.5, 0), null)
 	_static_box(Vector3(TRAY.x, 0.5, TRAY.y), Vector3(0, 10.5, 0), null)   # lid
@@ -335,8 +374,8 @@ func _throw() -> int:
 			Vector3((-1 if from_left else 1) * (TRAY.x / 2.0 - 1.3), 3.0, randf_range(-1.2, 1.2)))
 	# thrown across the tray, roughly at the middle
 	var aim := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-0.8, 0.8)) - Vector3(_d20.global_position.x, 0.0, _d20.global_position.z)
-	_d20.linear_velocity = aim.normalized() * randf_range(7.0, 9.0) + Vector3(0, randf_range(0.0, 1.0), 0)
-	_d20.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
+	_d20.linear_velocity = aim.normalized() * randf_range(10.5, 13.5) + Vector3(0, randf_range(0.0, 1.5), 0)
+	_d20.angular_velocity = Vector3(randf_range(-13.5, 13.5), randf_range(-13.5, 13.5), randf_range(-13.5, 13.5))
 	var t := 0.0
 	var still := 0.0
 	var last_v := 0.0
@@ -352,7 +391,7 @@ func _throw() -> int:
 		last_v = v
 		if v < 0.06 and _d20.angular_velocity.length() < 0.06:
 			still += dt
-			if still > 0.35:
+			if still > 0.22:
 				if _top_dot() > 0.93:
 					break
 				# balanced on an edge: nudge it over
@@ -390,7 +429,7 @@ func _close_up() -> void:
 	var start := _cam.global_transform
 	var end_pos := p + Vector3(0, 4.6, 0.9)
 	var end := Transform3D(Basis.looking_at(p - end_pos, Vector3.UP), end_pos)
-	tw.tween_method(func(k: float) -> void: _cam.global_transform = start.interpolate_with(end, k), 0.0, 1.0, 0.9)
+	tw.tween_method(func(k: float) -> void: _cam.global_transform = start.interpolate_with(end, k), 0.0, 1.0, 0.6)
 	await tw.finished
 
 
@@ -461,6 +500,8 @@ func check(title: String, d: Dictionary, mod: int, target: int, target_name := "
 	if rolls.size() > 1:
 		other = str(rolls[1] if rolls[0] == kept else rolls[0])
 	var math := "%d %s = %d   vs %s %d" % [kept, Dice.mod_text(mod), total, target_name, target]
+	if mod == 0:
+		math = "ROLLED %d   NEEDED %d" % [kept, target]
 	await _show_result(kept, other, math, verdict, Color(0.5, 1, 0.6) if passed else Color(1, 0.45, 0.4))
 	return passed
 
@@ -475,6 +516,8 @@ func _roll_for_real(title: String) -> int:
 	_num2.text = ""
 	_die.visible = false
 	_view.visible = true
+	_void.visible = true
+	_shade.visible = false
 	_shade.position = Vector2(222, 78)
 	_shade.size = Vector2(580, 472)
 	_title.position = Vector2(222, 86)
@@ -507,6 +550,8 @@ func _show_result(kept: int, second: String, math: String, verdict: String, colo
 
 func _restore_flat_layout() -> void:
 	_view.visible = false
+	_void.visible = false
+	_shade.visible = true
 	_die.visible = true
 	_shade.position = Vector2(312, 170)
 	_shade.size = Vector2(400, 250)
@@ -516,6 +561,16 @@ func _restore_flat_layout() -> void:
 	_math.size = Vector2(400, 24)
 	_verdict.position = Vector2(312, 356)
 	_verdict.size = Vector2(400, 40)
+
+
+## A raw d20 thrown in the 3D tray, with no bonus and no target: returns the face that lands on
+## top, for rolls whose result picks a reward tier.  label(n) -> the line shown under the die.
+##   var n := await dice.raw("PERCEPTION", func(n): return "NOTHING" if n <= 5 else "%d SILVER" % ((n - 1) / 5))
+func raw(title: String, label := Callable()) -> int:
+	var n := await _roll_for_real(title)
+	var line: String = label.call(n) if label.is_valid() else ""
+	await _show_result(n, "", "ROLLED %d" % n, line, Color(1, 0.85, 0.45))
+	return n
 
 
 ## A plain d20 with no target (initiative). Returns the total.

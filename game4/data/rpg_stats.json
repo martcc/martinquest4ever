@@ -1,5 +1,5 @@
 {
-	"_about": "Chapter 1 stats. Skills (Perception, Investigation) are from Martin's D&D sheets and still use d20 checks outside of fights. Fights have no dice (scripts/battle/battle.gd). Six stats: HP, ATTACK, DEFENSE, SPEED (turn order, highest first, ties random), MANA (pays for magic) and STAMINA (pays for physical specials). The numbers in each party member are level 1; every level up gives points to spend in the game menu (leveling.per_point says what one point adds). Damage = move power + ATTACK - DEFENSE (at least 1). No timing presses: every move does a set thing. All numbers are first guesses to tune.",
+	"_about": "Chapter 1 stats. Skills (Perception, Investigation) are from Martin's D&D sheets and still use d20 checks outside of fights. Fights have no dice (scripts/battle/battle.gd). Party stats are POINTS, 0 to 20 each: HP (2 + 2 per point, 50 at 20), ATTACK (physical damage x1 + 0.1 per point, x3 at 20), DEFENSE (2% + 2% per point less damage taken, 50% at 20), STAMINA (2 + 2 per point, 50 at 20; pays for physical moves and sets turn order, highest first, ties random), MANA (2 + 2 per point, 50 at 20; pays for magic, and only comes back with a long rest or a potion: it carries over between fights) and INTELLECT (magic damage x1 + 0.1 per point, x3 at 20). The formulas are in scripts/rpg/rpg_state.gd. Damage = power x ATTACK or INTELLECT multiplier x (1 - DEFENSE), rounded up once, at least 1. Enemies use the same ATTACK, DEFENSE and STAMINA points, but their hp is plain HP.",
 	"party": {
 		"joseph": {
 			"name": "JOSEPH",
@@ -8,21 +8,73 @@
 				"perception": -4,
 				"investigation": -1
 			},
-			"hp": 8,
+			"hp": 3,
 			"atk": 2,
 			"def": 3,
+			"int": 1,
+			"mana": 1,
+			"stamina": 1,
 			"moves": [
+				{
+					"id": "pray",
+					"name": "PRAY",
+					"pray": true,
+					"desc": "Kneel and pray for someone in the party (or himself). The blessing lands at the start of Joseph's next turn. Can only have one active prayer at a time.",
+					"kind": "physical"
+				},
+				{
+					"id": "bash",
+					"name": "GLIZZY BASH",
+					"anim": "bash",
+					"melee": true,
+					"power": 3,
+					"stamina": 2,
+					"desc": "Bashes them over the head with the glizzy. Power 3.",
+					"kind": "physical"
+				},
 				{
 					"id": "punch",
 					"name": "PUNCH",
-					"power": 0,
-					"desc": "A weak punch. Power 0 + ATK.",
+					"power": 1,
+					"stamina": 1,
+					"desc": "A quick punch. Power 1.",
 					"kind": "physical"
+				},
+				{
+					"id": "rizz",
+					"name": "RIZZ",
+					"anim": "rizz",
+					"melee": true,
+					"rizz": 3,
+					"mana": 3,
+					"desc": "Walks up and rizzes an enemy: it can't attack Joseph for its next 3 turns (unless he's the only one left).",
+					"kind": "magic"
 				}
 			],
-			"spd": 2,
-			"mana": 2,
-			"stamina": 4,
+			"prayers": [
+				{
+					"id": "endurance",
+					"name": "ENDURANCE",
+					"icon": "shield",
+					"def_bonus": 0.1,
+					"turns": 3,
+					"desc": "The target's DEFENSE blocks 10% more damage for 3 of their turns."
+				},
+				{
+					"id": "strength",
+					"name": "STRENGTH",
+					"icon": "explosion",
+					"mult_bonus": 0.1,
+					"turns": 3,
+					"desc": "The target's ATTACK and INTELLECT multipliers go up by 0.1 for 3 of their turns."
+				},
+				{
+					"id": "stamina",
+					"name": "STAMINA",
+					"stamina": 2,
+					"desc": "The target gets 2 STAMINA back."
+				}
+			],
 			"bio": [
 				{
 					"flag": "",
@@ -41,42 +93,43 @@
 				"perception": 4,
 				"investigation": 6
 			},
-			"hp": 6,
+			"hp": 2,
 			"atk": 1,
 			"def": 0,
+			"int": 3,
+			"mana": 2,
+			"stamina": 0,
 			"moves": [
-				{
-					"id": "poke",
-					"name": "STAFF POKE",
-					"power": 1,
-					"desc": "Poke with the staff. Power 1.",
-					"kind": "physical"
-				},
 				{
 					"id": "firebolt",
 					"name": "FIREBOLT",
 					"anim": "firebolt",
-					"power": 3,
+					"power": 6,
 					"pierce": true,
-					"desc": "Charges a bolt of fire and throws it. Power 3. Ignores DEF.",
-					"mana": 1,
+					"desc": "Charges a bolt of fire and throws it. Power 6, boosted by INTELLECT. Ignores DEFENSE.",
+					"mana": 2,
 					"kind": "magic"
 				},
 				{
 					"id": "crackle",
 					"name": "CRACKLE",
 					"anim": "crackle",
-					"power": 1,
+					"power": 2,
 					"all": true,
 					"weaken": true,
-					"desc": "Lightning from his hand hits every enemy for power 1 and rattles them: their next attack does 1 less.",
+					"desc": "Lightning from his hand hits every enemy for power 2 (boosted by INTELLECT) and rattles them: their next attack does 1 less.",
 					"mana": 2,
 					"kind": "magic"
+				},
+				{
+					"id": "punch",
+					"name": "PUNCH",
+					"power": 1,
+					"stamina": 1,
+					"desc": "A quick punch. Power 1.",
+					"kind": "physical"
 				}
 			],
-			"spd": 3,
-			"mana": 6,
-			"stamina": 1,
 			"bio": [
 				{
 					"flag": "",
@@ -95,34 +148,41 @@
 				"perception": 2,
 				"investigation": -3
 			},
-			"hp": 8,
+			"hp": 3,
 			"atk": 3,
 			"def": 1,
+			"int": 0,
+			"mana": 0,
+			"stamina": 2,
 			"moves": [
 				{
 					"id": "bow",
-					"name": "SHORTBOW",
-					"power": 1,
+					"name": "LONGBOW",
+					"arrows": true,
 					"dark_bonus": 1,
 					"ranged": true,
-					"desc": "Power 1 + ATK. Shot from where he stands. From the Closet: +1 in the dark, and Ben doesn't lose the 1 damage everyone else does in the dark.",
+					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the power. From the Closet: +1 in the dark, and Ben doesn't lose the 1 damage everyone else does in the dark.",
 					"kind": "physical"
 				},
 				{
 					"id": "backshot",
 					"name": "SHADOW BACKSHOT",
 					"anim": "backshot",
-					"power": 2,
+					"power": 3,
 					"dark_only": true,
-					"execute": 4,
-					"desc": "Darkness only. Power 2. If the hit leaves the target at 4 HP or less, it drops.",
 					"stamina": 2,
+					"desc": "Darkness only. Slips through the shadows and hits from behind. Power 3.",
+					"kind": "physical"
+				},
+				{
+					"id": "punch",
+					"name": "PUNCH",
+					"power": 1,
+					"stamina": 1,
+					"desc": "A quick punch. Power 1.",
 					"kind": "physical"
 				}
 			],
-			"spd": 4,
-			"mana": 0,
-			"stamina": 6,
 			"bio": [
 				{
 					"flag": "",
@@ -152,6 +212,22 @@
 			"icon": "note",
 			"key": true,
 			"desc": "A note from Greyson's room. [PLACEHOLDER: what it says]"
+		},
+		"Arrow": {
+			"icon": "arrow",
+			"arrow": true,
+			"power": 5,
+			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight Ben gets back half of the ones he shot (rounded up)."
+		},
+		"Small Health Potion": {
+			"icon": "potion",
+			"battle": "support",
+			"heal": 2,
+			"desc": "Heals 2 HP."
+		},
+		"Office Key": {
+			"icon": "key",
+			"desc": "Coach O'Connor had it on him. It opens the locked door in Dr. Parshall's office."
 		}
 	},
 	"enemies": {
@@ -159,95 +235,90 @@
 			"name": "COACH O'CONNOR",
 			"token": "coach",
 			"hp": 14,
-			"atk": 3,
+			"atk": 0,
 			"def": 1,
+			"stamina": 2,
+			"mana": 0,
 			"attacks": [
 				{
 					"name": "DODGEBALL",
-					"power": 0
+					"power": 3
 				},
 				{
 					"name": "WHISTLE BLAST",
-					"power": -2,
+					"power": 1,
 					"all": true
 				}
 			],
-			"spd": 2,
-			"mana": 0,
-			"stamina": 5,
 			"xp": 6
 		},
 		"mabel": {
 			"name": "MABEL",
 			"token": "mabel",
 			"hp": 7,
-			"atk": 2,
+			"atk": 0,
 			"def": 0,
+			"stamina": 4,
+			"mana": 0,
 			"attacks": [
 				{
 					"name": "SPIKE",
-					"power": 0
+					"power": 2
 				}
 			],
-			"spd": 4,
-			"mana": 0,
-			"stamina": 4,
 			"xp": 4
 		},
 		"kevius": {
 			"name": "KEVIUS",
 			"token": "miya",
 			"hp": 7,
-			"atk": 2,
+			"atk": 0,
 			"def": 0,
+			"stamina": 4,
+			"mana": 0,
 			"attacks": [
 				{
 					"name": "SERVE",
-					"power": -1
+					"power": 1
 				}
 			],
-			"spd": 4,
-			"mana": 1,
-			"stamina": 4,
 			"xp": 4
 		},
 		"miya": {
 			"name": "MIYA",
 			"token": "miya",
 			"hp": 7,
-			"atk": 2,
+			"atk": 0,
 			"def": 0,
+			"stamina": 4,
+			"mana": 0,
 			"attacks": [
 				{
 					"name": "SERVE",
-					"power": -1
+					"power": 1
 				}
 			],
-			"spd": 4,
-			"mana": 1,
-			"stamina": 4,
 			"xp": 4
 		},
 		"star": {
 			"name": "STAR PLAYER",
 			"token": "mabel",
-			"hp": 14,
-			"atk": 3,
-			"def": 1,
+			"hp": 9,
+			"atk": 0,
+			"def": 0,
+			"stamina": 3,
+			"mana": 0,
 			"attacks": [
 				{
 					"name": "MEGA SPIKE",
-					"power": 0
+					"power": 2
 				},
 				{
 					"name": "SHOCKWAVE SPIKE",
-					"power": -2,
+					"power": 1,
 					"all": true
 				}
 			],
-			"spd": 3,
-			"mana": 0,
-			"stamina": 6,
 			"xp": 12
 		}
 	},
@@ -324,7 +395,7 @@
 		}
 	},
 	"leveling": {
-		"_about": "XP needed to reach level 2, 3, 4... (total, not per level). Every level up gives points_per_level points. chart_max is where each spoke of the stat shape reaches the edge.",
+		"_about": "XP needed to reach level 2, 3, 4... (total, not per level). Every level up gives points_per_level points; one point raises a stat by one, up to max_points. chart_max is where each spoke of the stat shape reaches the edge.",
 		"xp_for_level": [
 			10,
 			25,
@@ -336,21 +407,14 @@
 			250
 		],
 		"points_per_level": 3,
-		"per_point": {
-			"hp": 2,
-			"atk": 1,
-			"def": 1,
-			"spd": 1,
-			"mana": 2,
-			"stamina": 2
-		},
 		"chart_max": {
-			"hp": 30,
-			"atk": 8,
-			"def": 8,
-			"spd": 10,
-			"mana": 20,
-			"stamina": 20
-		}
+			"hp": 10,
+			"atk": 10,
+			"def": 10,
+			"int": 10,
+			"mana": 10,
+			"stamina": 10
+		},
+		"max_points": 20
 	}
 }
