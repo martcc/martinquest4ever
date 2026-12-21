@@ -1,5 +1,5 @@
 """Builds assets/sfx/gym_drip.wav: the wrecked gym's background, a 20 s seamless loop.
-Water dripping from the broken roof at a few spots (each its own pitch and rhythm), a thin
+An occasional leak from the broken roof (two far-off spots, a drop every several seconds), a faint
 trickle, a low empty-room rumble and one far-off metal creak, all in a big echoey room.
 Run from game4/:  python tools/build_gym_ambience.py      (numpy + scipy, deterministic)"""
 import wave
@@ -26,7 +26,8 @@ def drip(f0, loud):
 
 x = np.zeros(n)
 # drip spots: (pitch, loudness, mean gap seconds)
-for f0, loud, gap in [(780, 1.0, 1.7), (1050, 0.7, 2.6), (620, 0.55, 0.9), (1400, 0.35, 3.8), (900, 0.45, 5.0)]:
+# Martin: "an occasional leak, background, not so strong": two spots, a drop every 5-9 s
+for f0, loud, gap in [(780, 0.45, 6.5), (1050, 0.3, 9.0)]:
     pos = rng.uniform(0, gap)
     while pos < SEC + 3:
         s = drip(f0 * rng.uniform(0.96, 1.04), loud * rng.uniform(0.7, 1.0))
@@ -37,7 +38,7 @@ for f0, loud, gap in [(780, 1.0, 1.7), (1050, 0.7, 2.6), (620, 0.55, 0.9), (1400
 # thin trickle somewhere: band-passed noise that swells and thins
 tr = sosfilt(butter(2, [1800, 4200], 'band', fs=R, output='sos'), rng.standard_normal(n))
 swell = np.interp(t, np.linspace(0, t[-1], 9), rng.uniform(0.2, 1.0, 9))
-x += tr * swell * 0.05
+x += tr * swell * 0.02
 
 # far metal creak, once
 c0 = 7.5
@@ -67,7 +68,7 @@ x += sosfilt(butter(2, 90, 'low', fs=R, output='sos'), rng.standard_normal(n)) *
 L = R * SEC
 x[:n - L] += x[L:]
 x = x[:L]
-x = x / np.max(np.abs(x)) * 0.8
+x = x / np.max(np.abs(x)) * 0.5
 with wave.open(str(OUT), "wb") as w:
     w.setnchannels(1)
     w.setsampwidth(2)

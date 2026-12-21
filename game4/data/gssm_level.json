@@ -17,7 +17,7 @@
 			]
 		},
 		"gym": {
-			"name": "THE GYM", "width": 2560, "map": [0.18, 0.78], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -8.0,
+			"name": "THE GYM", "width": 2560, "map": [0.18, 0.78], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -18.0,
 			"enter_scene": "gym_enter",
 			"decals": [{"tex": "res://assets/gssm/gym_rubble_hole.png", "x": 580, "y": 92, "if": "gym/rubble_dug"}],
 			"things": [
@@ -33,7 +33,7 @@
 		},
 		"tunnel": {
 			"name": "THE TUNNEL", "width": 2400, "map": [0.1, 0.7], "solo": true,
-			"ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -16.0,
+			"ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -20.0,
 			"things": [
 				{"id": "gym_exit", "kind": "door", "x": 90, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:rubble", "glow": [0.62, 0.62, 0.64]},
 				{"id": "rumble", "kind": "trigger", "x": 800, "story": "rumble"},

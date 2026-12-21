@@ -161,9 +161,10 @@ func _rubble(t: Dictionary) -> void:
 	if not RPG.has_flag("gym/rubble_dug"):
 		_hold(true)
 		# The leader goes up to it and digs; the other two step back to either side to watch.
-		_walk_to(others[0], rx - 190.0)
-		_walk_to(others[1], rx + 150.0)
-		await _walk_to(lead, rx)
+		_walk_to(others[0], rx - 330.0)
+		_walk_to(others[1], rx + 140.0)
+		# He digs just left of where the crack opens, facing it, so you see it appear.
+		await _walk_to(lead, rx - 90.0)
 		lead.face(1)
 		for o in others:
 			o.face_towards(rx)
