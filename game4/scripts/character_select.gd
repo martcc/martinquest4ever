@@ -59,11 +59,12 @@ func _ready() -> void:
 	_chart.radius = 110.0
 	_chart.font_size = 10
 	_chart.position = CHART_POS
-	# Spokes reach the edge at the best starting value in the party, so each one's strengths show.
+	# One scale for every spoke: the edge is the highest starting stat anyone in the party has.
+	var best := 1.0
 	for ax in StatChart.AXES:
-		var best := 1.0
 		for id: String in ORDER:
 			best = maxf(best, float(RPG.stats["party"][id].get(ax[0], 0)))
+	for ax in StatChart.AXES:
 		_chart.maxes[ax[0]] = best
 	_chart.visible = false
 	add_child(_chart)

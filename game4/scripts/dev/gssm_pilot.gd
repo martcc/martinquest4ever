@@ -43,12 +43,21 @@ func _run() -> void:
 	await _shot("courtyard_wake")
 	await _settle()
 	await _shot("courtyard")
+	if plan == "gssm_glow":
+		await _glow_tour()
+		return
+	if plan == "gssm_dice":
+		await _dice_tour()
+		get_tree().quit()
+		return
 	await _walk_to("pile")
 	await _shot("courtyard_pile_prompt")
 	await _tap(KEY_E)
 	await _settle(true)
 	print("[pilot] pile check passed: ", RPG.has_flag("courtyard/pile/passed"))
 	await _walk_to("gym_door")
+	await _wait(0.6)
+	await _shot("courtyard_gym_edge")
 	await _tap(KEY_E)
 	await _wait(1.2)
 	print("[pilot] area: ", lvl.area_id)
@@ -307,6 +316,40 @@ func _tap(code: Key) -> void:
 	_press(code)
 	await _wait(0.08)
 	_release(code)
+
+
+## --autopilot=gssm_dice: inspect the body pile, answer YES to the Investigation roll and watch
+## the 3D die roll, shooting the question, the tumble and the result.
+func _dice_tour() -> void:
+	await _walk_to("pile")
+	await _tap(KEY_E)
+	while not lvl.dice._ask_open:
+		if lvl._talk_box.is_open:
+			await _tap(KEY_U)
+		await _wait(0.2)
+	await _wait(0.4)
+	await _shot("dice_ask")
+	await _tap(KEY_E)
+	var n := 0
+	while lvl.dice._root.visible:
+		await _wait(0.5)
+		if lvl.dice._root.visible and n < 30:
+			await _shot("dice_roll")
+			n += 1
+	await _settle()
+
+
+## --autopilot=gssm_glow: stand at a few distances from the courtyard's gym exit and shoot the
+## glow at the bright and dim ends of its pulse.
+func _glow_tour() -> void:
+	for x in [800.0, 450.0, 200.0, float(lvl.area["width"]) - 260.0]:
+		lvl.player.position.x = x
+		for f in lvl.followers:
+			f.position.x = x + 90.0
+		await _wait(1.2)
+		await _shot("glow_%d_a" % int(x))
+		await _wait(1.1)
+		await _shot("glow_%d_b" % int(x))
 
 
 func _wait(s: float) -> void:

@@ -21,7 +21,6 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
-const INTRO := preload("res://scripts/gssm/intro.gd")
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
 const DM_COLOR := Color(0.72, 0.66, 0.86)
@@ -40,6 +39,8 @@ var _ui: CanvasLayer
 var _prompt: Label
 var _prompt_name: Label
 var _area_card: Label
+var _area_box: ColorRect
+var _area_tween: Tween
 var _bag: Label
 var _toast: Label
 var _map: Control
@@ -49,6 +50,14 @@ var _near: Dictionary = {}
 var _near_friend: Follower = null
 var _searched: Dictionary = {}
 var _glints: Dictionary = {}
+## Exits at the very edge of an area ("edge": "left"/"right" in the level file): a pulsing glow
+## on that side of the screen, and the place's name on a black box that fades in as you get close.
+var _edges: Array[Dictionary] = []
+const EDGE_TITLE_DISTANCE := 320.0
+const EDGE_GLOW_DISTANCE := 900.0
+## Cold and dim, not cheerful: a pale, sickly blue-grey (a thing can set its own "glow": [r, g, b]).
+const EDGE_GLOW_COLOR := Color(0.45, 0.6, 0.72)
+const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
 
 
@@ -78,14 +87,12 @@ func _ready() -> void:
 	var x: float = start["x"] if fresh else RPG.area_x
 	_enter_area(where, x)
 	if fresh:
-		# Opening shot: the burning campus from above, sinking down onto the courtyard.
-		var intro := INTRO.new()
-		add_child(intro)
-		Game.fade_to(0.0, 1.2)
-		await intro.play()
-		await Game.fade_to(1.0, 0.7)
-		intro.queue_free()
-	Game.fade_to(0.0, 2.0 if fresh else 0.6)
+		# No opening shot: everyone is already lying on the lawn when the black slowly lifts,
+		# like they're coming to.
+		player.lie_down()
+		for f in followers:
+			f.lie_down()
+	Game.fade_to(0.0, 3.5 if fresh else 0.6)
 	Game.log_beat("gssm: %s in %s as %s" % ["woke up" if fresh else "continued", where, player.id])
 	if fresh:
 		await _wake_up()
@@ -138,19 +145,81 @@ func _enter_area(id: String, x: float) -> void:
 	Game.log_beat("gssm: entered %s" % id)
 
 
-## Name tags over doors, and a glint over hidden things the party has found but not picked up.
+## A glint over hidden things the party has found but not picked up. (No name tags over doors:
+## the bottom bar already names whatever E would use.)
 func _build_marks() -> void:
 	for c in _marks.get_children():
 		c.queue_free()
 	_glints.clear()
+	_edges.clear()
 	for t: Dictionary in area["things"]:
-		if t["kind"] == "door":
-			var tag := _small_label(t["label"], 11)
-			tag.position = Vector2(t["x"] - 80, (112 - 50 - 9) * SCALE - 3)
-			tag.size = Vector2(160, 20)
-			_marks.add_child(tag)
-		elif t["kind"] == "hidden" and _seen(t) and not _done(t):
+		if t.has("edge"):
+			_add_edge_exit(t)
+		if t["kind"] == "hidden" and _seen(t) and not _done(t):
 			_add_glint(t)
+
+
+func _add_edge_exit(t: Dictionary) -> void:
+	var left: bool = t["edge"] == "left"
+	var width := float(area["width"])
+	# A soft radial light spilling out of the exit: brightest at the edge, nothing past ~2/3 of a screen.
+	var grad := Gradient.new()
+	var c := EDGE_GLOW_COLOR
+	if t.has("glow"):
+		c = Color(t["glow"][0], t["glow"][1], t["glow"][2])
+	grad.set_color(0, Color(c, 0.9))
+	grad.set_color(1, Color(c, 0.0))
+	grad.add_point(0.45, Color(c, 0.35))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.width = 128
+	tex.height = 128
+	tex.fill_from = Vector2(0.0 if left else 1.0, 0.62)
+	tex.fill_to = Vector2(1.0 if left else 0.0, 0.62)
+	var glow := TextureRect.new()
+	glow.texture = tex
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.size = Vector2(420, 560)
+	glow.position = Vector2(0.0 if left else width - 420.0, GROUND_Y - 420)
+	glow.material = CanvasItemMaterial.new()
+	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marks.add_child(glow)
+	# The name, on the same kind of black box as the area title.
+	var box := ColorRect.new()
+	box.color = Color(0, 0, 0, 0.6)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_label := _small_label(t.get("title", t["label"]), 20)
+	name_label.add_theme_color_override("font_color", Color.WHITE)
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var font := name_label.get_theme_font("font")
+	var w := font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 48.0
+	box.size = Vector2(w, 44)
+	box.position = Vector2(24.0 if left else width - 24.0 - w, GROUND_Y - 440)
+	name_label.size = box.size
+	box.add_child(name_label)
+	box.modulate.a = 0.0
+	_marks.add_child(box)
+	_edges.append({"thing": t, "glow": glow, "box": box, "left": left})
+
+
+func _update_edges(delta: float) -> bool:
+	var px := player.position.x
+	var width := float(area["width"])
+	var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 350.0)
+	for e: Dictionary in _edges:
+		var d: float = px if e["left"] else width - px
+		# The closer you are, the brighter it gets; it fades out as you walk away.
+		var near := 1.0 - smoothstep(80.0, EDGE_GLOW_DISTANCE, d)
+		e["glow"].modulate.a = near * (0.35 + 0.65 * pulse)
+		var target := 1.0 if d <= EDGE_TITLE_DISTANCE and not busy else 0.0
+		e["box"].modulate.a = move_toward(e["box"].modulate.a, target, delta * 2.0)
+		# Walking into the edge goes through, same as pressing E.
+		if d <= EDGE_WALK_OUT and not busy and player.controllable:
+			_use(e["thing"])
+			return true
+	return false
 
 
 func _add_glint(t: Dictionary) -> void:
@@ -207,11 +276,16 @@ func _build_ui() -> void:
 	keys.size = Vector2(282, 36)
 	keys.add_theme_color_override("font_color", Color(0.7, 0.68, 0.62))
 	_ui.add_child(keys)
+	# Location title: white text on a semi-transparent black box; the two fade in and out together.
+	_area_box = ColorRect.new()
+	_area_box.color = Color(0, 0, 0, 0.6)
+	_area_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_area_box.modulate.a = 0.0
+	_ui.add_child(_area_box)
 	_area_card = _small_label("", 24)
-	_area_card.position = Vector2(0, 230)
-	_area_card.size = Vector2(1024, 40)
-	_area_card.modulate.a = 0.0
-	_ui.add_child(_area_card)
+	_area_card.add_theme_color_override("font_color", Color.WHITE)
+	_area_card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_area_box.add_child(_area_card)
 	_bag = _small_label("", 11)
 	_bag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_bag.position = Vector2(18, HINT_BAR_Y + 4)
@@ -267,10 +341,19 @@ func _refresh_bag() -> void:
 
 func _show_area_card(text: String) -> void:
 	_area_card.text = text
-	var tw := create_tween()
-	tw.tween_property(_area_card, "modulate:a", 1.0, 0.5)
-	tw.tween_interval(1.4)
-	tw.tween_property(_area_card, "modulate:a", 0.0, 0.8)
+	var font := _area_card.get_theme_font("font")
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 64.0
+	_area_box.size = Vector2(w, 52)
+	_area_box.position = Vector2((1024 - w) / 2.0, 224)
+	_area_card.position = Vector2.ZERO
+	_area_card.size = _area_box.size
+	if _area_tween:
+		_area_tween.kill()
+	_area_box.modulate.a = 0.0
+	_area_tween = create_tween()
+	_area_tween.tween_property(_area_box, "modulate:a", 1.0, 0.5)
+	_area_tween.tween_interval(1.4)
+	_area_tween.tween_property(_area_box, "modulate:a", 0.0, 0.8)
 
 
 func toast(text: String) -> void:
@@ -288,6 +371,8 @@ func _process(delta: float) -> void:
 	_map.queue_redraw()
 	for id in _glints:
 		_glints[id].modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 160.0)
+	if _update_edges(delta):
+		return
 	_near = {}
 	_near_friend = null
 	if busy or not player.controllable:
@@ -445,6 +530,9 @@ func _skill_check(t: Dictionary) -> void:
 	var skill: String = check["skill"]
 	var who := player.id
 	var mod := RPG.skill(who, skill)
+	if not await dice.ask("ROLL %s?" % skill.to_upper(), "%s  %s" % [Game.PARTY_INFO[who]["name"], Dice.mod_text(mod)]):
+		Game.log_beat("gssm: declined %s check on %s" % [skill, t["id"]])
+		return
 	var passed: bool = await dice.check("%s CHECK  -  %s" % [skill.to_upper(), Game.PARTY_INFO[who]["name"]],
 			Dice.d20(), mod, int(check["dc"]), "DC")
 	Game.log_beat("gssm: %s check on %s: %s" % [skill, t["id"], "pass" if passed else "fail"])
@@ -482,6 +570,11 @@ func _check_hidden(t: Dictionary, d: float) -> void:
 func _search(t: Dictionary) -> void:
 	_begin()
 	var who := player.id
+	var mod := RPG.skill(who, "perception")
+	if not await dice.ask("ROLL PERCEPTION?", "%s SEARCHES  %s" % [Game.PARTY_INFO[who]["name"], Dice.mod_text(mod)]):
+		Game.log_beat("gssm: declined to search %s" % t["id"])
+		_end()
+		return
 	var passed: bool = await dice.check("PERCEPTION  -  %s SEARCHES" % Game.PARTY_INFO[who]["name"],
 			Dice.d20(), RPG.skill(who, "perception"), int(t.get("dc", 12)), "DC")
 	Game.log_beat("gssm: searched %s: %s" % [t["id"], "found" if passed else "nothing"])
@@ -541,14 +634,14 @@ func say_lines(lines: Array) -> void:
 # ------------------------------------------------------------------ wake up, battle
 
 func _wake_up() -> void:
-	player.lie_down()
-	for f in followers:
-		f.lie_down()
-	await get_tree().create_timer(1.6).timeout
+	# Coming to: still on the ground while the black lifts, then you get up first and the
+	# others follow one by one.
+	await get_tree().create_timer(3.0).timeout
 	await player.get_up()
 	for f in followers:
+		await get_tree().create_timer(0.5).timeout
 		f.get_up()
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.8).timeout
 	await say_lines([["DM", "You wake up in the courtyard of GSSM, dressed as adventurers."],
 		["DM", "The school is caved in and overgrown. Nobody has been here in a long time. It smells like death."]])
 
