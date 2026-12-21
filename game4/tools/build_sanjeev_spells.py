@@ -1,8 +1,8 @@
-"""Sanjeev's spells: FIREBALL (charged like a kamehameha, then thrown) and CRACKLE (lightning over
+"""Sanjeev's spells: FIREBOLT (charged like a kamehameha, then thrown) and CRACKLE (lightning over
 every enemy). Everything is pixel art with alpha 0 or 255 only.
 
 Strips for Sanjeev, 176 x 100 frames, facing right, feet on y=97 (same as his attack strip):
-  sanjeev_fireball.png  0 ready  1-4 charging at the hip (3-4 loop while it grows)  5 thrust (fireball leaves
+  sanjeev_firebolt.png  0 ready  1-4 charging at the hip (3-4 loop while it grows)  5 thrust (fireball leaves
                         his hand, at HAND_RELEASE)  6 follow-through
   sanjeev_crackle.png   0 ready  1 arm out, sparks at the fingertips  2-4 crackling with a blue aura
                         (loop while the lightning pours out)  5 follow-through
@@ -336,7 +336,7 @@ def save(frames: list[np.ndarray], path: Path) -> None:
 
 
 def main() -> None:
-    save(fireball_strip(), PARTY / "sanjeev_fireball.png")
+    save(fireball_strip(), PARTY / "sanjeev_firebolt.png")
     save(crackle_strip(), PARTY / "sanjeev_crackle.png")
     save(fx_fireball(), FX / "fx_fireball.png")
     save(fx_explosion(), FX / "fx_explosion.png")
