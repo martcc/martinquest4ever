@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Speech box for talking to the party in chapter 1, styled like Mary's dialogue box:
 ## framed portrait, name tag and typewriter text.
-##   await talk_box.say("SANJEEV", Color.GREEN, "Where are we? What's going on?", 1.0, "sanjeev")
+##   await talk_box.say("SANJEEV", Color(0.0, 0.325, 0.608), "Where are we? What's going on?", 1.0, "sanjeev")
 ## E (interact) or confirm finishes the typing, then closes the box.
 
 signal _closed
@@ -97,6 +97,8 @@ func _portrait_rect() -> TextureRect:
 func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -> void:
 	_name_tag.text = speaker
 	(_name_tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = color
+	# dark tag colours (Duke blue) get white text, light ones dark text
+	_name_tag.add_theme_color_override("font_color", Color.WHITE if color.get_luminance() < 0.45 else Color(0.1, 0.03, 0.08))
 	(_panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color = color
 	_next.add_theme_color_override("font_color", color)
 	_backdrop.texture = _load(who + "_backdrop")

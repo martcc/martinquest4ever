@@ -1,31 +1,31 @@
 extends CanvasLayer
 ## Turn-based party battle, no dice. Numbers live in data/rpg_stats.json.
 ## - Damage = move power + attacker's ATK - target's DEF (at least 1).
-## - Timed presses (like Paper Mario): when you attack, a ring shrinks onto the target. Press U as
-##   it lines up with the circle: PERFECT x1.5, GOOD as is, MISS (late, early or no press) half.
-##   When an enemy attacks you, the same ring closes on whoever is getting hit: GOOD halves the
-##   damage, PERFECT halves it and hits back for 1. One press per ring, so mashing doesn't work.
-## - Six stats (HP, ATTACK, DEFENSE, SPEED, MANA, STAMINA), drawn as a Stand-style chart graded A to
-##   E (scripts/battle/stat_chart.gd). Spells cost MANA, physical specials cost STAMINA. GUARD halves
-##   damage until your next turn and gives back 2 STAMINA and 1 MANA. Bananas heal 5 and get a
-##   knocked-out ally back up.
+## - No timing presses: pick a move and it does exactly what its description says.
+## - Six stats (HP, ATTACK, DEFENSE, SPEED, MANA, STAMINA) from RPG.stat(), so the points put in on
+##   level ups count. MAGIC costs MANA, PHYSICAL specials cost STAMINA. GUARD braces until your next
+##   turn: damage x0.5, minus another 10% per point of DEFENSE (down to x0.2), and gives back
+##   2 STAMINA and 1 MANA. Winning gives XP (RPG.give_xp).
+## - The box at the bottom: when it isn't your turn it shows up to four party slots (portrait, HP,
+##   MANA and STAMINA bars). On your turn: portrait on the left, the menu (ACTIONS > PHYSICAL / MAGIC,
+##   ITEMS, GUARD) in the middle, and a box on the right describing what's picked. Targets are
+##   picked with an arrow on the stage; items can go on either side (support items start on the
+##   leftmost party member, damage items on the rightmost enemy).
 ## - Turn order: everyone is ranked by SPEED once at the start of the fight (ties decided at random)
 ##   and numbered 1 to n; each fighter has a little numbered triangle over their head, blue for the
 ##   party, red for enemies, green for whoever's turn it is.
-## - Darkness (the gym): rings are tighter for everyone except Ben (From the Closet), and Ben's bow
-##   hits harder. Sanjeev's LIGHT ends it.
+## - Darkness (the gym): everyone but Ben (From the Closet) hits for 1 less, and Ben's bow hits
+##   harder. Sanjeev's LIGHT ends it.
 ## - Joseph's Rizz Bolt keeps zapping its target for 1 at the start of his turns until he gets hit.
 ##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
 ##   turns of Monkey Mode.
 ## - Everyone down = try again.
 ##
-## Controls: W/S to pick, A/D to pick a target, U/E/Enter to confirm (and for the timed presses),
-## I/Esc to go back.
+## Controls: W/S to pick, A/D (or W/S) to move the target arrow, U/E/Enter to confirm, I/Esc to go back a menu.
 
 signal finished
 signal _picked(index: int)
-signal _cmd_done
 
 ## 2.5D stage, like Paper Mario: party on the left, enemies on the right, each side staggered in
 ## depth (further back = higher up and smaller). [x, feet y, scale]
@@ -34,12 +34,7 @@ const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 
 ## Where the back wall meets the floor, and the vanishing point of the floor boards.
 const HORIZON_Y := 330.0
 const VANISH := Vector2(512, 40)
-## Timed press ring: starts this big, has to line up with the circle of TARGET_R.
-const RING_START := 120.0
-const TARGET_R := 28.0
-const GOOD_BAND := 14.0
-const PERFECT_BAND := 6.0
-const RING_TIME := 1.1
+const PORTRAIT_BOX := preload("res://scripts/ui/portrait_box.gd")
 const PARTY_COLOR := Color(0.35, 0.6, 1.0)
 const ENEMY_COLOR := Color(0.95, 0.35, 0.3)
 const TURN_COLOR := Color(0.35, 1.0, 0.45)
@@ -58,34 +53,31 @@ var dark := false
 var monkey_meter := 0
 var monkey_turns := 0
 var round_no := 0
-## For the autopilot: 0 = no ring up, 1 = in the GOOD band, 2 = in the PERFECT band.
-var cmd_zone := 0
 
 var _bg: TextureRect
 var _dark_rect: ColorRect
 var _stage: Node2D
 var _log: Label
 var _turn_label: Label
-var _party_panel: Label
-var _chart: StatChart
-var _menu_panel: Panel
+# bottom box: party slots (not your turn) / portrait + menu + description (your turn)
+var _slots: Array[Dictionary] = []
+var _turn_box: Control
+var _turn_portrait: Control
+var _turn_name: Label
+var _turn_bars: Dictionary = {}
 var _menu_title: Label
-var _menu_desc: Label
 var _menu_labels: Array[Label] = []
-var _arrow: Label
+var _desc_title: Label
+var _menu_desc: Label
+var _desc_cost: Label
+var _status: Label
+var _arrow: Polygon2D
 var _choosing := ""            # "", "menu" or "target"
+var _can_back := false
 var _options: Array = []
 var _index := 0
 var _targets: Array[Dictionary] = []
 var _hit_sfx: AudioStreamPlayer
-# timed press
-var _ring: Node2D
-var _cmd_on := false
-var _cmd_t := 0.0
-var _cmd_len := 1.0
-var _cmd_band := 1.0
-var _cmd_result := ""
-var _cmd_center := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -122,10 +114,6 @@ func _build() -> void:
 	add_child(_dark_rect)
 	_stage = Node2D.new()
 	add_child(_stage)
-	_ring = Node2D.new()
-	_ring.z_index = 900
-	_ring.draw.connect(_draw_ring)
-	add_child(_ring)
 
 	_log = _label(Vector2(40, 64), Vector2(944, 30), 15)
 	_turn_label = _label(Vector2(40, 18), Vector2(944, 24), 12)
@@ -140,46 +128,138 @@ func _build() -> void:
 	st.border_width_top = 3
 	bottom.add_theme_stylebox_override("panel", st)
 	add_child(bottom)
-	_party_panel = _label(Vector2(18, 490), Vector2(340, 104), 10)
-	_party_panel.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_party_panel.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_party_panel.add_theme_constant_override("line_spacing", 6)
+	_build_box()
 
-	_chart = StatChart.new()
-	_chart.position = Vector2(454, 541)
-	_chart.radius = 36.0
-	_chart.visible = false
-	add_child(_chart)
+	_status = _label(Vector2(680, 18), Vector2(330, 24), 11)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
-	_menu_panel = Panel.new()
-	_menu_panel.position = Vector2(536, 484)
-	_menu_panel.size = Vector2(480, 110)
-	var ms := StyleBoxFlat.new()
-	ms.bg_color = Color(0, 0, 0, 0)
-	_menu_panel.add_theme_stylebox_override("panel", ms)
-	add_child(_menu_panel)
-	_menu_title = _label(Vector2(0, 0), Vector2(230, 20), 12, _menu_panel)
-	_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_menu_desc = _label(Vector2(236, 0), Vector2(244, 108), 11, _menu_panel)
-	_menu_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_menu_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_menu_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_menu_desc.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
-	for i in 7:
-		var l := _label(Vector2(0, 20 + i * 13), Vector2(236, 14), 11, _menu_panel)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_menu_labels.append(l)
-	_menu_panel.visible = false
-
-	_arrow = _label(Vector2.ZERO, Vector2(40, 30), 26)
-	_arrow.text = "v"
-	_arrow.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+	_arrow = Polygon2D.new()
+	_arrow.polygon = PackedVector2Array([Vector2(-14, -18), Vector2(14, -18), Vector2(0, 2)])
+	_arrow.color = Color(1, 0.85, 0.3)
+	_arrow.z_index = 950
 	_arrow.visible = false
+	add_child(_arrow)
 
 	_hit_sfx = AudioStreamPlayer.new()
 	_hit_sfx.stream = load("res://assets/audio/selecting.mp3")
 	_hit_sfx.volume_db = -10.0
 	add_child(_hit_sfx)
+
+
+func _panel_style(border: Color) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.1, 0.08, 0.15, 0.95)
+	st.border_color = border
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(4)
+	return st
+
+
+## A labelled bar: returns {"fill": ColorRect, "num": Label, "w": width}.
+func _bar(parent: Control, pos: Vector2, w: float, tag: String, color: Color) -> Dictionary:
+	var t := _label(pos, Vector2(34, 12), 8, parent)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	t.text = tag
+	t.add_theme_color_override("font_color", color.lightened(0.3))
+	var back := ColorRect.new()
+	back.color = Color(0, 0, 0, 0.85)
+	back.position = pos + Vector2(34, 1)
+	back.size = Vector2(w, 9)
+	parent.add_child(back)
+	var fill := ColorRect.new()
+	fill.color = color
+	fill.position = back.position + Vector2(1, 1)
+	fill.size = Vector2(w - 2, 7)
+	parent.add_child(fill)
+	var num := _label(back.position + Vector2(w + 4, -1), Vector2(64, 12), 8, parent)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return {"fill": fill, "num": num, "w": w - 2}
+
+
+func _set_bar(b: Dictionary, v: int, m: int) -> void:
+	b["fill"].size.x = b["w"] * (clampf(float(v) / float(m), 0.0, 1.0) if m > 0 else 0.0)
+	b["num"].text = "%d/%d" % [v, m] if m > 0 else "-"
+
+
+func _build_box() -> void:
+	# Not your turn: four slots.
+	for i in 4:
+		var slot := Panel.new()
+		slot.position = Vector2(8 + i * 254, 484)
+		slot.size = Vector2(248, 110)
+		slot.add_theme_stylebox_override("panel", _panel_style(Color(0.35, 0.35, 0.42)))
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(slot)
+		var pb := PORTRAIT_BOX.new()
+		pb.position = Vector2(4, 4)
+		pb.size = Vector2(102, 102)
+		slot.add_child(pb)
+		var nm := _label(Vector2(112, 6), Vector2(132, 16), 11, slot)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var bars := {"hp": _bar(slot, Vector2(112, 30), 60, "HP", Color(0.3, 0.85, 0.4)),
+			"mana": _bar(slot, Vector2(112, 48), 60, "MP", Color(0.35, 0.55, 1.0)),
+			"stamina": _bar(slot, Vector2(112, 66), 60, "STA", Color(0.95, 0.75, 0.25))}
+		var note := _label(Vector2(112, 86), Vector2(132, 14), 8, slot)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		note.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
+		_slots.append({"panel": slot, "portrait": pb, "name": nm, "bars": bars, "note": note})
+	# Your turn: portrait, menu, description.
+	_turn_box = Control.new()
+	_turn_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_box.visible = false
+	add_child(_turn_box)
+	var left := Panel.new()
+	left.position = Vector2(8, 484)
+	left.size = Vector2(248, 110)
+	left.add_theme_stylebox_override("panel", _panel_style(PARTY_COLOR))
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_box.add_child(left)
+	_turn_portrait = PORTRAIT_BOX.new()
+	_turn_portrait.position = Vector2(4, 4)
+	_turn_portrait.size = Vector2(102, 102)
+	left.add_child(_turn_portrait)
+	_turn_name = _label(Vector2(112, 6), Vector2(132, 16), 11, left)
+	_turn_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_turn_name.add_theme_color_override("font_color", TURN_COLOR)
+	_turn_bars = {"hp": _bar(left, Vector2(112, 30), 60, "HP", Color(0.3, 0.85, 0.4)),
+		"mana": _bar(left, Vector2(112, 48), 60, "MP", Color(0.35, 0.55, 1.0)),
+		"stamina": _bar(left, Vector2(112, 66), 60, "STA", Color(0.95, 0.75, 0.25))}
+	var mid := Panel.new()
+	mid.position = Vector2(262, 484)
+	mid.size = Vector2(300, 110)
+	mid.add_theme_stylebox_override("panel", _panel_style(Color(0.85, 0.82, 0.72)))
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_box.add_child(mid)
+	_menu_title = _label(Vector2(10, 4), Vector2(280, 16), 10, mid)
+	_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_menu_title.add_theme_color_override("font_color", Color(0.7, 0.68, 0.6))
+	for i in 6:
+		var l := _label(Vector2(10, 22 + i * 14), Vector2(284, 14), 11, mid)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_menu_labels.append(l)
+	var right := Panel.new()
+	right.position = Vector2(568, 484)
+	right.size = Vector2(448, 110)
+	right.add_theme_stylebox_override("panel", _panel_style(Color(0.85, 0.82, 0.72)))
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_box.add_child(right)
+	_desc_title = _label(Vector2(12, 6), Vector2(424, 16), 12, right)
+	_desc_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_desc_title.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+	_menu_desc = _label(Vector2(12, 26), Vector2(424, 60), 10, right)
+	_menu_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_menu_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_menu_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_menu_desc.add_theme_color_override("font_color", Color(0.85, 0.82, 0.76))
+	_desc_cost = _label(Vector2(12, 88), Vector2(424, 16), 9, right)
+	_desc_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_desc_cost.add_theme_color_override("font_color", Color(0.6, 0.8, 1.0))
+
+
+func _show_turn_box(on: bool) -> void:
+	_turn_box.visible = on
+	for s in _slots:
+		s["panel"].visible = not on
 
 
 func _label(pos: Vector2, size: Vector2, font_size: int, parent: Node = null) -> Label:
@@ -224,9 +304,11 @@ func _setup() -> void:
 		m.z_index = int(spot[1]) - 300
 		_stage.add_child(m)
 		m.face(1)
-		var c := {"id": id, "name": s["name"], "side": "party", "hp": int(s["hp"]), "max": int(s["hp"]),
-			"atk": int(s["atk"]), "def": int(s["def"]), "spd": int(s["spd"]),
-			"mana": int(s["mana"]), "mana_max": int(s["mana"]), "stamina": int(s["stamina"]), "sta_max": int(s["stamina"]),
+		var hp := RPG.stat(id, "hp")
+		var c := {"id": id, "name": s["name"], "side": "party", "hp": hp, "max": hp,
+			"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "spd": RPG.stat(id, "spd"),
+			"mana": RPG.stat(id, "mana"), "mana_max": RPG.stat(id, "mana"),
+			"stamina": RPG.stat(id, "stamina"), "sta_max": RPG.stat(id, "stamina"),
 			"node": m, "down": false, "guard": false, "shield": 0, "zap": null,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -300,11 +382,6 @@ func _badge(c: Dictionary) -> Dictionary:
 
 func _color_of(c: Dictionary) -> Color:
 	return PARTY_COLOR if c["side"] == "party" else ENEMY_COLOR
-
-
-func _chart_for(c: Dictionary) -> void:
-	_chart.show_for({"hp": c["max"], "atk": c["atk"], "def": c["def"], "spd": c["spd"],
-		"mana": c["mana_max"], "stamina": c["sta_max"]}, _color_of(c))
 
 
 ## Floor boards in perspective, running back to the wall.
@@ -384,15 +461,40 @@ func _refresh() -> void:
 				col = Color(0.4, 0.4, 0.42)
 			c["badge"]["tri"].color = col
 			c["badge"]["tri"].scale = Vector2.ONE * (1.25 if is_same(c, _current) else 1.0)
-	var lines: Array[String] = []
-	for c in party:
-		var extra := ""
+	# party slots, in the order they stand (left to right); a fourth slot stays empty for now
+	for i in _slots.size():
+		var sl: Dictionary = _slots[i]
+		if i >= party.size():
+			sl["portrait"].set_who("")
+			sl["name"].text = ""
+			for k in sl["bars"]:
+				_set_bar(sl["bars"][k], 0, 0)
+				sl["bars"][k]["num"].text = ""
+			sl["note"].text = ""
+			continue
+		var c: Dictionary = party[i]
+		sl["portrait"].set_who(c["id"])
+		sl["portrait"].modulate = Color(0.45, 0.45, 0.5) if c["down"] else Color.WHITE
+		sl["name"].text = c["name"] + ("  DOWN" if c["down"] else "")
+		sl["name"].add_theme_color_override("font_color", TURN_COLOR if is_same(c, _current) else PARTY_COLOR.lightened(0.45))
+		_set_bar(sl["bars"]["hp"], c["hp"], c["max"])
+		_set_bar(sl["bars"]["mana"], c["mana"], c["mana_max"])
+		_set_bar(sl["bars"]["stamina"], c["stamina"], c["sta_max"])
+		var note := ""
+		if c["guard"]:
+			note += "GUARD  "
+		if c["shield"] > 0:
+			note += "SHIELD %d  " % c["shield"]
 		if c["zap"] != null and not c["zap"]["down"]:
-			extra += "  ZAP"
-		lines.append("%-8s HP %d/%d  MP %d/%d  STA %d/%d%s" % [c["name"], c["hp"], c["max"], c["mana"], c["mana_max"], c["stamina"], c["sta_max"], extra])
-	lines.append("BANANAS %d   MONKEY %s   %s" % [int(RPG.items.get("Banana", 0)),
-		"MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]], "DARK" if dark else "LIT"])
-	_party_panel.text = "\n".join(lines)
+			note += "ZAPPING  "
+		if c["id"] == "sanjeev":
+			note += "MONKEY %s" % ("MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]])
+		sl["note"].text = note
+	if not _current.is_empty() and _current["side"] == "party":
+		_set_bar(_turn_bars["hp"], _current["hp"], _current["max"])
+		_set_bar(_turn_bars["mana"], _current["mana"], _current["mana_max"])
+		_set_bar(_turn_bars["stamina"], _current["stamina"], _current["sta_max"])
+	_status.text = ("DARK" if dark else "LIT") + "   BANANAS %d" % int(RPG.items.get("Banana", 0))
 
 
 func _monkey() -> Dictionary:
@@ -414,7 +516,6 @@ func _run() -> void:
 			if c["side"] == "party":
 				await _party_turn(c)
 			else:
-				_chart_for(c)
 				await _enemy_turn(c)
 		_current = {}
 		if _alive(party).is_empty():
@@ -463,32 +564,15 @@ func _party_turn(c: Dictionary) -> void:
 	var bob := create_tween().set_loops()
 	bob.tween_property(node, "position:y", c["y"] - 6.0, 0.25)
 	bob.tween_property(node, "position:y", c["y"], 0.25)
-	while true:
-		_chart_for(c)
-		var opts := _party_options(c)
-		_say("%s: WHAT WILL YOU DO?" % c["name"])
-		var i: int = await _choose_option(c["name"], opts)
-		var act: Dictionary = opts[i]
-		if act.has("blocked"):
-			_say(act["blocked"])
-			Game.play_select()
-			await _wait(0.7)
-			continue
-		var target: Variant = null
-		if act.get("kind", "") == "item":
-			target = await _choose_target(party)
-		elif act.get("ally", false):
-			target = await _choose_target(_alive(party))
-		elif act.get("all", false) or act.has("provoke") or act.has("light") or act.get("kind", "") == "guard":
-			target = {}
-		else:
-			target = await _choose_target(_alive(enemies))
-		if target == null:
-			continue
-		bob.kill()
-		node.position.y = c["y"]
-		await _do_party_action(c, act, target)
-		break
+	_turn_portrait.set_who(c["id"])
+	_turn_name.text = c["name"]
+	_show_turn_box(true)
+	_refresh()
+	var picked: Array = await _turn_menu(c)
+	_show_turn_box(false)
+	bob.kill()
+	node.position.y = c["y"]
+	await _do_party_action(c, picked[0], picked[1])
 	if c["id"] == "sanjeev" and monkey_turns > 0:
 		monkey_turns -= 1
 		if monkey_turns == 0:
@@ -513,17 +597,52 @@ func _joseph_start(c: Dictionary) -> void:
 		await _wait(0.4)
 
 
-func _party_options(c: Dictionary) -> Array:
-	var s: Dictionary = RPG.member(c["id"])
-	var moves: Array = s["moves"]
+## The whole turn menu: ACTIONS (PHYSICAL / MAGIC > moves), ITEMS, GUARD, then a target.
+## Returns [action, target]. I/Esc goes back a level.
+func _turn_menu(c: Dictionary) -> Array:
+	var guard_pct := int(round((1.0 - _guard_mult(c)) * 100.0))
+	while true:
+		_say("%s: WHAT WILL YOU DO?" % c["name"])
+		var root := [
+			{"name": "ACTIONS", "desc": "Fight. PHYSICAL moves use STAMINA, MAGIC uses MANA."},
+			{"name": "ITEMS", "desc": "Use something from the bag. Bananas, batteries..."},
+			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take %d%% less damage (more DEFENSE, more blocked) and get back 2 STAMINA and 1 MANA." % guard_pct}]
+		var r: int = await _choose_option(c["name"], root, false)
+		if r == 2:
+			return [root[2], {}]
+		if r == 1:
+			var it: Variant = await _items_menu(c)
+			if it != null:
+				return it
+			continue
+		# ACTIONS
+		while true:
+			var kinds := [{"name": "PHYSICAL", "desc": "Hits, pokes, arrows. Specials cost STAMINA."},
+				{"name": "MAGIC", "desc": "Spells. They cost MANA."}]
+			var k: int = await _choose_option("ACTIONS", kinds, true)
+			if k < 0:
+				break
+			var kind: String = ["physical", "magic"][k]
+			var mv: Variant = await _moves_menu(c, kind)
+			if mv != null:
+				return mv
+	return []
+
+
+func _moves_menu(c: Dictionary, kind: String) -> Variant:
+	var moves: Array = RPG.member(c["id"])["moves"]
 	if c["id"] == "sanjeev" and monkey_turns > 0:
 		moves = _monkey()["moves"]
 	var opts: Array = []
 	for m: Dictionary in moves:
+		if m.get("kind", "physical") != kind:
+			continue
 		var o := m.duplicate()
 		var mana := int(m.get("mana", 0))
 		var sta := int(m.get("stamina", 0))
-		o["name"] = m["name"] + ("   %d MP" % mana if mana > 0 else "") + ("   %d STA" % sta if sta > 0 else "")
+		o["cost"] = ("COST %d MANA" % mana) if mana > 0 else (("COST %d STAMINA" % sta) if sta > 0 else "FREE")
+		if m.has("power"):
+			o["cost"] += "     POWER %d" % int(m["power"])
 		if mana > c["mana"]:
 			o["blocked"] = "Not enough MANA for that."
 		elif sta > c["stamina"]:
@@ -533,11 +652,70 @@ func _party_options(c: Dictionary) -> Array:
 		elif m.get("light", false) and not dark:
 			o["blocked"] = "It's already lit."
 		opts.append(o)
-	var bananas := int(RPG.items.get("Banana", 0))
-	if bananas > 0:
-		opts.append({"name": "BANANA  x%d" % bananas, "kind": "item", "desc": RPG.stats["items"]["Banana"]["desc"]})
-	opts.append({"name": "GUARD", "kind": "guard", "desc": "Take half damage until your next turn, and get back 2 STAMINA and 1 MANA."})
-	return opts
+	if opts.is_empty():
+		opts.append({"name": "(NOTHING)", "blocked": "No %s moves right now." % kind, "desc": "Nothing here."})
+	while true:
+		var i: int = await _choose_option(kind.to_upper(), opts, true)
+		if i < 0:
+			return null
+		var act: Dictionary = opts[i]
+		if act.has("blocked"):
+			_say(act["blocked"])
+			Game.play_select()
+			continue
+		var target: Variant = {}
+		if act.get("ally", false):
+			target = await _choose_target(_by_x(_alive(party)), 0)
+		elif not (act.get("all", false) or act.has("provoke") or act.has("light")):
+			var pool := _by_x(_alive(enemies))
+			target = await _choose_target(pool, pool.size() - 1)
+		if target == null:
+			continue
+		return [act, target]
+	return null
+
+
+func _items_menu(c: Dictionary) -> Variant:
+	while true:
+		var opts: Array = []
+		for item: String in RPG.items:
+			var info: Dictionary = RPG.stats["items"].get(item, {})
+			if not info.has("battle"):
+				continue
+			opts.append({"name": "%s  x%d" % [item.to_upper(), int(RPG.items[item])], "item": item,
+				"desc": info.get("desc", ""), "kind": "item",
+				"cost": "SUPPORT: starts on your side" if info["battle"] == "support" else "DAMAGE: starts on the enemies"})
+		if opts.is_empty():
+			opts.append({"name": "(EMPTY)", "blocked": "Nothing in the bag you can use in a fight.", "desc": "Nothing in the bag you can use in a fight."})
+		var i: int = await _choose_option("ITEMS", opts, true)
+		if i < 0:
+			return null
+		var o: Dictionary = opts[i]
+		if o.has("blocked"):
+			_say(o["blocked"])
+			Game.play_select()
+			continue
+		# Either side can be picked; support starts on the leftmost party member, damage on the
+		# rightmost enemy.
+		var pool: Array[Dictionary] = _by_x(party)
+		pool.append_array(_by_x(_alive(enemies)))
+		var support: bool = RPG.stats["items"][o["item"]]["battle"] == "support"
+		var t: Variant = await _choose_target(pool, 0 if support else pool.size() - 1)
+		if t == null:
+			continue
+		return [o, t]
+	return null
+
+
+func _by_x(list: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = list.duplicate()
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["x"] < b["x"])
+	return out
+
+
+## Damage multiplier while guarding: x0.5, minus 10% per DEFENSE point, never below x0.2.
+func _guard_mult(c: Dictionary) -> float:
+	return maxf(0.2, 0.5 - 0.1 * float(c["def"]))
 
 
 func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
@@ -555,10 +733,18 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		await _wait(0.7)
 		return
 	if kind == "item":
-		RPG.use_item("Banana")
-		_say("%s gives %s a banana." % [c["name"], target["name"]])
-		await _heal(target, int(RPG.stats["items"]["Banana"]["heal"]))
-		await _wait(0.6)
+		var item: String = act["item"]
+		var info: Dictionary = RPG.stats["items"][item]
+		RPG.use_item(item)
+		if info["battle"] == "support":
+			_say("%s gives %s a %s." % [c["name"], target["name"], item.to_lower()])
+			await _heal(target, int(info.get("heal", 0)))
+			await _wait(0.6)
+		else:
+			_say("%s throws a %s at %s!" % [c["name"], item.to_lower(), target["name"]])
+			await _wait(0.3)
+			await _hurt(target, int(info.get("power", 1)), c)
+		_refresh()
 		return
 	if act.has("shield"):
 		target["shield"] = int(act["shield"])
@@ -594,26 +780,23 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	var focus: Dictionary = targets[0] if targets.size() == 1 else enemies[1] if not enemies[1]["down"] else targets[0]
 	_say(act["name"].split("   ")[0] + "!")
 	await _step_in(c, focus)
-	var band := 1.0 if (not dark or c["id"] == "ben") else 0.6
-	var result: String = await _timed(Vector2(focus["x"], focus["top"] + 50.0 * focus["s"] / 2.4 + 40.0), float(act.get("speed", 1.0)), band)
+	await _wait(0.15)
 	var atk: int = c["atk"]
 	if c["id"] == "sanjeev" and monkey_turns > 0:
 		atk = int(_monkey()["atk"])
 	for t in targets:
 		if act.get("stun", false):
-			if result != "MISS":
-				t["stun"] = true
-				_say("%s gets on the floor and grovels." % t["name"])
-			else:
-				_say("%s ignores the command." % t["name"])
+			t["stun"] = true
+			_say("%s gets on the floor and grovels." % t["name"])
 			_refresh()
 			continue
 		var power := int(act.get("power", 0)) + atk
 		if dark and act.has("dark_bonus"):
 			power += int(act["dark_bonus"])
-		var base := maxi(1, power - (0 if act.get("pierce", false) else int(t["def"])))
-		var dmg := _scale(base, result)
-		if act.has("execute") and result == "PERFECT" and t["hp"] - dmg <= int(act["execute"]) and t["hp"] > 0:
+		if dark and c["id"] != "ben":
+			power -= 1
+		var dmg := maxi(1, power - (0 if act.get("pierce", false) else int(t["def"])))
+		if act.has("execute") and t["hp"] - dmg <= int(act["execute"]) and t["hp"] > 0:
 			dmg = t["hp"]
 			_say("SHADOW BACKSHOT! Right in the back.")
 		await _hurt(t, dmg, c)
@@ -624,15 +807,6 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	await _step_back(c)
 	_refresh()
 	await _wait(0.3)
-
-
-func _scale(base: int, result: String) -> int:
-	match result:
-		"PERFECT":
-			return ceili(base * 1.5)
-		"GOOD":
-			return base
-	return base / 2
 
 
 func _member(id: String) -> Variant:
@@ -683,25 +857,18 @@ func _enemy_turn(e: Dictionary) -> void:
 	_say("%s uses %s!" % [e["name"], atk["name"]])
 	var node: Node2D = e["node"]
 	var focus: Dictionary = targets[0] if targets.size() == 1 else party[1]
-	# Wind up, then the ring closes on whoever is about to get hit: press to block.
 	var tw := create_tween()
 	tw.tween_property(node, "position", Vector2(focus["x"] + 150.0, focus["y"]), 0.35)
 	node.z_index = int(focus["y"]) - 299
 	await tw.finished
-	var band := 0.7 if dark else 1.0
-	var result: String = await _timed(Vector2(focus["x"], focus["top"] + 70.0), float(atk.get("speed", 1.0)), band, "BLOCK!")
+	await _wait(0.15)
 	for t in targets:
 		var dmg := maxi(1, int(atk.get("power", 0)) + int(e["atk"]) - int(t["def"]))
 		if e["weak"]:
 			dmg = maxi(0, dmg - 1)
 		if t["guard"]:
-			dmg /= 2
-		if result != "MISS":
-			dmg /= 2
+			dmg = int(floor(dmg * _guard_mult(t)))
 		await _hurt(t, dmg, e)
-	if result == "PERFECT" and not e["down"]:
-		_say("PERFECT BLOCK! %s gets hit back." % e["name"])
-		await _hurt(e, 1, focus)
 	e["weak"] = false
 	tw = create_tween()
 	tw.tween_property(node, "position", Vector2(e["x"], e["y"]), 0.3)
@@ -719,65 +886,6 @@ func _pick_victim(pool: Array[Dictionary]) -> Dictionary:
 				best = c
 		return best
 	return pool[randi() % pool.size()]
-
-
-# ------------------------------------------------------------------ timed press
-
-## Shows the shrinking ring at pos and waits for one press. speed > 1 = faster ring,
-## band < 1 = tighter timing. Returns "PERFECT", "GOOD" or "MISS".
-func _timed(pos: Vector2, speed: float, band: float, prompt := "PRESS U!") -> String:
-	_cmd_center = pos
-	_cmd_len = RING_TIME / maxf(0.2, speed)
-	_cmd_band = band
-	_cmd_t = 0.0
-	_cmd_result = ""
-	_cmd_on = true
-	cmd_zone = 0
-	_menu_desc.text = prompt
-	_ring.visible = true
-	await _cmd_done
-	_ring.visible = false
-	cmd_zone = 0
-	var col: Color = {"PERFECT": Color(1, 0.9, 0.3), "GOOD": Color(0.6, 1, 0.6), "MISS": Color(0.8, 0.8, 0.85)}[_cmd_result]
-	var l := _label(pos + Vector2(-90, -70), Vector2(180, 30), 22 if _cmd_result == "PERFECT" else 18)
-	l.text = _cmd_result + ("!" if _cmd_result != "MISS" else "")
-	l.add_theme_color_override("font_color", col)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(l, "position:y", l.position.y - 30, 0.7)
-	tw.tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.5)
-	tw.chain().tween_callback(l.queue_free)
-	_menu_desc.text = ""
-	return _cmd_result
-
-
-func _ring_r() -> float:
-	return lerpf(RING_START, 0.0, _cmd_t / _cmd_len)
-
-
-func _cmd_tick(delta: float) -> void:
-	_cmd_t += delta
-	var off := absf(_ring_r() - TARGET_R)
-	cmd_zone = 2 if off <= PERFECT_BAND * _cmd_band else (1 if off <= GOOD_BAND * _cmd_band else 0)
-	var pressed := _just(&"confirm") or _just(&"interact") or _just(&"ui_accept")
-	if pressed:
-		_cmd_result = "PERFECT" if cmd_zone == 2 else ("GOOD" if cmd_zone == 1 else "MISS")
-	elif _ring_r() < TARGET_R - GOOD_BAND * _cmd_band - 2.0:
-		_cmd_result = "MISS"   # too late
-	_ring.queue_redraw()
-	if _cmd_result != "":
-		_cmd_on = false
-		_cmd_done.emit()
-
-
-func _draw_ring() -> void:
-	if not _cmd_on:
-		return
-	var c := _cmd_center
-	_ring.draw_arc(c, TARGET_R + GOOD_BAND * _cmd_band, 0, TAU, 40, Color(0.3, 0.9, 0.4, 0.35), GOOD_BAND * _cmd_band * 2.0)
-	_ring.draw_arc(c, TARGET_R, 0, TAU, 40, Color(1, 1, 1, 0.95), 3.0)
-	var r := _ring_r()
-	var near := absf(r - TARGET_R) <= GOOD_BAND * _cmd_band
-	_ring.draw_arc(c, maxf(1.0, r), 0, TAU, 48, Color(1, 0.85, 0.3) if near else Color(1, 0.55, 0.2), 4.0)
 
 
 # ------------------------------------------------------------------ damage
@@ -864,9 +972,17 @@ func _shake(node: Node2D) -> void:
 
 func _victory() -> void:
 	_turn_label.text = ""
-	_say("VICTORY!")
-	Game.log_beat("battle: victory in round %d" % round_no)
-	await _wait(1.2)
+	var xp := 0
+	for e in enemies:
+		xp += int(RPG.stats["enemies"][e["id"]].get("xp", 0))
+	var ups := RPG.give_xp(xp)
+	_say("VICTORY!   +%d XP" % xp)
+	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s" % [round_no, xp, ups])
+	await _wait(1.4)
+	if not ups.is_empty():
+		var names: Array = ups.map(func(id: String) -> String: return RPG.member(id)["name"])
+		_say("LEVEL UP: %s!   Open the menu (TAB) to spend the points." % ", ".join(names))
+		await _wait(2.0)
 	await level.say_lines(data.get("win", []))
 	_hide_menu()
 	await Game.fade_to(1.0, 0.5)
@@ -878,7 +994,11 @@ func _victory() -> void:
 func _defeat() -> void:
 	_say("THE PARTY HAS FALLEN.   PRESS U TO TRY THE FIGHT AGAIN")
 	Game.log_beat("battle: party wiped in round %d" % round_no)
+	_turn_portrait.set_who("")
+	_turn_name.text = ""
+	_show_turn_box(true)
 	await _choose_option("", [{"name": "TRY AGAIN", "desc": "Start the fight over."}])
+	_show_turn_box(false)
 	await Game.fade_to(1.0, 0.4)
 	_setup()
 	await Game.fade_to(0.0, 0.4)
@@ -887,20 +1007,21 @@ func _defeat() -> void:
 
 # ------------------------------------------------------------------ menus
 
-func _choose_option(title: String, opts: Array) -> int:
+## Returns the picked index, or -1 if the player backed out (only when can_back).
+func _choose_option(title: String, opts: Array, can_back := false) -> int:
 	_options = opts
 	_index = 0
-	_menu_title.text = title
-	_menu_panel.visible = true
+	_can_back = can_back
+	_menu_title.text = title + ("      I: BACK" if can_back else "")
 	_choosing = "menu"
 	_draw_menu()
 	var i: int = await _picked
-	_hide_menu()
+	_choosing = ""
 	return i
 
 
 func _hide_menu() -> void:
-	_menu_panel.visible = false
+	_show_turn_box(false)
 	_choosing = ""
 
 
@@ -914,16 +1035,22 @@ func _draw_menu() -> void:
 			continue
 		var o: Dictionary = _options[oi]
 		l.text = ("> " if oi == _index else "  ") + o["name"]
-		l.add_theme_color_override("font_color", (Color(1, 0.85, 0.3) if oi == _index else Color(0.9, 0.9, 0.9)) * (Color(1, 1, 1, 0.45) if o.has("blocked") else Color.WHITE))
-	_menu_desc.text = _options[_index].get("desc", "")
+		var col := Color(1, 0.85, 0.3) if oi == _index else Color(0.9, 0.9, 0.9)
+		if o.has("blocked"):
+			col.a = 0.45
+		l.add_theme_color_override("font_color", col)
+	var cur: Dictionary = _options[_index]
+	_desc_title.text = cur["name"]
+	_menu_desc.text = cur.get("desc", "")
+	_desc_cost.text = cur.get("blocked", cur.get("cost", ""))
 
 
-## Returns the picked combatant, or null if the player backed out.
-func _choose_target(pool: Array) -> Variant:
+## Returns the picked combatant, or null if the player backed out. start = index the arrow starts on.
+func _choose_target(pool: Array, start := 0) -> Variant:
 	if pool.is_empty():
 		return null
 	_targets.assign(pool)
-	_index = 0
+	_index = clampi(start, 0, pool.size() - 1)
 	_choosing = "target"
 	_say("PICK A TARGET   (A / D,  U to confirm,  I to go back)")
 	_place_arrow()
@@ -935,16 +1062,14 @@ func _choose_target(pool: Array) -> Variant:
 
 func _place_arrow() -> void:
 	var t: Dictionary = _targets[_index]
-	_arrow.position = Vector2(t["x"] - 20, t["top"] - 70)
+	_arrow.position = Vector2(t["x"], t["top"] - 82.0)
 	_arrow.visible = true
-	_menu_desc.text = "%s   HP %d/%d   ATK %d  DEF %d  SPD %d" % [t["name"], t["hp"], t["max"], t["atk"], t["def"], t["spd"]]
-	_chart_for(t)
+	_desc_title.text = t["name"]
+	_menu_desc.text = "HP %d/%d    ATTACK %d    DEFENSE %d    SPEED %d" % [t["hp"], t["max"], t["atk"], t["def"], t["spd"]]
+	_desc_cost.text = "DOWN" if t["down"] else ""
 
 
-func _process(delta: float) -> void:
-	if _cmd_on:
-		_cmd_tick(delta)
-		return
+func _process(_delta: float) -> void:
 	if _choosing == "":
 		return
 	if _choosing == "menu":
@@ -960,7 +1085,11 @@ func _process(delta: float) -> void:
 			Game.play_select()
 			_choosing = ""
 			_picked.emit(_index)
+		elif _can_back and (_just(&"special") or _just(&"ui_cancel")):
+			_choosing = ""
+			_picked.emit(-1)
 	elif _choosing == "target":
+		_arrow.position.y = _targets[_index]["top"] - 82.0 + sin(Time.get_ticks_msec() / 120.0) * 5.0
 		if _just(&"move_left") or _just(&"ui_left") or _just(&"move_up"):
 			_index = wrapi(_index - 1, 0, _targets.size())
 			Game.play_select()

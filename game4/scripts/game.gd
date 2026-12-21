@@ -16,9 +16,9 @@ const CHARACTER_SELECT := "res://scenes/character_select.tscn"
 ## up as him; the other two are in the courtyard and say their line when you press E next to them.
 const PARTY := ["joseph", "sanjeev", "ben"]
 const PARTY_INFO := {
-	"joseph": {"name": "JOSEPH", "color": Color(0.36, 0.55, 1.0), "line": "Bro... what happened to the school?"},
-	"sanjeev": {"name": "SANJEEV", "color": Color(0.4, 0.85, 0.5), "line": "Where are we? What's going on?"},
-	"ben": {"name": "BEN", "color": Color(1.0, 0.45, 0.4), "line": "I'm a stupid monkey."},
+	"joseph": {"name": "JOSEPH", "color": Color(0.97, 0.96, 0.88), "line": "Bro... what happened to the school?"},
+	"sanjeev": {"name": "SANJEEV", "color": Color(0.0, 0.325, 0.608), "line": "Where are we? What's going on?"},
+	"ben": {"name": "BEN", "color": Color(0.45, 0.52, 0.3), "line": "I'm a stupid monkey."},
 }
 
 ## Where "Continue" takes you, per saved chapter.

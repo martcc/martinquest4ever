@@ -22,6 +22,7 @@ const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
 const INTRO := preload("res://scripts/gssm/intro.gd")
+const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
 const DM_COLOR := Color(0.72, 0.66, 0.86)
 
@@ -200,7 +201,7 @@ func _build_ui() -> void:
 	_prompt_name.add_theme_color_override("font_color", Color.WHITE)
 	_prompt_name.visible = false
 	_ui.add_child(_prompt_name)
-	var keys := _small_label("S  CROUCH / SEARCH", 11)
+	var keys := _small_label("S  CROUCH / SEARCH     TAB  MENU", 11)
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	keys.position = Vector2(724, HINT_BAR_Y + 4)
 	keys.size = Vector2(282, 36)
@@ -367,6 +368,11 @@ func _seen(t: Dictionary) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if busy or not player.controllable:
 		return
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode in [KEY_TAB, KEY_M, KEY_ESCAPE]:
+		get_viewport().set_input_as_handled()
+		_open_menu()
+		return
 	if event.is_action_pressed(&"interact") and not event.is_echo():
 		if not _near.is_empty():
 			get_viewport().set_input_as_handled()
@@ -377,6 +383,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # ------------------------------------------------------------------ doing things
+
+func _open_menu() -> void:
+	_begin()
+	Game.log_beat("gssm: menu")
+	var menu = GAME_MENU.new()
+	add_child(menu)
+	await menu.closed
+	await get_tree().process_frame
+	_refresh_bag()
+	_end()
+
 
 func _begin() -> void:
 	busy = true
@@ -544,4 +561,6 @@ func _start_battle(t: Dictionary) -> void:
 	b.queue_free()
 	RPG.set_flag(_key(t))
 	_refresh_bag()
+	if RPG.any_level_up():
+		toast("LEVEL UP!  TAB: MENU")
 	_end()

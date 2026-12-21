@@ -1,5 +1,5 @@
 {
-	"_about": "Chapter 1 stats. Skills (Perception, Investigation) are from Martin's D&D sheets and still use d20 checks outside of fights. Fights have no dice (scripts/battle/battle.gd). Six stats, shown as a Stand-style chart graded A to E (grades below): HP, ATTACK, DEFENSE, SPEED (turn order, highest first, ties random), MANA (pays for spells) and STAMINA (pays for physical specials). Damage = move power + ATTACK - DEFENSE, then a timed press of U changes it (MISS half, GOOD as is, PERFECT x1.5). When an enemy attacks, a timed press blocks half the damage. All numbers are first guesses to tune.",
+	"_about": "Chapter 1 stats. Skills (Perception, Investigation) are from Martin's D&D sheets and still use d20 checks outside of fights. Fights have no dice (scripts/battle/battle.gd). Six stats: HP, ATTACK, DEFENSE, SPEED (turn order, highest first, ties random), MANA (pays for magic) and STAMINA (pays for physical specials). The numbers in each party member are level 1; every level up gives points to spend in the game menu (leveling.per_point says what one point adds). Damage = move power + ATTACK - DEFENSE (at least 1). No timing presses: every move does a set thing. All numbers are first guesses to tune.",
 	"party": {
 		"joseph": {
 			"name": "JOSEPH",
@@ -16,26 +16,26 @@
 					"id": "punch",
 					"name": "PUNCH",
 					"power": 0,
-					"speed": 1.0,
-					"desc": "A weak punch. Power 0 + ATK."
+					"desc": "A weak punch. Power 0 + ATK.",
+					"kind": "physical"
 				},
 				{
 					"id": "rizz_bolt",
 					"name": "ULTIMATE RIZZ BOLT",
 					"power": 3,
-					"speed": 1.25,
 					"charge": 1,
 					"desc": "Lightning, power 3. Then the target keeps getting zapped for 1 at the start of each of Joseph's turns, until he gets hit.",
-					"mana": 3
+					"mana": 3,
+					"kind": "magic"
 				},
 				{
 					"id": "grovel",
 					"name": "COMMAND: GROVEL",
 					"power": 0,
-					"speed": 1.4,
 					"stun": true,
-					"desc": "The target grovels and loses its next turn. Needs at least a GOOD press.",
-					"mana": 2
+					"desc": "The target grovels and loses its next turn.",
+					"mana": 2,
+					"kind": "magic"
 				},
 				{
 					"id": "rizz_shield",
@@ -43,12 +43,23 @@
 					"shield": 4,
 					"ally": true,
 					"desc": "An ally gets a 4 HP shield until Joseph's next turn.",
-					"mana": 2
+					"mana": 2,
+					"kind": "magic"
 				}
 			],
 			"spd": 3,
 			"mana": 6,
-			"stamina": 4
+			"stamina": 4,
+			"bio": [
+				{
+					"flag": "",
+					"text": "The Rizz God. A warlock who talks his way into and out of everything. Woke up in the GSSM courtyard dressed for a fantasy convention, with no idea how he got there."
+				},
+				{
+					"flag": "gym/fight",
+					"text": "The Rizz God. Turns out the rizz works on the volleyball team, and on Coach O'Connor. Joseph is starting to think this is not a dream."
+				}
+			]
 		},
 		"sanjeev": {
 			"name": "SANJEEV",
@@ -65,34 +76,35 @@
 					"id": "poke",
 					"name": "STAFF POKE",
 					"power": 1,
-					"speed": 1.0,
-					"desc": "Poke with the staff. Power 1."
+					"desc": "Poke with the staff. Power 1.",
+					"kind": "physical"
 				},
 				{
 					"id": "mind_sliver",
 					"name": "MIND SLIVER",
 					"power": 3,
-					"speed": 1.15,
 					"pierce": true,
 					"desc": "Psychic, power 3. Ignores DEF.",
-					"mana": 1
+					"mana": 1,
+					"kind": "magic"
 				},
 				{
 					"id": "gust",
 					"name": "GUST",
 					"power": 1,
-					"speed": 1.15,
 					"all": true,
 					"weaken": true,
 					"desc": "Hits every enemy for power 1 and blows them back: their next attack does 1 less.",
-					"mana": 2
+					"mana": 2,
+					"kind": "magic"
 				},
 				{
 					"id": "light",
 					"name": "LIGHT",
 					"light": true,
 					"desc": "Lights up the room. No more darkness (Ben loses his edge).",
-					"mana": 1
+					"mana": 1,
+					"kind": "magic"
 				}
 			],
 			"monkey": {
@@ -105,23 +117,33 @@
 						"id": "slap",
 						"name": "MONKEY SLAP",
 						"power": 2,
-						"speed": 1.2,
-						"desc": "Monkey Mode. Power 2 + monkey ATK 4."
+						"desc": "Monkey Mode. Power 2 + monkey ATK 4.",
+						"kind": "physical"
 					},
 					{
 						"id": "twirl",
 						"name": "MONKEY TWIRL",
 						"power": 0,
-						"speed": 1.3,
 						"all": true,
 						"desc": "Monkey Mode. Hits every enemy, power 0 + monkey ATK 4.",
-						"stamina": 2
+						"stamina": 2,
+						"kind": "physical"
 					}
 				]
 			},
 			"spd": 2,
 			"mana": 8,
-			"stamina": 3
+			"stamina": 3,
+			"bio": [
+				{
+					"flag": "",
+					"text": "A wizard, and the smartest person in the room. Reads everything, notices everything. Something in him snaps when he gets pushed too far, and then he is a monkey."
+				},
+				{
+					"flag": "gym/fight",
+					"text": "A wizard, and the smartest person in the room. He's sure the teachers in the pile were dead before whatever happened to the school. He wants to know who did it."
+				}
+			]
 		},
 		"ben": {
 			"name": "BEN",
@@ -138,36 +160,60 @@
 					"id": "bow",
 					"name": "SHORTBOW",
 					"power": 1,
-					"speed": 1.05,
 					"dark_bonus": 1,
-					"desc": "Power 1 + ATK. From the Closet: +1 in the dark, and Ben's timing isn't harder in the dark."
+					"desc": "Power 1 + ATK. From the Closet: +1 in the dark, and Ben doesn't lose the 1 damage everyone else does in the dark.",
+					"kind": "physical"
 				},
 				{
 					"id": "backshot",
 					"name": "SHADOW BACKSHOT",
 					"power": 2,
-					"speed": 1.35,
 					"dark_only": true,
 					"execute": 4,
-					"desc": "Darkness only. Power 2. A PERFECT press on a target at 4 HP or less drops it.",
-					"stamina": 2
+					"desc": "Darkness only. Power 2. If the hit leaves the target at 4 HP or less, it drops.",
+					"stamina": 2,
+					"kind": "physical"
 				},
 				{
 					"id": "provoke",
 					"name": "TAKE 10 OR GIVE 10",
 					"provoke": 2,
-					"desc": "Provoke Sanjeev instead of attacking. Monkey meter +2."
+					"desc": "Provoke Sanjeev instead of attacking. Monkey meter +2.",
+					"kind": "physical"
 				}
 			],
 			"spd": 5,
 			"mana": 0,
-			"stamina": 6
+			"stamina": 6,
+			"bio": [
+				{
+					"flag": "",
+					"text": "A ranger with a shortbow and a cloak. Quiet, fast, and at home in the dark. Says he's a stupid monkey. He is not the monkey."
+				},
+				{
+					"flag": "gym/fight",
+					"text": "A ranger. Fought the whole gym fight in the dark and liked it. Keeps provoking Sanjeev to see what happens."
+				}
+			]
 		}
 	},
 	"items": {
 		"Banana": {
+			"icon": "banana",
+			"battle": "support",
 			"heal": 5,
 			"desc": "Heals 5 HP. Gets a knocked-out ally back up."
+		},
+		"Power Cell": {
+			"icon": "power_cell",
+			"battle": "damage",
+			"power": 4,
+			"desc": "A robotics battery. Throw it at an enemy: 4 damage, ignores DEFENSE."
+		},
+		"Greyson's Note": {
+			"icon": "note",
+			"key": true,
+			"desc": "A note from Greyson's room. [PLACEHOLDER: what it says]"
 		}
 	},
 	"enemies": {
@@ -180,19 +226,18 @@
 			"attacks": [
 				{
 					"name": "DODGEBALL",
-					"power": 0,
-					"speed": 1.0
+					"power": 0
 				},
 				{
 					"name": "WHISTLE BLAST",
 					"power": -2,
-					"all": true,
-					"speed": 0.85
+					"all": true
 				}
 			],
 			"spd": 2,
 			"mana": 0,
-			"stamina": 5
+			"stamina": 5,
+			"xp": 6
 		},
 		"mabel": {
 			"name": "MABEL",
@@ -203,13 +248,13 @@
 			"attacks": [
 				{
 					"name": "SPIKE",
-					"power": 0,
-					"speed": 1.25
+					"power": 0
 				}
 			],
 			"spd": 4,
 			"mana": 0,
-			"stamina": 4
+			"stamina": 4,
+			"xp": 4
 		},
 		"miya": {
 			"name": "MIYA",
@@ -220,13 +265,13 @@
 			"attacks": [
 				{
 					"name": "SERVE",
-					"power": -1,
-					"speed": 1.1
+					"power": -1
 				}
 			],
 			"spd": 4,
 			"mana": 1,
-			"stamina": 4
+			"stamina": 4,
+			"xp": 4
 		}
 	},
 	"battles": {
@@ -257,43 +302,34 @@
 			]
 		}
 	},
-	"grades": {
-		"_about": "Minimum value for each grade, A first. Anything lower is E.",
-		"hp": [
-			14,
-			12,
+	"leveling": {
+		"_about": "XP needed to reach level 2, 3, 4... (total, not per level). Every level up gives points_per_level points. chart_max is where each spoke of the stat shape reaches the edge.",
+		"xp_for_level": [
 			10,
-			8
+			25,
+			45,
+			70,
+			100,
+			140,
+			190,
+			250
 		],
-		"atk": [
-			4,
-			3,
-			2,
-			1
-		],
-		"def": [
-			3,
-			2,
-			1,
-			0
-		],
-		"spd": [
-			5,
-			4,
-			3,
-			2
-		],
-		"mana": [
-			8,
-			6,
-			4,
-			2
-		],
-		"stamina": [
-			6,
-			5,
-			4,
-			3
-		]
+		"points_per_level": 3,
+		"per_point": {
+			"hp": 2,
+			"atk": 1,
+			"def": 1,
+			"spd": 1,
+			"mana": 2,
+			"stamina": 2
+		},
+		"chart_max": {
+			"hp": 30,
+			"atk": 8,
+			"def": 8,
+			"spd": 10,
+			"mana": 20,
+			"stamina": 20
+		}
 	}
 }
