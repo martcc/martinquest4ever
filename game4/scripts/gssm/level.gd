@@ -533,6 +533,9 @@ func _skill_check(t: Dictionary) -> void:
 	var skill: String = check["skill"]
 	var who := player.id
 	var mod := RPG.skill(who, skill)
+	if not await dice.ask("ROLL %s?" % skill.to_upper(), "%s  %s" % [Game.PARTY_INFO[who]["name"], Dice.mod_text(mod)]):
+		Game.log_beat("gssm: declined %s check on %s" % [skill, t["id"]])
+		return
 	var passed: bool = await dice.check("%s CHECK  -  %s" % [skill.to_upper(), Game.PARTY_INFO[who]["name"]],
 			Dice.d20(), mod, int(check["dc"]), "DC")
 	Game.log_beat("gssm: %s check on %s: %s" % [skill, t["id"], "pass" if passed else "fail"])
@@ -570,6 +573,11 @@ func _check_hidden(t: Dictionary, d: float) -> void:
 func _search(t: Dictionary) -> void:
 	_begin()
 	var who := player.id
+	var mod := RPG.skill(who, "perception")
+	if not await dice.ask("ROLL PERCEPTION?", "%s SEARCHES  %s" % [Game.PARTY_INFO[who]["name"], Dice.mod_text(mod)]):
+		Game.log_beat("gssm: declined to search %s" % t["id"])
+		_end()
+		return
 	var passed: bool = await dice.check("PERCEPTION  -  %s SEARCHES" % Game.PARTY_INFO[who]["name"],
 			Dice.d20(), RPG.skill(who, "perception"), int(t.get("dc", 12)), "DC")
 	Game.log_beat("gssm: searched %s: %s" % [t["id"], "found" if passed else "nothing"])

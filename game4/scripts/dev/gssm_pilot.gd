@@ -41,6 +41,10 @@ func _run() -> void:
 	if plan == "gssm_glow":
 		await _glow_tour()
 		return
+	if plan == "gssm_dice":
+		await _dice_tour()
+		get_tree().quit()
+		return
 	await _walk_to("pile")
 	await _shot("courtyard_pile_prompt")
 	await _tap(KEY_E)
@@ -247,6 +251,27 @@ func _tap(code: Key) -> void:
 	_press(code)
 	await _wait(0.08)
 	_release(code)
+
+
+## --autopilot=gssm_dice: inspect the body pile, answer YES to the Investigation roll and watch
+## the 3D die roll, shooting the question, the tumble and the result.
+func _dice_tour() -> void:
+	await _walk_to("pile")
+	await _tap(KEY_E)
+	while not lvl.dice._ask_open:
+		if lvl._talk_box.is_open:
+			await _tap(KEY_U)
+		await _wait(0.2)
+	await _wait(0.4)
+	await _shot("dice_ask")
+	await _tap(KEY_E)
+	var n := 0
+	while lvl.dice._root.visible:
+		await _wait(0.5)
+		if lvl.dice._root.visible and n < 30:
+			await _shot("dice_roll")
+			n += 1
+	await _settle()
 
 
 ## --autopilot=gssm_glow: stand at a few distances from the courtyard's gym exit and shoot the
