@@ -252,7 +252,7 @@ func _rumble() -> void:
 	sfx.play()
 	sfx.finished.connect(sfx.queue_free)
 	var p: PartyMember = level.player
-	p.sprite.play(&"idle")
+	p.sprite.play(&"crouch_idle" if p.force_crouch else &"idle")   # in the tunnel he stays down
 	# grit pouring down from the roof all along the screen
 	for k in 4:
 		_dust(Vector2(p.position.x - 360.0 + k * 240.0, 150.0), true)
@@ -303,7 +303,7 @@ func _hold(on: bool) -> void:
 	for m in [level.player] + level.followers:
 		m.scripted = on
 		if not on:
-			m.sprite.play(&"idle")
+			m.sprite.play(&"crouch_idle" if m.force_crouch else &"idle")
 
 
 func _member(id: String) -> PartyMember:
