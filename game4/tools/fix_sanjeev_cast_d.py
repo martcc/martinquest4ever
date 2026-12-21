@@ -1,6 +1,7 @@
 """Sanjeev's cast strip (frames 0-1) came from the rejected redraw with a drawn D on his chest.
-In these side-on frames no D should show, so this covers it with his own robe: every robe pixel
-in a box round the D is replaced with robe from the same column just below the box.
+In these side-on frames no D should show (it's on his back), so the chest patch is rebuilt from
+the robe folds just below it. Run on the original strip (commit 84e5219); same result as the PC's
+tools/clean_sanjeev_cast_chest.ps1.
 
     python3 tools/fix_sanjeev_cast_d.py
 """
@@ -10,43 +11,28 @@ import numpy as np
 from PIL import Image
 
 PARTY = Path(__file__).resolve().parent.parent / "assets/party"
-
-
-def is_robe(px) -> bool:
-    r, g, b = int(px[0]), int(px[1]), int(px[2])
-    return px[3] > 0 and b > r + 25 and max(r, g, b) < 140
+PP = [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 3]
 
 
 def main() -> None:
-    cast = np.array(Image.open(PARTY / "sanjeev_cast.png").convert("RGBA"))
-    for i in (0, 1):
-        f = cast[:, i * 96 : (i + 1) * 96].copy()
-        rgb = f[:, :, :3].astype(int)
-        a = f[:, :, 3] > 0
-        white = a & (rgb.min(2) > 150)
-        white[:34] = False
-        white[66:] = False
-        ys, xs = np.nonzero(white)
-        y0, y1, x0, x1 = ys.min() - 2, ys.max() + 3, xs.min() - 2, xs.max() + 3
-        src = f.copy()
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                if not a[y, x]:
+    s = np.array(Image.open(PARTY / "sanjeev_cast.png").convert("RGBA"))
+    out = s.copy()
+    for f in (0, 1):
+        ox, oy = 96 * f + 30, 24
+        for r in range(14, 28):
+            for c in range(13, 27):
+                p = s[oy + r, ox + c]
+                if p[3] == 0:
                     continue
-                r, g, b = rgb[y, x]
-                skin_or_book = r > b + 15
-                lone = all(is_robe(src[y + dy, x + dx]) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
-                if skin_or_book and not lone:
+                if not ((16 <= r <= 25 and 14 <= c <= 24) or (p[0] > 28 and r >= 15)):
                     continue
-                # robe from straight below the box (robe folds run up and down), else above
-                for k in list(range(y1 - y, y1 - y + 12)) + list(range(-(y - y0) - 1, -(y - y0) - 10, -1)):
-                    yy = y + k
-                    if 0 <= yy < f.shape[0] and is_robe(src[yy, x]):
-                        f[y, x, :3] = src[yy, x, :3]
-                        break
-        cast[:, i * 96 : (i + 1) * 96] = f
-    Image.fromarray(cast, "RGBA").save(PARTY / "sanjeev_cast.png")
-    print("cast frames 0-1: covered with robe")
+                sr = 28 + PP[27 - r]
+                sc = min(c + 1 if r <= 21 else c, 24)
+                while (s[oy + sr, ox + sc, 3] == 0 or s[oy + sr, ox + sc, 0] > 28) and sc > 14:
+                    sc -= 1
+                out[oy + r, ox + c, :3] = s[oy + sr, ox + sc, :3]
+    Image.fromarray(out, "RGBA").save(PARTY / "sanjeev_cast.png")
+    print("cast frames 0-1: chest rebuilt from the robe below")
 
 
 if __name__ == "__main__":
