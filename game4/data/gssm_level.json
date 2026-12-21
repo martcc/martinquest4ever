@@ -5,15 +5,15 @@
 		"courtyard": {
 			"name": "THE COURTYARD", "width": 1668, "map": [0.5, 0.62], "outdoor": true,
 			"things": [
-				{"id": "pile", "kind": "inspect", "x": 756, "label": "PILE OF BODIES",
+				{"id": "pile", "kind": "inspect", "x": 1300, "label": "PILE OF BODIES",
 					"lines": [["DM", "A giant pile of bodies is heaped against the front doors."], ["DM", "It stinks."]],
 					"check": {"skill": "investigation", "dc": 10,
 						"pass": [["DM", "You look closer at the faces."], ["DM", "They're the teachers. All of them, piled up."]],
 						"fail": [["DM", "You can't bring yourself to look any closer."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 842, "label": "FRONT DOORS",
+				{"id": "front_doors", "kind": "blocked", "x": 1480, "label": "FRONT DOORS",
 					"lines": [["DM", "The bodies are piled up against the doors. You'll have to find another way in."]]},
-				{"id": "gym_door", "kind": "door", "x": 228, "label": "GYM", "to": "gym:courtyard_door"},
-				{"id": "ash", "kind": "hidden", "x": 1513, "dc": 12, "label": "SOMETHING IN THE RUBBLE", "items": [["Silver", 5]],
+				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:courtyard_door"},
+				{"id": "ash", "kind": "hidden", "x": 1101, "dc": 12, "label": "SOMETHING IN THE RUBBLE", "items": [["Silver", 5]],
 					"lines": [["DM", "Half buried in the rubble: a few silver coins."]]}
 			]
 		},
@@ -49,12 +49,12 @@
 			"name": "MAIN OFFICE", "width": 1792, "map": [0.5, 0.2],
 			"things": [
 				{"id": "west_door", "kind": "door", "x": 140, "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
-				{"id": "pile", "kind": "inspect", "x": 900, "label": "ANOTHER PILE",
+				{"id": "pile", "kind": "inspect", "x": 1060, "label": "ANOTHER PILE",
 					"lines": [["DM", "Another pile of bodies, in the middle of the main office."]],
 					"check": {"skill": "investigation", "dc": 13,
 						"pass": [["DM", "Something white is caught in the pile. A torn piece of a lab coat."], ["DM", "[PLACEHOLDER hint that Martin did this. Still open in the story outline.]"]],
 						"fail": [["DM", "Just bodies. You don't want to dig."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 1120, "label": "FRONT DOORS",
+				{"id": "front_doors", "kind": "blocked", "x": 1184, "label": "FRONT DOORS",
 					"lines": [["DM", "The courtyard doors. The pile outside is holding them shut."]]},
 				{"id": "east_door", "kind": "door", "x": 1660, "label": "EAST HALL", "to": "east_hall:rotunda_door"}
 			]

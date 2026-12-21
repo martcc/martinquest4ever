@@ -44,6 +44,8 @@ func _run() -> void:
 	await _settle(true)
 	print("[pilot] pile check passed: ", RPG.has_flag("courtyard/pile/passed"))
 	await _walk_to("gym_door")
+	await _wait(0.6)
+	await _shot("courtyard_gym_edge")
 	await _tap(KEY_E)
 	await _wait(1.2)
 	print("[pilot] area: ", lvl.area_id)

@@ -51,6 +51,11 @@ var _near: Dictionary = {}
 var _near_friend: Follower = null
 var _searched: Dictionary = {}
 var _glints: Dictionary = {}
+## Exits at the very edge of an area ("edge": "left"/"right" in the level file): a pulsing glow
+## on that side of the screen, and the place's name on a black box that fades in as you get close.
+var _edges: Array[Dictionary] = []
+const EDGE_TITLE_DISTANCE := 320.0
+const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
 
 
@@ -146,9 +151,67 @@ func _build_marks() -> void:
 	for c in _marks.get_children():
 		c.queue_free()
 	_glints.clear()
+	_edges.clear()
 	for t: Dictionary in area["things"]:
+		if t.has("edge"):
+			_add_edge_exit(t)
 		if t["kind"] == "hidden" and _seen(t) and not _done(t):
 			_add_glint(t)
+
+
+func _add_edge_exit(t: Dictionary) -> void:
+	var left: bool = t["edge"] == "left"
+	var width := float(area["width"])
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1.0, 0.86, 0.55, 0.75))
+	grad.set_color(1, Color(1.0, 0.86, 0.55, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.width = 64
+	tex.height = 8
+	tex.fill_from = Vector2(0, 0.5) if left else Vector2(1, 0.5)
+	tex.fill_to = Vector2(1, 0.5) if left else Vector2(0, 0.5)
+	var glow := TextureRect.new()
+	glow.texture = tex
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.size = Vector2(180, 360)
+	glow.position = Vector2(0.0 if left else width - 180.0, GROUND_Y - 330)
+	glow.material = CanvasItemMaterial.new()
+	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marks.add_child(glow)
+	# The name, on the same kind of black box as the area title.
+	var box := ColorRect.new()
+	box.color = Color(0, 0, 0, 0.6)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_label := _small_label(t.get("title", t["label"]), 20)
+	name_label.add_theme_color_override("font_color", Color.WHITE)
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var font := name_label.get_theme_font("font")
+	var w := font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 48.0
+	box.size = Vector2(w, 44)
+	box.position = Vector2(24.0 if left else width - 24.0 - w, GROUND_Y - 400)
+	name_label.size = box.size
+	box.add_child(name_label)
+	box.modulate.a = 0.0
+	_marks.add_child(box)
+	_edges.append({"thing": t, "glow": glow, "box": box, "left": left})
+
+
+func _update_edges(delta: float) -> bool:
+	var px := player.position.x
+	var width := float(area["width"])
+	var pulse := 0.65 + 0.35 * sin(Time.get_ticks_msec() / 400.0)
+	for e: Dictionary in _edges:
+		e["glow"].modulate.a = pulse
+		var d: float = px if e["left"] else width - px
+		var target := 1.0 if d <= EDGE_TITLE_DISTANCE and not busy else 0.0
+		e["box"].modulate.a = move_toward(e["box"].modulate.a, target, delta * 2.0)
+		# Walking into the edge goes through, same as pressing E.
+		if d <= EDGE_WALK_OUT and not busy and player.controllable:
+			_use(e["thing"])
+			return true
+	return false
 
 
 func _add_glint(t: Dictionary) -> void:
@@ -300,6 +363,8 @@ func _process(delta: float) -> void:
 	_map.queue_redraw()
 	for id in _glints:
 		_glints[id].modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 160.0)
+	if _update_edges(delta):
+		return
 	_near = {}
 	_near_friend = null
 	if busy or not player.controllable:
