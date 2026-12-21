@@ -78,6 +78,9 @@ const ART := {
 	},
 }
 const CROUCH_SPEED := 0.45
+## In fights the party stands side-on, facing the enemies, instead of the front-facing idle:
+## one held frame from a side-on animation, [animation, frame].
+const SIDE_IDLE := {"ben": ["walk", 0], "joseph": ["walk", 3], "sanjeev": ["cast", 0]}
 
 @export var id := "joseph"
 @export var speed := 220.0
@@ -90,6 +93,8 @@ var facing := 1
 var sprite: AnimatedSprite2D
 ## True while the crouch animation plays backwards to stand up.
 var _rising := false
+## True once use_side_idle() has swapped the idle for a side-on pose (it then mirrors with facing).
+var side_idle := false
 
 
 func _ready() -> void:
@@ -200,7 +205,22 @@ func face(dir: int) -> void:
 ## never mirrored, so lettering on the costume (Sanjeev's Duke D) always reads the right way.
 func _update_flip() -> void:
 	if sprite:
-		sprite.flip_h = facing < 0 and sprite.animation != &"idle"
+		sprite.flip_h = facing < 0 and (side_idle or sprite.animation != &"idle")
+
+
+## Battle stance: replaces the front-facing idle with a side-on frame (see SIDE_IDLE).
+func use_side_idle() -> void:
+	var pick: Array = SIDE_IDLE.get(id, [])
+	var frames := sprite.sprite_frames
+	if pick.is_empty() or not frames.has_animation(StringName(pick[0])):
+		return
+	var tex := frames.get_frame_texture(StringName(pick[0]), pick[1])
+	frames.clear(&"idle")
+	frames.add_frame(&"idle", tex)
+	side_idle = true
+	if sprite.animation == &"idle":
+		sprite.play(&"idle")
+	_update_flip()
 
 
 func face_towards(x: float) -> void:

@@ -358,6 +358,7 @@ func _setup() -> void:
 		m.z_index = int(spot[1]) - 300
 		_stage.add_child(m)
 		m.set_physics_process(false)   # the battle drives their animations, not the walking code
+		m.use_side_idle()
 		m.face(1)
 		var hp := RPG.stat(id, "hp")
 		var c := {"id": id, "name": s["name"], "side": "party", "hp": hp, "max": hp,
