@@ -21,7 +21,6 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
-const INTRO := preload("res://scripts/gssm/intro.gd")
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
 const DM_COLOR := Color(0.72, 0.66, 0.86)
@@ -88,14 +87,12 @@ func _ready() -> void:
 	var x: float = start["x"] if fresh else RPG.area_x
 	_enter_area(where, x)
 	if fresh:
-		# Opening shot: the burning campus from above, sinking down onto the courtyard.
-		var intro := INTRO.new()
-		add_child(intro)
-		Game.fade_to(0.0, 1.2)
-		await intro.play()
-		await Game.fade_to(1.0, 0.7)
-		intro.queue_free()
-	Game.fade_to(0.0, 2.0 if fresh else 0.6)
+		# No opening shot: everyone is already lying on the lawn when the black slowly lifts,
+		# like they're coming to.
+		player.lie_down()
+		for f in followers:
+			f.lie_down()
+	Game.fade_to(0.0, 3.5 if fresh else 0.6)
 	Game.log_beat("gssm: %s in %s as %s" % ["woke up" if fresh else "continued", where, player.id])
 	if fresh:
 		await _wake_up()
@@ -637,14 +634,14 @@ func say_lines(lines: Array) -> void:
 # ------------------------------------------------------------------ wake up, battle
 
 func _wake_up() -> void:
-	player.lie_down()
-	for f in followers:
-		f.lie_down()
-	await get_tree().create_timer(1.6).timeout
+	# Coming to: still on the ground while the black lifts, then you get up first and the
+	# others follow one by one.
+	await get_tree().create_timer(3.0).timeout
 	await player.get_up()
 	for f in followers:
+		await get_tree().create_timer(0.5).timeout
 		f.get_up()
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.8).timeout
 	await say_lines([["DM", "You wake up in the courtyard of GSSM, dressed as adventurers."],
 		["DM", "The school is caved in and overgrown. Nobody has been here in a long time. It smells like death."]])
 
