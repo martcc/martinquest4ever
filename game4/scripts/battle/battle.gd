@@ -59,7 +59,7 @@ const ENEMY_ART := {
 	"mabel": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
-			# ready stance, bouncing; takes a knee with a fist up when down
+			# ready stance, bouncing; Kevius takes a knee with a fist up when down, Mabel sits and cries
 			"idle": ["res://assets/enemies/mabel_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/mabel_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
@@ -70,7 +70,7 @@ const ENEMY_ART := {
 	"kevius": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
-			# ready stance, bouncing; takes a knee with a fist up when down
+			# ready stance, bouncing; Kevius takes a knee with a fist up when down, Mabel sits and cries
 			"idle": ["res://assets/enemies/kevius_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
