@@ -2,9 +2,10 @@
 every enemy). Everything is pixel art with alpha 0 or 255 only.
 
 Strips for Sanjeev, 176 x 100 frames, facing right, feet on y=97 (same as his attack strip):
-  sanjeev_fireball.png  0 ready  1-4 charging (3-4 loop while it grows)  5 thrust (fireball leaves
+  sanjeev_fireball.png  0 ready  1-4 charging at the hip (3-4 loop while it grows)  5 thrust (fireball leaves
                         his hand, at HAND_RELEASE)  6 follow-through
-  sanjeev_crackle.png   0-1 wand up  2-4 sparks crackle round the wand tip (loop)  5 wand down
+  sanjeev_crackle.png   0 ready  1 arm out, sparks at the fingertips  2-4 crackling with a blue aura
+                        (loop while the lightning pours out)  5 follow-through
 
 Effects (drawn by the battle at the same 2.75 px scale as the characters):
   fx_fireball.png       24 x 16, 2 frames: the flying fireball, flames trailing left
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PARTY = ROOT / "assets/party"
 FX = ROOT / "assets/fx"
 W, H = 176, 100
-HAND_CHARGE = (104, 57)   # where the ball sits in his hand while charging
+HAND_CHARGE = (99, 57)    # in front of his hands at the hip while charging (side stance)
 HAND_RELEASE = (128, 40)  # fingertips on the thrust frame
 
 # fire palette, dark to light
@@ -98,7 +99,37 @@ def cast_frame(i: int) -> np.ndarray:
 
 def attack_frame(i: int) -> np.ndarray:
     src = np.array(Image.open(PARTY / "sanjeev_attack.png").convert("RGBA"))
-    return src[:, i * W : (i + 1) * W].copy()
+    return no_logo(src[:, i * W : (i + 1) * W].copy())
+
+
+def no_logo(f: np.ndarray) -> np.ndarray:
+    """Paints the white Duke D off the front of his robe (it belongs on his back only): white
+    pixels on the chest are filled in from the blue robe pixels around them."""
+    rgb = f[:, :, :3].astype(int)
+    a = f[:, :, 3] > 0
+    yy, xx = np.mgrid[0:H, 0:W]
+    a_xs = np.nonzero(a.any(0))[0]
+    chest = (yy >= 33) & (yy <= 62) & (xx < a_xs.min() + 30)
+    mask = a & chest & (rgb.min(2) > 140)
+    # grow by one pixel to take the D's grey edge too
+    grow = mask.copy()
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        grow |= np.roll(np.roll(mask, dy, 0), dx, 1)
+    mask = grow & a & chest & (rgb.max(2) - rgb.min(2) < 60)
+    out = f.copy()
+    todo = mask.copy()
+    while todo.any():
+        done_any = False
+        for y, x in zip(*np.nonzero(todo)):
+            cols = [out[y + dy, x + dx, :3] for dy, dx in ((0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (1, 1))
+                    if a[y + dy, x + dx] and not todo[y + dy, x + dx]]
+            if cols:
+                out[y, x, :3] = cols[(x + y) % len(cols)]
+                todo[y, x] = False
+                done_any = True
+        if not done_any:
+            break
+    return out
 
 
 def sparks_in(img: np.ndarray, cx: int, cy: int, n: int, dist: int, seed: int, pal) -> None:
@@ -116,10 +147,9 @@ def sparks_in(img: np.ndarray, cx: int, cy: int, n: int, dist: int, seed: int, p
 def fireball_strip() -> list[np.ndarray]:
     cx, cy = HAND_CHARGE
     frames = []
-    f = cast_frame(0)
-    frames.append(f)
+    frames.append(attack_frame(0))
     for k, (r, n) in enumerate([(2.5, 5), (4.5, 8), (7.0, 12), (8.5, 14)]):
-        fig = cast_frame(1)
+        fig = attack_frame(1)
         if k >= 2:
             fig = outline(fig, FIRE[2] if k == 2 else FIRE[3], k)
         fx = blank(W, H)
@@ -166,19 +196,24 @@ def arc(img: np.ndarray, x0, y0, x1, y1, rng, col, rough=2.0) -> None:
 
 
 def crackle_strip() -> list[np.ndarray]:
-    frames = [cast_frame(2), cast_frame(3)]
-    for k in range(3):
-        fig = cast_frame(3)
-        tx, ty = wand_tip(fig)
+    """Arm thrown out, lightning pouring off his fingertips (the bolts themselves are drawn by the
+    battle from HAND_RELEASE to every enemy)."""
+    frames = [attack_frame(1)]
+    hx, hy = HAND_RELEASE
+    for k in range(4):
+        fig = attack_frame(2)
         fx = blank(W, H)
         rng = np.random.default_rng(40 + k)
-        for _ in range(4 + k):
-            ang = rng.uniform(0, 2 * np.pi)
-            r = rng.uniform(5, 10)
-            arc(fx, tx, ty, tx + np.cos(ang) * r, ty + np.sin(ang) * r, rng, BOLT[2 + (k % 2)], 1.2)
-        ball(fx, tx, ty, 2.5 + k % 2, phase=k, pal=BOLT[1:])
-        frames.append(outline(over(fig, fx), BOLT[1], k) if k == 2 else over(fig, fx))
-    frames.append(cast_frame(1))
+        for _ in range(3 + 2 * min(k, 2)):
+            ang = rng.uniform(-1.3, 1.3)
+            r = rng.uniform(4, 9)
+            arc(fx, hx, hy, hx + np.cos(ang) * r, hy + np.sin(ang) * r, rng, BOLT[2 + (k % 2)], 1.2)
+        ball(fx, hx + 1, hy, 2.0 + (k % 2), phase=k, pal=BOLT[1:])
+        fig = over(fig, fx)
+        if k >= 1:
+            fig = outline(fig, BOLT[1] if k % 2 else BOLT[2], k)
+        frames.append(fig)
+    frames.append(attack_frame(3))
     return frames
 
 
@@ -305,7 +340,6 @@ def main() -> None:
     save(crackle_strip(), PARTY / "sanjeev_crackle.png")
     save(fx_fireball(), FX / "fx_fireball.png")
     save(fx_explosion(), FX / "fx_explosion.png")
-    save(fx_crackle(), FX / "fx_crackle.png")
 
 
 if __name__ == "__main__":
