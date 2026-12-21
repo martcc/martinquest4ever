@@ -80,7 +80,7 @@ const LINES := {
 		["joseph", "Seriously, you guys don’t actually think I’m a fat ass, right?"],
 	],
 	"office_enter_joseph": [["joseph", "Bro… what happened to the school?", "joseph_old"]],
-	"office_enter": [["player", "This seems to be the only place this tunnel leads. I guess the stairs to the SAC (PLACEHOLDER HERE) aren’t an option."]],
+	"office_enter": [["player", "This seems to be the only place this tunnel leads. I guess the stairs to the SAC (under which Katherine Feng gave Adam head) aren’t an option."]],
 	"door_locked": [["player", "I need a key to open this? I don’t remember Dr. Parshall having a lock on this door?"]],
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
