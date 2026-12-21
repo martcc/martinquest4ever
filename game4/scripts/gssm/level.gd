@@ -56,6 +56,8 @@ var _glints: Dictionary = {}
 var _edges: Array[Dictionary] = []
 const EDGE_TITLE_DISTANCE := 320.0
 const EDGE_GLOW_DISTANCE := 900.0
+## Cold and dim, not cheerful: a pale, sickly blue-grey (a thing can set its own "glow": [r, g, b]).
+const EDGE_GLOW_COLOR := Color(0.45, 0.6, 0.72)
 const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
 
@@ -165,9 +167,12 @@ func _add_edge_exit(t: Dictionary) -> void:
 	var width := float(area["width"])
 	# A soft radial light spilling out of the exit: brightest at the edge, nothing past ~2/3 of a screen.
 	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 0.85, 0.5, 0.9))
-	grad.set_color(1, Color(1.0, 0.85, 0.5, 0.0))
-	grad.add_point(0.45, Color(1.0, 0.8, 0.45, 0.35))
+	var c := EDGE_GLOW_COLOR
+	if t.has("glow"):
+		c = Color(t["glow"][0], t["glow"][1], t["glow"][2])
+	grad.set_color(0, Color(c, 0.9))
+	grad.set_color(1, Color(c, 0.0))
+	grad.add_point(0.45, Color(c, 0.35))
 	var tex := GradientTexture2D.new()
 	tex.gradient = grad
 	tex.fill = GradientTexture2D.FILL_RADIAL
@@ -194,7 +199,7 @@ func _add_edge_exit(t: Dictionary) -> void:
 	var font := name_label.get_theme_font("font")
 	var w := font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 48.0
 	box.size = Vector2(w, 44)
-	box.position = Vector2(24.0 if left else width - 24.0 - w, GROUND_Y - 400)
+	box.position = Vector2(24.0 if left else width - 24.0 - w, GROUND_Y - 440)
 	name_label.size = box.size
 	box.add_child(name_label)
 	box.modulate.a = 0.0
