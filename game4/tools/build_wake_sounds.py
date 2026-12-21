@@ -3,6 +3,7 @@
   assets/sfx/ambience.wav  10 s seamless loop of quiet wind, the courtyard's background noise
   assets/sfx/sniff.wav     two quick sniffs (Sanjeev noticing the smell)
   assets/sfx/flies.wav     4 s seamless loop of flies buzzing (the body pile)
+  assets/sfx/reveal.wav    ~5 s low hit and dissonant drone (seeing who is in the pile)
 Mono 22 kHz. Run from game4/:  python tools/build_wake_sounds.py
 """
 from pathlib import Path
@@ -84,3 +85,18 @@ for k, (f0, depth, rate, swell) in enumerate([(190, 18, 5, 1), (236, 25, 7, 2), 
 buzz = buzz - lowpass(buzz, 0.03)     # thin it out
 buzz = lowpass(buzz, 0.5)
 write("flies.wav", buzz, 0.6)
+
+
+# Reveal: a deep hit (falling sine thump + noise burst) under a dissonant low drone that swells
+# and dies away. Plays once when Dr. Sris is seen in the pile.
+L = 5.5
+n = int(RATE * L)
+t = np.arange(n) / RATE
+thump = np.sin(2 * np.pi * np.cumsum(38 + 60 * np.exp(-t * 9)) / RATE) * np.exp(-t * 1.6)
+burst = lowpass(rng.standard_normal(n), 0.04) * np.exp(-t * 6) * 3
+drone = np.zeros(n)
+for f in (55.0, 58.3, 82.4, 116.5):          # A1, a hair-sharp A#, E2, A#2: uneasy
+    drone += np.sin(2 * np.pi * f * t + f)
+drone *= np.minimum(1, t / 0.6) * np.exp(-np.maximum(0, t - 1.2) * 0.9) * 0.35
+tail = np.minimum(1, (L - t) / 0.4)
+write("reveal.wav", (thump + burst + drone) * tail, 0.9)

@@ -32,6 +32,9 @@ const ART := {
 			# Knocked out: takes a knee, leaning on his bow, then looks up.
 			"down": ["res://assets/party/ben_down.png", 128, [0, 1, 2, 3], 1000.0 / 170.0],
 			"wake": ["res://assets/party/ben_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
+			"rifle": ["res://assets/party/ben_rifle.png", 112, [0, 1, 0, 2, 3, 2], 5.0, true],
+			"puke_in": ["res://assets/party/ben_puke.png", 112, [0, 1], 3.0],
+			"puke": ["res://assets/party/ben_puke.png", 112, [4, 2, 2, 3], 5.0, true],
 			# Melee: stabs with an arrow held like a dagger.
 			"attack": ["res://assets/party/ben_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			# SHADOW BACKSHOT: 0-6 melts into his shadow and sinks (backwards to rise), 7-8 the pool
@@ -88,6 +91,8 @@ const SIDE_IDLE := {"ben": ["walk", 0], "joseph": ["walk", 3], "sanjeev": ["cast
 @export var id := "joseph"
 @export var speed := 220.0
 var controllable := false
+## True while a cutscene drives this character's animations (so idle isn't forced on it).
+var scripted := false
 var min_x := 0.0
 var max_x := 100000.0
 ## +1 facing right, -1 facing left.
@@ -188,7 +193,7 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 		var stex: Texture2D = load(st[0])
 		frames.add_animation(anim)
 		frames.set_animation_speed(anim, st[3])
-		frames.set_animation_loop(anim, false)
+		frames.set_animation_loop(anim, st.size() > 4 and st[4])  # 5th entry true = loops
 		for i in st[2]:
 			var at := AtlasTexture.new()
 			at.atlas = stex
@@ -236,7 +241,7 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if not sprite.animation in [&"idle", &"down", &"wake"]:
+		if not scripted and not sprite.animation in [&"idle", &"down", &"wake", &"rifle", &"puke_in", &"puke"]:
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")
