@@ -4,10 +4,11 @@ the courtyard pile (1280 x 720).
 The photo is a Diffus render (Flux.2 Klein, made-up person, no real face) saved as
 assets/gssm/source/closeup_photo.jpg. On top of it this draws the blue lanyard round his neck and
 the pixel-art faculty ID ("GSSM / DR. SRIS"), the same badge as the painted fallback
-(tools/build_closeup_sris_painted.py), blown up 3x, then dirtied and shaded to sit in the light.
-Run from game4/:  python tools/build_closeup_sris.py
+(tools/build_closeup_sris_painted.py), then pixelates it (384 wide by default) to match the game.
+Run from game4/:  python tools/build_closeup_sris.py [width]
 """
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -26,14 +27,6 @@ cords = [
     [(600, 520), (650, 560), (730, 560), (820, 520), CLIP],     # under the neck, across the collar
     [(820, 330), (850, 380), (872, 430), CLIP],                 # from the throat, down the shirt
 ]
-lan = Image.new("RGBA", photo.size, (0, 0, 0, 0))
-ld = ImageDraw.Draw(lan)
-for pts in cords:
-    ld.line([(x + 4, y + 6) for x, y in pts], fill=(0, 0, 0, 120), width=12, joint="curve")   # shadow
-    ld.line(pts, fill=(34, 60, 120, 255), width=10, joint="curve")
-    ld.line([(x - 2, y - 2) for x, y in pts], fill=(70, 100, 160, 160), width=3, joint="curve")  # sheen
-lan = lan.filter(ImageFilter.GaussianBlur(0.8))
-photo.paste(lan, (0, 0), lan)
 
 # ------------------------------------------------------------------ badge (pixel art, 3x)
 bw, bh = 58, 40
@@ -48,30 +41,44 @@ bd.text((3, 24), "SRIS", font=font, fill=(30, 30, 36))
 bd.rectangle((bw - 15, 13, bw - 4, 30), fill=(150, 150, 160))      # photo square, faded out
 bd.rectangle((bw - 13, 15, bw - 6, 28), fill=(128, 128, 138))
 bd.line([(2, bh - 4), (bw - 3, bh - 4)], fill=(32, 62, 132))
-badge = badge.resize((bw * 3, bh * 3), Image.NEAREST)
-# grime: the same green-grey rot speckles as the shirt, and a dark smear across a corner
+# ------------------------------------------------------------------ pixelate
+# The photo (with the lanyard) is shrunk to PIXEL_W wide and cut to a 128-colour palette, like every
+# other picture in the game; the badge goes on afterwards at 1 pixel per pixel so its text stays sharp.
+PIXEL_W = int(sys.argv[1]) if len(sys.argv) > 1 else 384
+PIXEL_H = PIXEL_W * 9 // 16
+k = PIXEL_W / 1280
+small = photo.resize((PIXEL_W, PIXEL_H), Image.LANCZOS)
+arr = np.asarray(small).astype(np.float32)
+grey = arr.mean(-1, keepdims=True)
+arr = arr * 0.9 + grey * 0.1
+small = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+small = small.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+
+# the lanyard, drawn at the small size so it stays a crisp blue cord
+d = ImageDraw.Draw(small)
+for pts in cords:
+    pts = [(x * k, y * k) for x, y in pts]
+    d.line([(x + 1, y + 2) for x, y in pts], fill=(20, 20, 22), width=3)
+    d.line(pts, fill=(34, 60, 120), width=3)
+    d.line([(x, y - 1) for x, y in pts], fill=(72, 102, 160), width=1)
+
+# grime on the badge: rot speckles and a dark smear across a corner, lit from the top like him
 arr = np.asarray(badge).astype(np.float32)
 h, w = arr.shape[:2]
-spots = rng.random((h, w)) < 0.025
-arr[spots, :3] *= rng.uniform(0.35, 0.7, spots.sum())[:, None] * np.array([0.9, 1.0, 0.85])
+spots = rng.random((h, w)) < 0.03
+arr[spots, :3] *= rng.uniform(0.4, 0.7, spots.sum())[:, None] * np.array([0.9, 1.0, 0.85])
 yy, xx = np.mgrid[0:h, 0:w]
-smear = np.clip(1 - np.abs((xx - w * 0.75) + (yy - h * 0.8)) / 22, 0, 1) * 0.45
+smear = np.clip(1 - np.abs((xx - w * 0.75) + (yy - h * 0.8)) / 8, 0, 1) * 0.45
 arr[..., :3] *= (1 - smear)[..., None] * np.array([1, 0.97, 0.9]) + smear[..., None] * np.array([0.5, 0.45, 0.35])
-arr[..., :3] *= (0.66 + 0.18 * (1 - yy / h))[..., None]             # lit from the top like him, as dim as the shirt
-badge = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA").rotate(-12, resample=Image.BICUBIC, expand=True)
-bx, by = CLIP[0] - badge.width // 2 + 8, CLIP[1] - 6
+arr[..., :3] *= (0.66 + 0.18 * (1 - yy / h))[..., None]
+badge = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA").rotate(-12, resample=Image.NEAREST, expand=True)
+cx, cy = int(CLIP[0] * k), int(CLIP[1] * k)
+bx, by = cx - badge.width // 2 + 3, cy - 2
 shadow = Image.new("RGBA", badge.size, (0, 0, 0, 0))
-shadow.paste((0, 0, 0, 140), (0, 0), badge.split()[3])
-shadow = shadow.filter(ImageFilter.GaussianBlur(6))
-photo.paste(shadow, (bx + 8, by + 12), shadow)
-photo.paste(badge, (bx, by), badge)
-d = ImageDraw.Draw(photo)
-d.rounded_rectangle((CLIP[0] - 9, CLIP[1] - 14, CLIP[0] + 9, CLIP[1] + 4), 4, fill=(120, 122, 130), outline=(50, 50, 56), width=2)
-
-# ------------------------------------------------------------------ match the photo's grade
-out = np.asarray(photo).astype(np.float32)
-grey = out.mean(-1, keepdims=True)
-out = out * 0.9 + grey * 0.1
-out += rng.normal(0, 3.0, out.shape)                                  # film grain over everything
-Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(OUT)
-print("wrote", OUT)
+shadow.paste((0, 0, 0, 120), (0, 0), badge.split()[3])
+small.paste(shadow, (bx + 2, by + 3), shadow)
+small.paste(badge, (bx, by), badge)
+d = ImageDraw.Draw(small)
+d.rectangle((cx - 2, cy - 4, cx + 2, cy + 1), fill=(120, 122, 130), outline=(50, 50, 56))
+small.save(OUT)
+print("wrote", OUT, small.size)
