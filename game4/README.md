@@ -25,14 +25,14 @@ Same keys as the old game. The magic button (I / B) does nothing yet, on purpose
 2. **Title.** The old title screen: Martin and the logo slide in, "press any button to play" blinks. Idle for 30 s and it goes back to the screensaver.
 3. **Prologue.** Martin is lying in front of the school. Mary runs in, says her lines, he gets up and you can move. When you get close to Gangsta Jake she warns you and tells you to punch.
    - **First punch from far away** (more than 200 px from Jake): the "the enemy is over there..." easter egg. It only checks the first punch after her instructions.
-   - **Not fighting:** after 25 s she gets impatient (first hint: her colours dull, no shine in her eyes). After 20 s more the music stops and she says "Doctor. Start the fight." After 18 s more, the last straw: each line she gets worse (portrait and in-game sprite), steps closer and the screen darkens. "I want your skin", silence, the skinwalker, a hard cut to black, then back to the screensaver as if the game restarted.
+   - **Not fighting:** after 25 s she gets impatient (first hint: her colours dull, no shine in her eyes). After 20 s more the music stops and she says "Doctor. Start the fight." After 18 s more, the last straw: each line she gets worse (portrait and in-game sprite), steps closer and the screen darkens. "I want your skin", silence, the skinwalker, then the game "crashes" to black.
    - **The fight** starts the moment you hit Jake; then he fights like in the old game.
    - **You die:** music cuts, Martin drops like dead weight with the gore sound and a pool of blood, then silence. Mary (slightly off) says her lines. Black.
    - **Jake dies:** same treatment for him. Mary praises you, then the choice "Will you do whatever it takes to protect her?" with the YES and NO endings. Black.
 
 The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `martin_died`, `protect_yes` or `protect_no`) so later chapters can react to it.
 
-4. **After the intro.** The intro only ever plays once. After any ending the game goes to the **main menu**, and every launch after that opens straight on the main menu. (The skinwalker ending still fakes a crash back to the screensaver; pressing start on the title then goes to the main menu instead of the prologue.)
+4. **After the intro.** The intro only ever plays once. Every ending (including the skinwalker one) crashes to black, the screen stays black for a few seconds, then three quotes are typed out in the game font, they fade, it's all black again, and then the **main menu**. Every launch after that opens straight on the main menu. The quote text and timings are at the top of `scripts/quotes.gd`.
 5. **Main menu (placeholder).** One option: **NEW GAME** if no game has been started, **CONTINUE** if one has. Both lead to the character select.
 6. **Character select.** "WHO ARE YOU?": Joseph, Sanjeev or Ben (Martin isn't in chapter 1). A/D to choose, U or Enter to pick. Pixel stand-ins for now (`tools/build_party_sprites.py`).
 7. **Chapter 1: the ruined GSSM.** It opens on the real campus from above, burning, and sinks down onto the courtyard lawn (any confirm key skips it). You wake up in the courtyard as whoever you picked; the other two follow you around. The school is a U around the courtyard, laid out after the D&D map: **courtyard** (pile of teachers blocking the front doors) → **gym** (first fight) → **Vishnu hallway** (Tobin, Varun, Vishnu; locker room, computer lab, robotics, the caf) → **main office** (another pile) → **east hall** (volley shop, Godwin, Greyson) → **south hall** (RA office, music room) → **stairs up to Dr. Monkey** (boss fight comes next). The little map in the top right shows where you are.
@@ -63,7 +63,7 @@ Delete the file (or use the test menu) to play the intro again.
 
 When you play from the Godot editor, press **F9** (or Select/Share on a pad) at any moment to open the **test menu**:
 
-- Jump to: screensaver, title, the prologue from the start, the prologue at Jace (intro skipped), at Jace with Mary's waits cut to 3 s (skinwalker ending fast), next to Jace with him at 1 HP (win ending), next to Jace with Martin at 1 HP (death ending), the main menu, chapter 1 (wake up, right before the gym fight, or any hall).
+- Jump to: screensaver, title, the prologue from the start, the prologue at Jace (intro skipped), at Jace with Mary's waits cut to 3 s (skinwalker ending fast), next to Jace with him at 1 HP (win ending), next to Jace with Martin at 1 HP (death ending), the quotes transition, the main menu, chapter 1 (wake up, right before the gym fight, or any hall).
 - Change the save: wipe it, pick a prologue ending, or set NEW GAME / CONTINUE.
 
 It's only in debug runs, so it never ships in an exported game. From a terminal: `godot --path game4 -- --start=<point>` (ids are at the top of `scripts/dev/test_menu.gd`).
@@ -73,6 +73,7 @@ It's only in debug runs, so it never ships in an exported game. From a terminal:
 ```
 data/prologue_dialogue.json   All of Mary's lines, portrait (face) and corruption level per line. Edit freely.
 scenes/boot.tscn              First scene: intro on the first launch, main menu after
+scenes/quotes.tscn            Black screen + typed quotes between the intro and the main menu
 scenes/main_menu.tscn         Placeholder main menu (NEW GAME / CONTINUE)
 scenes/gssm.tscn              Chapter 1: the ruined GSSM (scripts/gssm/level.gd builds each area)
 scripts/battle/battle.gd      Turn-based party battle: battle box, set moves (no dice)
