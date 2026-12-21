@@ -247,7 +247,11 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if not scripted and not sprite.animation in [&"idle", &"down", &"wake", &"rifle", &"puke_in", &"puke"]:
+		if force_crouch and not scripted and sprite.sprite_frames.has_animation(&"crouch_idle"):
+			# too low to stand (the tunnel): stays down through talk, rumbles and fades too
+			if sprite.animation != &"crouch_idle":
+				sprite.play(&"crouch_idle")
+		elif not scripted and not sprite.animation in [&"idle", &"down", &"wake", &"rifle", &"puke_in", &"puke"]:
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")

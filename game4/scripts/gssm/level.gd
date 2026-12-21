@@ -72,6 +72,8 @@ const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
 ## "solo" areas (the tunnel, Dr. Parshall's office): only whoever went into the tunnel is there.
 var _solo := ""
+## The bottom-right key hint (no "S CROUCH" where you're crouched anyway).
+var _keys_hint: Label
 var _story: Node
 
 
@@ -171,6 +173,8 @@ func _enter_area(id: String, x: float) -> void:
 	player.position = Vector2(clampf(x, 60.0, width - 60.0), GROUND_Y)
 	# "crouch" areas (the tunnel): the ceiling is too low to stand, so it's crouched the whole way
 	player.force_crouch = area.get("crouch", false)
+	if _keys_hint:
+		_keys_hint.text = "TAB  MENU" if player.force_crouch else "S  CROUCH     TAB  MENU"
 	if player.force_crouch and player.sprite and player.sprite.sprite_frames.has_animation(&"crouch_idle"):
 		player.sprite.play(&"crouch_idle")
 	for f in followers:
@@ -418,6 +422,7 @@ func _build_ui() -> void:
 	_prompt_name.visible = false
 	_ui.add_child(_prompt_name)
 	var keys := _small_label("S  CROUCH     TAB  MENU", 11)
+	_keys_hint = keys
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# wide enough for the whole hint, so the label never grows past the right edge and cuts off MENU
 	keys.position = Vector2(586, HINT_BAR_Y + 4)
