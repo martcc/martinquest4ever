@@ -1,133 +1,110 @@
 """Draws the three floppy disks for the character select (assets/ui/floppy_<id>.png).
 
-Each disk is 32 x 32 pixels (shown at 4x in the game): a coloured 3.5" disk with the metal
-shutter at the top and a white label with a tiny pixel avatar of the character on it.
+Each disk is 48 x 48 pixels (shown at about 2.7x in the game): a coloured 3.5" disk with the metal
+shutter at the top and a white label with a tiny pixel avatar of the character on it. The avatar
+is the character's own front idle frame from assets/party/<id>_anims.png, shrunk to a few pixels
+tall, with a hard edge (no see-through pixels) and a dark outline.
 Run from game4/:  python tools/build_floppies.py
 """
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageEnhance
 
-OUT = Path(__file__).resolve().parent.parent / "assets" / "ui"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "ui"
 
-# Avatars are 7 x 12, front facing. "." is empty; an outline is added around them.
-AVATARS = {
-    "ben": [
-        ".O.O.O.",
-        "OOOOOOO",
-        "OSSSSSO",
-        "SKSSSKS",
-        "SSSSSSS",
-        ".RRRRR.",
-        "RRRRRRR",
-        "SRRRRRS",
-        ".GGGGG.",
-        ".S...S.",
-        ".S...S.",
-        ".B...B.",
-    ],
-    "joseph": [
-        ".HHHHH.",
-        "HHHHHHH",
-        "HSSSSSS",
-        "SKSSSKS",
-        "SSSSSSS",
-        ".UUUUU.",
-        "UUUWUUU",
-        "SUUWUUS",
-        ".NNNNN.",
-        ".N...N.",
-        ".N...N.",
-        ".W...W.",
-    ],
-    "sanjeev": [
-        ".KKKKK.",
-        "KKKKKKK",
-        "KTTTTTK",
-        "GKGTGKG",
-        "TTTTTTT",
-        ".EEEEE.",
-        "EEEEEEE",
-        "TEEEEET",
-        ".AAAAA.",
-        ".A...A.",
-        ".A...A.",
-        ".D...D.",
-    ],
+# Front idle frame of each character: strip, frame width, height, frame index.
+SOURCE = {
+    "ben": ("ben_anims.png", 96, 100, 6),
+    "joseph": ("joseph_anims.png", 96, 120, 4),
+    "sanjeev": ("sanjeev_anims.png", 96, 100, 8),
 }
+# Disk colour per character: Ben's green cloak, Joseph's hot dog, Sanjeev's blue robe.
+BODY = {"ben": (74, 96, 44), "joseph": (176, 48, 40), "sanjeev": (40, 66, 150)}
 
-PAL = {
-    "O": (240, 160, 50), "S": (244, 200, 160), "K": (26, 22, 26), "R": (196, 48, 48),
-    "G": (120, 124, 134), "B": (96, 60, 36), "H": (106, 70, 44), "U": (52, 98, 186),
-    "W": (240, 240, 240), "N": (34, 38, 66), "T": (196, 140, 96), "E": (52, 150, 84),
-    "A": (178, 160, 112), "D": (40, 40, 44),
-}
-
-# Disk body colour per character (matches their shirt).
-BODY = {"ben": (150, 36, 40), "joseph": (36, 70, 150), "sanjeev": (30, 110, 62)}
-
+N = 48
+AVATAR_H = 24
 OUTLINE = (20, 18, 24, 255)
+LABEL = (236, 232, 218, 255)
 
 
 def shade(c, f):
-    return tuple(max(0, min(255, int(v * f))) for v in c) + (255,)
+    return tuple(max(0, min(255, int(v * f))) for v in c[:3]) + (255,)
+
+
+def avatar(who: str) -> Image.Image:
+    name, w, h, f = SOURCE[who]
+    im = Image.open(ROOT / "assets" / "party" / name).convert("RGBA").crop((f * w, 0, f * w + w, h))
+    im = im.crop(im.getbbox())
+    aw = max(1, round(im.width * AVATAR_H / im.height))
+    small = im.resize((aw, AVATAR_H), Image.LANCZOS)
+    # A little more colour and contrast so it still reads at this size.
+    rgb = ImageEnhance.Contrast(ImageEnhance.Color(small.convert("RGB")).enhance(1.15)).enhance(1.1)
+    small = Image.merge("RGBA", (*rgb.split(), small.getchannel("A")))
+    px = small.load()
+    for y in range(small.height):
+        for x in range(small.width):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r, g, b, 255) if a >= 110 else (0, 0, 0, 0)
+    return small
 
 
 def disk(who: str) -> Image.Image:
-    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     px = im.load()
     body = BODY[who]
-    for y in range(32):
-        for x in range(32):
-            # cut top-right corner (the 3.5" disk's angled corner)
-            if x + (31 - y) > 31 + 28:
+    cut = 4  # the angled top-right corner
+    last = N - 1
+    for y in range(N):
+        for x in range(N):
+            d = x - (last - cut) - y  # > 0 means outside the cut corner
+            if d > 0:
                 continue
-            edge = x in (0, 31) or y in (0, 31) or x + (31 - y) == 31 + 28
-            if edge:
+            if x in (0, last) or y in (0, last) or d == 0:
                 px[x, y] = OUTLINE
             else:
-                f = 1.0
-                if x == 1 or y == 1:
-                    f = 1.35
-                elif x == 30 or y == 30:
-                    f = 0.7
+                f = 1.3 if (x == 1 or y == 1) else (0.7 if (x == last - 1 or y == last - 1) else 1.0)
                 px[x, y] = shade(body, f)
-    # metal shutter
-    for y in range(1, 12):
-        for x in range(8, 24):
-            px[x, y] = shade((176, 180, 190), 1.2 if y == 1 else (0.75 if y == 11 or x == 23 else 1.0))
-    for y in range(3, 10):
-        for x in range(17, 21):
+    # metal shutter with its slot
+    for y in range(1, 16):
+        for x in range(12, 36):
+            f = 1.2 if y == 1 else (0.72 if (y == 15 or x == 35) else 1.0)
+            px[x, y] = shade((176, 180, 190), f)
+    for y in range(4, 13):
+        for x in range(26, 31):
             px[x, y] = shade((50, 52, 60), 1.0)
-    # write-protect hole and the little arrow corner
-    for y in (27, 28):
+    # write-protect hole
+    for y in (42, 43):
         for x in (3, 4):
             px[x, y] = OUTLINE
     # label
-    for y in range(14, 31):
-        for x in range(4, 28):
-            px[x, y] = (236, 232, 218, 255) if y > 14 else (210, 205, 190, 255)
-    # a couple of "written" lines on the label, right of the avatar
-    for y in (19, 23, 27):
-        for x in range(16, 26 if y != 27 else 22):
+    lx0, lx1, ly0, ly1 = 6, 42, 19, 46
+    for y in range(ly0, ly1 + 1):
+        for x in range(lx0, lx1 + 1):
+            px[x, y] = LABEL if y > ly0 else (205, 200, 186, 255)
+    for y in (26, 31, 36):
+        for x in range(26, 40 if y != 36 else 34):
             px[x, y] = (150, 150, 170, 255)
-    # avatar with outline, at label left
-    rows = AVATARS[who]
-    ox, oy = 5, 16
-    filled = {(x, y) for y, r in enumerate(rows) for x, ch in enumerate(r) if ch != "."}
+    # avatar, bottom of the label, left side, with an outline
+    a = avatar(who)
+    ox = 7 + max(0, (16 - a.width) // 2)
+    oy = ly1 - 1 - a.height
+    apx = a.load()
+    filled = {(x, y) for y in range(a.height) for x in range(a.width) if apx[x, y][3]}
     for (x, y) in filled:
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            n = (x + dx, y + dy)
-            if n not in filled:
-                X, Y = ox + 1 + n[0], oy + n[1]
-                if 4 <= X < 28 and 14 < Y < 31:
+            if (x + dx, y + dy) not in filled:
+                X, Y = ox + x + dx, oy + y + dy
+                if lx0 <= X <= lx1 and ly0 < Y <= ly1:
                     px[X, Y] = OUTLINE
     for (x, y) in filled:
-        px[ox + 1 + x, oy + y] = PAL[rows[y][x]] + (255,)
+        X, Y = ox + x, oy + y
+        if lx0 <= X <= lx1 and ly0 < Y <= ly1:
+            px[X, Y] = apx[x, y]
     return im
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for who in AVATARS:
+    for who in SOURCE:
         disk(who).save(OUT / f"floppy_{who}.png")
         print("wrote", OUT / f"floppy_{who}.png")

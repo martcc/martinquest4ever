@@ -10,10 +10,10 @@ extends Node2D
 const ORDER := ["ben", "joseph", "sanjeev"]
 const TITLES := {"ben": "The Shadow Born", "joseph": "The Glizzy Rabi", "sanjeev": "The Duke Wizard"}
 ## Title, name and chart colour per disk (the disk colours, brighter so they read on the dark screen).
-const COLORS := {"ben": Color(0.92, 0.36, 0.36), "joseph": Color(0.4, 0.6, 1.0), "sanjeev": Color(0.36, 0.8, 0.48)}
+const COLORS := {"ben": Color(0.6, 0.78, 0.36), "joseph": Color(0.95, 0.42, 0.36), "sanjeev": Color(0.42, 0.6, 1.0)}
 const DISK_X := 150.0
 const ROW_Y := [112.0, 272.0, 432.0]
-const SCALE := 4.0
+const SCALE := 2.75
 ## How far the chosen disk sticks out.
 const PICKED_SHIFT := 28.0
 const TITLE_X := 250.0
