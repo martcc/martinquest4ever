@@ -216,7 +216,7 @@ func _crawl_in(who: String, rx: float, after: Array = []) -> void:
 	var rest: Array = ([level.player] + level.followers).filter(func(o: PartyMember) -> bool: return o != m)
 	_walk_to(rest[0], rx - 200.0)
 	await _walk_to(rest[1], rx - 320.0)
-	await _walk_to(m, rx)
+	await _walk_to(m, rx + 4.0)   # lined up under the middle of the hole
 	m.face(1)
 	for o in rest:
 		o.face_towards(rx)
@@ -226,10 +226,17 @@ func _crawl_in(who: String, rx: float, after: Array = []) -> void:
 		await m.sprite.animation_finished
 	m.sprite.play(&"crouch_walk" if frames.has_animation(&"crouch_walk") else &"walk")
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(m, "position:x", rx + 34.0, 1.1)
-	tw.tween_property(m, "modulate", Color(0.1, 0.1, 0.12, 0.0), 1.1).set_ease(Tween.EASE_IN)
+	# Straight UP the screen into the hole (it sits above the floor line), shrinking a little as he
+	# goes deeper, darkening and fading out.
+	var y0 := m.position.y
+	var s0 := m.scale
+	tw.tween_property(m, "position:y", y0 - 78.0, 1.3)
+	tw.tween_property(m, "scale", s0 * 0.8, 1.3)
+	tw.tween_property(m, "modulate", Color(0.1, 0.1, 0.12, 0.0), 1.3).set_ease(Tween.EASE_IN)
 	await tw.finished
 	m.visible = false
+	m.position.y = y0
+	m.scale = s0
 	await get_tree().create_timer(0.6).timeout
 	if not after.is_empty():
 		for o in rest:
