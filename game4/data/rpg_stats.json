@@ -231,9 +231,9 @@
 		"star": {
 			"name": "STAR PLAYER",
 			"token": "mabel",
-			"hp": 14,
-			"atk": 3,
-			"def": 1,
+			"hp": 9,
+			"atk": 2,
+			"def": 0,
 			"attacks": [
 				{
 					"name": "MEGA SPIKE",
@@ -241,7 +241,7 @@
 				},
 				{
 					"name": "SHOCKWAVE SPIKE",
-					"power": -2,
+					"power": -3,
 					"all": true
 				}
 			],
