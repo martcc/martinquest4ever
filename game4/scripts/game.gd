@@ -20,6 +20,8 @@ const PARTY_INFO := {
 	"sanjeev": {"name": "SANJEEV", "color": Color(0.0, 0.325, 0.608), "line": "Where are we? What's going on?"},
 	"ben": {"name": "BEN", "color": Color(0.45, 0.52, 0.3), "line": "I'm a stupid monkey."},
 }
+## The black screen with the three typed quotes between the intro and the main menu.
+const QUOTES := "res://scenes/quotes.tscn"
 
 ## Where "Continue" takes you, per saved chapter.
 const CHAPTER_SCENES := {

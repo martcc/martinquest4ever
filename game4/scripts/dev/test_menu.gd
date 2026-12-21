@@ -13,6 +13,7 @@ const POINTS := [
 	["prologue_stall", "Prologue: at Jace, Mary loses patience fast (3 s waits)"],
 	["prologue_win", "Prologue: next to Jace, he has 1 HP (win ending)"],
 	["prologue_lose", "Prologue: next to Jace, Martin has 1 HP (death ending)"],
+	["quotes", "Transition: black screen + quotes after the intro, then main menu"],
 	["main_menu", "Main menu"],
 	["character_select", "Chapter 1: character select"],
 	["courtyard", "Chapter 1: GSSM, wake up in the courtyard (as Joseph, bag emptied)"],
@@ -132,6 +133,10 @@ func jump(point: String) -> void:
 			Game.change_scene(Game.SCREENSAVER, 0.2, 0.4)
 		"title":
 			Game.change_scene(Game.TITLE, 0.2, 0.4)
+		"quotes":
+			if not Game.intro_done():
+				Game.set_prologue_outcome("protect_yes")
+			Game.change_scene(Game.QUOTES, 0.2, -1.0)
 		"main_menu":
 			Game.change_scene(Game.MAIN_MENU, 0.2, 0.4)
 		"character_select":

@@ -115,7 +115,7 @@ func _run() -> void:
 				await _wait(0.2)
 			await _finish_dialogue(t)
 	print("[autopilot] done")
-	await _report(8.0)
+	await _report(40.0)  # the ending crash, then the quotes, then the menu
 
 
 ## Prints which scene the game is on and what the save says.

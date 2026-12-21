@@ -31,6 +31,8 @@ signal _picked(index: int)
 ## depth (further back = higher up and smaller). [x, feet y, scale]
 const PARTY_SPOTS := [[100.0, 372.0, 0.70], [255.0, 410.0, 0.78], [410.0, 452.0, 0.86]]
 const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 2.2]]
+## Where the spot scales would reach zero: every spot's scale is proportional to (y - DEPTH_Y0).
+const DEPTH_Y0 := 22.0
 ## Enemies with finished animation strips instead of a token. Strips are rows of frames, facing
 ## right, 100 px tall, feet 2 px above the bottom; "scale" is art px -> screen px at the front party
 ## spot (same as the party, 2.75), so a spot's token scale is divided by ENEMY_TO_PARTY.
@@ -591,7 +593,8 @@ func _refresh() -> void:
 		if c["zap"] != null and not c["zap"]["down"]:
 			note += "ZAPPING  "
 		if c["id"] == "sanjeev":
-			note += "MONKEY %s" % ("MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]])
+			if _has_monkey():
+				note += "MONKEY %s" % ("MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]])
 		sl["note"].text = note
 	if not _current.is_empty() and _current["side"] == "party":
 		_set_bar(_turn_bars["hp"], _current["hp"], _current["max"])
@@ -601,7 +604,12 @@ func _refresh() -> void:
 
 
 func _monkey() -> Dictionary:
-	return RPG.member("sanjeev")["monkey"]
+	return RPG.member("sanjeev").get("monkey", {})
+
+
+## Monkey Mode only exists while Sanjeev has a "monkey" block in rpg_stats.json (moves are being redone).
+func _has_monkey() -> bool:
+	return not _monkey().is_empty()
 
 
 # ------------------------------------------------------------------ flow
@@ -659,7 +667,7 @@ func _party_turn(c: Dictionary) -> void:
 		await _joseph_start(c)
 		if c["down"]:
 			return
-	if c["id"] == "sanjeev" and monkey_turns == 0 and monkey_meter >= int(_monkey()["meter"]):
+	if c["id"] == "sanjeev" and _has_monkey() and monkey_turns == 0 and monkey_meter >= int(_monkey()["meter"]):
 		monkey_turns = int(_monkey()["turns"])
 		monkey_meter = 0
 		(c["node"] as Node2D).modulate = Color(1.0, 0.75, 0.5)
@@ -873,7 +881,7 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	if act.has("provoke"):
 		var sj: Variant = _member("sanjeev")
 		_say("Ben: \"Take 10 or give 10, Sanjeev.\"")
-		if sj != null and not sj["down"] and monkey_turns == 0:
+		if sj != null and not sj["down"] and _has_monkey() and monkey_turns == 0:
 			monkey_meter = mini(int(_monkey()["meter"]), monkey_meter + int(act["provoke"]))
 			_say("Ben: \"Take 10 or give 10, Sanjeev.\"  Sanjeev is getting angry.")
 		_refresh()
@@ -952,8 +960,11 @@ func _walk(node: Node2D, to: Vector2, z: int) -> void:
 	elif node is AnimatedSprite2D:
 		(node as AnimatedSprite2D).play(&"walk")
 	node.z_index = z
-	var tw := create_tween()
+	# Further back is smaller: the spot scales grow in step with the distance below DEPTH_Y0, so a
+	# fighter walking forward or back to someone in another row grows or shrinks to match them.
+	var tw := create_tween().set_parallel()
 	tw.tween_property(node, "position", to, time)
+	tw.tween_property(node, "scale", node.scale * (to.y - DEPTH_Y0) / (node.position.y - DEPTH_Y0), time)
 	await tw.finished
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"idle")
@@ -1331,7 +1342,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		await _wait(0.25)
 	_refresh()
 	if t["side"] == "party" and dmg > 0:
-		if t["id"] == "sanjeev" and monkey_turns == 0:
+		if t["id"] == "sanjeev" and _has_monkey() and monkey_turns == 0:
 			monkey_meter = mini(int(_monkey()["meter"]), monkey_meter + 1)
 		if t["id"] == "joseph" and t["zap"] != null:
 			t["zap"] = null
