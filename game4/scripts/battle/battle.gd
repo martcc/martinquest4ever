@@ -442,7 +442,7 @@ func _setup() -> void:
 	for i in list.size():
 		var e: Dictionary = RPG.stats["enemies"][list[i]]
 		var spot: Array = ENEMY_SPOTS[i]
-		_shadow(spot, 1.0 / 3.0)
+		var shadow := _shadow(spot, 1.0 / 3.0)
 		var t: Node2D
 		var height: float
 		if ENEMY_ART.has(list[i]):
@@ -470,6 +470,7 @@ func _setup() -> void:
 			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
+		c["shadow"] = shadow
 		enemies.append(c)
 	_rank()
 	_refresh()
@@ -544,7 +545,7 @@ func _draw_floor(n: Node2D) -> void:
 	n.draw_line(Vector2(0, 432), Vector2(1024, 432), Color(0.85, 0.82, 0.75, 0.7), 3.0)
 
 
-func _shadow(spot: Array, mul := 1.0) -> void:
+func _shadow(spot: Array, mul := 1.0) -> Polygon2D:
 	var sh := Polygon2D.new()
 	var pts := PackedVector2Array()
 	var w: float = 60.0 * float(spot[2]) * mul
@@ -555,6 +556,7 @@ func _shadow(spot: Array, mul := 1.0) -> void:
 	sh.color = Color(0, 0, 0, 0.45)
 	sh.position = Vector2(spot[0], spot[1])
 	_stage.add_child(sh)
+	return sh
 
 
 func _hp_bar(center: Vector2) -> Dictionary:
@@ -1590,6 +1592,41 @@ func _hide_fighter_ui(c: Dictionary) -> void:
 			(c["badge"][k] as CanvasItem).visible = false
 
 
+## Coach has called his STAR PLAYER: the beaten volleyball players (Mabel, Kevius) scramble up and
+## run off the right edge of the screen. They stay in the enemy list (down), just hidden.
+func _lackeys_run_off() -> void:
+	var runners: Array = []
+	for e in enemies:
+		if e["id"] in ["mabel", "kevius"] and e.has("node"):
+			runners.append(e)
+	if runners.is_empty():
+		return
+	for e in runners:
+		_hide_fighter_ui(e)
+		var n := e["node"] as AnimatedSprite2D
+		create_tween().tween_property(n, "modulate", Color.WHITE, 0.2)
+		n.play(&"idle")
+	await _wait(0.35)
+	var run := create_tween().set_parallel()
+	for e in runners:
+		var n := e["node"] as AnimatedSprite2D
+		n.flip_h = false   # art faces right: off they go
+		n.speed_scale = 1.8
+		n.play(&"walk")
+		var dist := 1180.0 - n.position.x
+		run.tween_property(n, "position:x", 1180.0, dist / 560.0)
+		if e.has("shadow"):   # the floor shadow runs off with them
+			run.tween_property(e["shadow"], "position:x", 1180.0, dist / 560.0)
+	await run.finished
+	for e in runners:
+		var n := e["node"] as AnimatedSprite2D
+		n.visible = false
+		if e.has("shadow"):
+			(e["shadow"] as CanvasItem).visible = false
+		n.speed_scale = 1.0
+		n.stop()
+
+
 ## The whole team is down: Coach O'Connor gets back up, says he didn't want to do this, blows his
 ## whistle and calls his STAR PLAYER. Anne Hacket walks out slowly, stops, hulks out, and joins the
 ## fight; Coach runs to the back corner and stops being an enemy.
@@ -1618,6 +1655,7 @@ func _star_player_arrives() -> void:
 		await cn.animation_finished
 		cn.play(&"idle")
 	await level.say_lines(boss.get("call", []))
+	await _lackeys_run_off()
 
 	# Anne Hacket walks in slowly from the right and stops at her spot.
 	var id: String = boss["enemy"]
