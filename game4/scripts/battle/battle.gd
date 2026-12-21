@@ -1003,7 +1003,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		t["down"] = true
 		t["shield"] = 0
 		if t["side"] == "party":
-			(t["node"] as PartyMember).lie_down()
+			(t["node"] as PartyMember).knock_down()
 			t["zap"] = null
 			if t["id"] == "sanjeev" and monkey_turns > 0:
 				monkey_turns = 0
