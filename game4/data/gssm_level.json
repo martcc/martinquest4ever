@@ -19,13 +19,13 @@
 		"gym": {
 			"name": "THE GYM", "width": 2048, "map": [0.18, 0.78],
 			"things": [
-				{"id": "courtyard_door", "kind": "door", "x": 1880, "label": "COURTYARD", "to": "courtyard:gym_door"},
+				{"id": "courtyard_door", "kind": "door", "x": 1880, "edge": "right", "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
 				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym"},
 				{"id": "volley_bin", "kind": "loot", "x": 760, "label": "VOLLEYBALL BIN", "items": [["Banana", 1]],
 					"lines": [["DM", "Under the deflated volleyballs, somebody stashed a banana."]]},
 				{"id": "racks", "kind": "inspect", "x": 360, "label": "WEIGHT RACKS",
 					"lines": [["DM", "The squat rack is bent in half."]]},
-				{"id": "hall_door", "kind": "door", "x": 140, "label": "HALLWAY", "to": "west_hall:gym_door"}
+				{"id": "hall_door", "kind": "door", "x": 140, "edge": "left", "after": "gym/fight", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door"}
 			]
 		},
 		"west_hall": {

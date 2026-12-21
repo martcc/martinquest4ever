@@ -1,8 +1,8 @@
 """Draws assets/gssm/bg_gym.png: the ruined GSSM gym, 512 x 150 pixel art (shown 4x, 2048 wide).
 Built from Martin's photos of the real gym: white cinder-block walls, the navy notched band high on
 the wall, telescoping bleachers (grey planks on navy risers, black aisle rails, a wooden kick strip,
-wheelchair signs), navy EAGLES championship banners, a volleyball net, honey wood floor with navy
-lines and the tan SCIENCE / MATHEMATICS lettering along the baseline. The bleachers face you square
+wheelchair signs), navy EAGLES championship banners (2019-2022), a volleyball net, honey wood floor
+with navy lines and a navy band along the baseline. The bleachers face you square
 on, in line with the side-scrolling view. Then everything is wrecked: grime, peeling paint, cracks,
 holes in the roof letting light in, fallen banners and ceiling panels, broken planks, a torn net,
 warped boards and debris.
@@ -60,7 +60,7 @@ FONT = {
     "N": "110101101101101", "O": "010101101101010", "P": "110101110100100", "R": "110101110101101",
     "S": "011100010001110", "T": "111010010010010", "V": "101101101101010", "X": "101101010101101",
     "0": "111101101101111", "1": "010110010010111", "2": "110001010100111", "3": "110001010001110",
-    "4": "101101111001001", "5": "111100110001110", " ": "000000000000000",
+    "4": "101101111001001", "5": "111100110001110", "9": "111101111001111", " ": "000000000000000",
 }
 
 
@@ -148,7 +148,7 @@ for y in range(72, FLOOR_Y):
 rect(484, 72, 488, FLOOR_Y, (48, 64, 96))      # the open leaf, edge on
 
 # championship banners on the grey band
-BANNERS = [(6, "2021"), (30, "2021"), (54, "2022"), (78, "2023"), (102, "2024"), (126, "2025")]
+BANNERS = [(6, "2019"), (30, "2020"), (54, "2020"), (78, "2021"), (102, "2021"), (126, "2022")]
 for i, (bx, yr) in enumerate(BANNERS):
     if i == 2:
         continue                                 # this one is on the floor
@@ -166,7 +166,7 @@ bx = 126
 rect(bx, 27, bx + 19, 50, (150, 150, 152))
 for k in range(22):
     rect(bx + 2 + k // 3, 28 + k, bx + 10 + k // 2, 29 + k, (32, 52, 104))
-text(bx + 5, 34, "25", (220, 222, 230))
+text(bx + 5, 34, "22", (220, 222, 230))
 
 # VISITORS banner on the notched band, torn
 rect(300, 9 + WALL_TOP - 6, 340, 26, (24, 40, 84))
@@ -295,11 +295,8 @@ for y in range(FLOOR_Y, H):
 for _ in range(1800):                                     # grain
     x, y = rnd.randrange(W), rnd.randrange(FLOOR_Y, H)
     shade(x, y, x + rnd.randrange(2, 7), y + 1, rnd.uniform(0.9, 1.08))
-# navy baseline band with the lettering
+# navy baseline band
 rect(0, FLOOR_Y + 3, W, FLOOR_Y + 10, (34, 46, 78))
-x = 20
-for word in ("SCIENCE", "MATHEMATICS", "SCIENCE", "MATHEMATICS"):
-    x = text(x, FLOOR_Y + 4, word, (196, 176, 120), gap=3) + 30
 # court lines
 rect(0, FLOOR_Y + 20, W, FLOOR_Y + 21, (226, 222, 206))
 rect(0, FLOOR_Y + 33, W, FLOOR_Y + 34, (40, 52, 84))
@@ -314,7 +311,7 @@ for x in range(W):                                        # centre circle, squas
 # fallen banner on the floor
 for k in range(20):
     rect(52 + k, FLOOR_Y + 14 + k // 6, 53 + k, FLOOR_Y + 19 + k // 6, (32, 52, 104))
-text(56, FLOOR_Y + 15, "22", (200, 204, 216))
+text(56, FLOOR_Y + 15, "20", (200, 204, 216))
 # warped boards: lifted ridges with shadows
 for _ in range(14):
     x, y = rnd.randrange(0, W - 30), rnd.randrange(FLOOR_Y + 12, H - 3)

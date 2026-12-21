@@ -165,7 +165,8 @@ func _build_marks() -> void:
 	_glints.clear()
 	_edges.clear()
 	for t: Dictionary in area["things"]:
-		if t.has("edge"):
+		# "after": a flag that has to be set first (the gym's way on only glows once the fight is won)
+		if t.has("edge") and (not t.has("after") or RPG.has_flag(t["after"])):
 			_add_edge_exit(t)
 		if t["kind"] == "hidden" and _seen(t) and not _done(t):
 			_add_glint(t)
@@ -694,6 +695,7 @@ func _start_battle(t: Dictionary) -> void:
 	b.queue_free()
 	RPG.set_flag(_key(t))
 	_refresh_bag()
+	_build_marks()   # exits that wait for this fight light up
 	if RPG.any_level_up():
 		toast("LEVEL UP!  TAB: MENU")
 	_end()
