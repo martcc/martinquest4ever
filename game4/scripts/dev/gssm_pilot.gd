@@ -63,6 +63,8 @@ func _run() -> void:
 	await _tap(KEY_E)
 	await _wait(1.2)
 	print("[pilot] area: ", lvl.area_id)
+	# Talk through the gym's entrance lines (Joseph, then Sanjeev about the rubble).
+	await _settle(true)
 	await _shot("gym")
 	# Walk left into the battle.
 	_press(KEY_A)
