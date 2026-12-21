@@ -5,17 +5,15 @@
 		"courtyard": {
 			"name": "THE COURTYARD", "width": 1668, "map": [0.5, 0.62], "outdoor": true,
 			"things": [
-				{"id": "pile", "kind": "inspect", "x": 1412, "label": "PILE OF BODIES", "flies": true,
-					"lines": [["DM", "A giant pile of bodies is heaped against the front doors."], ["DM", "It stinks."],
-						["DM", "You look closer at the faces."], ["DM", "They're the teachers. All of them, piled up."]]},
+				{"id": "pile", "kind": "inspect", "x": 1412, "label": "PILE OF BODIES", "flies": true, "scene": "pile"},
 				{"id": "front_doors", "kind": "blocked", "x": 1578, "label": "FRONT DOORS",
 					"lines": [["DM", "The bodies are piled up against the doors. You'll have to find another way in."]]},
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:courtyard_door"},
 				{"id": "ash", "kind": "hidden", "x": 1101, "label": "SOMETHING IN THE RUBBLE", "item": "Silver",
-					"tiers": [[5, 0, [["DM", "Just ash and broken glass."]]],
-						[10, 1, [["DM", "Half buried in the rubble: a silver coin."]]],
-						[15, 2, [["DM", "Half buried in the rubble: two silver coins."]]],
-						[20, 3, [["DM", "Half buried in the rubble: three silver coins."]]]]}
+					"tiers": [[5, 0, [["DM", "You dig around the rubble looking for anything useful..."], ["DM", "But you don't find anything."]]],
+						[10, 1, [["DM", "You dig around the rubble looking for anything useful..."], ["DM", "You find [b]1 Silver Coin[/b] sifting through the dirt!"]]],
+						[15, 2, [["DM", "You dig around the rubble looking for anything useful..."], ["DM", "You find [b]2 Silver Coins[/b] sifting through the dirt!"]]],
+						[20, 3, [["DM", "You dig around the rubble looking for anything useful..."], ["DM", "You find [b]3 Silver Coins[/b] sifting through the dirt!"]]]]}
 			]
 		},
 		"gym": {

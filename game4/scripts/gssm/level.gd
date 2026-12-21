@@ -13,6 +13,7 @@ const HINT_BAR_Y := 556.0
 const GROUND_Y := 536.0
 const WAKE_SCENE := preload("res://scripts/gssm/wake_scene.gd")
 const FLIES := preload("res://scripts/gssm/flies.gd")
+const PILE_SCENE := preload("res://scripts/gssm/pile_scene.gd")
 ## Where the other two wake up in the courtyard, scattered away from you (x, from where you lie).
 const WAKE_SPOTS := [-390.0, 260.0]
 ## How close you have to be to use something.
@@ -26,7 +27,6 @@ const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
-const DM_COLOR := Color(0.72, 0.66, 0.86)
 
 var area_id := ""
 var area: Dictionary = {}
@@ -513,6 +513,13 @@ func _use(t: Dictionary) -> void:
 		"door":
 			await _go_through(t)
 		"inspect":
+			if t.get("scene", "") == "pile":
+				var scene := PILE_SCENE.new()
+				scene.level = self
+				scene.thing = t
+				add_child(scene)
+				await scene.play()
+				scene.queue_free()
 			await say_lines(t.get("lines", []))
 			if t.has("check"):
 				await _skill_check(t)
@@ -653,7 +660,8 @@ func say_lines(lines: Array) -> void:
 		# optional third entry: a different portrait for this one line
 		var face: String = String(l[2]) if l.size() > 2 else ""
 		if who == "DM":
-			await _talk_box.say("DM", DM_COLOR, l[1], VOICE_PITCH["DM"], "")
+			# narration: no name, no portrait, plain text in a black-edged box
+			await _talk_box.say("", Color.BLACK, l[1], VOICE_PITCH["DM"], "")
 		elif not Game.PARTY_INFO.has(who):
 			# anyone outside the party (an enemy shouting mid-fight): their name as written, red tag
 			await _talk_box.say(who, Color(0.75, 0.2, 0.18), l[1], 0.7, "")

@@ -91,6 +91,8 @@ const SIDE_IDLE := {"ben": ["walk", 0], "joseph": ["walk", 3], "sanjeev": ["cast
 @export var id := "joseph"
 @export var speed := 220.0
 var controllable := false
+## True while a cutscene drives this character's animations (so idle isn't forced on it).
+var scripted := false
 var min_x := 0.0
 var max_x := 100000.0
 ## +1 facing right, -1 facing left.
@@ -239,7 +241,7 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if not sprite.animation in [&"idle", &"down", &"wake", &"rifle", &"puke_in", &"puke"]:
+		if not scripted and not sprite.animation in [&"idle", &"down", &"wake", &"rifle", &"puke_in", &"puke"]:
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")
