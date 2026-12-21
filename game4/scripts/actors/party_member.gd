@@ -25,6 +25,12 @@ const ART := {
 		"crouch": [[10, 11, 12, 13], 14.0, false],
 		"crouch_idle": [[13], 1.0, true],
 		"crouch_walk": [[14, 15, 16, 17, 18, 19, 20, 21], 1000.0 / 150.0, true],
+		"strips": {
+			# Knocked out: takes a knee, leaning on his bow, then looks up.
+			"down": ["res://assets/party/ben_down.png", 128, [0, 1, 2, 3], 1000.0 / 170.0],
+			# Melee: stabs with an arrow held like a dagger.
+			"attack": ["res://assets/party/ben_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
+		},
 	},
 	"sanjeev": {
 		"tex": "res://assets/party/sanjeev_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 77 px to the hat brim -> 6'0"
@@ -34,6 +40,13 @@ const ART := {
 		"crouch": [[12, 13, 14, 15], 14.0, false],
 		"crouch_idle": [[15], 1.0, true],
 		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 150.0, true],
+		"strips": {
+			# Knocked out: goes stiff and falls flat on his back, no stagger.
+			"down": ["res://assets/party/sanjeev_down.png", 176, [0, 1, 2, 3, 4], 1000.0 / 90.0],
+			# Melee: staff poke. Magic: points the wand and casts.
+			"attack": ["res://assets/party/sanjeev_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
+			"cast": ["res://assets/party/sanjeev_cast.png", 96, [0, 1, 2, 3, 3], 1000.0 / 160.0],
+		},
 	},
 	"joseph": {
 		"tex": "res://assets/party/joseph_anims.png", "w": 96, "h": 120, "scale": 2.75,  # 74 px kippah to soles -> 5'10"
@@ -45,6 +58,12 @@ const ART := {
 		"crouch_idle": [[11], 1.0, true],
 		"crouch_walk": [[12, 13, 14, 15], 1000.0 / 200.0, true],
 		"staff_raise": [[16, 17, 18, 19], 1000.0 / 250.0, false],
+		"strips": {
+			# Knocked out: sits down on the floor and reads the Torah.
+			"down": ["res://assets/party/joseph_down.png", 144, [0, 1, 2, 3], 1000.0 / 220.0],
+			# Melee: a punch, hot dog staff still in his other hand.
+			"attack": ["res://assets/party/joseph_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
+		},
 	},
 }
 const CROUCH_SPEED := 0.45
@@ -122,6 +141,20 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 			at.atlas = tex
 			at.region = Rect2(i * art["w"], 0, art["w"], art["h"])
 			frames.add_frame(anim, at)
+	# Extra one-shot animations in their own strips: name -> [texture, frame width, frames, fps].
+	# Same height and feet line as the main strip; frames are centred like the main ones.
+	var strips: Dictionary = art.get("strips", {})
+	for anim in strips:
+		var st: Array = strips[anim]
+		var stex: Texture2D = load(st[0])
+		frames.add_animation(anim)
+		frames.set_animation_speed(anim, st[3])
+		frames.set_animation_loop(anim, false)
+		for i in st[2]:
+			var at := AtlasTexture.new()
+			at.atlas = stex
+			at.region = Rect2(i * st[1], 0, st[1], art["h"])
+			frames.add_frame(anim, at)
 	return frames
 
 
@@ -149,7 +182,7 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not controllable:
-		if sprite.animation != &"idle":
+		if sprite.animation != &"idle" and sprite.animation != &"down":
 			sprite.play(&"idle")
 		return
 	var dir := Input.get_axis(&"move_left", &"move_right")
@@ -192,8 +225,24 @@ func lie_down() -> void:
 	sprite.position = Vector2(0, -8 * pixel_scale(id))
 
 
-## Sits up and stands, pivoting on the feet.
+## Knocked out in a fight: the character's own "down" animation (Ben takes a knee, Sanjeev falls
+## flat, Joseph sits and reads), held on its last frame. Falls back to lying on his back.
+func knock_down() -> void:
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	if sprite.sprite_frames.has_animation(&"down"):
+		sprite.play(&"down")
+	else:
+		lie_down()
+
+
+## Sits up and stands, pivoting on the feet. After knock_down, plays the down animation backwards.
 func get_up(time := 0.7) -> void:
+	if sprite.animation == &"down":
+		sprite.play_backwards(&"down")
+		await sprite.animation_finished
+		sprite.play(&"idle")
+		return
 	var tw := create_tween().set_parallel()
 	tw.tween_property(sprite, "rotation", 0.0, time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(sprite, "position", Vector2.ZERO, time)
