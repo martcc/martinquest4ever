@@ -61,7 +61,7 @@ const LINES := {
 		["joseph", "I don't think you're a normal archer. You just slipped into your own shadow."],
 		["sanjeev", "[b]The Shadow Born.[/b]"],
 		["joseph", "Maybe we can all do stuff like that?"],
-		["player", "Now isn't the time to think about that though, we need to figure out what the hell is going on."],
+		["player", "Now isn't the time to think about that, we need to figure out what the hell is going on."],
 		["player", "Let's stick together for now."],
 	],
 }
