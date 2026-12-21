@@ -152,6 +152,7 @@ func _enter_area(id: String, x: float) -> void:
 	_camera.position = Vector2(player.position.x, 300.0)
 	_camera.reset_smoothing()
 	_searched.clear()
+	RPG.set_flag("visited/" + id)
 	_build_marks()
 	_map.queue_redraw()
 	RPG.set_place(id, player.position.x)
@@ -229,6 +230,9 @@ func _add_edge_exit(t: Dictionary) -> void:
 	name_label.size = box.size
 	box.add_child(name_label)
 	box.modulate.a = 0.0
+	# No name over the way into somewhere you've never been ("always_title": true overrides).
+	var dest := String(t.get("to", "")).get_slice(":", 0)
+	box.visible = dest == "" or RPG.has_flag("visited/" + dest) or t.get("always_title", false)
 	_marks.add_child(box)
 	_edges.append({"thing": t, "glow": glow, "box": box, "left": left, "at_door": at_door})
 

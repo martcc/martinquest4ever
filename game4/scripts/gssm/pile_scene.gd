@@ -17,15 +17,15 @@ const LINES := {
 	],
 	"no": [
 		["ben", "Alright, relax. I won't go in."],
-		["sanjeev", "Stop messing around Benjamin. Let's find a way inside."],
+		["sanjeev", "Stop messing around, Benjamin. Let's find a way inside."],
 		["sanjeev", "Maybe we can find help in the school."],
-		["joseph", "Well we won't be able to go this way. The bodies are blocking the door."],
+		["joseph", "Well, we won't be able to go this way. The bodies are blocking the door."],
 		["sanjeev", "Fine, we'll just find another way in. [b]We can go around.[/b]"],
 	],
 	"again": [["sanjeev", "LET'S FIND A WAY INSIDE!"]],
 	"yes_joseph": [["joseph", "I agree with Benjamin. They could have something useful on them."]],
 	"yes_sanjeev": [["sanjeev", "Alright, fine. But be quick. These flies keep landing on my robe."]],
-	"digging": [["sanjeev", "This so gross..."]],
+	"digging": [["sanjeev", "This is so gross..."]],
 	"is_that": [["ben", "... Is that ..."]],
 	"what": [["joseph", "Benjamin? What is it??"]],
 	"see": [
@@ -39,15 +39,20 @@ const LINES := {
 		["joseph", "NO!!!!!!"],
 		["joseph", "MRS. BUNN!!!!!!!!!!!!!!!!!!!!!!!!!"],
 		["ben", "What sick bastard would do something like this?"],
-		["sanjeev", "I don't know what's going on at this school, or why we're here, but something seriously fucked up is going on here."],
+		["sanjeev", "I don't know what's going on at this school, or why we're here, but something seriously fucked up is happening."],
 		["sanjeev", "We need to find a way out of here, Benjamin."],
 		["sanjeev", "I have this terrible feeling that something is watching us."],
 	],
-	"ben_ok": [["ben", "You're right Sanjeev. I need to keep it together. Let's find a way inside."]],
+	"ben_ok": [["ben", "You're right, Sanjeev. I need to keep it together. Let's find a way inside."]],
 }
 
 const CLOSEUP := preload("res://assets/gssm/closeup_sris.png")
 const REVEAL := preload("res://assets/sfx/reveal.wav")
+## High suspense whine that creeps in under the close-up.
+const UNEASY := preload("res://assets/sfx/uneasy.wav")
+const PUKE := preload("res://assets/sfx/puke.wav")
+## When to start puke.wav in puke_in: its retch leads in, so the gush lands on the gush frames.
+const PUKE_DELAY := 0.3
 
 @export var walk_speed := 200.0
 @export var dig_time := 3.5
@@ -92,6 +97,11 @@ func play() -> void:
 
 	Game.log_beat("gssm: pile, Ben keeps looking")
 	await level.say_lines(LINES["yes_sanjeev"] if level.player.id == "sanjeev" else LINES["yes_joseph"])
+	# The other two step out to either side of him, so he's never hidden while he digs.
+	_walk_to(san, pile_x - 150.0)
+	await _walk_to(jo, pile_x + 150.0)
+	san.face_towards(ben.position.x)
+	jo.face_towards(ben.position.x)
 	ben.face(1)
 	_start_digging(ben)
 	await get_tree().create_timer(1.2).timeout
@@ -115,6 +125,11 @@ func play() -> void:
 	jo.face(1)
 	await get_tree().create_timer(0.6).timeout
 	await level.say_lines(LINES["see"])
+	var whine := AudioStreamPlayer.new()
+	whine.stream = UNEASY
+	whine.volume_db = -6.0
+	add_child(whine)
+	whine.play()
 	var pic := await _show_closeup()
 	await level.say_lines(LINES["sris"])
 	var boom := AudioStreamPlayer.new()
@@ -124,6 +139,9 @@ func play() -> void:
 	boom.play()
 	await get_tree().create_timer(1.6).timeout
 	pic.queue_free()   # hard cut back
+	var fade := create_tween()
+	fade.tween_property(whine, "volume_db", -60.0, 0.4)
+	fade.tween_callback(whine.queue_free)
 	await get_tree().create_timer(0.5).timeout
 	san.face_towards(ben.position.x)
 	jo.face_towards(ben.position.x)
@@ -184,8 +202,16 @@ func _stop_digging(ben: PartyMember) -> void:
 func _start_puking(ben: PartyMember) -> void:
 	var frames := ben.sprite.sprite_frames
 	if frames.has_animation(&"puke"):
+		# "puke_in": hand to mouth and the one real heave that leaves the puddle (the sound goes
+		# with it, once); "puke" then loops dry heaves over the puddle.
 		if frames.has_animation(&"puke_in"):
 			ben.sprite.play(&"puke_in")
+			var sfx := AudioStreamPlayer.new()
+			sfx.stream = PUKE
+			sfx.volume_db = -3.0
+			add_child(sfx)
+			get_tree().create_timer(PUKE_DELAY).timeout.connect(sfx.play)
+			sfx.finished.connect(sfx.queue_free)
 			await ben.sprite.animation_finished
 		if _puking:
 			ben.sprite.play(&"puke")

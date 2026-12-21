@@ -16,7 +16,7 @@ const LINES := {
 	"standing": [["player", "I need to get it together..."]],
 	"eyes_closed": [
 		["player", "..."],
-		["player", "Ok... on three..."],
+		["player", "Okay... on three..."],
 		["player", "One..."],
 		["player", "Two..."],
 	],
@@ -28,7 +28,7 @@ const LINES := {
 	"huddle_1": [
 		["joseph", "Bro... what happened to the school?", "joseph_old"],
 		["sanjeev", "Benjamin, what's going on?"],
-		["ben", "Sanjeev. If I knew I would tell you."],
+		["ben", "Sanjeev, if I knew, I would tell you."],
 		["ben", "I woke up here, same as you."],
 		["sanjeev", "Well... why am I wearing these robes... and..."],
 	],
@@ -43,12 +43,12 @@ const LINES := {
 		["ben", "I don't know. But it's clear a lot of things have changed since graduation."],
 		["joseph", "Does anyone remember how we got here?"],
 		["joseph", "Or how we got into these clothes?"],
-		["sanjeev", "Joseph, why do you have a Yamaca on? I thought you got arrested at Columbia protesting for Palestine?"],
+		["sanjeev", "Joseph, why do you have a yamaca on? I thought you got arrested at Columbia protesting for Palestine?"],
 		["joseph", "Dude, I don't know."],
 		["joseph", "I also have this Glizzy Staff?"],
 		["ben", "You must be some sort of [b]Glizzy Rabi[/b]."],
 		["ben", "And Sanjeev, you're wearing a blue robe, you're, like, the [b]Duke Wizard[/b]?"],
-		["sanjeev", "Ok, and what are you?"],
+		["sanjeev", "Okay, and what are you?"],
 		["ben", "Ummm. [b]Archer Guy[/b]?"],
 	],
 	# (Ben slips into his shadow)
@@ -56,7 +56,7 @@ const LINES := {
 	# (Ben comes back out in the same spot)
 	"huddle_4": [
 		["sanjeev", "BENJAMIN! DON'T EVER DO THAT AGAIN!"],
-		["joseph", "What the hell was that Benjamin?"],
+		["joseph", "What the hell was that, Benjamin?"],
 		["ben", "I have no idea... it just kinda happened."],
 		["joseph", "I don't think you're a normal archer. You just slipped into your own shadow."],
 		["sanjeev", "[b]The Shadow Born.[/b]"],
