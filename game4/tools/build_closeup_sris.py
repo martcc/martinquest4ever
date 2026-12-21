@@ -4,7 +4,7 @@ the courtyard pile (1280 x 720).
 The photo is a Diffus render (Flux.2 Klein, made-up person, no real face) saved as
 assets/gssm/source/closeup_photo.jpg. On top of it this draws the blue lanyard round his neck and
 the pixel-art faculty ID ("GSSM / DR. SRIS"), the same badge as the painted fallback
-(tools/build_closeup_sris_painted.py), then pixelates the whole frame (320 wide by default) to match the game.
+(tools/build_closeup_sris_painted.py), then pixelates the whole frame (256 wide, 32 colours by default) to match the game.
 Run from game4/:  python tools/build_closeup_sris.py [width]
 """
 from pathlib import Path
@@ -68,12 +68,13 @@ d.rounded_rectangle((CLIP[0] - 9, CLIP[1] - 14, CLIP[0] + 9, CLIP[1] + 4), 4, fi
 # ------------------------------------------------------------------ pixelate the whole frame
 # Corpse, lanyard and badge together, shrunk to PIXEL_W wide and cut to a small palette, like every
 # other picture in the game.
-PIXEL_W = int(sys.argv[1]) if len(sys.argv) > 1 else 320
+PIXEL_W = int(sys.argv[1]) if len(sys.argv) > 1 else 256
 PIXEL_H = PIXEL_W * 9 // 16
 small = photo.resize((PIXEL_W, PIXEL_H), Image.BOX)
 arr = np.asarray(small).astype(np.float32)
 arr = arr * 0.9 + arr.mean(-1, keepdims=True) * 0.1
 small = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
-small = small.quantize(colors=96, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")
+COLORS = int(sys.argv[2]) if len(sys.argv) > 2 else 32
+small = small.quantize(colors=COLORS, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")
 small.save(OUT)
 print("wrote", OUT, small.size)
