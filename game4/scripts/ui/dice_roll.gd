@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Dice popups.
 ##   await dice.ask("ROLL PERCEPTION?", "SANJEEV  +2")                  -> true for YES
 ##   await dice.check("PERCEPTION (BEN)", Dice.d20(), 2, 12, "DC")      -> true on a pass
+##   await dice.raw("PERCEPTION")                                       -> the face rolled, 1-20
 ##   await dice.damage("RIZZ BOLT", Dice.roll("1d12"))
 ## check() throws a real d20: a 3D die tumbles across a tray with physics, slowed down, and the
 ## face that ends up on top is the roll (the d passed in only matters for advantage/disadvantage,
@@ -461,6 +462,8 @@ func check(title: String, d: Dictionary, mod: int, target: int, target_name := "
 	if rolls.size() > 1:
 		other = str(rolls[1] if rolls[0] == kept else rolls[0])
 	var math := "%d %s = %d   vs %s %d" % [kept, Dice.mod_text(mod), total, target_name, target]
+	if mod == 0:
+		math = "ROLLED %d   NEEDED %d" % [kept, target]
 	await _show_result(kept, other, math, verdict, Color(0.5, 1, 0.6) if passed else Color(1, 0.45, 0.4))
 	return passed
 
@@ -516,6 +519,16 @@ func _restore_flat_layout() -> void:
 	_math.size = Vector2(400, 24)
 	_verdict.position = Vector2(312, 356)
 	_verdict.size = Vector2(400, 40)
+
+
+## A raw d20 thrown in the 3D tray, with no bonus and no target: returns the face that lands on
+## top, for rolls whose result picks a reward tier.  label(n) -> the line shown under the die.
+##   var n := await dice.raw("PERCEPTION", func(n): return "NOTHING" if n <= 5 else "%d SILVER" % ((n - 1) / 5))
+func raw(title: String, label := Callable()) -> int:
+	var n := await _roll_for_real(title)
+	var line: String = label.call(n) if label.is_valid() else ""
+	await _show_result(n, "", "ROLLED %d" % n, line, Color(1, 0.85, 0.45))
+	return n
 
 
 ## A plain d20 with no target (initiative). Returns the total.
