@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H = 600, 150
+W, H = 300, 150   # half length (Martin: crouching the whole way gets annoying)
 FLOOR_Y = 112
 rnd = random.Random(23)
 nrng = np.random.default_rng(23)
@@ -47,10 +47,10 @@ def shade(x0, y0, x1, y1, k):
 
 # the hollow: a low, uneven opening through the rubble (ceiling line wanders, floor is packed dirt)
 ceil = np.zeros(W, int)
-c = 44.0
+c = 86.0   # low: a crouched head nearly touches it (Martin: "more claustrophobic")
 for x in range(W):
     c += rnd.uniform(-1.2, 1.2)
-    c = min(58, max(34, c))
+    c = min(88, max(84, c))
     ceil[x] = int(c)
 rect(0, 0, W, H, (18, 16, 18))
 # rubble mass above and behind: packed chunks, darker the further back
@@ -124,54 +124,54 @@ def post(x, kind):
         line(bx, top + 4, x + 1, top + 12, (100, 70, 40))
 
 
-for x, kind in ((70, "wood"), (150, "locker"), (232, "wood"), (318, "plank"), (402, "wood"), (480, "locker")):
+for x, kind in ((56, "wood"), (126, "locker"), (190, "plank"), (240, "wood")):
     post(x, kind)
 # a cracked post that leans (where it rumbles)
-line(196, ceil[196] - 1, 206, FLOOR_Y + 2, (120, 86, 52))
-line(197, ceil[197] - 1, 207, FLOOR_Y + 2, (90, 64, 38))
-line(198, ceil[198] - 1, 208, FLOOR_Y + 2, (78, 54, 32))
+line(96, ceil[96] - 1, 106, FLOOR_Y + 2, (120, 86, 52))
+line(97, ceil[97] - 1, 107, FLOOR_Y + 2, (90, 64, 38))
+line(98, ceil[98] - 1, 108, FLOOR_Y + 2, (78, 54, 32))
 for k in range(5):
-    px(201 + k % 2, 70 + k * 2, (200, 170, 120))         # splintered
+    px(101 + k % 2, 94 + k * 2, (200, 170, 120))         # splintered
 # a work lamp hung from a nail, cable running along the roof
-lamp_x = 286
-line(lamp_x, ceil[lamp_x], lamp_x, ceil[lamp_x] + 10, (20, 20, 22))
-rect(lamp_x - 3, ceil[lamp_x] + 10, lamp_x + 4, ceil[lamp_x] + 14, (60, 60, 64))
-rect(lamp_x - 2, ceil[lamp_x] + 14, lamp_x + 3, ceil[lamp_x] + 16, (255, 236, 170))
-for x in range(20, W - 40):
+lamp_x = 160
+line(lamp_x, ceil[lamp_x], lamp_x, ceil[lamp_x] + 3, (20, 20, 22))
+rect(lamp_x - 3, ceil[lamp_x] + 3, lamp_x + 4, ceil[lamp_x] + 6, (60, 60, 64))
+rect(lamp_x - 2, ceil[lamp_x] + 6, lamp_x + 3, ceil[lamp_x] + 8, (255, 236, 170))
+for x in range(20, W - 30):
     if x % 23 < 15:
         px(x, ceil[x] + 3 + (x % 23) // 6, (24, 24, 26))
 # junk: a backpack, a bucket of rubble, a shovel
-rect(120, FLOOR_Y - 6, 130, FLOOR_Y + 2, (90, 40, 40))
-rect(121, FLOOR_Y - 7, 129, FLOOR_Y - 6, (60, 26, 26))
-rect(360, FLOOR_Y - 7, 369, FLOOR_Y + 2, (110, 112, 116))
-rect(361, FLOOR_Y - 9, 368, FLOOR_Y - 7, (130, 128, 124))
-line(440, FLOOR_Y - 24, 452, FLOOR_Y + 3, (120, 86, 52))
-rect(450, FLOOR_Y, 458, FLOOR_Y + 4, (140, 144, 150))
+rect(70, FLOOR_Y - 6, 80, FLOOR_Y + 2, (90, 40, 40))
+rect(71, FLOOR_Y - 7, 79, FLOOR_Y - 6, (60, 26, 26))
+rect(206, FLOOR_Y - 7, 215, FLOOR_Y + 2, (110, 112, 116))
+rect(207, FLOOR_Y - 9, 214, FLOOR_Y - 7, (130, 128, 124))
+line(220, FLOOR_Y - 24, 232, FLOOR_Y + 3, (120, 86, 52))
+rect(230, FLOOR_Y, 238, FLOOR_Y + 4, (140, 144, 150))
 
 # the far end: a jagged hole into the office, grey light coming through
-for y in range(36, FLOOR_Y + 1):
-    t = (y - 36) / (FLOOR_Y - 36)
-    half = 10 + 12 * np.sin(min(1.0, t * 1.4) * np.pi / 2) + rnd.uniform(-2, 2)
-    rect(574 - half, y, 574 + half, y + 1, (120, 122, 126))
-    rect(574 - half - 2, y, 574 - half, y + 1, (60, 60, 62))
-    rect(574 + half, y, 574 + half + 2, y + 1, (60, 60, 62))
-rect(562, 66, 588, FLOOR_Y, (150, 148, 140))             # glimpse of an office wall
-rect(564, 84, 576, 92, (196, 196, 190))                  # a notice still pinned to it
-rect(562, 104, 588, FLOOR_Y + 1, (96, 86, 74))           # carpet
+for y in range(86, FLOOR_Y + 1):
+    t = (y - 86) / (FLOOR_Y - 86)
+    half = 8 + 10 * np.sin(min(1.0, t * 1.4) * np.pi / 2) + rnd.uniform(-2, 2)
+    rect(274 - half, y, 274 + half, y + 1, (120, 122, 126))
+    rect(274 - half - 2, y, 274 - half, y + 1, (60, 60, 62))
+    rect(274 + half, y, 274 + half + 2, y + 1, (60, 60, 62))
+rect(264, 90, 286, FLOOR_Y, (150, 148, 140))             # glimpse of an office wall
+rect(266, 92, 276, 99, (196, 196, 190))                  # a notice still pinned to it
+rect(262, 104, 288, FLOOR_Y + 1, (96, 86, 74))           # carpet
 
 # the near end: the way back out to the gym, light from the gym floor
-for y in range(40, FLOOR_Y + 1):
+for y in range(88, FLOOR_Y + 1):
     half = 10 + rnd.uniform(-2, 2)
     rect(0, y, 18 + half, y + 1, (130, 104, 66) if y > 96 else (150, 150, 146))
 
 # ------------------------------------------------------------------ light
 yy, xx = np.mgrid[0:H, 0:W]
 light = np.full((H, W), 0.72)
-lamp = np.clip(1 - np.hypot((xx - lamp_x) / 110, (yy - 70) / 60), 0, 1)
+lamp = np.clip(1 - np.hypot((xx - lamp_x) / 110, (yy - 92) / 50), 0, 1)
 light += 0.7 * lamp ** 1.4
-end_r = np.clip(1 - np.hypot((xx - 574) / 90, (yy - 80) / 70), 0, 1)
+end_r = np.clip(1 - np.hypot((xx - 274) / 90, (yy - 96) / 50), 0, 1)
 light += 0.6 * end_r ** 1.2
-end_l = np.clip(1 - np.hypot((xx - 4) / 80, (yy - 80) / 70), 0, 1)
+end_l = np.clip(1 - np.hypot((xx - 4) / 80, (yy - 96) / 50), 0, 1)
 light += 0.5 * end_l ** 1.2
 light *= 0.75 + 0.25 * np.clip((yy - 20) / 80, 0, 1)
 out = np.clip(img * light[..., None] * np.array([1.0, 0.97, 0.95]), 0, 255).astype(np.uint8)

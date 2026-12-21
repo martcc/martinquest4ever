@@ -105,6 +105,8 @@ var facing := 1
 var sprite: AnimatedSprite2D
 ## True while the crouch animation plays backwards to stand up.
 var _rising := false
+## Low places (the tunnel): stays crouched the whole time, whatever the crouch key says.
+var force_crouch := false
 ## True once use_side_idle() has swapped the idle for a side-on pose (it then mirrors with facing).
 var side_idle := false
 
@@ -252,7 +254,7 @@ func _physics_process(delta: float) -> void:
 	var moving := absf(dir) > 0.2
 	var frames := sprite.sprite_frames
 	var can_crouch := frames.has_animation(&"crouch")
-	var crouch := can_crouch and Input.is_action_pressed(&"crouch")
+	var crouch := can_crouch and (force_crouch or Input.is_action_pressed(&"crouch"))
 	if moving:
 		face(int(signf(dir)))
 		var step := speed * (CROUCH_SPEED if crouch else 1.0)
