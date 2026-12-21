@@ -17,8 +17,13 @@ var items: Dictionary = {}
 var silver := 0
 ## Party member id -> {"level", "xp", "points" (not spent yet), "spent": {stat: points}}.
 var progress: Dictionary = {}
-const STATS := ["hp", "atk", "def", "spd", "mana", "stamina"]
-const STAT_NAMES := {"hp": "HP", "atk": "ATTACK", "def": "DEFENSE", "spd": "SPEED", "mana": "MANA", "stamina": "STAMINA"}
+## Six stats, in points (0 to 20 each), in the order the stat shape draws them: red HP and DEFENSE,
+## green ATTACK and STAMINA, blue INTELLECT and MANA.
+const STATS := ["hp", "def", "atk", "stamina", "int", "mana"]
+const STAT_NAMES := {"hp": "HP", "atk": "ATTACK", "def": "DEFENSE", "int": "INTELLECT", "mana": "MANA", "stamina": "STAMINA"}
+const MAX_POINTS := 20
+## Ben's starting arrows (given once, on a new game or the first load of an older save).
+const START_ARROWS := 3
 ## "area/thing" ids that are done: looted, found, battles won, checks passed.
 var flags: Dictionary = {}
 ## Where the party is ("" = not started: the level opens at its start).
@@ -67,10 +72,58 @@ func spent_of(id: String, stat: String) -> int:
 	return int(_prog(id)["spent"].get(stat, 0))
 
 
-## A stat with the points put in. extra = points not confirmed yet (the level-up page preview).
+## A stat's points: the sheet's starting points plus the ones put in, never over 20.
+## extra = points not confirmed yet (the level-up page preview).
 func stat(id: String, key: String, extra := 0) -> int:
-	var per: int = int(stats["leveling"]["per_point"][key])
-	return int(member(id)[key]) + (spent_of(id, key) + extra) * per
+	return mini(MAX_POINTS, int(member(id).get(key, 0)) + spent_of(id, key) + extra)
+
+
+## HP, MANA and STAMINA bars from points: 2 + 2 per point (40 at 19), and 50 at 20.
+static func pool(points: int) -> int:
+	return 50 if points >= MAX_POINTS else 2 + 2 * maxi(0, points)
+
+
+## ATTACK / INTELLECT damage multiplier: x1 at 0, +0.1 per point, x3 at 20.
+static func power_mult(points: int) -> float:
+	return 1.0 + 0.1 * clampi(points, 0, MAX_POINTS)
+
+
+## DEFENSE: share of damage taken off. 2% at 0, +2% per point (40% at 19), and 50% at 20.
+static func defense_cut(points: int) -> float:
+	return 0.5 if points >= MAX_POINTS else 0.02 + 0.02 * maxi(0, points)
+
+
+## What a stat's points come to, for menus: "8 HP", "x1.3", "8%".
+static func stat_text(key: String, points: int) -> String:
+	match key:
+		"hp":
+			return "%d HP" % pool(points)
+		"mana", "stamina":
+			return "%d" % pool(points)
+		"atk", "int":
+			return "x%.1f" % power_mult(points)
+		"def":
+			return "%d%%" % int(round(defense_cut(points) * 100.0))
+	return str(points)
+
+
+## MANA left: it carries over between fights and only a long rest or a potion brings it back
+## (progress[id]["mana_used"] is what's been spent since).
+func mana_now(id: String) -> int:
+	var full := pool(stat(id, "mana"))
+	return clampi(full - int(_prog(id).get("mana_used", 0)), 0, full)
+
+
+func set_mana(id: String, value: int) -> void:
+	_prog(id)["mana_used"] = maxi(0, pool(stat(id, "mana")) - value)
+	save()
+
+
+## Long rest: everyone's MANA back to full.
+func rest() -> void:
+	for id: String in stats["party"]:
+		_prog(id)["mana_used"] = 0
+	save()
 
 
 ## XP needed for the next level (total), or -1 at the cap.
@@ -108,6 +161,8 @@ func spend(id: String, plan: Dictionary) -> bool:
 	var total := 0
 	for k in plan:
 		total += int(plan[k])
+		if stat(id, k) + int(plan[k]) > MAX_POINTS:
+			return false
 	if total > int(p["points"]) or total <= 0:
 		return false
 	for k in plan:
@@ -181,10 +236,10 @@ func reset() -> void:
 
 ## Same as reset() without writing the save (the caller saves).
 func clear() -> void:
-	items = {}
+	items = {"Arrow": START_ARROWS}
 	silver = 0
 	progress = {}
-	flags = {}
+	flags = {"ben/arrows": true}
 	area = ""
 	area_x = 0.0
 
@@ -209,6 +264,20 @@ func read_from(cfg: ConfigFile) -> void:
 	flags = cfg.get_value("world", "flags", {})
 	area = cfg.get_value("world", "area", "")
 	area_x = cfg.get_value("world", "x", 0.0)
+	_upgrade()
+
+
+## Older saves: SPEED points move to STAMINA (which sets turn order now), and Ben gets his
+## starting arrows once.
+func _upgrade() -> void:
+	for id in progress:
+		var spent: Dictionary = progress[id].get("spent", {})
+		if spent.has("spd"):
+			spent["stamina"] = int(spent.get("stamina", 0)) + int(spent["spd"])
+			spent.erase("spd")
+	if not flags.has("ben/arrows"):
+		flags["ben/arrows"] = true
+		items["Arrow"] = int(items.get("Arrow", 0)) + START_ARROWS
 
 
 func _load() -> void:
@@ -217,3 +286,5 @@ func _load() -> void:
 		read_from(cfg)
 	elif not Game.autopilot and cfg.load(OLD_SAVE_PATH) == OK:
 		read_from(cfg)
+	else:
+		clear()
