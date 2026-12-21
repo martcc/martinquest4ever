@@ -31,6 +31,8 @@ signal _picked(index: int)
 ## depth (further back = higher up and smaller). [x, feet y, scale]
 const PARTY_SPOTS := [[100.0, 372.0, 0.70], [255.0, 410.0, 0.78], [410.0, 452.0, 0.86]]
 const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 2.2]]
+## Where the spot scales would reach zero: every spot's scale is proportional to (y - DEPTH_Y0).
+const DEPTH_Y0 := 22.0
 ## Enemies with finished animation strips instead of a token. Strips are rows of frames, facing
 ## right, 100 px tall, feet 2 px above the bottom; "scale" is art px -> screen px at the front party
 ## spot (same as the party, 2.75), so a spot's token scale is divided by ENEMY_TO_PARTY.
@@ -916,8 +918,11 @@ func _walk(node: Node2D, to: Vector2, z: int) -> void:
 	elif node is AnimatedSprite2D:
 		(node as AnimatedSprite2D).play(&"walk")
 	node.z_index = z
-	var tw := create_tween()
+	# Further back is smaller: the spot scales grow in step with the distance below DEPTH_Y0, so a
+	# fighter walking forward or back to someone in another row grows or shrinks to match them.
+	var tw := create_tween().set_parallel()
 	tw.tween_property(node, "position", to, time)
+	tw.tween_property(node, "scale", node.scale * (to.y - DEPTH_Y0) / (node.position.y - DEPTH_Y0), time)
 	await tw.finished
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"idle")
