@@ -838,7 +838,8 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	var focus: Dictionary = targets[0] if targets.size() == 1 else enemies[1] if not enemies[1]["down"] else targets[0]
 	_say(act["name"].split("   ")[0] + "!")
 	# Melee: walk over, attack, (hit), walk back. Ranged (Ben's bow) and magic: from where they stand.
-	var ranged: bool = act.get("ranged", false) or act.get("kind", "") == "magic"
+	# Moves with their own animation ("anim") move the character themselves.
+	var ranged: bool = act.get("ranged", false) or act.get("kind", "") == "magic" or act.has("anim")
 	if not ranged:
 		await _step_in(c, focus)
 	await _attack_anim(c, act, focus)
@@ -865,7 +866,9 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 			t["weak"] = true
 		if act.has("charge") and not t["down"]:
 			c["zap"] = t
-	if not ranged:
+	if String(act.get("anim", "")) == "backshot" and c["node"] is PartyMember:
+		await _shadow_home(c["node"] as PartyMember, c)
+	elif not ranged:
 		await _step_back(c)
 	_refresh()
 	await _wait(0.3)
@@ -931,6 +934,9 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 					await _firebolt(pm, focus)
 				&"crackle":
 					await _crackle(pm)
+				&"backshot":
+					await _backshot(pm, focus)
+					return   # he stays behind the target for the hit, then _shadow_home
 				_:
 					pm.sprite.play(anim)
 					await pm.sprite.animation_finished
@@ -1053,6 +1059,56 @@ func _crackle(pm: PartyMember) -> void:
 	web.queue_free()
 	pm.sprite.frame = 5
 	await _wait(0.25)
+
+
+## Ben slides along the floor as a shadow pool (frames 7-8 of his "shadow" strip).
+func _shadow_slide(pm: PartyMember, to: Vector2, z: int) -> void:
+	pm.sprite.play(&"shadow")
+	pm.sprite.pause()
+	pm.z_index = z
+	var tw := create_tween()
+	tw.tween_property(pm, "position", to, clampf(pm.position.distance_to(to) / 900.0, 0.3, 0.7))
+	var k := 0
+	while tw.is_running():
+		pm.sprite.frame = 7 + k % 2
+		k += 1
+		await _wait(0.06)
+
+
+func _sink(pm: PartyMember) -> void:
+	await _frames(pm, &"shadow", [[0, 0.09], [1, 0.09], [2, 0.09], [3, 0.09], [4, 0.09], [5, 0.09], [6, 0.09]])
+
+
+func _rise(pm: PartyMember) -> void:
+	await _frames(pm, &"shadow", [[6, 0.08], [5, 0.08], [4, 0.08], [3, 0.08], [2, 0.08], [1, 0.08], [0, 0.08]])
+
+
+## SHADOW BACKSHOT: Ben melts into his shadow, slides across the floor, rises behind the target
+## and hits it with a powerful hip thrust (it gets shoved forward). The hit lands after this.
+func _backshot(pm: PartyMember, focus: Dictionary) -> void:
+	await _sink(pm)
+	await _shadow_slide(pm, Vector2(focus["x"] + 78.0, focus["y"]), int(focus["y"]) - 298)
+	pm.face(-1)
+	await _rise(pm)
+	var target: Node2D = focus["node"]
+	var home := target.position
+	for step in [[0, 0.11, 0.0], [1, 0.09, -6.0], [0, 0.11, 0.0], [1, 0.09, -6.0], [2, 0.18, 0.0], [3, 0.08, -18.0], [3, 0.22, -26.0], [4, 0.16, -10.0]]:
+		pm.sprite.play(&"backshot")
+		pm.sprite.pause()
+		pm.sprite.frame = int(step[0])
+		target.position = home + Vector2(float(step[2]), 0)
+		await _wait(float(step[1]))
+	var tw := create_tween()
+	tw.tween_property(target, "position", home, 0.2)
+
+
+## After the backshot: back into the shadow, slide home, rise facing the enemies.
+func _shadow_home(pm: PartyMember, c: Dictionary) -> void:
+	await _sink(pm)
+	await _shadow_slide(pm, Vector2(c["x"], c["y"]), int(c["y"]) - 300)
+	pm.face(1)
+	await _rise(pm)
+	pm.sprite.play(&"idle")
 
 
 func _arrow_shot(from: Node2D, focus: Dictionary) -> void:

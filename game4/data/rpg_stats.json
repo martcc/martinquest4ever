@@ -170,6 +170,7 @@
 				{
 					"id": "backshot",
 					"name": "SHADOW BACKSHOT",
+					"anim": "backshot",
 					"power": 2,
 					"dark_only": true,
 					"execute": 4,
