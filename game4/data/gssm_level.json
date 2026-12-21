@@ -1,19 +1,19 @@
 {
 	"_about": "Chapter 1 level: the ruined GSSM, laid out after Martin's D&D map (session 0-1). The school is a U around the courtyard: gym and west hall on the left, the rotunda (main office) at the top, the east and south halls on the right, stairs up to Dr. Monkey at the end. x positions are screen pixels (backgrounds are drawn at 1/4 size). Things: door (E to go through, to = 'area:door_id'), blocked, inspect (lines, optional check), loot (items once), hidden (passive perception reveals it, crouch to search), body (inspect), battle (walk past x to start), stairs. Speakers: DM, player, joseph, sanjeev, ben.",
-	"start": {"area": "courtyard", "x": 1400},
+	"start": {"area": "courtyard", "x": 992},
 	"areas": {
 		"courtyard": {
-			"name": "THE COURTYARD", "width": 2400, "map": [0.5, 0.62], "outdoor": true,
+			"name": "THE COURTYARD", "width": 1668, "map": [0.5, 0.62], "outdoor": true,
 			"things": [
-				{"id": "pile", "kind": "inspect", "x": 1060, "label": "PILE OF BODIES",
+				{"id": "pile", "kind": "inspect", "x": 756, "label": "PILE OF BODIES",
 					"lines": [["DM", "A giant pile of bodies is heaped against the front doors."], ["DM", "It stinks."]],
 					"check": {"skill": "investigation", "dc": 10,
 						"pass": [["DM", "You look closer at the faces."], ["DM", "They're the teachers. All of them, piled up."]],
 						"fail": [["DM", "You can't bring yourself to look any closer."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 1184, "label": "FRONT DOORS",
+				{"id": "front_doors", "kind": "blocked", "x": 842, "label": "FRONT DOORS",
 					"lines": [["DM", "The bodies are piled up against the doors. You'll have to find another way in."]]},
-				{"id": "gym_door", "kind": "door", "x": 300, "label": "GYM", "to": "gym:courtyard_door"},
-				{"id": "ash", "kind": "hidden", "x": 2150, "dc": 12, "label": "SOMETHING IN THE RUBBLE", "items": [["Silver", 5]],
+				{"id": "gym_door", "kind": "door", "x": 228, "label": "GYM", "to": "gym:courtyard_door"},
+				{"id": "ash", "kind": "hidden", "x": 1513, "dc": 12, "label": "SOMETHING IN THE RUBBLE", "items": [["Silver", 5]],
 					"lines": [["DM", "Half buried in the rubble: a few silver coins."]]}
 			]
 		},
