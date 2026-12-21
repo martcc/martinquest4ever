@@ -161,7 +161,8 @@
 					"name": "SHORTBOW",
 					"power": 1,
 					"dark_bonus": 1,
-					"desc": "Power 1 + ATK. From the Closet: +1 in the dark, and Ben doesn't lose the 1 damage everyone else does in the dark.",
+					"ranged": true,
+					"desc": "Power 1 + ATK. Shot from where he stands. From the Closet: +1 in the dark, and Ben doesn't lose the 1 damage everyone else does in the dark.",
 					"kind": "physical"
 				},
 				{

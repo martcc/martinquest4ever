@@ -216,14 +216,23 @@ func _draw_member(id: String) -> void:
 				cost = "%d MP" % int(mv["mana"])
 			elif int(mv.get("stamina", 0)) > 0:
 				cost = "%d STA" % int(mv["stamina"])
-			var n := _label(mid, Vector2(16, y), Vector2(270, 14), 9)
+			# Each move gets its own outlined box.
+			var lines := ceilf(float(mv.get("desc", "").length()) / 36.0)
+			var bh := 26.0 + 11.0 * lines
+			var box := Panel.new()
+			box.position = Vector2(10, y)
+			box.size = Vector2(280, bh)
+			box.add_theme_stylebox_override("panel", _style(Color(0.55, 0.52, 0.45), Color(0.15, 0.13, 0.21, 1.0)))
+			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mid.add_child(box)
+			var n := _label(box, Vector2(8, 5), Vector2(264, 14), 9)
 			n.text = mv["name"] + ("   " + cost if cost != "" else "")
-			y += 16.0
-			var d := _label(mid, Vector2(24, y), Vector2(262, 40), 7)
+			var d := _label(box, Vector2(10, 20), Vector2(262, bh - 22), 7)
 			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			d.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			d.text = mv.get("desc", "")
 			d.add_theme_color_override("font_color", DIM)
-			y += 8.0 + 11.0 * ceilf(float(mv.get("desc", "").length()) / 34.0)
+			y += bh + 6.0
 		y += 10.0
 
 	var right := _panel(Vector2(652, 64), Vector2(336, 504), PARTY_COLOR)
