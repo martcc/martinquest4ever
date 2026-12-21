@@ -56,8 +56,8 @@ const LINES := {
 	# (Ben comes back out in the same spot)
 	"huddle_4": [
 		["sanjeev", "BENJAMIN! DON'T EVER DO THAT AGAIN!"],
-		["joseph", "What the hell was that Benjamin"],
-		["ben", "I have no idea... it just kinda happened"],
+		["joseph", "What the hell was that Benjamin?"],
+		["ben", "I have no idea... it just kinda happened."],
 		["joseph", "I don't think you're a normal archer. You just slipped into your own shadow."],
 		["sanjeev", "[b]The Shadow Born.[/b]"],
 		["joseph", "Maybe we can all do stuff like that?"],
