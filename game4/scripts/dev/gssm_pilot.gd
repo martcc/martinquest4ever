@@ -187,6 +187,7 @@ func _run_moves() -> void:
 				b = c
 	while b.enemies.is_empty():
 		await _wait(0.1)
+	RPG.add_item("Banana", 1)
 	for e: Dictionary in b.enemies:
 		e["hp"] = 12
 		e["max"] = 12
@@ -197,6 +198,7 @@ func _run_moves() -> void:
 	var hp := {}
 	var ben_turns := 0
 	var jo_turns := 0
+	var item_tried := false
 	var last_log := ""
 	var t := 0.0
 	while t < 300.0 and is_instance_valid(b) and b.visible:
@@ -214,6 +216,23 @@ func _run_moves() -> void:
 			for c: Dictionary in b.party + b.enemies:
 				for e: Dictionary in c.get("effects", []):
 					print("[pilot]   effect on %s: %s %d turns" % [c["name"], e["kind"], e["turns"]])
+		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "sanjeev" and b._menu_title.text.begins_with("SANJEEV") and not item_tried:
+			# one free item, then still a move
+			item_tried = true
+			await _wait(0.3)
+			await _tap(KEY_S)              # ITEMS
+			await _tap(KEY_U)
+			await _wait(0.2)
+			print("[pilot] items: ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
+			await _tap(KEY_U)              # first item
+			await _wait(0.2)
+			await _tap(KEY_U)              # first target
+			while b._choosing != "menu":
+				await _wait(0.1)
+			await _wait(0.3)
+			await _shot("sanjeev_after_item")
+			print("[pilot] after the item, still %s's turn: %s, ITEMS: %s" % [b._current["name"], b._menu_title.text, b._options[1].get("blocked", "open")])
+			continue
 		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "joseph" and b._menu_title.text.begins_with("JOSEPH") and jo_turns < 3:
 			jo_turns += 1
 			await _wait(0.3)
