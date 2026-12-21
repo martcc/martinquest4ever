@@ -1,7 +1,6 @@
 """Placeholder sounds for the chapter 1 wake-up, until recorded ones replace them (same names):
   assets/sfx/wind.wav      ~7 s of gusting wind for the pull-back over the courtyard
   assets/sfx/ambience.wav  10 s seamless loop of quiet wind, the courtyard's background noise
-  assets/sfx/flies.wav     16 s seamless loop of flies buzzing around (the body pile)
   assets/sfx/uneasy.wav    ~8 s high suspense whine under the Dr. Sris close-up
   assets/sfx/reveal.wav    ~5 s low hit and dissonant drone (seeing who is in the pile)
 Mono 22 kHz. Run from game4/:  python tools/build_wake_sounds.py
@@ -59,59 +58,7 @@ write("ambience.wav", loop, 0.5)
 # sniff.wav is not made here any more: it's the take Martin picked (two sniffs and a gag).
 rng.standard_normal(int(RATE * 0.75))   # what the old sniff drew, so later sounds stay the same
 
-# Flies: a handful of separate flies, each its own buzz (a wingbeat around 170-260 Hz, full of
-# harmonics, wavering in pitch) that flies in and out: close fly-bys get loud and bend in pitch as
-# they pass, some fly off and land (quiet), then take off again. 16 s, the end crossfaded into the
-# start so it loops without a seam. Its own random stream, so the sounds after it stay the same.
-def smooth_noise(g, n, rate_hz):
-    """Slow random wobble, -1..1, changing about rate_hz times a second."""
-    k = max(2, int(n / RATE * rate_hz) + 2)
-    pts = g.uniform(-1, 1, k)
-    return np.interp(np.linspace(0, k - 1, n), np.arange(k), pts)
-
-
-def fly(g, n, f0):
-    t = np.arange(n) / RATE
-    # where it is: distance from the listener over time, a few passes plus landings
-    dist = np.full(n, 6.0)
-    on = np.zeros(n)
-    pos = int(g.uniform(0, 2.0) * RATE)
-    while pos < n:
-        dur = int(g.uniform(1.2, 4.0) * RATE)          # one flight
-        seg = np.arange(min(dur, n - pos))
-        u = seg / max(1, dur - 1)
-        closest = g.uniform(0.25, 1.6)
-        d = closest + 5.0 * (2 * u - 1) ** 2            # comes in, passes, goes away
-        dist[pos:pos + len(seg)] = d
-        on[pos:pos + len(seg)] = 1.0
-        pos += dur + int(g.uniform(0.3, 2.5) * RATE)   # lands for a bit
-    on = np.convolve(on, np.ones(int(0.06 * RATE)) / int(0.06 * RATE), "same")  # soft take-offs
-    gain = on / (1.0 + dist ** 2)
-    # doppler: pitch goes up while it closes in, down as it leaves
-    vel = np.gradient(dist) * RATE
-    f = f0 * (1 + 0.035 * smooth_noise(g, n, 3) + 0.012 * smooth_noise(g, n, 17)) * (1 - 0.02 * np.clip(vel, -4, 4))
-    f *= 1 + 0.08 * (gain / gain.max())                 # wings work harder up close
-    ph = 2 * np.pi * np.cumsum(f) / RATE
-    # rich, raspy wingbeat: many harmonics, a little uneven from beat to beat
-    w = np.zeros(n)
-    for h in range(1, 14):
-        w += np.sin(h * ph + g.uniform(0, 2 * np.pi)) * (1.0 / h ** 0.8)
-    w *= 1 + 0.3 * np.sin(ph) ** 8                       # the "zz" edge of each beat
-    return w * gain
-
-
-L, X = 16.0, 1.5
-n = int(RATE * (L + X))
-fg = np.random.default_rng(101)
-buzz = sum(fly(fg, n, f0) for f0 in (172, 198, 214, 236, 252, 228))
-buzz += 0.004 * fg.standard_normal(n)                     # air
-buzz = buzz - lowpass(buzz, 0.015)                        # no rumble
-buzz = lowpass(buzz, 0.45)                                # take off the harsh top
-nl, nx = int(RATE * L), int(RATE * X)
-loopf = buzz[:nl].copy()
-fade = np.linspace(0.0, 1.0, nx)
-loopf[:nx] = buzz[:nx] * fade + buzz[nl:nl + nx] * (1.0 - fade)
-write("flies.wav", loopf, 0.7)
+# flies.wav is made by tools/build_flies_sound.py (option A).
 
 
 # Reveal: a deep hit (falling sine thump + noise burst) under a dissonant low drone that swells
