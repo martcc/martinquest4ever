@@ -257,6 +257,23 @@
 			"stamina": 4,
 			"xp": 4
 		},
+		"kevius": {
+			"name": "KEVIUS",
+			"token": "miya",
+			"hp": 7,
+			"atk": 2,
+			"def": 0,
+			"attacks": [
+				{
+					"name": "SERVE",
+					"power": -1
+				}
+			],
+			"spd": 4,
+			"mana": 1,
+			"stamina": 4,
+			"xp": 4
+		},
 		"miya": {
 			"name": "MIYA",
 			"token": "miya",
@@ -280,7 +297,7 @@
 			"enemies": [
 				"coach",
 				"mabel",
-				"miya"
+				"kevius"
 			],
 			"dark": true,
 			"bg": "res://assets/gssm/bg_gym.png",
