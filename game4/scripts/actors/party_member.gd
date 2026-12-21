@@ -33,8 +33,8 @@ const ART := {
 			"down": ["res://assets/party/ben_down.png", 128, [0, 1, 2, 3], 1000.0 / 170.0],
 			"wake": ["res://assets/party/ben_wake.png", 144, [0, 1, 2, 3], 1000.0 / 420.0],
 			"rifle": ["res://assets/party/ben_rifle.png", 112, [0, 1, 0, 2, 3, 2], 5.0, true],
-			"puke_in": ["res://assets/party/ben_puke.png", 112, [0, 1], 3.0],
-			"puke": ["res://assets/party/ben_puke.png", 112, [4, 2, 2, 3], 5.0, true],
+			"puke_in": ["res://assets/party/ben_puke.png", 112, [0, 1, 1, 2, 2, 2, 3, 4], 5.0],
+			"puke": ["res://assets/party/ben_puke.png", 112, [5, 6, 6, 6], 4.0, true],
 			# Melee: stabs with an arrow held like a dagger.
 			"attack": ["res://assets/party/ben_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			# SHADOW BACKSHOT: 0-6 melts into his shadow and sinks (backwards to rise), 7-8 the pool
