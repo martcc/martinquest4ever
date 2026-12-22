@@ -495,14 +495,28 @@
 				"highlight": "hp_bar",
 				"line": [
 					"COACH O'CONNOR",
-					"You have 2 Health at 0 HP points, and every point above that grants you 2 more Health. At 19 you have 40 Health, and at 20 you get an extra boost, maxing out at 50 Health."
+					"You have 2 Health at 0 HP points, and every point above that grants you 2 more Health."
+				]
+			},
+			{
+				"highlight": "hp_bar",
+				"line": [
+					"COACH O'CONNOR",
+					"At 19 you have 40 Health, and at 20 you get an extra boost, maxing out at 50 Health."
 				]
 			},
 			{
 				"highlight": "red",
 				"line": [
 					"COACH O'CONNOR",
-					"DEFENSE gives you resistance to enemy attacks, with 2% at 0 DEF, and 2% extra each point you upgrade. At 19 you're at 40% damage reduction, and at 20 you max out at 50%."
+					"DEFENSE gives you resistance to enemy attacks, with 2% at 0 DEF, and 2% extra each point you upgrade."
+				]
+			},
+			{
+				"highlight": "red",
+				"line": [
+					"COACH O'CONNOR",
+					"At 19 you're at 40% damage reduction, and at 20 you max out at 50%."
 				]
 			},
 			{
@@ -516,14 +530,35 @@
 				"highlight": "physical",
 				"line": [
 					"COACH O'CONNOR",
-					"ATTACK gives you a boost to PHYSICAL attacks. At 0 ATK there's no boost, and every point you upgrade adds 10% more damage. At 19 you're at 190% extra physical damage, and at 20 you hit three times as hard."
+					"ATTACK gives you a boost to PHYSICAL attacks."
+				]
+			},
+			{
+				"highlight": "physical",
+				"line": [
+					"COACH O'CONNOR",
+					"At 0 ATK there's no boost, and every point you upgrade adds 10% more damage."
+				]
+			},
+			{
+				"highlight": "physical",
+				"line": [
+					"COACH O'CONNOR",
+					"At 19 you're at 190% extra physical damage, and at 20 you hit three times as hard."
 				]
 			},
 			{
 				"highlight": "green",
 				"line": [
 					"COACH O'CONNOR",
-					"STAMINA is what you use to perform physical attacks. Each attack has its own cost and base power. Read the descriptions to find out what they do."
+					"STAMINA is what you use to perform physical attacks. Each attack has its own cost and base power."
+				]
+			},
+			{
+				"highlight": "green",
+				"line": [
+					"COACH O'CONNOR",
+					"Read the descriptions to find out what they do."
 				]
 			},
 			{
@@ -537,14 +572,35 @@
 				"highlight": "magic",
 				"line": [
 					"COACH O'CONNOR",
-					"INTELLECT gives you a boost to MAGICAL attacks. At 0 INT there's no boost, and every point you upgrade adds 10% more damage. At 19 you're at 190% extra magic damage, and at 20 you hit three times as hard."
+					"INTELLECT gives you a boost to MAGICAL attacks."
+				]
+			},
+			{
+				"highlight": "magic",
+				"line": [
+					"COACH O'CONNOR",
+					"At 0 INT there's no boost, and every point you upgrade adds 10% more damage."
+				]
+			},
+			{
+				"highlight": "magic",
+				"line": [
+					"COACH O'CONNOR",
+					"At 19 you're at 190% extra magic damage, and at 20 you hit three times as hard."
 				]
 			},
 			{
 				"highlight": "blue",
 				"line": [
 					"COACH O'CONNOR",
-					"MANA is what you use to perform magical attacks. Each attack has its own cost and base power. Read the descriptions to find out what they do."
+					"MANA is what you use to perform magical attacks. Each attack has its own cost and base power."
+				]
+			},
+			{
+				"highlight": "blue",
+				"line": [
+					"COACH O'CONNOR",
+					"Read the descriptions to find out what they do."
 				]
 			},
 			{
@@ -576,7 +632,15 @@
 				"highlight": "move_info",
 				"line": [
 					"COACH O'CONNOR",
-					"These are the moves you can use. Each has a stamina cost and a base power. The menu shows you the boosts you get from your stats and any other buffs or debuffs."
+					"These are the moves you can use. Each has a stamina cost and a base power."
+				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"The menu shows you the boosts you get from your stats and any other buffs or debuffs."
 				]
 			},
 			{
@@ -658,7 +722,15 @@
 				"highlight": "option:GUARD",
 				"line": [
 					"COACH O'CONNOR",
-					"Oh, and keep in mind you always have the option to GUARD. It cuts the damage you take in half at the cost of your turn, and you get 1 STAMINA back right away!"
+					"Oh, and keep in mind you always have the option to GUARD."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:GUARD",
+				"line": [
+					"COACH O'CONNOR",
+					"It cuts the damage you take in half at the cost of your turn, and you get 1 STAMINA back right away!"
 				]
 			},
 			{
@@ -795,7 +867,15 @@
 				"highlight": "move_info",
 				"line": [
 					"COACH O'CONNOR",
-					"These arrows are very powerful, but they're also a limited resource, and you can't count on consistent recovery of the arrows you use after every fight."
+					"These arrows are very powerful, but they're also a limited resource,"
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"and you can't count on consistent recovery of the arrows you use after every fight."
 				]
 			},
 			{
@@ -889,7 +969,13 @@
 			{
 				"line": [
 					"COACH O'CONNOR",
-					"Remember that unlike STAMINA, your MANA doesn't replenish naturally after a fight. So you'll have to manage it more carefully and supplement it strategically with potions and long rests."
+					"Remember that unlike STAMINA, your MANA doesn't replenish naturally after a fight."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"So you'll have to manage it more carefully and supplement it strategically with potions and long rests."
 				]
 			},
 			{
@@ -898,10 +984,18 @@
 			},
 			{
 				"menu": "ACTIONS",
+				"highlight": "option:MAGIC",
+				"line": [
+					"COACH O'CONNOR",
+					"If you open your MAGIC menu you can see the spells you have. As a wizard, you collect spells and add them to your spellbook."
+				]
+			},
+			{
+				"menu": "ACTIONS",
 				"press": "MAGIC",
 				"line": [
 					"COACH O'CONNOR",
-					"If you open your MAGIC menu you can see the spells you have. As a wizard, you collect spells and add them to your spellbook. So, keep an eye out for those!"
+					"So, keep an eye out for those!"
 				]
 			},
 			{
@@ -909,7 +1003,15 @@
 				"highlight": "move_info",
 				"line": [
 					"COACH O'CONNOR",
-					"After a long rest, you can select a few moves from your spellbook to equip. Unfortunately, you'll be locked into those until your next long rest. So, choose wisely!"
+					"After a long rest, you can select a few moves from your spellbook to equip."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"Unfortunately, you'll be locked into those until your next long rest. So, choose wisely!"
 				]
 			},
 			{
