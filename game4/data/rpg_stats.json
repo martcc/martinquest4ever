@@ -217,7 +217,9 @@
 			"icon": "arrow",
 			"arrow": true,
 			"power": 5,
-			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight Ben gets back half of the ones he shot (rounded up)."
+			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight, each one he shot has a 50% chance of being found again.",
+			"recover": 0.5,
+			"_about": "Arrow items: \"recover\" is the chance (0 to 1) that each arrow shot is found again after a won fight. Plain 0.5; give rarer arrows less (e.g. 0.35, 0.2)."
 		},
 		"Small Health Potion": {
 			"icon": "potion",
@@ -410,7 +412,25 @@
 			"lesson": "spar",
 			"intro": [],
 			"win": [],
-			"tutorial": true
+			"tutorial": true,
+			"no_items": {
+				"joseph": [
+					[
+						"COACH O'CONNOR",
+						"You really are a fatass, huh?"
+					],
+					[
+						"COACH O'CONNOR",
+						"Save those for a real fight."
+					]
+				],
+				"_": [
+					[
+						"COACH O'CONNOR",
+						"Save those for a real fight."
+					]
+				]
+			}
 		}
 	},
 	"leveling": {
@@ -558,6 +578,312 @@
 					"COACH O'CONNOR",
 					"These are the moves you can use. Each has a stamina cost and a base power. The menu shows you the boosts you get from your stats and any other buffs or debuffs."
 				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"auto": "BACK"
+			},
+			{
+				"menu": "ACTIONS",
+				"press": "MAGIC",
+				"line": [
+					"COACH O'CONNOR",
+					"Now press MAGIC."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "option:RIZZ",
+				"line": [
+					"COACH O'CONNOR",
+					"It seems right now you only remember one spell…"
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"Well, the same idea applies. Each spell will have a MANA cost and a base damage, and you can always see your active modifiers."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"auto": "BACK"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "BACK"
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:ITEMS",
+				"line": [
+					"COACH O'CONNOR",
+					"There are also items."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:ITEMS",
+				"line": [
+					"COACH O'CONNOR",
+					"You can always use 1 item without ending your turn, so popping some potion or gadget won't take you out of the fight!"
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:ITEMS",
+				"give": [
+					[
+						"Small Health Potion",
+						2
+					]
+				],
+				"line": [
+					"COACH O'CONNOR",
+					"I actually have a couple of extra potions, take these."
+				]
+			},
+			{
+				"menu": "turn",
+				"shake": true,
+				"line": [
+					"sanjeev",
+					"DON'T GULP THEM ALL DOWN AT ONCE, FAT ASS!"
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:GUARD",
+				"line": [
+					"COACH O'CONNOR",
+					"Oh, and keep in mind you always have the option to GUARD. It cuts the damage you take in half at the cost of your turn, and you get 1 STAMINA back right away!"
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "",
+				"line": [
+					"COACH O'CONNOR",
+					"One last thing, Joseph-"
+				]
+			},
+			{
+				"menu": "turn",
+				"line": [
+					"COACH O'CONNOR",
+					"As the [b]Glizzy Rabbi[/b], you have the ability to [b]PRAY[/b]."
+				]
+			},
+			{
+				"menu": "turn",
+				"auto": "ACTIONS"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "PHYSICAL"
+			},
+			{
+				"menu": "PHYSICAL",
+				"highlight": "option:PRAY",
+				"line": [
+					"COACH O'CONNOR",
+					"You can look at the different options, but you can spend a turn praying to receive or give blessings to your party members."
+				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"highlight": "option:PRAY",
+				"line": [
+					"COACH O'CONNOR",
+					"Watch out though- judging by your current power level, you can probably only keep one prayer effect active at a time."
+				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"free": true,
+				"line": [
+					"COACH O'CONNOR",
+					"Alright, give me your best shot! I'll heal you up after the fight, so don't worry about wasting MANA or STAMINA."
+				]
+			},
+			{
+				"if_move": "RIZZ",
+				"then": [
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Joseph, are you retarded? That move's description clearly says it won't work if you're the only one on the field."
+						]
+					},
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"God, you are such a fucking retard."
+						]
+					},
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Just… go."
+						]
+					},
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Benjamin, the bar is incredibly low. Get up here!"
+						]
+					}
+				],
+				"else": [
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"It looks like you got the hang of it! Benjamin, you come up next!"
+						]
+					}
+				]
+			},
+			{
+				"swap": "ben"
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Alright Benjamin, I hope you were listening before, because I'm not repeating the basics."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"You don't have magical ability- you're locked out of MANA."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Your power comes from the shadows, as you'll see in your move pool."
+				]
+			},
+			{
+				"menu": "turn",
+				"press": "ACTIONS",
+				"line": [
+					"COACH O'CONNOR",
+					"You also have an eye for archery- open your LONGBOW in PHYSICAL."
+				]
+			},
+			{
+				"menu": "ACTIONS",
+				"press": "PHYSICAL"
+			},
+			{
+				"menu": "PHYSICAL",
+				"press": "LONGBOW"
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"You draw and shoot different types of arrows with varying effects, but it seems right now you only have a few basic ones."
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"These arrows are very powerful, but they're also a limited resource, and you can't count on consistent recovery of the arrows you use after every fight."
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"You'll be lucky if you get half of the arrows you used back."
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"And the more rare and intricate the arrow, the harder it will be to recover."
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"auto": "BACK"
+			},
+			{
+				"menu": "PHYSICAL",
+				"auto": "BACK"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "BACK"
+			},
+			{
+				"menu": "turn",
+				"free": true,
+				"line": [
+					"COACH O'CONNOR",
+					"Go ahead, take your best shot!"
+				]
+			},
+			{
+				"if_move": "SHADOW BACKSHOT",
+				"then": [
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"That's why they call you the [b]Shadow Born[/b]!"
+						]
+					}
+				],
+				"else": [
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Nice job."
+						]
+					}
+				]
+			},
+			{
+				"if_move": "LONGBOW",
+				"then": [
+					{
+						"return_arrows": true,
+						"line": [
+							"COACH O'CONNOR",
+							"And here's that arrow back."
+						]
+					},
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Enemies won't be so courteous."
+						]
+					}
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Alright Sanjeev, you're up!"
+				]
+			},
+			{
+				"swap": "sanjeev"
+			},
+			{
+				"menu": "turn",
+				"free": true,
+				"_note": "Sanjeev's part of the script goes here. For now he gets one free move."
 			}
 		]
 	}
