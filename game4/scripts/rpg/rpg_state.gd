@@ -78,6 +78,17 @@ func stat(id: String, key: String, extra := 0) -> int:
 	return mini(MAX_POINTS, int(member(id).get(key, 0)) + spent_of(id, key) + extra)
 
 
+## A stat this character is locked out of (the sheet's "locked" list, like Ben's MANA): its bar
+## is 0 and no points can go in.
+func locked(id: String, key: String) -> bool:
+	return (stats["party"].get(id, {}).get("locked", []) as Array).has(key)
+
+
+## A character's HP / MANA / STAMINA bar: pool() of their points, or 0 if they're locked out.
+func pool_of(id: String, key: String, extra := 0) -> int:
+	return 0 if locked(id, key) else pool(stat(id, key, extra))
+
+
 ## HP, MANA and STAMINA bars from points: 2 + 2 per point (40 at 19), and 50 at 20.
 static func pool(points: int) -> int:
 	return 50 if points >= MAX_POINTS else 2 + 2 * maxi(0, points)
@@ -110,12 +121,12 @@ static func stat_text(key: String, points: int) -> String:
 ## MANA left: it carries over between fights and only a long rest or a potion brings it back
 ## (progress[id]["mana_used"] is what's been spent since).
 func mana_now(id: String) -> int:
-	var full := pool(stat(id, "mana"))
+	var full := pool_of(id, "mana")
 	return clampi(full - int(_prog(id).get("mana_used", 0)), 0, full)
 
 
 func set_mana(id: String, value: int) -> void:
-	_prog(id)["mana_used"] = maxi(0, pool(stat(id, "mana")) - value)
+	_prog(id)["mana_used"] = maxi(0, pool_of(id, "mana") - value)
 	save()
 
 
@@ -161,7 +172,7 @@ func spend(id: String, plan: Dictionary) -> bool:
 	var total := 0
 	for k in plan:
 		total += int(plan[k])
-		if stat(id, k) + int(plan[k]) > MAX_POINTS:
+		if stat(id, k) + int(plan[k]) > MAX_POINTS or (locked(id, k) and int(plan[k]) > 0):
 			return false
 	if total > int(p["points"]) or total <= 0:
 		return false
@@ -275,6 +286,11 @@ func _upgrade() -> void:
 		if spent.has("spd"):
 			spent["stamina"] = int(spent.get("stamina", 0)) + int(spent["spd"])
 			spent.erase("spd")
+		# points put into a stat the character is now locked out of come back to spend again
+		for k: String in spent.keys():
+			if locked(id, k) and int(spent[k]) > 0:
+				progress[id]["points"] = int(progress[id].get("points", 0)) + int(spent[k])
+				spent.erase(k)
 	if not flags.has("ben/arrows"):
 		flags["ben/arrows"] = true
 		items["Arrow"] = int(items.get("Arrow", 0)) + START_ARROWS

@@ -192,6 +192,9 @@
 					"flag": "gym/fight",
 					"text": "A ranger. Fought the whole gym fight in the dark and liked it. Keeps provoking Sanjeev to see what happens."
 				}
+			],
+			"locked": [
+				"mana"
 			]
 		}
 	},

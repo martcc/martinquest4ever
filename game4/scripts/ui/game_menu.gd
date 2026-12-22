@@ -158,19 +158,26 @@ func _redraw() -> void:
 	else:
 		_draw_items()
 	if _hl != "" and _hl_rects.has(_hl):
-		var r: Rect2 = _hl_rects[_hl]
-		var f := Panel.new()
-		f.position = r.position
-		f.size = r.size
-		var st := StyleBoxFlat.new()
-		st.draw_center = false
-		st.border_color = GOLD
-		st.set_border_width_all(4)
-		st.set_corner_radius_all(6)
-		f.add_theme_stylebox_override("panel", st)
-		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		f.name = "Glow"
-		_body.add_child(f)
+		_glow_frame(_hl_rects[_hl])
+	elif _page != "" and RPG.points_of(_page) > 0 and _hl_rects.has("upgrade"):
+		# points to spend: the cursor lives in the upgrade block, so it pulses
+		_glow_frame(_hl_rects["upgrade"])
+
+
+## A pulsing gold outline (its alpha is driven in _process, by the name "Glow").
+func _glow_frame(r: Rect2) -> void:
+	var f := Panel.new()
+	f.position = r.position
+	f.size = r.size
+	var st := StyleBoxFlat.new()
+	st.draw_center = false
+	st.border_color = GOLD
+	st.set_border_width_all(4)
+	st.set_corner_radius_all(6)
+	f.add_theme_stylebox_override("panel", st)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f.name = "Glow"
+	_body.add_child(f)
 
 
 ## The walkthrough's frame around part of the menu ("" for none).
@@ -297,7 +304,9 @@ func _draw_member(id: String) -> void:
 		# points, then what they come to (8 HP, x1.3, 8%)
 		var cur := pts > 0 and _upgrade_on and i == _stat_index
 		row.text = ("> " if cur else "  ") + "%-9s%3d %-6s" % [RPG.STAT_NAMES[k], now, RPG.stat_text(k, now)]
-		if add > 0:
+		if RPG.locked(id, k):
+			row.text = ("> " if cur else "  ") + "%-9s  - LOCKED" % RPG.STAT_NAMES[k]
+		elif add > 0:
 			row.text += " >%d %s" % [RPG.stat(id, k, add), RPG.stat_text(k, RPG.stat(id, k, add))]
 		elif now >= RPG.MAX_POINTS:
 			row.text += " MAX"
@@ -433,7 +442,7 @@ func _side(d: int) -> void:
 		var used := 0
 		for s in _pending:
 			used += int(_pending[s])
-		if d > 0 and used < RPG.points_of(_page) and RPG.stat(_page, k) + int(_pending.get(k, 0)) < RPG.MAX_POINTS:
+		if d > 0 and used < RPG.points_of(_page) and RPG.stat(_page, k) + int(_pending.get(k, 0)) < RPG.MAX_POINTS and not RPG.locked(_page, k):
 			_pending[k] = int(_pending.get(k, 0)) + 1
 		elif d < 0 and int(_pending.get(k, 0)) > 0:
 			_pending[k] = int(_pending[k]) - 1

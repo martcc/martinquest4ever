@@ -548,7 +548,7 @@ func _member_stats(id: String) -> Dictionary:
 	return {"id": id, "name": RPG.member(id)["name"], "hp": hp, "max": hp,
 		"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
 		"spd": RPG.stat(id, "stamina"),
-		"mana": RPG.mana_now(id), "mana_max": RPG.pool(RPG.stat(id, "mana")), "stamina": sta, "sta_max": sta,
+		"mana": RPG.mana_now(id), "mana_max": RPG.pool_of(id, "mana"), "stamina": sta, "sta_max": sta,
 		"down": false, "guard": false, "shield": 0, "zap": null}
 
 
