@@ -29,7 +29,7 @@
 					"lines": [["mabel", "[PLACEHOLDER: what Mabel and Kevius say while they warm up]"]]},
 				{"id": "mabel_spots", "kind": "trigger", "x": 1570, "dir": "left", "story": "mabel", "unless": "gym/mabel_met"},
 				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym", "reward": [["Office Key", 1]], "unless": "gym/mabel_met"},
-				{"id": "fight", "kind": "battle", "x": 560, "battle": "gym", "reward": [["Office Key", 1]], "if": "gym/mabel_met"},
+				{"id": "fight", "kind": "battle", "x": 560, "battle": "gym", "reward": [["Office Key", 1]], "if": "gym/spar"},
 				{"id": "rubble", "kind": "inspect", "x": 2368, "label": "RUBBLE", "story": "rubble"},
 				{"id": "volley_bin", "kind": "loot", "x": 760, "label": "VOLLEYBALL BIN", "items": [["Banana", 1]],
 					"lines": [["player", "Somebody stashed [b]1 Banana[/b] under the deflated volleyballs."]]},

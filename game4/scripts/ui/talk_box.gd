@@ -15,6 +15,9 @@ var is_open := false
 ## Story beats: while locked, E can't skip or close the box (close() does); shake jitters the text.
 var locked := false
 var shake := 0.0
+## The last slow_tail characters of the next line type at slow_cps (lingering "..."); reset after.
+var slow_tail := 0
+var slow_cps := 2.5
 var _age := 0.0
 var _visible_f := 0.0
 var _text_home := Vector2.ZERO
@@ -166,7 +169,8 @@ func _process(delta: float) -> void:
 	_age += delta
 	if _typing():
 		var before := _text.visible_characters
-		_visible_f += chars_per_second * delta
+		var left := _text.get_total_character_count() - _text.visible_characters
+		_visible_f += (slow_cps if left <= slow_tail else chars_per_second) * delta
 		var total := _text.get_total_character_count()
 		_text.visible_characters = mini(int(_visible_f), total)
 		if _text.visible_characters != before and _text.visible_characters % 2 == 0 \

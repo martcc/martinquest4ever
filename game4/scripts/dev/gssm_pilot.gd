@@ -74,14 +74,16 @@ func _run() -> void:
 	while not lvl.busy:
 		await _wait(0.05)
 	_release(KEY_A)
-	if RPG.has_flag("gym/mabel_met") and not RPG.has_flag("gym/fight"):
-		await _settle(true)
-		print("[pilot] mabel scene passed")
+	# Mabel's scene runs into Coach's spar (or the gym fight standing in for it); _fight talks
+	# through the lines first. If the spar was its own battle, the gym fight is still further left.
+	await _fight()
+	print("[pilot] mabel scene passed: ", RPG.has_flag("gym/mabel_met"))
+	if not RPG.has_flag("gym/fight"):
 		_press(KEY_A)
 		while not lvl.busy:
 			await _wait(0.05)
 		_release(KEY_A)
-	await _fight()
+		await _fight()
 	print("[pilot] after battle, area %s, fight flag %s" % [lvl.area_id, RPG.has_flag("gym/fight")])
 	await _menu_tour()
 	await _walk_to("volley_bin")

@@ -986,7 +986,23 @@ func _set_ambience(path: String, db: float) -> void:
 	create_tween().tween_property(_amb, "volume_db", _amb_db, 2.0)
 
 
-func _start_battle(t: Dictionary) -> void:
+## Starts an area's battle from a story scene. opts are set on the battle before it starts (for
+## example {"lesson": true} for Coach's tutorial spar), when battle.gd has that property; every
+## opt is also left on it as metadata.
+func start_battle_thing(id: String, opts := {}) -> void:
+	for t: Dictionary in area["things"]:
+		if t["kind"] == "battle" and t["id"] == id and _present(t):
+			await _start_battle(t, opts)
+			return
+
+
+## Starts a battle that isn't one of the area's things (t like {"id": "spar", "battle": "gym_spar"};
+## its flag is "<area>/<id>").
+func start_battle_spec(t: Dictionary, opts := {}) -> void:
+	await _start_battle(t, opts)
+
+
+func _start_battle(t: Dictionary, opts := {}) -> void:
 	_begin()
 	for n in npcs.values():
 		(n as Node2D).visible = false
@@ -994,6 +1010,10 @@ func _start_battle(t: Dictionary) -> void:
 	var b := BATTLE.new()
 	b.battle_id = t["battle"]
 	b.level = self
+	for k: String in opts:
+		b.set_meta(k, opts[k])
+		if k in b:
+			b.set(k, opts[k])
 	add_child(b)
 	if _amb:
 		create_tween().tween_property(_amb, "volume_db", _amb_db - 14.0, 1.0)   # under the fight
