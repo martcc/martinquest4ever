@@ -68,6 +68,11 @@ const ENEMY_ART := {
 			"point": ["res://assets/enemies/coach_whistle.png", 96, [3, 4, 5, 4], 1000.0 / 160.0, true],
 		},
 		"moves": {"DODGEBALL": ["throw", 4], "WHISTLE BLAST": ["whistle", 4]},
+		# whistle sounds: [frame index in the animation, sound] (see _enemy_sfx)
+		"sfx": {
+			"whistle": [[3, "res://assets/sfx/whistle_tweet.wav"], [7, "res://assets/sfx/whistle_long.wav"]],
+			"point_up": [[2, "res://assets/sfx/whistle_tweet.wav"]],
+		},
 	},
 	# The volleyball team: tosses the ball up, jumps, spikes it (hit frame 3, ball flies on 4).
 	"mabel": {
@@ -437,7 +442,7 @@ func _setup() -> void:
 	for i in list.size():
 		var e: Dictionary = RPG.stats["enemies"][list[i]]
 		var spot: Array = ENEMY_SPOTS[i]
-		_shadow(spot, 1.0 / 3.0)
+		var shadow := _shadow(spot, 1.0 / 3.0)
 		var t: Node2D
 		var height: float
 		if ENEMY_ART.has(list[i]):
@@ -465,6 +470,7 @@ func _setup() -> void:
 			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
+		c["shadow"] = shadow
 		enemies.append(c)
 	_rank()
 	_refresh()
@@ -539,7 +545,7 @@ func _draw_floor(n: Node2D) -> void:
 	n.draw_line(Vector2(0, 432), Vector2(1024, 432), Color(0.85, 0.82, 0.75, 0.7), 3.0)
 
 
-func _shadow(spot: Array, mul := 1.0) -> void:
+func _shadow(spot: Array, mul := 1.0) -> Polygon2D:
 	var sh := Polygon2D.new()
 	var pts := PackedVector2Array()
 	var w: float = 60.0 * float(spot[2]) * mul
@@ -550,6 +556,7 @@ func _shadow(spot: Array, mul := 1.0) -> void:
 	sh.color = Color(0, 0, 0, 0.45)
 	sh.position = Vector2(spot[0], spot[1])
 	_stage.add_child(sh)
+	return sh
 
 
 func _hp_bar(center: Vector2) -> Dictionary:
@@ -1428,8 +1435,22 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 	s.centered = true
 	s.offset = Vector2(0, float(art.get("offset", -50.0)))   # 100 px strips: feet on the node's position
 	s.flip_h = true
+	var sfx: Dictionary = art.get("sfx", {})
+	if not sfx.is_empty():
+		var player := AudioStreamPlayer.new()
+		player.volume_db = -6.0
+		s.add_child(player)
+		s.frame_changed.connect(_enemy_sfx.bind(s, player, sfx))
 	s.play(&"idle")
 	return s
+
+
+## Plays an enemy's sound when its animation reaches the frame listed in ENEMY_ART "sfx".
+func _enemy_sfx(s: AnimatedSprite2D, player: AudioStreamPlayer, sfx: Dictionary) -> void:
+	for e in sfx.get(String(s.animation), []):
+		if s.frame == int(e[0]):
+			player.stream = load(e[1])
+			player.play()
 
 
 ## While another enemy attacks, anyone with a "point" animation (Coach O'Connor) raises his arm and
@@ -1569,6 +1590,41 @@ func _hide_fighter_ui(c: Dictionary) -> void:
 			(c["badge"][k] as CanvasItem).visible = false
 
 
+## Coach has called his STAR PLAYER: the beaten volleyball players (Mabel, Kevius) scramble up and
+## run off the right edge of the screen. They stay in the enemy list (down), just hidden.
+func _lackeys_run_off() -> void:
+	var runners: Array = []
+	for e in enemies:
+		if e["id"] in ["mabel", "kevius"] and e.has("node"):
+			runners.append(e)
+	if runners.is_empty():
+		return
+	for e in runners:
+		_hide_fighter_ui(e)
+		var n := e["node"] as AnimatedSprite2D
+		create_tween().tween_property(n, "modulate", Color.WHITE, 0.2)
+		n.play(&"idle")
+	await _wait(0.35)
+	var run := create_tween().set_parallel()
+	for e in runners:
+		var n := e["node"] as AnimatedSprite2D
+		n.flip_h = false   # art faces right: off they go
+		n.speed_scale = 1.8
+		n.play(&"walk")
+		var dist := 1180.0 - n.position.x
+		run.tween_property(n, "position:x", 1180.0, dist / 560.0)
+		if e.has("shadow"):   # the floor shadow runs off with them
+			run.tween_property(e["shadow"], "position:x", 1180.0, dist / 560.0)
+	await run.finished
+	for e in runners:
+		var n := e["node"] as AnimatedSprite2D
+		n.visible = false
+		if e.has("shadow"):
+			(e["shadow"] as CanvasItem).visible = false
+		n.speed_scale = 1.0
+		n.stop()
+
+
 ## The whole team is down: Coach O'Connor gets back up, says he didn't want to do this, blows his
 ## whistle and calls his STAR PLAYER. Anne Hacket walks out slowly, stops, hulks out, and joins the
 ## fight; Coach runs to the back corner and stops being an enemy.
@@ -1597,6 +1653,7 @@ func _star_player_arrives() -> void:
 		await cn.animation_finished
 		cn.play(&"idle")
 	await level.say_lines(boss.get("call", []))
+	await _lackeys_run_off()
 
 	# Anne Hacket walks in slowly from the right and stops at her spot.
 	var id: String = boss["enemy"]

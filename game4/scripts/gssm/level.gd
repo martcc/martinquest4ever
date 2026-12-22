@@ -28,6 +28,9 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
+## Plays on a loop through every fight. BATTLE_MUSIC_DB is how loud: lower is quieter (keep it under the hits and whistles).
+const BATTLE_MUSIC := preload("res://assets/audio/infinite_darkness.ogg")
+const BATTLE_MUSIC_DB := -20.0
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
 
@@ -74,6 +77,8 @@ var _talk_turn := 0
 var _solo := ""
 ## The bottom-right key hint (no "S CROUCH" where you're crouched anyway).
 var _keys_hint: Label
+## This visit's spot for each trigger that has an "x_range".
+var _trigger_x := {}
 var _story: Node
 
 
@@ -185,6 +190,14 @@ func _enter_area(id: String, x: float) -> void:
 	_camera.position = Vector2(player.position.x, 300.0)
 	_camera.reset_smoothing()
 	_searched.clear()
+	# Triggers with "x_range" land somewhere new every visit; with "chance" they may not happen at all.
+	_trigger_x.clear()
+	for t: Dictionary in area["things"]:
+		if t["kind"] == "trigger":
+			if t.has("x_range"):
+				_trigger_x[t["id"]] = randf_range(float(t["x_range"][0]), float(t["x_range"][1]))
+			if t.has("chance") and randf() >= float(t["chance"]):
+				_searched[t["id"]] = true
 	RPG.set_flag("visited/" + id)
 	refresh_decals()
 	_build_marks()
@@ -539,14 +552,14 @@ func _process(delta: float) -> void:
 	for t: Dictionary in area["things"]:
 		if not _present(t):
 			continue
-		var d := absf(t["x"] - px)
 		if t["kind"] == "trigger":
 			# walking past it plays its story beat, once per visit
-			if not _searched.has(t["id"]) and px >= float(t["x"]):
+			if not _searched.has(t["id"]) and px >= float(_trigger_x.get(t["id"], t.get("x", 0.0))):
 				_searched[t["id"]] = true
 				_fire_trigger(t)
 				return
 			continue
+		var d := absf(t["x"] - px)
 		if t["kind"] == "battle":
 			if not _done(t) and px <= t["x"]:
 				_start_battle(t)
@@ -875,8 +888,18 @@ func _start_battle(t: Dictionary) -> void:
 	add_child(b)
 	if _amb:
 		create_tween().tween_property(_amb, "volume_db", _amb_db - 14.0, 1.0)   # under the fight
+	var music := AudioStreamPlayer.new()
+	var track: AudioStreamOggVorbis = BATTLE_MUSIC.duplicate()
+	track.loop = true
+	music.stream = track
+	music.volume_db = BATTLE_MUSIC_DB
+	add_child(music)
+	music.play()   # keeps going through a TRY AGAIN
 	await b.finished
 	b.queue_free()
+	var out := create_tween()
+	out.tween_property(music, "volume_db", -60.0, 1.2)
+	out.tween_callback(music.queue_free)
 	if _amb:
 		create_tween().tween_property(_amb, "volume_db", _amb_db, 2.0)
 	RPG.set_flag(_key(t))

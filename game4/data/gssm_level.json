@@ -36,7 +36,8 @@
 			"ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -20.0, "crouch": true,
 			"things": [
 				{"id": "gym_exit", "kind": "door", "x": 90, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:rubble", "glow": [0.62, 0.62, 0.64]},
-				{"id": "rumble", "kind": "trigger", "x": 400, "story": "rumble"},
+				{"id": "rumble", "kind": "trigger", "x": 400, "x_range": [260, 620], "story": "rumble"},
+				{"id": "rumble2", "kind": "trigger", "x": 900, "x_range": [780, 1000], "chance": 0.5, "story": "rumble"},
 				{"id": "office_door", "kind": "door", "x": 1096, "edge": "right", "at_door": true, "glow": [0.62, 0.62, 0.64], "title": "DR. PARSHALL'S OFFICE", "label": "DR. PARSHALL'S OFFICE", "to": "parshall_office:tunnel_door"}
 			]
 		},

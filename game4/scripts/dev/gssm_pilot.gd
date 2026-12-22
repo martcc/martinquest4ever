@@ -151,6 +151,17 @@ func _run_star() -> void:
 					seen[want] = true
 					print("[pilot] star: ", want, "  coach eaten: ", b._eaten, "  log: ", b._log.text)
 					await _shot("star_" + want)
+		for e: Dictionary in b.enemies:
+			if e["id"] == "mabel":
+				var mn := e["node"] as AnimatedSprite2D
+				if mn.animation == &"idle" and b._boss_done and not seen.has("run_0") and star == null:
+					seen["run_0"] = true
+					await _shot("star_run_0")
+				if mn.animation == &"walk" and mn.speed_scale > 1.0:
+					for k in [[700.0, "run_1"], [900.0, "run_2"], [1050.0, "run_3"]]:
+						if mn.position.x > k[0] and not seen.has(k[1]):
+							seen[k[1]] = true
+							await _shot("star_" + k[1])
 		if b._boss_done and not seen.has("corner") and not b._coach.is_empty() and absf((b._coach["node"] as Node2D).position.x - b.COACH_CORNER[0]) < 2.0:
 			seen["corner"] = true
 			await _shot("star_coach_corner")
