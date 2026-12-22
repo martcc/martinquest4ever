@@ -178,6 +178,12 @@ var _desc_title: Label
 var _menu_desc: Label
 var _desc_cost: Label
 var _status: Label
+var _boost_box: Control
+var _boost_total: Label
+var _boost_dmg: Label
+var _boost_lines: Label
+## The move being aimed (target picking shows what it will do to each target).
+var _aiming: Dictionary = {}
 var _arrow: Polygon2D
 var _choosing := ""            # "", "menu" or "target"
 var _can_back := false
@@ -189,6 +195,15 @@ var _hit_sfx: AudioStreamPlayer
 var _prayer: Dictionary = {}
 ## Used this turn's free item already (ITEMS greys out until the next turn).
 var _item_used := false
+## Lesson (data["lesson"] -> rpg_stats.json "lessons"): steps still to come; the one option the
+## player may pick right now; the stat charts overlay and the highlight frames.
+var _lesson: Array = []
+var _lesson_done := false
+var _lesson_only := ""
+var _charts: Control = null
+var _chart_nodes: Array = []
+var _highlights: Array = []
+var _preview_on := false
 var _pray_glow: Node2D = null
 
 
@@ -359,7 +374,7 @@ func _build_box() -> void:
 	_desc_title = _label(Vector2(12, 6), Vector2(424, 16), 12, right)
 	_desc_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_desc_title.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
-	_menu_desc = _label(Vector2(12, 26), Vector2(424, 76), 10, right)
+	_menu_desc = _label(Vector2(12, 26), Vector2(262, 76), 10, right)
 	_menu_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_menu_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_menu_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -367,6 +382,28 @@ func _build_box() -> void:
 	_desc_cost = _label(Vector2(12, 106), Vector2(424, 16), 9, right)
 	_desc_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_desc_cost.add_theme_color_override("font_color", Color(0.6, 0.8, 1.0))
+	# The boost column: total boost and damage, then where it comes from.
+	_boost_box = Control.new()
+	_boost_box.position = Vector2(284, 24)
+	_boost_box.size = Vector2(156, 80)
+	_boost_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_child(_boost_box)
+	var sep := ColorRect.new()
+	sep.color = Color(0.85, 0.82, 0.72, 0.35)
+	sep.position = Vector2(-8, 0)
+	sep.size = Vector2(1, 78)
+	_boost_box.add_child(sep)
+	_boost_total = _label(Vector2(0, 0), Vector2(156, 14), 10, _boost_box)
+	_boost_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_boost_total.add_theme_color_override("font_color", Color(0.4, 1, 0.5))
+	_boost_dmg = _label(Vector2(0, 15), Vector2(156, 14), 10, _boost_box)
+	_boost_dmg.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_boost_dmg.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+	_boost_lines = _label(Vector2(0, 32), Vector2(156, 48), 8, _boost_box)
+	_boost_lines.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_boost_lines.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_boost_lines.add_theme_color_override("font_color", Color(0.85, 0.82, 0.76))
+	_boost_box.visible = false
 
 
 func _show_turn_box(on: bool) -> void:
@@ -409,10 +446,14 @@ func _setup() -> void:
 	_arrows_shot = {}
 	_prayer = {}
 	_pray_glow = null
-	# The player's character stands in front (rightmost).
+	# The player's character stands in front (rightmost). A battle can name its own "party" (they
+	# fight, in front) and "watchers" (they stand at the back spots and only watch).
 	var ids: Array = Game.PARTY.duplicate()
 	ids.erase(level.player.id)
 	ids.append(level.player.id)
+	var watchers: Array = data.get("watchers", [])
+	if data.has("party"):
+		ids = watchers + data["party"]
 	for i in ids.size():
 		var id: String = ids[i]
 		var s: Dictionary = RPG.member(id)
@@ -427,6 +468,9 @@ func _setup() -> void:
 		m.set_physics_process(false)   # the battle drives their animations, not the walking code
 		m.use_side_idle()
 		m.face(1)
+		if watchers.has(id):
+			m.modulate = Color(0.8, 0.8, 0.85)
+			continue
 		var hp := RPG.pool(RPG.stat(id, "hp"))
 		var mana_max := RPG.pool(RPG.stat(id, "mana"))
 		var sta := RPG.pool(RPG.stat(id, "stamina"))
@@ -488,6 +532,10 @@ func _rank() -> void:
 		tagged.append([all[i], i])
 	tagged.sort_custom(func(a: Array, b: Array) -> bool:
 		return a[0]["spd"] > b[0]["spd"] or (a[0]["spd"] == b[0]["spd"] and a[1] < b[1]))
+	if data.has("lesson"):
+		# a lesson starts with the party's turn
+		tagged.sort_custom(func(a: Array, b: Array) -> bool:
+			return (a[0]["side"] == "party" and b[0]["side"] != "party") or (a[0]["side"] == b[0]["side"] and a[1] < b[1]))
 	order.clear()
 	for i in tagged.size():
 		var c: Dictionary = tagged[i][0]
@@ -650,6 +698,9 @@ func _has_monkey() -> bool:
 
 func _run() -> void:
 	await level.say_lines(data.get("intro", []))
+	if data.has("lesson") and round_no == 0 and not _lesson_done:
+		_lesson = (RPG.stats["lessons"][data["lesson"]] as Array).duplicate(true)
+		await _lesson_until_menu()
 	while true:
 		round_no += 1
 		Game.log_beat("battle: round %d" % round_no)
@@ -839,8 +890,10 @@ func _arrows_menu(bow: Dictionary) -> Variant:
 	var opts: Array = []
 	for item: String in _arrow_items():
 		var info: Dictionary = RPG.stats["items"][item]
+		var shot := bow.duplicate()
+		shot["power"] = int(info.get("power", 0))
 		opts.append({"name": "%s  x%d" % [item.to_upper(), int(RPG.items[item])], "item": item,
-			"desc": info.get("desc", ""), "cost": "POWER %d" % int(info.get("power", 0))})
+			"desc": info.get("desc", ""), "cost": "POWER %d" % int(info.get("power", 0)), "preview": shot})
 	var i: int = await _choose_option("ARROWS", opts, true)
 	if i < 0:
 		return null
@@ -859,6 +912,7 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		if m.get("kind", "physical") != kind:
 			continue
 		var o := m.duplicate()
+		o["preview"] = m
 		var mana := int(m.get("mana", 0))
 		var sta := int(m.get("stamina", 0))
 		o["cost"] = ("COST %d MANA" % mana) if mana > 0 else (("COST %d STAMINA" % sta) if sta > 0 else "FREE")
@@ -903,7 +957,9 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 			target = await _choose_target(_by_x(_alive(party)), 0)
 		elif not (act.get("all", false) or act.has("provoke") or act.has("light")):
 			var pool := _by_x(_alive(enemies))
+			_aiming = act
 			target = await _choose_target(pool, pool.size() - 1)
+			_aiming = {}
 		if target == null:
 			continue
 		return [act, target]
@@ -945,6 +1001,36 @@ func _by_x(list: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = list.duplicate()
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["x"] < b["x"])
 	return out
+
+
+## Everything that goes into a party attack's damage, for the move menu's boost column and for the
+## hit itself (so the menu always shows what really happens). t = the target, or {} for "before
+## their DEFENSE". Returns {"pct": total boost %, "lines": [breakdown], "dmg": damage}.
+func _attack_numbers(c: Dictionary, act: Dictionary, t: Dictionary = {}) -> Dictionary:
+	var magic: bool = act.get("kind", "physical") == "magic"
+	var pts: int = int(c.get("int", 0)) if magic else int(c.get("atk", 0))
+	var stat_name := "INTELLECT" if magic else "ATTACK"
+	if c.get("id", "") == "sanjeev" and monkey_turns > 0 and not magic:
+		pts = int(_monkey()["atk"])
+	var lines: Array = ["+%d%% %s (%d)" % [10 * mini(pts, RPG.MAX_POINTS), stat_name, pts]]
+	var pct := 10 * mini(pts, RPG.MAX_POINTS)
+	for e: Dictionary in _effects(c):
+		if e.has("mult_bonus"):
+			var p := int(round(float(e["mult_bonus"]) * 100.0))
+			pct += p
+			lines.append("%+d%% %s" % [p, String(e.get("label", "BLESSING"))])
+	var flat := 0
+	if dark and act.has("dark_bonus"):
+		flat += int(act["dark_bonus"])
+		lines.append("+%d DMG FROM THE CLOSET" % int(act["dark_bonus"]))
+	var power := int(act.get("power", 0))
+	var dmg := _damage(power, pts, t if not t.is_empty() else {"def": -1}, act.get("pierce", false) or t.is_empty(), flat, c)
+	if not t.is_empty() and not act.get("pierce", false):
+		var cut := int(round(minf(0.9, RPG.defense_cut(int(t["def"])) + _effect_sum(t, "def_bonus")) * 100.0))
+		lines.append("-%d%% THEIR DEFENSE" % cut)
+	elif act.get("pierce", false):
+		lines.append("IGNORES DEFENSE")
+	return {"pct": pct, "lines": lines, "dmg": dmg}
 
 
 ## Damage multiplier while guarding (on top of DEFENSE).
@@ -1035,22 +1121,16 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	if not ranged:
 		await _step_in(c, focus)
 	await _attack_anim(c, act, focus)
-	var boost: int = c["int"] if act.get("kind", "physical") == "magic" else c["atk"]
-	if c["id"] == "sanjeev" and monkey_turns > 0 and act.get("kind", "physical") != "magic":
-		boost = int(_monkey()["atk"])
 	for t in targets:
 		if act.get("stun", false):
 			t["stun"] = true
 			_say("%s gets on the floor and grovels." % t["name"])
 			_refresh()
 			continue
-		var flat := 0
-		if dark and act.has("dark_bonus"):
-			flat += int(act["dark_bonus"])
 		if act.has("rizz"):
 			await _rizz_heart(t, int(act["rizz"]))
 			continue
-		var dmg := _damage(int(act.get("power", 0)), boost, t, act.get("pierce", false), flat, c)
+		var dmg: int = _attack_numbers(c, act, t)["dmg"]
 		await _hurt(t, dmg, c)
 		if act.get("weaken", false) and not t["down"]:
 			t["weak"] = true
@@ -1976,6 +2056,7 @@ func _bless(c: Dictionary) -> void:
 		for k in ["def_bonus", "mult_bonus"]:
 			if prayer.has(k):
 				extra[k] = float(prayer[k])
+		extra["label"] = "PRAYER: " + String(prayer["name"])
 		_add_effect(t, "prayer", String(prayer.get("icon", "shield")), int(prayer.get("turns", 3)), extra)
 		_say("%s is blessed with %s." % [t["name"], String(prayer["name"])])
 	_refresh()
@@ -2027,6 +2108,192 @@ func _rizz_heart(t: Dictionary, turns: int) -> void:
 	_say("RIZZ! %s is smitten: won't attack Joseph for %d turns." % [t["name"], turns])
 	await tw.finished
 	_layout_badge(t, false)
+
+
+# ------------------------------------------------------------------ lessons
+## A lesson is a list of steps in rpg_stats.json "lessons". Each step can have:
+##   "line": [speaker, text]       said in the talk box (the fight waits for it)
+##   "show": "charts" / "no_charts" the three stat charts (names above, character select colours)
+##   "highlight": "red" / "green" / "blue" (chart thirds), "hp_bar", "physical" / "magic" (the
+##                ACTIONS tabs), "move_info" (cost, power and the boost column), or "" for none
+##   "menu": "turn" / "ACTIONS" / "PHYSICAL" / "MAGIC" / ...  wait for that menu to open first
+##   "press": option name           then only that option can be picked
+## Steps without "menu" run straight after the one before. After the last step the fight carries
+## on as normal.
+
+func _lesson_until_menu() -> void:
+	while not _lesson.is_empty() and not (_lesson[0] as Dictionary).has("menu"):
+		await _lesson_step(_lesson.pop_front())
+	if _lesson.is_empty() and not _lesson_done and data.has("lesson"):
+		_lesson_done = true
+		_set_highlight("")
+		_show_charts(false)
+		if data.get("tutorial", false):
+			await _end_tutorial()
+
+
+## A tutorial has no winner: after its last step the screen fades and the player is back on the
+## map. MANA and arrows are untouched (nothing was spent).
+func _end_tutorial() -> void:
+	Game.log_beat("battle: tutorial %s done" % data["lesson"])
+	_choosing = ""
+	_hide_menu()
+	await level.say_lines(data.get("win", []))
+	await Game.fade_to(1.0, 0.5)
+	visible = false
+	finished.emit()
+	Game.fade_to(0.0, 0.5)
+
+
+## A menu just opened: run the lesson steps waiting for it.
+func _lesson_menu(title: String) -> void:
+	while not _lesson.is_empty():
+		var st: Dictionary = _lesson[0]
+		var want := String(st.get("menu", ""))
+		if want == "" or not (want == title or (want == "turn" and not _current.is_empty() and title == _current["name"])):
+			return
+		_lesson.pop_front()
+		if st.has("press"):
+			for i in _options.size():
+				if String(_options[i]["name"]) == String(st["press"]):
+					_index = i
+		elif String(st.get("highlight", "")) == "move_info":
+			for i in _options.size():
+				if _options[i].has("power"):
+					_index = i
+					break
+		_draw_menu()
+		var keep := _choosing
+		_choosing = ""
+		await _lesson_step(st)
+		# the key that closed the line must not also pick an option
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_choosing = keep
+		if st.has("press"):
+			_lesson_only = String(st["press"])
+			_set_highlight("option:" + _lesson_only)
+			return
+	_set_highlight("")
+	await _lesson_until_menu()
+
+
+func _lesson_step(st: Dictionary) -> void:
+	match String(st.get("show", "")):
+		"charts":
+			_show_charts(true)
+		"no_charts":
+			_show_charts(false)
+	if st.has("highlight") or st.has("press"):
+		_set_highlight(String(st.get("highlight", "option:" + String(st.get("press", "")))))
+	if st.has("line"):
+		await level.say_lines([st["line"]])
+
+
+## The three stat charts, like the character select: name above, each in its colour.
+func _show_charts(on: bool) -> void:
+	if not on:
+		if _charts != null:
+			_charts.queue_free()
+		_charts = null
+		_chart_nodes.clear()
+		return
+	if _charts != null:
+		return
+	_charts = Control.new()
+	_charts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_charts.z_index = 1000   # over the fighters
+	add_child(_charts)
+	var back := ColorRect.new()
+	back.color = Color(0.05, 0.04, 0.08, 0.93)
+	back.position = Vector2(96, 250)
+	back.size = Vector2(832, 206)
+	_charts.add_child(back)
+	var colors := {"joseph": Color(0.95, 0.42, 0.36), "sanjeev": Color(0.42, 0.6, 1.0), "ben": Color(0.6, 0.78, 0.36)}
+	var ids := ["joseph", "sanjeev", "ben"]
+	for i in ids.size():
+		var id: String = ids[i]
+		var x := 240.0 + i * 272.0
+		var nm := _label(Vector2(x - 120.0, 258), Vector2(240, 18), 13, _charts)
+		nm.text = RPG.member(id)["name"]
+		nm.add_theme_color_override("font_color", colors[id])
+		var ch := StatChart.new()
+		ch.radius = 58.0
+		ch.font_size = 8
+		ch.position = Vector2(x, 370)
+		_charts.add_child(ch)
+		var st := {}
+		for k: String in RPG.STATS:
+			st[k] = RPG.stat(id, k)
+		ch.show_for(st, colors[id])
+		_chart_nodes.append(ch)
+
+
+## Puts a pulsing yellow frame on part of the screen (or several), or clears it ("").
+func _set_highlight(what: String) -> void:
+	for h in _highlights:
+		if is_instance_valid(h):
+			(h as Node).queue_free()
+	_highlights.clear()
+	for ch in _chart_nodes:
+		(ch as StatChart).highlight = -1
+	if _preview_on and what not in ["physical", "magic"]:
+		_preview_on = false
+		if _choosing == "":
+			_show_turn_box(false)
+	var rects: Array = []
+	match what:
+		"red", "green", "blue":
+			for ch in _chart_nodes:
+				(ch as StatChart).highlight = ["red", "green", "blue"].find(what)
+		"hp_bar":
+			var slot: Panel = _slots[0]["panel"]
+			rects.append(Rect2(slot.global_position + Vector2(106, 20), Vector2(140, 30)))
+		"physical", "magic":
+			# show the ACTIONS tabs as they'll look, and frame the one Coach is talking about
+			if _choosing == "":
+				_preview_on = true
+				_turn_portrait.set_who("joseph")
+				_turn_name.text = "JOSEPH"
+				_show_turn_box(true)
+				_menu_title.text = "ACTIONS"
+				_menu_labels[0].text = "  PHYSICAL"
+				_menu_labels[1].text = "  MAGIC"
+				for i in range(2, _menu_labels.size()):
+					_menu_labels[i].text = ""
+				_desc_title.text = "PHYSICAL" if what == "physical" else "MAGIC"
+				_menu_desc.text = "Hits, pokes, arrows. They cost STAMINA." if what == "physical" else "Spells. They cost MANA."
+				_desc_cost.text = ""
+				_boost_box.visible = false
+			var l: Label = _menu_labels[0 if what == "physical" else 1]
+			rects.append(Rect2(l.global_position + Vector2(-4, -2), Vector2(130, l.size.y + 4)))
+		"move_info":
+			rects.append(Rect2(_desc_cost.global_position + Vector2(-4, -3), Vector2(250, _desc_cost.size.y + 6)))
+			rects.append(Rect2(_boost_box.global_position + Vector2(-6, -4), _boost_box.size + Vector2(10, 4)))
+		_:
+			if what.begins_with("option:"):
+				var name := what.substr(7)
+				var first := clampi(_index - 3, 0, maxi(0, _options.size() - _menu_labels.size()))
+				for i in _menu_labels.size():
+					var oi := first + i
+					if oi < _options.size() and String(_options[oi]["name"]) == name:
+						var l: Label = _menu_labels[i]
+						rects.append(Rect2(l.global_position + Vector2(-4, -2), Vector2(170, l.size.y + 4)))
+	for r: Rect2 in rects:
+		var frame := Panel.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1, 0.85, 0.3, 0.08)
+		sb.border_color = Color(1, 0.85, 0.3)
+		sb.set_border_width_all(3)
+		frame.add_theme_stylebox_override("panel", sb)
+		frame.position = r.position
+		frame.size = r.size
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(frame)
+		var tw := frame.create_tween().set_loops()
+		tw.tween_property(frame, "modulate:a", 0.35, 0.45)
+		tw.tween_property(frame, "modulate:a", 1.0, 0.45)
+		_highlights.append(frame)
 
 
 # ------------------------------------------------------------------ the end
@@ -2092,8 +2359,13 @@ func _choose_option(title: String, opts: Array, can_back := false) -> int:
 	_menu_title.text = title + ("      I: BACK" if can_back else "")
 	_choosing = "menu"
 	_draw_menu()
+	await _lesson_menu(title)
 	var i: int = await _picked
 	_choosing = ""
+	if _lesson_only != "":
+		_lesson_only = ""
+		_set_highlight("")
+		await _lesson_until_menu()
 	return i
 
 
@@ -2120,6 +2392,20 @@ func _draw_menu() -> void:
 	_desc_title.text = cur["name"]
 	_menu_desc.text = cur.get("desc", "")
 	_desc_cost.text = cur.get("blocked", cur.get("cost", ""))
+	_show_boost(cur.get("preview", {}))
+
+
+## Fills the boost column for a move (or hides it): total boost, damage before the target's
+## DEFENSE, and the breakdown.
+func _show_boost(act: Dictionary, t: Dictionary = {}) -> void:
+	if act.is_empty() or _current.is_empty() or _current.get("side", "") != "party" or not act.has("power"):
+		_boost_box.visible = false
+		return
+	var n := _attack_numbers(_current, act, t)
+	_boost_box.visible = true
+	_boost_total.text = "BOOST %+d%%" % int(n["pct"])
+	_boost_dmg.text = ("HITS FOR %d" if not t.is_empty() else "DAMAGE ~%d") % int(n["dmg"])
+	_boost_lines.text = "\n".join(n["lines"]) + ("" if not t.is_empty() else "\n(before DEFENSE)")
 
 
 ## Returns the picked combatant, or null if the player backed out. start = index the arrow starts on.
@@ -2144,6 +2430,7 @@ func _place_arrow() -> void:
 	_desc_title.text = t["name"]
 	_menu_desc.text = "HP %d/%d    ATTACK %d    DEFENSE %d    INTELLECT %d    STAMINA %d" % [t["hp"], t["max"], t["atk"], t["def"], t["int"], t["spd"]]
 	_desc_cost.text = "DOWN" if t["down"] else ""
+	_show_boost(_aiming if t["side"] == "enemy" else {}, t)
 
 
 func _process(_delta: float) -> void:
@@ -2157,9 +2444,11 @@ func _process(_delta: float) -> void:
 			_index = wrapi(_index + 1, 0, _options.size())
 			_draw_menu()
 		elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
+			if _lesson_only != "" and String(_options[_index]["name"]) != _lesson_only:
+				return   # the lesson only lets this one option be picked
 			_choosing = ""
 			_picked.emit(_index)
-		elif _can_back and (_just(&"special") or _just(&"ui_cancel")):
+		elif _can_back and _lesson_only == "" and (_just(&"special") or _just(&"ui_cancel")):
 			_choosing = ""
 			_picked.emit(-1)
 	elif _choosing == "target":

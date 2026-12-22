@@ -31,6 +31,9 @@ func _run() -> void:
 	if plan == "gssm_moves":
 		await _run_moves()
 		return
+	if plan == "gssm_spar":
+		await _run_spar()
+		return
 	RPG.reset()
 	Game.set_prologue_outcome("protect_yes")
 	Game.set_player_character("sanjeev")
@@ -186,6 +189,66 @@ func _run_star() -> void:
 	for e: Dictionary in b.enemies:
 		print("[pilot] %s hp %d/%d down %s" % [e["name"], e["hp"], e["max"], e["down"]])
 	print("[pilot] star test done, saw ", seen.keys())
+	get_tree().quit()
+
+
+## --autopilot=gssm_spar: Coach's tutorial on the battle screen. Reads every line (a shot each), tries
+## the wrong button where only one is allowed, then the right one, and checks it ends back on the map.
+func _run_spar() -> void:
+	RPG.reset()
+	Game.set_prologue_outcome("protect_yes")
+	Game.set_player_character("joseph")
+	RPG.set_place("gym", 1500.0)
+	Game.set_chapter("gssm")
+	Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.1, -1.0)
+	await _wait(1.0)
+	lvl = get_tree().current_scene
+	await _settle()
+	lvl._start_battle({"battle": "gym_spar", "id": "pilot_spar", "kind": "fight"})
+	var b: Node = null
+	while b == null:
+		await _wait(0.1)
+		for c in lvl.get_children():
+			if c.get_script() == lvl.BATTLE:
+				b = c
+	var n := 0
+	var t := 0.0
+	var last_menu := ""
+	while t < 200.0 and is_instance_valid(b) and b.visible:
+		if lvl._talk_box.is_open:
+			await _wait(0.9)
+			if lvl._talk_box.is_open:
+				n += 1
+				await _shot("spar_%02d" % n)
+				await _tap(KEY_U)
+				await _wait(0.3)
+			continue
+		if b._choosing == "menu" and b._lesson_only != "":
+			var want: String = b._lesson_only
+			if b._menu_title.text != last_menu:
+				last_menu = b._menu_title.text
+				n += 1
+				await _shot("spar_%02d_only_%s" % [n, want])
+				# wrong button first: it must not work
+				var wrong := 0 if b._options[0]["name"] != want else 1
+				b._index = wrong
+				await _tap(KEY_U)
+				await _wait(0.3)
+				print("[pilot] pressed %s while only %s works: still in %s (%s)" % [b._options[wrong]["name"], want, b._menu_title.text, b._choosing])
+				await _tap(KEY_I)
+				await _wait(0.3)
+				print("[pilot] back while locked: still in ", b._menu_title.text)
+			for i in b._options.size():
+				if b._options[i]["name"] == want:
+					b._index = i
+			await _tap(KEY_U)
+			await _wait(0.4)
+			continue
+		await _wait(0.1)
+		t += 0.1
+	await _wait(1.5)
+	print("[pilot] spar over: battle gone %s, level busy %s" % [not is_instance_valid(b), lvl.busy])
+	await _shot("spar_after")
 	get_tree().quit()
 
 
