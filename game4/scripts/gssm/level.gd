@@ -28,6 +28,10 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
+## People met outside the party who talk with a portrait (assets/party/portraits/<id>.png).
+const NPC_INFO := {
+	"mabel": {"name": "MABEL", "color": Color(0.86, 0.42, 0.62), "pitch": 1.15},
+}
 ## Plays on a loop through every fight. BATTLE_MUSIC_DB is how loud: lower is quieter (keep it under the hits and whistles).
 const BATTLE_MUSIC := preload("res://assets/audio/infinite_darkness.ogg")
 const BATTLE_MUSIC_DB := -20.0
@@ -77,6 +81,10 @@ var _talk_turn := 0
 var _solo := ""
 ## The bottom-right key hint (no "S CROUCH" where you're crouched anyway).
 var _keys_hint: Label
+## While set, the camera follows this instead of the player (story scenes).
+var cam_focus: Node2D
+## People standing around in the area ("npc" things), by id: AnimatedSprite2D using their battle art.
+var npcs := {}
 ## This visit's spot for each trigger that has an "x_range".
 var _trigger_x := {}
 var _story: Node
@@ -201,6 +209,7 @@ func _enter_area(id: String, x: float) -> void:
 	RPG.set_flag("visited/" + id)
 	refresh_decals()
 	_build_marks()
+	build_npcs()
 	_map.queue_redraw()
 	RPG.set_place(id, player.position.x)
 	_show_area_card(area["name"])
@@ -290,6 +299,56 @@ func _arrive(target_area: String, target_door: String) -> void:
 		_begin()
 		await _run_story("gym_return", {})
 		_end()
+
+
+## Someone from battle.gd's ENEMY_ART as a level sprite: same animations, the cast's pixel scale,
+## feet on the floor at its position, facing right (flip_h faces left).
+func make_actor(actor: String) -> AnimatedSprite2D:
+	var art: Dictionary = BATTLE.ENEMY_ART[actor]
+	var frames := SpriteFrames.new()
+	frames.remove_animation(&"default")
+	for anim: String in art["anims"]:
+		var a: Array = art["anims"][anim]
+		var tex: Texture2D = load(String(a[0]))
+		var fw := int(a[1])
+		frames.add_animation(anim)
+		frames.set_animation_speed(anim, float(a[3]))
+		frames.set_animation_loop(anim, bool(a[4]))
+		for i: int in a[2]:
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(i * fw, 0, fw, tex.get_height())
+			frames.add_frame(anim, at)
+	var spr := AnimatedSprite2D.new()
+	spr.sprite_frames = frames
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.centered = false
+	var fw0 := float(art["anims"]["idle"][1])
+	var fh := float((load(String(art["anims"]["idle"][0])) as Texture2D).get_height())
+	spr.offset = Vector2(-fw0 / 2.0, -fh + 2.0)
+	var sc := float(art.get("scale", 2.75))
+	spr.scale = Vector2(sc, sc)
+	spr.position.y = GROUND_Y
+	spr.play(&"idle")
+	return spr
+
+
+## "npc" things: someone standing in the area (only while _present), drawn with their battle art
+## (battle.gd ENEMY_ART[actor]) at the cast's pixel scale, feet on the floor. Story code moves them.
+func build_npcs() -> void:
+	for n in npcs.values():
+		(n as Node).queue_free()
+	npcs.clear()
+	for t: Dictionary in area["things"]:
+		if t["kind"] != "npc" or not _present(t):
+			continue
+		var spr := make_actor(String(t["actor"]))
+		spr.position = Vector2(float(t["x"]), GROUND_Y)
+		spr.flip_h = int(t.get("face", 1)) < 0   # the art faces right
+		spr.play(&"idle")
+		_party.add_child(spr)
+		_party.move_child(spr, 0)   # behind the party
+		npcs[t["id"]] = spr
 
 
 ## A glint over hidden things the party has found but not picked up. (No name tags over doors:
@@ -578,7 +637,8 @@ func toast(text: String) -> void:
 # ------------------------------------------------------------------ the frame
 
 func _process(delta: float) -> void:
-	_camera.position.x = lerpf(_camera.position.x, player.position.x, 1.0 - exp(-6.0 * delta))
+	var fx := cam_focus.position.x if is_instance_valid(cam_focus) else player.position.x
+	_camera.position.x = lerpf(_camera.position.x, fx, 1.0 - exp(-6.0 * delta))
 	_map.queue_redraw()
 	for id in _glints:
 		_glints[id].modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 160.0)
@@ -597,7 +657,10 @@ func _process(delta: float) -> void:
 			continue
 		if t["kind"] == "trigger":
 			# walking past it plays its story beat, once per visit
-			if not _searched.has(t["id"]) and px >= float(_trigger_x.get(t["id"], t.get("x", 0.0))):
+			var tx := float(_trigger_x.get(t["id"], t.get("x", 0.0)))
+			# "dir": "left" fires walking left past it (px <= x); the default is walking right
+			var passed := px <= tx if String(t.get("dir", "right")) == "left" else px >= tx
+			if not _searched.has(t["id"]) and passed:
 				_searched[t["id"]] = true
 				_fire_trigger(t)
 				return
@@ -874,6 +937,9 @@ func say_lines(lines: Array) -> void:
 		if who == "DM":
 			# narration: no name, no portrait, plain text in a black-edged box
 			await _talk_box.say("", Color.BLACK, l[1], VOICE_PITCH["DM"], "")
+		elif NPC_INFO.has(who):
+			var npc: Dictionary = NPC_INFO[who]
+			await _talk_box.say(npc["name"], npc["color"], l[1], npc["pitch"], face if face != "" else who)
 		elif not Game.PARTY_INFO.has(who):
 			# anyone outside the party (an enemy shouting mid-fight): their name as written, red tag
 			await _talk_box.say(who, Color(0.75, 0.2, 0.18), l[1], 0.7, "")
@@ -922,6 +988,8 @@ func _set_ambience(path: String, db: float) -> void:
 
 func _start_battle(t: Dictionary) -> void:
 	_begin()
+	for n in npcs.values():
+		(n as Node2D).visible = false
 	Game.log_beat("gssm: battle %s" % t["battle"])
 	var b := BATTLE.new()
 	b.battle_id = t["battle"]
@@ -949,6 +1017,7 @@ func _start_battle(t: Dictionary) -> void:
 		toast("+ " + String(it[0]).to_upper())
 	_refresh_bag()
 	_build_marks()   # exits that wait for this fight light up
+	build_npcs()
 	if RPG.any_level_up():
 		toast("LEVEL UP!  TAB: MENU")
 	_end()

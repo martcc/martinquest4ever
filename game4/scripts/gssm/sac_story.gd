@@ -126,6 +126,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _rubble(thing)
 		"gym_return":
 			await _gym_return()
+		"mabel":
+			await _mabel()
 		"rumble":
 			await _rumble()
 		"office_enter":
@@ -307,6 +309,186 @@ func _gym_return() -> void:
 	lines.append(["sanjeev", "There must be more to this. If this really is just a prison, why is it so quiet?"])
 	await level.say_lines(lines)
 	_hold(false)
+
+
+## The gym: Mabel, standing around with her hands behind her back, spots the party: "!" over her
+## head, a little hop, and she runs over to the leader. Martin is still writing the rest; the scene
+## stops after Sanjeev's "You're still studying here?" and hands control back (the fight is still on).
+const ALERT_EXCLAIM := preload("res://assets/sfx/alert_exclaim.wav")
+const ALERT_QUESTION := preload("res://assets/sfx/alert_question.wav")
+const REVEAL := preload("res://assets/sfx/reveal_sting.wav")
+const RISER := preload("res://assets/sfx/suspense_riser.wav")
+const WHISTLE := preload("res://assets/sfx/whistle_blast_1.wav")
+
+
+func _mabel() -> void:
+	var mabel: AnimatedSprite2D = level.npcs.get("mabel")
+	if mabel == null or RPG.has_flag("gym/mabel_met"):
+		return
+	RPG.set_flag("gym/mabel_met")
+	_hold(true)
+	var lead: PartyMember = level.player
+	for m in [lead] + level.followers:
+		m.face_towards(mabel.position.x)
+	await _pop(mabel, "!", ALERT_EXCLAIM)
+	# she runs over and stops in front of the leader
+	var to := lead.position.x + (-110.0 if mabel.position.x < lead.position.x else 110.0)
+	mabel.flip_h = to < mabel.position.x
+	mabel.speed_scale = 1.8
+	mabel.play(&"walk")
+	var tw := create_tween()
+	tw.tween_property(mabel, "position:x", to, absf(to - mabel.position.x) / 520.0)
+	await tw.finished
+	mabel.speed_scale = 1.0
+	mabel.play(&"idle")
+	var lead_name: String = String(Game.PARTY_INFO[lead.id]["name"]).to_upper()
+	var corpse := "the rotting corpse of our Calculus BC professor" if RPG.has_flag("courtyard/pile_scene") else "rotting corpses"
+	await level.say_lines([
+		["mabel", lead_name + "!"],
+		["player", "Umm, Mabel?"],
+		["mabel", "Yes, silly, of course it’s me!"],
+		["player", "Why are you here? And why do you look so… young?"],
+		["mabel", "What do you mean?"],
+	])
+	await _pop(mabel, "?", ALERT_QUESTION)
+	await level.say_lines([
+		["joseph", "Wait, I’m sorry—"],
+		["joseph", "I don’t want to be rude, but there’s some serious voodoo shit going on here."],
+		["joseph", "Mabel, you’re supposed to be like super washed up."],
+		["sanjeev", "JOSEPH!!!"],
+		["sanjeev", "YOU CAN’T JUST SAY THAT TO A LADY!"],
+		["ben", "Sanjeev, we saw " + corpse + " outside and I can disappear into my own shadow."],
+		["ben", "I think there’s more important things we need to worry about."],
+		["ben", "Mabel, you need to answer our question. Why don’t you look like a Mid-Tier Becky?"],
+		["mabel", "…"],
+		["mabel", "What are you talking about?"],
+	])
+	_sfx(REVEAL, -3.0)
+	level.shake(0.5, 4.0)
+	await level.say_lines([
+		["mabel", "How can I be washed up at [b]18[/b]?"],
+		["ben", "Did you just say…"],
+		["ben", "You’re [b]18 years old[/b]?"],
+		["mabel", "Yeah, last time I checked…"],
+		["joseph", "That’s not possible… you’re graduating from USC this year!!"],
+		["mabel", "What?"],
+		["mabel", "But I haven’t even graduated from GSSM yet?"],
+		["sanjeev", "You’re still studying here?"],
+		["mabel", "Of course I am. So are you guys."],
+		["sanjeev", "Mabel, have you seen the state of this school? It’s completely abandoned! There’s no one here!"],
+		["sanjeev", "You’re the first person we’ve run into all day."],
+		["sanjeev", "What is going on?"],
+		["sanjeev", "Where did everyone go?"],
+		["mabel", "Guys… we’re all—"],
+	])
+	# She starts to lose it: the camera closes in on her while she trembles harder with every line.
+	var cam: Camera2D = level._camera
+	level.cam_focus = mabel
+	var zoom := create_tween().set_parallel()
+	zoom.tween_property(cam, "zoom", Vector2(2.1, 2.1), 9.0).set_trans(Tween.TRANS_SINE)
+	zoom.tween_property(cam, "position:y", mabel.position.y - 140.0, 9.0).set_trans(Tween.TRANS_SINE)
+	var home_x := mabel.position.x
+	var shaking := {"amp": 1.0, "on": true}
+	_tremble(mabel, home_x, shaking)
+	for line in ["We’re at school—", "We’re all classmates—", "We—", "We…"]:
+		await level.say_lines([["mabel", line]])
+		shaking["amp"] += 1.2
+		mabel.speed_scale += 0.5
+	# "Where did everyone…": types out slowly, shaking, can't be skipped, the suspense building
+	# until Coach's whistle cuts it off.
+	var box = level._talk_box
+	var cps: float = box.chars_per_second
+	box.chars_per_second = 3.6
+	box.locked = true
+	box.shake = 3.0
+	var riser := _sfx(RISER, -6.0)
+	shaking["amp"] = 6.0
+	var npc: Dictionary = level.NPC_INFO["mabel"]
+	box.say(npc["name"], npc["color"], "Where did everyone…", npc["pitch"], "mabel")
+	await get_tree().create_timer(5.6).timeout
+	_sfx(WHISTLE, 0.0)
+	riser.stop()
+	box.close()
+	box.locked = false
+	box.shake = 0.0
+	box.chars_per_second = cps
+	# Everything stops: she straightens up, the camera's back to normal.
+	shaking["on"] = false
+	zoom.kill()
+	mabel.position.x = home_x
+	mabel.speed_scale = 1.0
+	mabel.play(&"idle")
+	cam.zoom = Vector2.ONE
+	cam.position.y = 300.0
+	level.cam_focus = null
+	await get_tree().create_timer(1.6).timeout
+	# Coach O'Connor walks in from the left, behind her, and stops next to her.
+	var coach: AnimatedSprite2D = level.make_actor("coach")
+	coach.position.x = cam.position.x - 600.0
+	level._party.add_child(coach)
+	level._party.move_child(coach, 0)
+	await _actor_walk(coach, mabel.position.x - 120.0, 170.0)
+	mabel.flip_h = true   # turns to him
+	await level.say_lines([
+		["COACH O'CONNOR", "Mabel. Kevius is waiting for you by the volleyballs. Go ahead and warm up with some passes."],
+	])
+	await level.say_lines([["mabel", "Ok coach!"]])
+	# Off she goes to the volleyball bin (left, out of frame), not a care in the world; he follows.
+	var off := cam.position.x - 620.0
+	_actor_walk(mabel, off, 150.0)
+	await get_tree().create_timer(1.2).timeout
+	await _actor_walk(coach, off, 170.0)
+	mabel.visible = false
+	coach.queue_free()
+	level.build_npcs()   # Mabel and Kevius now warming up by the bin
+	_hold(false)
+
+
+func _tremble(who: Node2D, home_x: float, state: Dictionary) -> void:
+	while state["on"] and is_instance_valid(who):
+		who.position.x = home_x + randf_range(-1.0, 1.0) * float(state["amp"])
+		await get_tree().create_timer(0.04).timeout
+
+
+func _actor_walk(who: AnimatedSprite2D, x: float, speed: float) -> void:
+	who.flip_h = x < who.position.x
+	who.play(&"walk")
+	var tw := create_tween()
+	tw.tween_property(who, "position:x", x, absf(x - who.position.x) / speed)
+	await tw.finished
+	who.play(&"idle")
+
+
+## A "!" or "?" over someone's head with a sound, while they hop twice ("oh, what's that?").
+func _pop(who: Node2D, mark: String, sound: AudioStream) -> void:
+	_sfx(sound, -4.0)
+	var l := Label.new()
+	l.text = mark
+	l.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
+	l.add_theme_font_size_override("font_size", 40)
+	l.add_theme_color_override("font_color", Color(1, 0.92, 0.3) if mark == "!" else Color.WHITE)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 10)
+	l.position = Vector2(who.position.x - 18.0, who.position.y - 300.0)
+	level.add_child(l)
+	var y0 := who.position.y
+	var tw := create_tween()
+	for k in 2:
+		tw.tween_property(who, "position:y", y0 - 16.0, 0.09).set_ease(Tween.EASE_OUT)
+		tw.tween_property(who, "position:y", y0, 0.09).set_ease(Tween.EASE_IN)
+	await tw.finished
+	await get_tree().create_timer(0.5).timeout
+	l.queue_free()
+
+
+func _sfx(stream: AudioStream, db: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	p.volume_db = db
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+	return p
 
 
 # ------------------------------------------------------------------ tunnel and office

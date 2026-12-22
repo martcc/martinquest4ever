@@ -12,8 +12,12 @@ signal _closed
 @export var input_grace := 0.15
 
 var is_open := false
+## Story beats: while locked, E can't skip or close the box (close() does); shake jitters the text.
+var locked := false
+var shake := 0.0
 var _age := 0.0
 var _visible_f := 0.0
+var _text_home := Vector2.ZERO
 
 var _box: Control
 var _panel: Panel
@@ -122,6 +126,7 @@ func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -
 	_portrait.texture = _load(who)
 	_frame.texture = _load(who + "_frame")
 	_text.text = line
+	_text_home = _text.position
 	_text.visible_characters = 0
 	_visible_f = 0.0
 	_age = 0.0
@@ -129,6 +134,21 @@ func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -
 	_box.visible = true
 	is_open = true
 	await _closed
+
+
+## Closes the box from code (a locked line that something else cuts off).
+func close() -> void:
+	if not is_open:
+		return
+	_text.position = _text_home
+	_box.visible = false
+	is_open = false
+	_closed.emit()
+
+
+## True while the line is still typing out.
+func typing() -> bool:
+	return is_open and _typing()
 
 
 func _load(name: String) -> Texture2D:
@@ -152,11 +172,13 @@ func _process(delta: float) -> void:
 		if _text.visible_characters != before and _text.visible_characters % 2 == 0 \
 				and _text.get_parsed_text()[_text.visible_characters - 1] != " ":
 			_blip.play()
-	_next.visible = not _typing() and fmod(_age, 0.8) < 0.5
+	_next.visible = not _typing() and fmod(_age, 0.8) < 0.5 and not locked
+	if shake > 0.0:
+		_text.position = _text_home + Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_open or event.is_echo():
+	if not is_open or event.is_echo() or locked:
 		return
 	if not (event.is_action_pressed(&"interact") or event.is_action_pressed(&"confirm") or event.is_action_pressed(&"ui_accept")):
 		return

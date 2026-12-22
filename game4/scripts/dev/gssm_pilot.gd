@@ -69,11 +69,18 @@ func _run() -> void:
 	# Talk through the gym's entrance lines (Joseph, then Sanjeev about the rubble).
 	await _settle(true)
 	await _shot("gym")
-	# Walk left into the battle.
+	# Walk left: Mabel spots you first (talk through it), then on into the battle.
 	_press(KEY_A)
 	while not lvl.busy:
 		await _wait(0.05)
 	_release(KEY_A)
+	if RPG.has_flag("gym/mabel_met") and not RPG.has_flag("gym/fight"):
+		await _settle(true)
+		print("[pilot] mabel scene passed")
+		_press(KEY_A)
+		while not lvl.busy:
+			await _wait(0.05)
+		_release(KEY_A)
 	await _fight()
 	print("[pilot] after battle, area %s, fight flag %s" % [lvl.area_id, RPG.has_flag("gym/fight")])
 	await _menu_tour()
