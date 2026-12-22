@@ -1,15 +1,21 @@
 class_name StatChart
 extends Node2D
-## A Stand-style stat shape (like the JoJo charts): six spokes (HP, ATTACK, DEFENSE, SPEED, MANA,
-## STAMINA), each filled out to the stat's value over leveling.chart_max in data/rpg_stats.json, so
+## A Stand-style stat shape (like the JoJo charts): six spokes in three shaded pairs (red HP and
+## DEFENSE, green ATTACK and STAMINA, blue INTELLECT and MANA), each filled out to the stat's value over leveling.chart_max in data/rpg_stats.json, so
 ## the shape grows as points go in. Shown in the game menu. show_for(stats, color, preview):
 ## preview (optional) is the same stats with points not confirmed yet, drawn as a bright outline.
 
-const AXES := [["hp", "HP"], ["atk", "ATK"], ["def", "DEF"], ["spd", "SPD"], ["mana", "MANA"], ["stamina", "STA"]]
+const AXES := [["hp", "HP"], ["def", "DEF"], ["atk", "ATK"], ["stamina", "STA"], ["int", "INT"], ["mana", "MANA"]]
+## The background shade behind each pair of spokes (AXES 0-1, 2-3, 4-5): body, physical, magic.
+const GROUP_COLORS := [Color(1.0, 0.3, 0.3), Color(0.35, 0.95, 0.4), Color(0.35, 0.55, 1.0)]
+const GROUP_ALPHA := 0.13
 
 @export var radius := 36.0
 @export var font_size := 7
 @export var show_numbers := true
+## Optional: what each spoke's edge stands for, instead of leveling.chart_max (the character
+## select uses the best starting value in the party, so strengths are easy to compare).
+var maxes: Dictionary = {}
 var _stats: Dictionary = {}
 var _preview: Dictionary = {}
 var _color := Color(0.35, 0.6, 1.0)
@@ -30,11 +36,11 @@ func _point(i: int, r: float) -> Vector2:
 
 
 func _shape(values: Dictionary) -> PackedVector2Array:
-	var maxes: Dictionary = RPG.stats["leveling"]["chart_max"]
+	var edge: Dictionary = maxes if not maxes.is_empty() else RPG.stats["leveling"]["chart_max"]
 	var pts := PackedVector2Array()
 	for i in AXES.size():
 		var k: String = AXES[i][0]
-		var f := clampf(float(values.get(k, 0)) / float(maxes[k]), 0.04, 1.0)
+		var f := clampf(float(values.get(k, 0)) / float(maxf(1.0, float(edge[k]))), 0.04, 1.0)
 		pts.append(_point(i, radius * f))
 	return pts
 
@@ -42,6 +48,15 @@ func _shape(values: Dictionary) -> PackedVector2Array:
 func _draw() -> void:
 	if _stats.is_empty():
 		return
+	# Three soft wedges, each a third of the circle centred between its two spokes.
+	var step := TAU / AXES.size()
+	for g in GROUP_COLORS.size():
+		var a0 := -PI / 2.0 + step * (2 * g) - step / 2.0
+		var wedge := PackedVector2Array([Vector2.ZERO])
+		for j in 17:
+			var a := a0 + 2.0 * step * j / 16.0
+			wedge.append(Vector2(cos(a), sin(a)) * radius)
+		draw_colored_polygon(wedge, Color(GROUP_COLORS[g], GROUP_ALPHA))
 	for g in range(1, 5):                         # guide rings at 25 / 50 / 75 / 100%
 		var ring := PackedVector2Array()
 		for i in AXES.size() + 1:

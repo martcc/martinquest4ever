@@ -20,6 +20,8 @@ const PARTY_INFO := {
 	"sanjeev": {"name": "SANJEEV", "color": Color(0.0, 0.325, 0.608), "line": "Where are we? What's going on?"},
 	"ben": {"name": "BEN", "color": Color(0.45, 0.52, 0.3), "line": "I'm a stupid monkey."},
 }
+## The black screen with the three typed quotes between the intro and the main menu.
+const QUOTES := "res://scenes/quotes.tscn"
 
 ## Where "Continue" takes you, per saved chapter.
 const CHAPTER_SCENES := {
@@ -215,31 +217,71 @@ func set_chapter(id: String) -> void:
 	save()
 
 
+## The intro is over: the main game starts from nothing (menu says NEW GAME, empty bag,
+## everyone back to waking up in the courtyard). The prologue ending is kept.
+func start_fresh_game() -> void:
+	chapter = ""
+	player_character = PARTY[0]
+	RPG.clear()
+	save()
+
+
+## One save file holds everything: the intro ending, the chapter, who you play, and the RPG
+## state (bag, levels, flags, where you are). Sections:
+##   [story] prologue_outcome   [progress] chapter, character
+##   [bag] items, silver   [party] progress   [world] flags, area, x   (written by RPG)
 func save() -> void:
+	write_save(save_path())
+
+
+func write_save(path: String) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("story", "prologue_outcome", prologue_outcome)
 	cfg.set_value("progress", "chapter", chapter)
 	cfg.set_value("progress", "character", player_character)
-	cfg.save(_save_path())
+	RPG.write_to(cfg)
+	cfg.save(path)
+
+
+## Loads a whole save file (a player's save or a test preset) into the game and makes it the
+## current save. Returns false if the file can't be read.
+func load_save_file(path: String) -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		push_warning("Can't read save file " + path)
+		return false
+	_read(cfg)
+	RPG.read_from(cfg)
+	save()
+	return true
 
 
 ## Forget everything, as if the game was just installed.
 func wipe_save() -> void:
 	prologue_outcome = ""
 	chapter = ""
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path()))
+	player_character = PARTY[0]
+	RPG.clear()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path()))
+	# Old builds kept the RPG part in its own file.
+	if not autopilot:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RPG.OLD_SAVE_PATH))
 
 
-func _save_path() -> String:
+func save_path() -> String:
 	return AUTOPILOT_SAVE_PATH if autopilot else SAVE_PATH
 
 
 func _load() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(_save_path()) == OK:
-		prologue_outcome = cfg.get_value("story", "prologue_outcome", "")
-		chapter = cfg.get_value("progress", "chapter", "")
-		player_character = cfg.get_value("progress", "character", "joseph")
+	if cfg.load(save_path()) == OK:
+		_read(cfg)
+
+
+func _read(cfg: ConfigFile) -> void:
+	prologue_outcome = cfg.get_value("story", "prologue_outcome", "")
+	chapter = cfg.get_value("progress", "chapter", "")
+	player_character = cfg.get_value("progress", "character", PARTY[0])
 
 
 # ------------------------------------------------------------------ test start

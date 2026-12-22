@@ -64,7 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			Game.play_select()
 			await get_tree().create_timer(0.6).timeout
 			if Game.intro_done():
-				# Only after the skinwalker "crash": the intro doesn't play again.
+				# The intro doesn't play again once it's been finished.
 				Game.change_scene(Game.MAIN_MENU, 1.2, 0.8)
 			else:
 				Game.change_scene(Game.PROLOGUE, 1.2, -1.0)

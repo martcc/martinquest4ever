@@ -1,6 +1,10 @@
 extends CanvasLayer
 ## Test start menu. Press F9 (or Select / Share on a gamepad) anywhere to jump straight to a
 ## point of the game, or to change the save, without playing from the start.
+## Every point has its own save file in data/test_saves/<id>.cfg. Jumping there loads that file
+## as the current save first, so the game afterwards (quotes, main menu, CONTINUE...) behaves as
+## if you'd really played up to that point. Edit those files, or use "Save: store current game
+## as this point's test save" to capture one from real play.
 ## Only loaded in debug runs (playing from the Godot editor), never in an exported game.
 ## From the command line: godot --path game4 -- --start=<point>   (ids in POINTS below; --start=menu just opens this menu)
 
@@ -13,12 +17,18 @@ const POINTS := [
 	["prologue_stall", "Prologue: at Jace, Mary loses patience fast (3 s waits)"],
 	["prologue_win", "Prologue: next to Jace, he has 1 HP (win ending)"],
 	["prologue_lose", "Prologue: next to Jace, Martin has 1 HP (death ending)"],
-	["main_menu", "Main menu"],
+	["quotes", "Transition: black screen + quotes after the intro, then main menu"],
+	["main_menu", "Main menu (no game yet: NEW GAME)"],
+	["main_menu_continue", "Main menu (game in the main office: CONTINUE)"],
 	["character_select", "Chapter 1: character select"],
 	["courtyard", "Chapter 1: GSSM, wake up in the courtyard (as Joseph, bag emptied)"],
 	["courtyard_sanjeev", "Chapter 1: GSSM, wake up in the courtyard (as Sanjeev, bag emptied)"],
 	["courtyard_ben", "Chapter 1: GSSM, wake up in the courtyard (as Ben, bag emptied)"],
 	["gssm_battle", "Chapter 1: gym, right before the fight (2 bananas)"],
+	["gssm_key", "Chapter 1: gym by the SAC rubble, fight won, Office Key in the bag, tunnel already explored, office door still locked"],
+	["gssm_tunnel", "Chapter 1: the tunnel to Dr. Parshall's office (Joseph went in)"],
+	["gssm_tunnel_ben", "Chapter 1: the tunnel to Dr. Parshall's office (Ben went in)"],
+	["gssm_tunnel_sanjeev", "Chapter 1: the tunnel to Dr. Parshall's office (Sanjeev went in)"],
 	["gssm_west_hall", "Chapter 1: Vishnu hallway (gym fight won)"],
 	["gssm_rotunda", "Chapter 1: main office (gym fight won)"],
 	["gssm_east_hall", "Chapter 1: east hall (gym fight won)"],
@@ -33,7 +43,11 @@ const SAVE_ACTIONS := [
 	["outcome:skinwalker", "Save: prologue ending = skinwalker"],
 	["chapter:", "Save: no game started (menu says NEW GAME)"],
 	["chapter:courtyard", "Save: game at chapter 1 (menu says CONTINUE)"],
+	["store", "Save: store current game as the test save of the last point jumped to"],
 ]
+
+const PRESET_DIR := "res://data/test_saves/"
+var _last_point := ""
 
 var _panel: PanelContainer
 var _status: Label
@@ -127,42 +141,40 @@ func jump(point: String) -> void:
 		_panel.visible = false
 	get_tree().paused = false
 	Game.test_start = ""
+	_last_point = point
+	# Each point starts from its own save file.
+	Game.load_save_file(PRESET_DIR + point + ".cfg")
+	if point.begins_with("prologue"):
+		Game.test_start = point.trim_prefix("prologue").trim_prefix("_")
+		Game.change_scene(Game.PROLOGUE, 0.2, -1.0)
+		return
 	match point:
 		"screensaver":
 			Game.change_scene(Game.SCREENSAVER, 0.2, 0.4)
 		"title":
 			Game.change_scene(Game.TITLE, 0.2, 0.4)
-		"main_menu":
+		"quotes":
+			Game.change_scene(Game.QUOTES, 0.2, -1.0)
+		"main_menu", "main_menu_continue":
 			Game.change_scene(Game.MAIN_MENU, 0.2, 0.4)
 		"character_select":
 			Game.change_scene(Game.CHARACTER_SELECT, 0.2, 0.4)
-		"courtyard", "courtyard_joseph", "courtyard_sanjeev", "courtyard_ben":
-			var who := point.trim_prefix("courtyard").trim_prefix("_")
-			Game.set_player_character(who if who != "" else "joseph")
-			Game.set_chapter("courtyard")
-			RPG.reset()
-			Game.change_scene(Game.CHAPTER_SCENES["courtyard"], 0.2, -1.0)
-		"gssm_battle":
-			RPG.reset()
-			RPG.add_item("Banana", 2)
-			RPG.set_place("gym", 1500.0)
-			Game.set_chapter("gssm")
-			Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.2, -1.0)
-		"gssm_west_hall", "gssm_rotunda", "gssm_east_hall", "gssm_south_hall":
-			RPG.reset()
-			RPG.set_flag("gym/fight")
-			RPG.set_place(point.trim_prefix("gssm_"), 200.0)
-			Game.set_chapter("gssm")
-			Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.2, -1.0)
 		_:
-			if point.begins_with("prologue"):
-				Game.test_start = point.trim_prefix("prologue").trim_prefix("_")
-				Game.change_scene(Game.PROLOGUE, 0.2, -1.0)
+			if point.begins_with("courtyard") or point.begins_with("gssm"):
+				Game.change_scene(Game.chapter_scene(), 0.2, -1.0)
 			else:
 				push_warning("Unknown test start point: " + point)
 
 
 func _save_action(action: String) -> void:
+	if action == "store":
+		if _last_point == "":
+			_status.text = "Jump to a point first, then play, then store."
+			return
+		Game.write_save(PRESET_DIR + _last_point + ".cfg")
+		_refresh_status()
+		_status.text += "\nStored as data/test_saves/%s.cfg" % _last_point
+		return
 	if action == "wipe":
 		Game.wipe_save()
 	elif action.begins_with("outcome:"):
@@ -173,9 +185,11 @@ func _save_action(action: String) -> void:
 
 
 func _refresh_status() -> void:
-	_status.text = "Save:  prologue ending = %s    chapter = %s" % [
+	_status.text = "Save:  prologue ending = %s    chapter = %s    as %s    place = %s    last jump = %s" % [
 		Game.prologue_outcome if Game.intro_done() else "(none, intro plays on launch)",
 		Game.chapter if Game.has_game() else "(none, NEW GAME)",
+		Game.player_character, RPG.area if RPG.area != "" else "(start)",
+		_last_point if _last_point != "" else "(none)",
 	]
 
 

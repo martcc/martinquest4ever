@@ -1,32 +1,69 @@
 {
 	"_about": "Chapter 1 level: the ruined GSSM, laid out after Martin's D&D map (session 0-1). The school is a U around the courtyard: gym and west hall on the left, the rotunda (main office) at the top, the east and south halls on the right, stairs up to Dr. Monkey at the end. x positions are screen pixels (backgrounds are drawn at 1/4 size). Things: door (E to go through, to = 'area:door_id'), blocked, inspect (lines, optional check), loot (items once), hidden (passive perception reveals it, crouch to search), body (inspect), battle (walk past x to start), stairs. Speakers: DM, player, joseph, sanjeev, ben.",
-	"start": {"area": "courtyard", "x": 1400},
+	"start": {"area": "courtyard", "x": 992},
 	"areas": {
 		"courtyard": {
-			"name": "THE COURTYARD", "width": 2400, "map": [0.5, 0.62], "outdoor": true,
+			"name": "THE COURTYARD", "width": 1668, "map": [0.5, 0.62], "outdoor": true,
 			"things": [
-				{"id": "pile", "kind": "inspect", "x": 1060, "label": "PILE OF BODIES",
-					"lines": [["DM", "A giant pile of bodies is heaped against the front doors."], ["DM", "It stinks."]],
-					"check": {"skill": "investigation", "dc": 10,
-						"pass": [["DM", "You look closer at the faces."], ["DM", "They're the teachers. All of them, piled up."]],
-						"fail": [["DM", "You can't bring yourself to look any closer."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 1184, "label": "FRONT DOORS",
-					"lines": [["DM", "The bodies are piled up against the doors. You'll have to find another way in."]]},
-				{"id": "gym_door", "kind": "door", "x": 300, "label": "GYM", "to": "gym:courtyard_door"},
-				{"id": "ash", "kind": "hidden", "x": 2150, "dc": 12, "label": "SOMETHING IN THE RUBBLE", "items": [["Silver", 5]],
-					"lines": [["DM", "Half buried in the rubble: a few silver coins."]]}
+				{"id": "pile", "kind": "inspect", "x": 1412, "label": "PILE OF BODIES", "flies": true, "scene": "pile"},
+				{"id": "front_doors", "kind": "blocked", "x": 1578, "label": "FRONT DOORS",
+					"lines": [["player", "The bodies are piled up on this door. I'll have to find another way in..."]]},
+				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:courtyard_door"},
+				{"id": "ash", "kind": "hidden", "x": 1101, "label": "SOMETHING IN THE RUBBLE", "item": "Silver",
+					"tiers": [[5, 0, [["player", "Let me dig around in here..."], ["player", "Nothing. Just dirt and rocks..."]]],
+						[10, 1, [["player", "Let me dig around in here..."], ["player", "What's this? I found [b]1 Silver Coin[/b] in the dirt!"]]],
+						[15, 2, [["player", "Let me dig around in here..."], ["player", "What's this? I found [b]2 Silver Coins[/b] in the dirt!"]]],
+						[20, 3, [["player", "Let me dig around in here..."], ["player", "What's this? I found [b]3 Silver Coins[/b] in the dirt!"]]]]}
 			]
 		},
 		"gym": {
-			"name": "THE GYM", "width": 2048, "map": [0.18, 0.78],
+			"name": "THE GYM", "width": 2560, "map": [0.18, 0.78], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -18.0,
+			"enter_scene": "gym_enter",
+			"decals": [{"tex": "res://assets/gssm/gym_rubble_hole.png", "x": 580, "y": 92, "if": "gym/rubble_dug"}],
 			"things": [
-				{"id": "courtyard_door", "kind": "door", "x": 1880, "label": "COURTYARD", "to": "courtyard:gym_door"},
-				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym"},
+				{"id": "courtyard_door", "kind": "door", "x": 1880, "edge": "right", "at_door": true, "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
+				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym", "reward": [["Office Key", 1]]},
+				{"id": "rubble", "kind": "inspect", "x": 2368, "label": "RUBBLE", "story": "rubble"},
 				{"id": "volley_bin", "kind": "loot", "x": 760, "label": "VOLLEYBALL BIN", "items": [["Banana", 1]],
-					"lines": [["DM", "Under the deflated volleyballs, somebody stashed a banana."]]},
+					"lines": [["player", "Somebody stashed [b]1 Banana[/b] under the deflated volleyballs."]]},
 				{"id": "racks", "kind": "inspect", "x": 360, "label": "WEIGHT RACKS",
-					"lines": [["DM", "The squat rack is bent in half."]]},
-				{"id": "hall_door", "kind": "door", "x": 140, "label": "HALLWAY", "to": "west_hall:gym_door"}
+					"lines": [["player", "The squat rack is bent in half..."]]},
+				{"id": "hall_door", "kind": "door", "x": 140, "edge": "left", "at_door": true, "after": "gym/fight", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door"}
+			]
+		},
+		"tunnel": {
+			"name": "THE TUNNEL", "width": 1200, "map": [0.1, 0.7], "solo": true,
+			"ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -20.0, "crouch": true,
+			"things": [
+				{"id": "gym_exit", "kind": "door", "x": 90, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:rubble", "glow": [0.62, 0.62, 0.64]},
+				{"id": "rumble", "kind": "trigger", "x": 400, "x_range": [260, 620], "story": "rumble"},
+				{"id": "rumble2", "kind": "trigger", "x": 900, "x_range": [780, 1000], "chance": 0.5, "story": "rumble"},
+				{"id": "office_door", "kind": "door", "x": 1096, "edge": "right", "at_door": true, "glow": [0.62, 0.62, 0.64], "title": "DR. PARSHALL'S OFFICE", "label": "DR. PARSHALL'S OFFICE", "to": "parshall_office:tunnel_door"}
+			]
+		},
+		"parshall_office": {
+			"name": "DR. PARSHALL'S OFFICE", "width": 2048, "map": [0.08, 0.7], "solo": true,
+			"enter_scene": "office_enter",
+			"block": {"x": 1000, "unless": "office/door_open"},
+			"decals": [
+				{"tex": "res://assets/gssm/office_stash.png", "unless": "parshall_office/stash"},
+				{"tex": "res://assets/gssm/office_dark.png", "unless": "office/door_open"},
+				{"tex": "res://assets/gssm/office_door_open.png", "if": "office/door_open"}
+			],
+			"things": [
+				{"id": "tunnel_door", "kind": "door", "x": 104, "edge": "left", "at_door": true, "glow": [0.62, 0.62, 0.64], "title": "THE TUNNEL", "label": "TUNNEL", "to": "tunnel:office_door"},
+				{"id": "workstation", "kind": "loot", "x": 370, "label": "WORKSTATION", "item": "Power Cell",
+					"tiers": [[9, 0, [["player", "I can’t identify anything of use here..."]]],
+						[20, 1, [["player", "I found [b]1 Power Cell[/b] wedged behind the old computer."]]]]},
+				{"id": "whiteboard", "kind": "inspect", "x": 672, "label": "WHITEBOARD", "story": "whiteboard"},
+				{"id": "drawers", "kind": "loot", "x": 860, "label": "DESK DRAWERS", "item": "Silver",
+					"tiers": [[10, 0, [["player", "It's full of old junk..."]]],
+						[20, 1, [["player", "What's this? I found [b]1 Silver Coin[/b] at the back of the bottom drawer!"]]]]},
+				{"id": "papers_a", "kind": "inspect", "x": 944, "label": "LOOSE PAGES", "story": "papers_a"},
+				{"id": "back_door", "kind": "inspect", "x": 1048, "label": "DOOR", "story": "office_door", "unless": "office/door_open"},
+				{"id": "papers_b", "kind": "inspect", "x": 1168, "label": "LOOSE PAGES", "story": "papers_b", "if": "office/door_open"},
+				{"id": "stash", "kind": "loot", "x": 1680, "label": "SUPPLIES", "items": [["Arrow", 3], ["Silver", 2], ["Small Health Potion", 1]],
+					"lines": [["player", "Someone left supplies here... like they were getting ready for something."]]}
 			]
 		},
 		"west_hall": {
@@ -34,14 +71,14 @@
 			"things": [
 				{"id": "gym_door", "kind": "door", "x": 150, "label": "GYM", "to": "gym:hall_door"},
 				{"id": "locker_door", "kind": "door", "x": 520, "label": "LOCKER ROOM", "to": "locker_room:door"},
-				{"id": "tobin", "kind": "body", "x": 780, "label": "TOBIN", "lines": [["DM", "Tobin. Dead."]]},
+				{"id": "tobin", "kind": "body", "x": 780, "label": "TOBIN", "lines": [["player", "Tobin. He's dead."]]},
 				{"id": "lab_door", "kind": "door", "x": 1040, "label": "COMPUTER LAB", "to": "computer_lab:door"},
-				{"id": "varun", "kind": "body", "x": 1330, "label": "VARUN", "lines": [["DM", "Varun. Dead too."]]},
+				{"id": "varun", "kind": "body", "x": 1330, "label": "VARUN", "lines": [["player", "Varun. Dead too."]]},
 				{"id": "robotics_door", "kind": "door", "x": 1620, "label": "ROBOTICS", "to": "robotics:door"},
-				{"id": "vishnu", "kind": "body", "x": 1930, "label": "VISHNU", "lines": [["DM", "Vishnu is in here. Dead too."]]},
+				{"id": "vishnu", "kind": "body", "x": 1930, "label": "VISHNU", "lines": [["player", "Vishnu is in here. Dead too."]]},
 				{"id": "caf_door", "kind": "door", "x": 2260, "label": "CAF", "to": "caf:door"},
 				{"id": "ceiling", "kind": "hidden", "x": 2480, "dc": 14, "label": "LOOSE CEILING TILE", "items": [["Power Cell", 1]],
-					"lines": [["DM", "A Power Cell is wedged above a loose ceiling tile."]]},
+					"lines": [["player", "There's a [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]},
 				{"id": "rotunda_door", "kind": "door", "x": 2680, "label": "ROTUNDA", "to": "rotunda:west_door"}
 			]
 		},
@@ -49,13 +86,13 @@
 			"name": "MAIN OFFICE", "width": 1792, "map": [0.5, 0.2],
 			"things": [
 				{"id": "west_door", "kind": "door", "x": 140, "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
-				{"id": "pile", "kind": "inspect", "x": 900, "label": "ANOTHER PILE",
-					"lines": [["DM", "Another pile of bodies, in the middle of the main office."]],
+				{"id": "pile", "kind": "inspect", "x": 1060, "label": "ANOTHER PILE",
+					"lines": [["player", "Another pile of bodies, right in the middle of the main office."]],
 					"check": {"skill": "investigation", "dc": 13,
-						"pass": [["DM", "Something white is caught in the pile. A torn piece of a lab coat."], ["DM", "[PLACEHOLDER hint that Martin did this. Still open in the story outline.]"]],
-						"fail": [["DM", "Just bodies. You don't want to dig."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 1120, "label": "FRONT DOORS",
-					"lines": [["DM", "The courtyard doors. The pile outside is holding them shut."]]},
+						"pass": [["player", "Something white is caught in the pile. A torn piece of a lab coat."], ["player", "[PLACEHOLDER hint that Martin did this. Still open in the story outline.]"]],
+						"fail": [["player", "Just bodies. I don't want to dig through that."]]}},
+				{"id": "front_doors", "kind": "blocked", "x": 1184, "label": "FRONT DOORS",
+					"lines": [["player", "The courtyard doors. The pile outside is holding them shut."]]},
 				{"id": "east_door", "kind": "door", "x": 1660, "label": "EAST HALL", "to": "east_hall:rotunda_door"}
 			]
 		},
@@ -66,7 +103,7 @@
 				{"id": "volley_door", "kind": "door", "x": 620, "label": "VOLLEY SHOP", "to": "volley_shop:door"},
 				{"id": "godwin_door", "kind": "door", "x": 1300, "label": "GODWIN", "to": "godwin_class:door"},
 				{"id": "floor_crack", "kind": "hidden", "x": 1650, "dc": 11, "label": "CRACK IN THE FLOOR", "items": [["Silver", 8]],
-					"lines": [["DM", "Something glints in a crack in the floor. Silver."]]},
+					"lines": [["player", "Something's glinting in a crack in the floor. [b]8 Silver Coins[/b]!"]]},
 				{"id": "greyson_door", "kind": "door", "x": 1960, "label": "GREYSON", "to": "greyson_room:door"},
 				{"id": "south_door", "kind": "door", "x": 2680, "label": "SOUTH HALL", "to": "south_hall:east_door"}
 			]
@@ -78,7 +115,7 @@
 				{"id": "ra_door", "kind": "door", "x": 600, "label": "RA OFFICE", "to": "ra_office:door"},
 				{"id": "music_door", "kind": "door", "x": 1150, "label": "MUSIC ROOM", "to": "music_room:door"},
 				{"id": "stairs", "kind": "stairs", "x": 1820, "label": "STAIRS UP",
-					"lines": [["DM", "The stairs go up into the dark. Something up there smells like bananas."], ["DM", "DR. MONKEY'S FLOOR. [Boss fight coming next]"]]}
+					"lines": [["player", "The stairs go up into the dark. Something up there smells like bananas."], ["DM", "DR. MONKEY'S FLOOR. [Boss fight coming next]"]]}
 			]
 		},
 		"locker_room": {
@@ -86,9 +123,9 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:locker_door"},
 				{"id": "locker", "kind": "loot", "x": 620, "label": "OPEN LOCKER", "items": [["Silver", 15]],
-					"lines": [["DM", "One locker hangs open. There's a pouch of silver inside."]]},
+					"lines": [["player", "One locker is hanging open. There's a pouch with [b]15 Silver Coins[/b] inside!"]]},
 				{"id": "bench", "kind": "hidden", "x": 860, "dc": 13, "label": "UNDER THE BENCH", "items": [["Banana", 1]],
-					"lines": [["DM", "Under the bench: a banana. Still good, somehow."]]}
+					"lines": [["player", "[b]1 Banana[/b] under the bench. Still good, somehow."]]}
 			]
 		},
 		"computer_lab": {
@@ -96,7 +133,7 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:lab_door"},
 				{"id": "pc", "kind": "inspect", "x": 600, "label": "COMPUTER",
-					"lines": [["DM", "Every screen is smashed except one. It's showing static."]]}
+					"lines": [["player", "Every screen is smashed except one. It's just showing static."]]}
 			]
 		},
 		"robotics": {
@@ -104,18 +141,18 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:robotics_door"},
 				{"id": "chest", "kind": "loot", "x": 640, "label": "ROBOTICS CHEST", "items": [["Power Cell", 1], ["Silver", 10]],
-					"lines": [["DM", "The robotics chest. A Power Cell and some silver."]]},
+					"lines": [["player", "The robotics chest. There's [b]1 Power Cell[/b] and [b]10 Silver Coins[/b] in here!"]]},
 				{"id": "berserk", "kind": "inspect", "x": 860, "label": "WHITEBOARD",
-					"lines": [["DM", "Someone drew Berserk on the whiteboard."]]}
+					"lines": [["player", "Someone drew Berserk on the whiteboard."]]}
 			]
 		},
 		"caf": {
 			"name": "THE CAF", "width": 1024, "room": "caf", "map": [0.22, 0.22],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:caf_door"},
-				{"id": "bennett", "kind": "body", "x": 560, "label": "BENNETT", "lines": [["DM", "Bennett, slumped across a table. Dead."]]},
+				{"id": "bennett", "kind": "body", "x": 560, "label": "BENNETT", "lines": [["player", "Bennett, slumped across a table. Dead."]]},
 				{"id": "tray", "kind": "loot", "x": 820, "label": "LUNCH TRAY", "items": [["Banana", 2]],
-					"lines": [["DM", "Two bananas on an abandoned tray."]]}
+					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]}
 			]
 		},
 		"volley_shop": {
@@ -123,7 +160,7 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:volley_door"},
 				{"id": "bags", "kind": "loot", "x": 640, "label": "BAGS", "items": [["Silver", 12]],
-					"lines": [["DM", "Bags everywhere. You dig out 12 silver."]]}
+					"lines": [["player", "Bags everywhere. I dug out [b]12 Silver Coins[/b]!"]]}
 			]
 		},
 		"godwin_class": {
@@ -131,9 +168,9 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:godwin_door"},
 				{"id": "chalk", "kind": "inspect", "x": 600, "label": "CHALKBOARD",
-					"lines": [["DM", "Godwin's chalkboard. Half the board is burnt away."]]},
+					"lines": [["player", "Godwin's chalkboard. Half the board is burnt away."]]},
 				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "GODWIN'S DESK", "items": [["Silver", 6]],
-					"lines": [["DM", "A drawer in Godwin's desk is still locked. You pry it open: 6 silver."]]}
+					"lines": [["player", "A drawer in Godwin's desk is still locked... Got it open. [b]6 Silver Coins[/b]!"]]}
 			]
 		},
 		"greyson_room": {
@@ -141,7 +178,7 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:greyson_door"},
 				{"id": "note", "kind": "loot", "x": 640, "label": "GREYSON'S NOTE", "items": [["Greyson's Note", 1]],
-					"lines": [["DM", "A note, left on the desk. It's Greyson's."], ["DM", "[PLACEHOLDER: what the note says]"]]}
+					"lines": [["player", "A note, left on the desk. It's Greyson's."], ["player", "[PLACEHOLDER: what the note says]"]]}
 			]
 		},
 		"ra_office": {
@@ -149,7 +186,7 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:ra_door"},
 				{"id": "beds", "kind": "hidden", "x": 700, "dc": 13, "label": "UNDER THE BED", "items": [["Power Cell", 1]],
-					"lines": [["DM", "Under one of the beds: a Power Cell."]]}
+					"lines": [["player", "There's [b]1 Power Cell[/b] under one of the beds."]]}
 			]
 		},
 		"music_room": {
@@ -157,7 +194,7 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:music_door"},
 				{"id": "piano", "kind": "inspect", "x": 640, "label": "PIANO",
-					"lines": [["DM", "You press a key. The piano plays a note, slightly out of tune."]]}
+					"lines": [["player", "I pressed a key. The piano plays a note, slightly out of tune."]]}
 			]
 		}
 	}
