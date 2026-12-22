@@ -1,8 +1,8 @@
 """Martin's cat cafe MENU whiteboard, two ways (from the photo in assets/gssm/source/whiteboard_menu.jpg):
   whiteboard_small(): 50 x 68 hand-placed pixel art with rough dark outlines, for the board on the
                       office wall (build_office.py pastes it in)
-  assets/gssm/closeup_whiteboard.png: the full board, pixelated, for the full-screen close-up you get
-                      when you inspect it (drawn at 426 x 240 on the cinder-block wall, blown up 3x)
+  assets/gssm/closeup_whiteboard.png: the full-screen close-up you get when you inspect it: the office
+                      zoomed in, with the real board pixelated on the wall (320 x 180, blown up 4x)
 Run from game4/:  python tools/build_whiteboard.py
 """
 from pathlib import Path
@@ -141,7 +141,7 @@ def whiteboard_small(W=50, H=68):
     return Image.fromarray(age(a, 11))
 
 
-def age(a, seed, px=1.0):
+def age(a, seed, px=1.0, corner=True):
     """Years in a ruined school: yellowed surface, faded marker, erased swipes, water stains running
     down from the top, grime, scratches. `px` is how many board pixels make one 'small' pixel."""
     rnd = random.Random(seed)
@@ -178,9 +178,45 @@ def age(a, seed, px=1.0):
             x, y = int(x0 + t * np.cos(ang)), int(y0 + t * np.sin(ang))
             if 0 <= x < w and 0 <= y < h:
                 a[y, x] = a[y, x] * 0.8 + 30
-    corner = (xx + (h - 1 - yy)) < 5 * px                      # the bottom left corner broken off
-    a[corner] = (24, 22, 26)
+    if corner:                                                 # the bottom left corner broken off
+        a[(xx + (h - 1 - yy)) < 5 * px] = (24, 22, 26)
     a *= (0.86 + 0.14 * np.clip(1 - yy / h, 0, 1))[..., None]  # dirtier towards the bottom
+    return decay(a, rnd, rng, px)
+
+
+def decay(a, rnd, rng, px):
+    """The heavy stuff: blotchy dirt, a big water stain with a rusty tide ring, the white coating
+    peeled off in patches down to the brown board, and a crack across it."""
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    grey = a.mean(2, keepdims=True)
+    a = a * 0.7 + grey * 0.3                                   # marker faded
+    lo = rng.random((max(2, h // 6), max(2, w // 6)))          # blotchy dirt
+    dirt = np.asarray(Image.fromarray((lo * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)) / 255
+    a *= (0.72 + 0.28 * dirt)[..., None]
+    cx, cy = rnd.uniform(0.55, 0.85) * w, rnd.uniform(0.0, 0.15) * h       # big water stain, top right
+    rx, ry = 0.3 * w, 0.32 * h
+    edge = np.sin(np.arctan2(yy - cy, xx - cx) * 7) * 0.08
+    d = np.hypot((xx - cx) / rx, (yy - cy) / ry) + edge
+    a = np.where((d < 1)[..., None], a * np.array([0.9, 0.84, 0.72]), a)
+    ring = (d > 1 - 0.06) & (d < 1)
+    a[ring] = a[ring] * np.array([0.6, 0.48, 0.32])
+    backing = np.array([150, 124, 92], np.float32)            # peeled patches
+    for _ in range(4):
+        px0, py0 = rnd.uniform(0, w), rnd.uniform(0.3, 1) * h
+        r = rnd.uniform(0.04, 0.08) * w
+        jag = rng.random((h, w)) * 0.35
+        m = np.hypot(xx - px0, (yy - py0) * 1.4) / r + jag < 1
+        a[m] = backing * rnd.uniform(0.8, 1.0)
+        rim = (np.hypot(xx - px0, (yy - py0) * 1.4) / r + jag < 1.25) & ~m
+        a[rim] = a[rim] * 0.75
+    x, y = rnd.uniform(0.1, 0.3) * w, 0.0                    # a crack, top to bottom-ish
+    while y < h * 0.85 and 0 <= x < w:
+        for k in range(max(1, int(px * 0.5))):
+            if 0 <= int(x) + k < w:
+                a[int(y), int(x) + k] = (40, 34, 30)
+        x += rnd.uniform(-0.6, 1.0) * max(1, px * 0.5)
+        y += max(1, px * 0.5)
     return np.clip(a, 0, 255).astype(np.uint8)
 
 
@@ -193,40 +229,24 @@ def board_photo():
 
 
 def closeup():
-    CW, CH = 426, 240
-    img = np.zeros((CH, CW, 3), np.int16)
-    img[:] = (196, 188, 168)                               # cinder block, like the office wall
-    for y in range(0, CH, 14):
-        img[y:y + 1] = (170, 162, 142)
-        off = 0 if (y // 14) % 2 else 16
-        for x in range(off, CW, 32):
-            img[y:y + 14, x:x + 1] = (170, 162, 142)
-    BH = 212
-    BW = round(BH * 830 / 1120)
-    x0, y0 = (CW - BW) // 2, 10
-    img[y0 - 5:y0 + BH + 5, x0 - 5:x0 + BW + 5] = (24, 24, 26)        # black frame
-    img[y0 - 1:y0 + BH + 1, x0 - 1:x0 + BW + 1] = (176, 178, 180)    # silver trim
-    b = board_photo().resize((BW * 2, BH * 2), Image.LANCZOS)
-    b = ImageEnhance.Contrast(ImageEnhance.Color(b).enhance(1.35)).enhance(1.1).resize((BW, BH), Image.BOX)
-    b = Image.fromarray(age(np.asarray(b), 5, px=BH / 68)).quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    img[y0:y0 + BH, x0:x0 + BW] = np.asarray(b)
-    rnd = random.Random(3)
-    for _ in range(40):                                        # the frame chipped and scuffed
-        side = rnd.choice(["t", "b", "l", "r"])
-        x = rnd.randint(x0 - 5, x0 + BW + 4) if side in "tb" else (x0 - 5 if side == "l" else x0 + BW + 1)
-        y = rnd.randint(y0 - 5, y0 + BH + 4) if side in "lr" else (y0 - 5 if side == "t" else y0 + BH + 1)
-        img[y:y + rnd.randint(1, 3), x:x + rnd.randint(1, 4)] = rnd.choice([(70, 66, 62), (120, 110, 96)])
-    yy, xx = np.mgrid[0:CH, 0:CW]
-    img = img * (0.78 + 0.22 * np.clip(1 - np.hypot((xx - CW / 2) / CW, (yy - CH / 2) / CH) * 1.3, 0, 1))[..., None]
-    small = np.clip(img, 0, 255).astype(np.uint8)
-    wall = small.copy()
-    wall[y0 - 5:y0 + BH + 5, x0 - 5:x0 + BW + 5] = (196, 188, 168)
-    wall = np.asarray(Image.fromarray(wall).quantize(colors=16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")).copy()
-    wall[y0 - 5:y0 + BH + 5, x0 - 5:x0 + BW + 5] = small[y0 - 5:y0 + BH + 5, x0 - 5:x0 + BW + 5]   # the board keeps its own colours
-    return Image.fromarray(wall)
+    """A zoom into the office itself (bg_parshall_office.png, so run build_office.py first): the room
+    around the board at 2x, with the board swapped for the real photo, pixelated and aged.
+    320 x 180, blown up 4x like the cast."""
+    BX0, BY0, BW, BH = 143, 26, 50, 68             # where build_office.py puts the board
+    CX0, CY0, Z = 88, 14, 2                         # the bit of the room the close-up shows
+    CW, CH = 320, 180
+    room = Image.open(ROOT / "assets" / "gssm" / "bg_parshall_office.png").convert("RGB")
+    img = np.asarray(room.crop((CX0, CY0, CX0 + CW // Z, CY0 + CH // Z)).resize((CW, CH), Image.NEAREST)).astype(np.float32)
+    bw, bh = BW * Z, BH * Z
+    b = board_photo().resize((bw * 2, bh * 2), Image.LANCZOS)
+    b = ImageEnhance.Contrast(ImageEnhance.Color(b).enhance(1.6)).enhance(1.1).resize((bw, bh), Image.BOX)
+    b = Image.fromarray(age(np.asarray(b), 5, px=Z)).quantize(colors=40, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    x0, y0 = (BX0 - CX0) * Z, (BY0 - CY0) * Z
+    img[y0:y0 + bh, x0:x0 + bw] = np.asarray(b) * 0.92            # same dim light as the room
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
 if __name__ == "__main__":
     c = closeup()
-    c.resize((c.width * 3, c.height * 3), Image.NEAREST).save(ROOT / "assets" / "gssm" / "closeup_whiteboard.png")
+    c.resize((c.width * 4, c.height * 4), Image.NEAREST).save(ROOT / "assets" / "gssm" / "closeup_whiteboard.png")
     print("wrote closeup_whiteboard.png")

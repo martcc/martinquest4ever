@@ -246,6 +246,9 @@ BX0, BY0, BW, BH = 143, 26, 50, 68
 rect(BX0 - 3, BY0 - 3, BX0 + BW + 3, BY0 + BH + 3, (24, 24, 26))      # black frame
 rect(BX0 - 1, BY0 - 1, BX0 + BW + 1, BY0 + BH + 1, (170, 172, 174))  # silver trim
 rect(BX0, BY0, BX0 + BW, BY0 + BH, (236, 236, 232))
+for cx, cy in ((BX0 - 3, BY0 + 20), (BX0 + BW + 2, BY0 + 44), (BX0 + 30, BY0 - 3), (BX0 + 12, BY0 + BH + 2)):
+    rect(cx, cy, cx + 1, cy + 3 if cx in (BX0 - 3, BX0 + BW + 2) else cy + 1, WALL)   # frame chipped
+rect(BX0 + BW + 2, BY0 + BH - 10, BX0 + BW + 3, BY0 + BH + 3, WALL)            # a strip of frame gone
 rect(BX0 + 2, BY0 + BH + 3, BX0 + BW - 2, BY0 + BH + 5, (140, 140, 144))   # marker tray
 rect(BX0 + 8, BY0 + BH + 2, BX0 + 14, BY0 + BH + 3, (40, 60, 150))
 rect(BX0 + 16, BY0 + BH + 2, BX0 + 21, BY0 + BH + 3, (190, 50, 50))
