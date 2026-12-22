@@ -124,6 +124,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["gym_enter"])
 		"rubble":
 			await _rubble(thing)
+		"gym_return":
+			await _gym_return()
 		"rumble":
 			await _rumble()
 		"office_enter":
@@ -258,6 +260,53 @@ func _crawl_in(who: String, rx: float, after: Array = []) -> void:
 	m.modulate = Color.WHITE
 	_hold(false)
 	await level.go_to("tunnel", "gym_exit", true)
+
+
+## Back out in the gym after the office, journal read but the robotics room still locked: the one
+## who went in tells the other two (p1/p2 = the two who stayed, in party order). Plays once.
+func _gym_return() -> void:
+	if not RPG.has_flag("office/papers_a") or RPG.has_flag("office/door_open") or RPG.has_flag("gym/return_talk"):
+		return
+	RPG.set_flag("gym/return_talk")
+	var who := tunnel_who()
+	var stayed: Array[String] = []
+	for id: String in Game.PARTY:
+		if id != who:
+			stayed.append(id)
+	if who == "" or stayed.size() < 2:
+		return
+	var p1 := stayed[0]
+	var p2 := stayed[1]
+	var lead: String = level.player.id
+	_hold(true)
+	var w := _member(who)
+	for id in stayed:
+		var m := _member(id)
+		if m and w:
+			m.face_towards(w.position.x)
+	if w:
+		w.face_towards(_member(p1).position.x)
+	var found := RPG.has_flag("parshall_office/stash")
+	var lines: Array = [
+		[p1, "So, what did you find?"],
+		[who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")],
+		[who, "There’s references to a guy they call [b]“the Warden.”[/b] I think he imprisoned everyone in the school and began torturing them."],
+		[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously fucked up."],
+		[p2, "Why would someone do that?"],
+		[p1, "There’s lots of sick freaks out there, it could just be some psychopath."],
+		[who, "I’m not sure about that. The author said that the day he arrived, he rounded up the people he felt “wronged him.”"],
+		[who, "This might be personal."],
+		[p1, "…"],
+		[p1, "If he has something against this school, could he have something against us?"],
+		[p1, "Is he the one who brought us here?"],
+		[who, "I don’t know. It looked like there were more pages past the door to the robotics room, but it was locked."],
+	]
+	# Already carrying the Office Key: skip "keep an eye out for that key" (it wouldn't make sense).
+	if int(RPG.items.get("Office Key", 0)) <= 0:
+		lines.append([lead, "Let’s keep an eye out for that key. This is the closest thing we have to a lead."])
+	lines.append(["sanjeev", "There must be more to this. If this really is just a prison, why is it so quiet?"])
+	await level.say_lines(lines)
+	_hold(false)
 
 
 # ------------------------------------------------------------------ tunnel and office

@@ -275,6 +275,7 @@ func go_to(target_area: String, door_id: String, faded := false) -> void:
 
 
 func _arrive(target_area: String, target_door: String) -> void:
+	var from_area := area_id
 	var x := 200.0
 	for other: Dictionary in RPG.level["areas"][target_area]["things"]:
 		if other["id"] == target_door:
@@ -284,6 +285,11 @@ func _arrive(target_area: String, target_door: String) -> void:
 	_enter_area(target_area, x)
 	await Game.fade_to(0.0, 0.35)
 	await _enter_scene()
+	# Back out of the tunnel: whoever went in tells the others (sac_story.gd decides if it plays).
+	if from_area == "tunnel" and target_area == "gym":
+		_begin()
+		await _run_story("gym_return", {})
+		_end()
 
 
 ## A glint over hidden things the party has found but not picked up. (No name tags over doors:
