@@ -296,8 +296,8 @@ func _closeup(tex: Texture2D, lines: Array) -> void:
 	pic.pivot_offset = size * 0.5
 	layer.add_child(pic)
 	add_child(layer)
-	create_tween().tween_property(pic, "scale", Vector2(1.08, 1.08), 8.0)
-	await get_tree().create_timer(0.6).timeout
+	create_tween().tween_property(pic, "scale", Vector2(1.08, 1.08), 10.0)
+	await get_tree().create_timer(2.2).timeout
 	await level.say_lines(lines)
 	layer.queue_free()
 
