@@ -334,13 +334,11 @@ func _mabel() -> void:
 	# she runs over and stops in front of the leader
 	var to := lead.position.x + (-110.0 if mabel.position.x < lead.position.x else 110.0)
 	mabel.flip_h = to < mabel.position.x
-	mabel.speed_scale = 1.8
-	mabel.play(&"walk")
+	mabel.play(&"run")
 	var tw := create_tween()
 	tw.tween_property(mabel, "position:x", to, absf(to - mabel.position.x) / 520.0)
 	await tw.finished
-	mabel.speed_scale = 1.0
-	mabel.play(&"idle")
+	mabel.play(&"stand")
 	var lead_name: String = String(Game.PARTY_INFO[lead.id]["name"]).to_upper()
 	var corpse := "the rotting corpse of our Calculus BC professor" if RPG.has_flag("courtyard/pile_scene") else "rotting corpses"
 	await level.say_lines([
@@ -389,11 +387,12 @@ func _mabel() -> void:
 	zoom.tween_property(cam, "position:y", mabel.position.y - 140.0, 9.0).set_trans(Tween.TRANS_SINE)
 	var home_x := mabel.position.x
 	var shaking := {"amp": 1.0, "on": true}
+	mabel.play(&"freak")
 	_tremble(mabel, home_x, shaking)
 	for line in ["We’re at school—", "We’re all classmates—", "We—", "We…"]:
 		await level.say_lines([["mabel", line]])
-		shaking["amp"] += 1.2
-		mabel.speed_scale += 0.5
+		shaking["amp"] += 0.8
+		mabel.speed_scale += 0.35
 	# "Where did everyone…": types out slowly, shaking, can't be skipped, the suspense building
 	# until Coach's whistle cuts it off.
 	var box = level._talk_box
@@ -417,7 +416,7 @@ func _mabel() -> void:
 	zoom.kill()
 	mabel.position.x = home_x
 	mabel.speed_scale = 1.0
-	mabel.play(&"idle")
+	mabel.play(&"freak_end")   # straightens up, hands behind her back
 	cam.zoom = Vector2.ONE
 	cam.position.y = 300.0
 	level.cam_focus = null
@@ -428,7 +427,7 @@ func _mabel() -> void:
 	level._party.add_child(coach)
 	level._party.move_child(coach, 0)
 	await _actor_walk(coach, mabel.position.x - 120.0, 170.0)
-	mabel.flip_h = true   # turns to him
+	mabel.play(&"stand")
 	await level.say_lines([
 		[COACH, "Mabel. Kevius is waiting for you by the volleyballs. Go ahead and warm up with some passes."],
 	])

@@ -22,9 +22,10 @@
 			"decals": [{"tex": "res://assets/gssm/gym_rubble_hole.png", "x": 580, "y": 92, "if": "gym/rubble_dug"}],
 			"things": [
 				{"id": "courtyard_door", "kind": "door", "x": 1880, "edge": "right", "at_door": true, "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
-				{"id": "mabel", "kind": "npc", "x": 1130, "actor": "mabel", "face": 1, "unless": "gym/mabel_met"},
-				{"id": "mabel_bin", "kind": "npc", "x": 700, "actor": "mabel", "face": 1, "if": "gym/mabel_met", "unless": "gym/fight"},
-				{"id": "kevius_bin", "kind": "npc", "x": 840, "actor": "kevius", "face": -1, "if": "gym/mabel_met", "unless": "gym/fight"},
+				{"id": "mabel", "kind": "npc", "x": 1130, "actor": "mabel", "face": 1, "anim": "stand", "unless": "gym/mabel_met"},
+				{"id": "mabel_bin", "kind": "npc", "x": 690, "actor": "mabel", "face": 1, "anim": "warmup", "if": "gym/mabel_met", "unless": "gym/fight"},
+				{"id": "kevius_bin", "kind": "npc", "x": 840, "actor": "kevius", "face": 1, "anim": "warmup", "if": "gym/mabel_met", "unless": "gym/fight"},
+				{"id": "bin_ball", "kind": "pass_ball", "x": 765, "a": "mabel_bin", "b": "kevius_bin", "if": "gym/mabel_met", "unless": "gym/fight"},
 				{"id": "bin_talk", "kind": "inspect", "x": 900, "label": "MABEL AND KEVIUS", "if": "gym/mabel_met", "unless": "gym/fight",
 					"lines": [["mabel", "[PLACEHOLDER: what Mabel and Kevius say while they warm up]"]]},
 				{"id": "mabel_spots", "kind": "trigger", "x": 1570, "dir": "left", "story": "mabel", "unless": "gym/mabel_met"},

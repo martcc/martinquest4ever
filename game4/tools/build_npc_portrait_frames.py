@@ -37,8 +37,11 @@ def head_box(strip):
 
 
 for id, (colour, box) in NPCS.items():
-    tint("backdrop", colour).save(D / f"{id}_backdrop.png")
-    tint("frame", colour).save(D / f"{id}_frame.png")
+    # only fills gaps: the Coach thread's real backdrops/frames/portraits are never overwritten
+    if not (D / f"{id}_backdrop.png").exists():
+        tint("backdrop", colour).save(D / f"{id}_backdrop.png")
+    if not (D / f"{id}_frame.png").exists():
+        tint("frame", colour).save(D / f"{id}_frame.png")
     p = D / f"{id}.png"
     if not p.exists():
         strip = E / f"{id}_idle.png"

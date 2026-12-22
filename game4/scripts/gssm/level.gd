@@ -349,10 +349,38 @@ func build_npcs() -> void:
 		var spr := make_actor(String(t["actor"]))
 		spr.position = Vector2(float(t["x"]), GROUND_Y)
 		spr.flip_h = int(t.get("face", 1)) < 0   # the art faces right
-		spr.play(&"idle")
+		spr.play(StringName(t.get("anim", "idle")))
 		_party.add_child(spr)
 		_party.move_child(spr, 0)   # behind the party
 		npcs[t["id"]] = spr
+	# "pass_ball": a volleyball looping in an arc between two of them (their "warmup" art has no ball)
+	for t: Dictionary in area["things"]:
+		if t["kind"] == "pass_ball" and _present(t) and npcs.has(t["a"]) and npcs.has(t["b"]):
+			_pass_ball(npcs[t["a"]], npcs[t["b"]], float(t.get("period", 0.96)), float(t.get("start", 0.32)))
+
+
+func _pass_ball(a: Node2D, b: Node2D, half: float, start: float) -> void:
+	var ball := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 12:
+		pts.append(Vector2.from_angle(i * TAU / 12.0) * 9.0)
+	ball.polygon = pts
+	ball.color = Color(0.96, 0.95, 0.88)
+	var seam := Line2D.new()
+	seam.points = PackedVector2Array([Vector2(-8, -3), Vector2(0, 2), Vector2(8, -3)])
+	seam.width = 2.0
+	seam.default_color = Color(0.2, 0.3, 0.7)
+	ball.add_child(seam)
+	_party.add_child(ball)
+	npcs["_ball_%d" % npcs.size()] = ball   # cleared with them
+	var ha := a.position + Vector2(55, -150)    # her forearms
+	var hb := b.position + Vector2(-14, -215)   # his hands, overhead
+	ball.position = ha
+	var tw := ball.create_tween().set_loops()
+	tw.tween_interval(start)
+	tw.tween_method(func(k: float) -> void: ball.position = ha.lerp(hb, k) + Vector2(0, -130.0 * sin(PI * k)), 0.0, 1.0, half)
+	tw.tween_method(func(k: float) -> void: ball.position = hb.lerp(ha, k) + Vector2(0, -110.0 * sin(PI * k)), 0.0, 1.0, half)
+	tw.tween_interval(half - start)
 
 
 ## A glint over hidden things the party has found but not picked up. (No name tags over doors:
