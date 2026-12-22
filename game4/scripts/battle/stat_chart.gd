@@ -22,6 +22,12 @@ var highlight := -1:
 		highlight = v
 		set_process(v >= 0)
 		queue_redraw()
+## One stat lit up for the tutorial ("hp", "def", ...): bright spoke and a framed yellow label.
+var stat_highlight := "":
+	set(v):
+		stat_highlight = v
+		set_process(highlight >= 0 or v != "")
+		queue_redraw()
 var _stats: Dictionary = {}
 var _preview: Dictionary = {}
 var _color := Color(0.35, 0.6, 1.0)
@@ -29,7 +35,7 @@ var _font: Font = preload("res://assets/fonts/PressStart2P-Regular.ttf")
 
 
 func _ready() -> void:
-	set_process(highlight >= 0)
+	set_process(highlight >= 0 or stat_highlight != "")
 
 
 func _process(_delta: float) -> void:
@@ -79,8 +85,12 @@ func _draw() -> void:
 		for i in AXES.size() + 1:
 			ring.append(_point(i % AXES.size(), radius * g / 4.0))
 		draw_polyline(ring, Color(0.85, 0.82, 0.72, 0.5 if g == 4 else 0.16), 1.0)
+	var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)
 	for i in AXES.size():
-		draw_line(Vector2.ZERO, _point(i, radius), Color(0.85, 0.82, 0.72, 0.28), 1.0)
+		if AXES[i][0] == stat_highlight:
+			draw_line(Vector2.ZERO, _point(i, radius), Color(GROUP_COLORS[i / 2], pulse), 3.0)
+		else:
+			draw_line(Vector2.ZERO, _point(i, radius), Color(0.85, 0.82, 0.72, 0.28), 1.0)
 	var shape := _shape(_stats)
 	draw_colored_polygon(shape, Color(_color, 0.45))
 	var outline := shape.duplicate()
@@ -102,5 +112,10 @@ func _draw() -> void:
 		if absf(p.x) > 4.0:
 			at.x = p.x - (w + 2.0 if p.x < 0 else -2.0)
 		var changed: bool = not _preview.is_empty() and int(_preview.get(k, 0)) != int(_stats.get(k, 0))
+		var lit := k == stat_highlight
+		if lit:
+			var box := Rect2(at + Vector2(-4, -font_size - 4), Vector2(w + 8, font_size + 8))
+			draw_rect(box, Color(GROUP_COLORS[i / 2], 0.35 * pulse))
+			draw_rect(box, Color(1, 0.85, 0.3, pulse), false, 2.0)
 		draw_string_outline(_font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, Color.BLACK)
-		draw_string(_font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 0.9, 0.4) if changed else Color(0.9, 0.88, 0.8))
+		draw_string(_font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 0.9, 0.4) if changed or lit else Color(0.9, 0.88, 0.8))

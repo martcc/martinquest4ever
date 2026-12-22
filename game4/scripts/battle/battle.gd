@@ -2398,21 +2398,44 @@ func _show_charts(on: bool) -> void:
 
 ## Puts a pulsing yellow frame on part of the screen (or several), or clears it ("").
 func _set_highlight(what: String) -> void:
+	# several at once: "red:hp+hp_bar" (a chart third with one stat lit, plus a frame)
+	var parts := what.split("+")
+	if _preview_on and not ("physical" in parts or "magic" in parts):
+		_preview_on = false
+		if _choosing == "":
+			_show_turn_box(false)
+	_set_highlight_one(parts[0])
+	for i in range(1, parts.size()):
+		_set_highlight_one(parts[i], true)
+
+
+func _set_highlight_one(what: String, add := false) -> void:
+	if not add:
+		_clear_highlights()
+	_frame_highlight(what)
+
+
+func _clear_highlights() -> void:
 	for h in _highlights:
 		if is_instance_valid(h):
 			(h as Node).queue_free()
 	_highlights.clear()
 	for ch in _chart_nodes:
 		(ch as StatChart).highlight = -1
-	if _preview_on and what not in ["physical", "magic"]:
-		_preview_on = false
-		if _choosing == "":
-			_show_turn_box(false)
+		(ch as StatChart).stat_highlight = ""
+
+
+func _frame_highlight(what: String) -> void:
 	var rects: Array = []
+	var stat := ""
+	if what.contains(":"):
+		stat = what.get_slice(":", 1)
+		what = what.get_slice(":", 0)
 	match what:
 		"red", "green", "blue":
 			for ch in _chart_nodes:
 				(ch as StatChart).highlight = ["red", "green", "blue"].find(what)
+				(ch as StatChart).stat_highlight = stat
 		"hp_bar":
 			var slot: Panel = _slots[0]["panel"]
 			rects.append(Rect2(slot.global_position + Vector2(106, 20), Vector2(140, 30)))
