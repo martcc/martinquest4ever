@@ -68,10 +68,11 @@ const ENEMY_ART := {
 			"point": ["res://assets/enemies/coach_whistle.png", 96, [3, 4, 5, 4], 1000.0 / 160.0, true],
 		},
 		"moves": {"DODGEBALL": ["throw", 4], "WHISTLE BLAST": ["whistle", 4]},
-		# whistle sounds: [frame index in the animation, sound] (see _enemy_sfx)
+		# whistle sounds: [frame index in the animation, sounds to pick from] (see _enemy_sfx).
+		# "whistle" is WHISTLE BLAST and calling Anne in; "point_up" is pointing while the team attacks.
 		"sfx": {
-			"whistle": [[3, "res://assets/sfx/whistle_tweet.wav"], [7, "res://assets/sfx/whistle_long.wav"]],
-			"point_up": [[2, "res://assets/sfx/whistle_tweet.wav"]],
+			"whistle": [[3, ["res://assets/sfx/whistle_blast_1.wav", "res://assets/sfx/whistle_blast_2.wav", "res://assets/sfx/whistle_blast_3.wav", "res://assets/sfx/whistle_blast_4.wav"]]],
+			"point_up": [[2, ["res://assets/sfx/whistle_point_1.wav", "res://assets/sfx/whistle_point_2.wav", "res://assets/sfx/whistle_point_3.wav", "res://assets/sfx/whistle_point_4.wav"]]],
 		},
 	},
 	# The volleyball team: tosses the ball up, jumps, spikes it (hit frame 3, ball flies on 4).
@@ -1445,12 +1446,20 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 	return s
 
 
-## Plays an enemy's sound when its animation reaches the frame listed in ENEMY_ART "sfx".
+## Plays an enemy's sound when its animation reaches the frame listed in ENEMY_ART "sfx": one of
+## the listed sounds at random, never the same one twice in a row.
 func _enemy_sfx(s: AnimatedSprite2D, player: AudioStreamPlayer, sfx: Dictionary) -> void:
 	for e in sfx.get(String(s.animation), []):
-		if s.frame == int(e[0]):
-			player.stream = load(e[1])
-			player.play()
+		if s.frame != int(e[0]):
+			continue
+		var pool: Array = e[1] if e[1] is Array else [e[1]]
+		var last: String = player.get_meta(&"last_" + String(s.animation), "")
+		var pick: String = pool.pick_random()
+		while pool.size() > 1 and pick == last:
+			pick = pool.pick_random()
+		player.set_meta(&"last_" + String(s.animation), pick)
+		player.stream = load(pick)
+		player.play()
 
 
 ## While another enemy attacks, anyone with a "point" animation (Coach O'Connor) raises his arm and
