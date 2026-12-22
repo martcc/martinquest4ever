@@ -524,6 +524,43 @@ func _show_area_card(text: String) -> void:
 	_area_tween.tween_property(_area_box, "position", hidden, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 
 
+## Short names for the pick-up box only ("3x Arrows"); the bag and fights keep the items' own names.
+const LOOT_NAMES := {"Arrow": "Arrows", "Small Health Potion": "Small HP Potion"}
+
+
+## A little box in the middle of the screen listing what was just picked up, one line each.
+## It fades in, stays a moment and fades out; the game carries on underneath.
+func _show_loot(lines: Array[String]) -> void:
+	var box := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0.85)
+	style.border_color = Color(0.85, 0.82, 0.72, 0.8)
+	style.set_border_width_all(2)
+	style.set_content_margin_all(14)
+	box.add_theme_stylebox_override("panel", style)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	var head := _small_label("YOU GOT", 14)
+	head.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
+	col.add_child(head)
+	for line in lines:
+		var l := _small_label(line, 16)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		col.add_child(l)
+	box.add_child(col)
+	box.modulate.a = 0.0
+	_ui.add_child(box)
+	await get_tree().process_frame
+	var view := get_viewport().get_visible_rect().size
+	box.position = Vector2((view.x - box.size.x) / 2.0, view.y * 0.3)
+	var tw := create_tween()
+	tw.tween_property(box, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(2.6)
+	tw.tween_property(box, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(box.queue_free)
+
+
 func toast(text: String) -> void:
 	_toast.text = text
 	_toast.modulate.a = 1.0
@@ -714,16 +751,14 @@ func _use(t: Dictionary) -> void:
 			for it in t.get("items", []):
 				RPG.add_item(it[0], int(it[1]))
 			RPG.set_flag(_key(t))
+			refresh_decals()   # what was picked up (the office stash) goes off the picture now
 			if _glints.has(t["id"]):
 				_glints[t["id"]].queue_free()
 				_glints.erase(t["id"])
 			var got: Array[String] = []
 			for it in t.get("items", []):
-				if it[0] == "Silver":
-					got.append("SOME SILVER")   # the amount isn't shown for now
-				else:
-					got.append(("%d %s" % [it[1], it[0]]) if int(it[1]) > 1 else it[0])
-			toast("+ " + ",  ".join(got))
+				got.append("%dx %s" % [int(it[1]), LOOT_NAMES.get(it[0], it[0])])
+			_show_loot(got)
 			_refresh_bag()
 		_:
 			await say_lines(t.get("lines", []))

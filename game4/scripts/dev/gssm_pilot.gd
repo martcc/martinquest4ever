@@ -528,6 +528,17 @@ func _office_tour() -> void:
 				f.position.x = x - 90.0
 			await _wait(1.2)
 			await _shot("office_%s_%d" % ["open" if open else "locked", int(x)])
+	await _tap(KEY_E)   # search the supplies
+	for i in 6:
+		await _wait(0.5)
+		if not lvl.busy:
+			break
+		await _tap(KEY_E)
+	await _wait(0.4)
+	await _shot("office_stash_popup")
+	await _wait(3.6)
+	await _shot("office_stash_after")
+	print("[pilot] stash taken: ", RPG.has_flag("parshall_office/stash"), " arrows ", RPG.items.get("Arrow", 0))
 	lvl.player.position.x = 672.0
 	await _wait(1.0)
 	await _tap(KEY_E)
