@@ -128,6 +128,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _gym_return()
 		"mabel":
 			await _mabel()
+		"post_spar":
+			await _post_spar()
 		"rumble":
 			await _rumble()
 		"office_enter":
@@ -469,9 +471,14 @@ func _mabel() -> void:
 	box2.chars_per_second = cps2
 	while not said["done"]:
 		await get_tree().process_frame
-	# He laughs from here until "...embarrassing yourselves like that!" (stand-in: a bouncing chuckle)
+	# He laughs from here until "...embarrassing yourselves like that!"
 	var laughing := {"on": true}
-	_laugh(coach, laughing)
+	var face0: bool = coach.flip_h
+	if coach.sprite_frames.has_animation(&"laugh"):
+		coach.flip_h = false   # faces the camera
+		coach.play(&"laugh")
+	else:
+		_laugh(coach, laughing)
 	await level.say_lines([
 		[COACH, "YOU BOYS MUST HAVE TAKEN QUITE THE BEATING OUT THERE, HUH?"],
 		["joseph", "We all DID wake up with killer headaches…"],
@@ -479,6 +486,8 @@ func _mabel() -> void:
 		[COACH, "You can’t be going out there embarrassing yourselves like that!"],
 	])
 	laughing["on"] = false
+	coach.flip_h = face0
+	coach.play(&"idle")
 	await level.say_lines([
 		[COACH, "Oh man, I’ll tell y’all what—"],
 		[COACH, "Why don’t we do a little sparring to sharpen up those fighting skills of yours—that’ll probably jog your memories!"],
@@ -487,8 +496,10 @@ func _mabel() -> void:
 	])
 	# He runs at Joseph, and the screen cuts into the fight: Coach's spar, Joseph up front.
 	var jo := _member("joseph")
-	coach.speed_scale = 2.0
-	_actor_walk(coach, jo.position.x - 60.0 if jo else coach.position.x + 300.0, 520.0)
+	var has_run: bool = coach.sprite_frames.has_animation(&"run")
+	if not has_run:
+		coach.speed_scale = 2.0
+	_actor_walk(coach, jo.position.x - 60.0 if jo else coach.position.x + 300.0, 520.0, &"run" if has_run else &"walk")
 	await get_tree().create_timer(0.35).timeout
 	await Game.fade_to(1.0, 0.3)
 	coach.queue_free()
@@ -502,14 +513,121 @@ func _mabel() -> void:
 		await level.start_battle_spec({"id": "spar", "kind": "battle", "battle": "gym_spar"})
 	else:
 		RPG.set_flag("gym/spar")   # not built yet: straight back to the gym
+		level.build_npcs()
 		await get_tree().create_timer(0.6).timeout
 		await Game.fade_to(0.0, 0.5)
+	await _post_spar()
 
 
 const COACH := "coach"
+const MENU := preload("res://scripts/ui/game_menu.gd")
 
 
-## Stand-in laugh until the Coach thread's art lands: he bobs up and down while laughing.
+## After the spar: back in the gym with Coach in front of the group. Everyone levels up, and Coach
+## walks the player through the menu: the LEVEL UP note, picking someone, their moves, the upgrade
+## panel and spending the points. Then free roam. Plays once (gym/levelup_tut); a reload partway
+## through starts it again, and the level up itself is only given once (gym/spar_xp).
+func _post_spar() -> void:
+	if RPG.has_flag("gym/levelup_tut"):
+		return
+	_hold(true)
+	await Game.fade_to(1.0, 0.3)
+	level.build_npcs()
+	var coach: Node2D = level.npcs.get("coach_gym")
+	var cx: float = coach.position.x if coach else 1340.0
+	var order: Array = [level.player] + level.followers
+	for i in order.size():
+		var m: PartyMember = order[i]
+		m.position.x = cx + 130.0 + i * 70.0
+		m.face(-1)
+		m.sprite.play(&"idle")
+	level.cam_focus = null
+	await get_tree().create_timer(0.3).timeout
+	await Game.fade_to(0.0, 0.5)
+	if not RPG.has_flag("gym/spar_xp"):
+		if not RPG.any_level_up():
+			var need := 0
+			for id: String in RPG.stats["party"]:
+				need = maxi(need, RPG.xp_next(id) - RPG.xp_of(id))
+			RPG.give_xp(maxi(need, 0))
+		RPG.set_flag("gym/spar_xp")
+	if RPG.any_level_up():
+		await level.say_lines([
+			[COACH, "It looks like you all leveled up! Why don’t you guys go ahead and invest your points how you’d like?"],
+		])
+		await _menu_walkthrough()
+	await level.say_lines([
+		[COACH, "You can upgrade everyone else whenever you want. Why don’t you get your thoughts together and come see me whenever you’re ready?"],
+	])
+	RPG.set_flag("gym/levelup_tut")
+	_hold(false)
+
+
+func _menu_walkthrough() -> void:
+	# Flash which key opens the menu, and wait for it.
+	var layer := CanvasLayer.new()
+	layer.layer = 30
+	level.add_child(layer)
+	var l := Label.new()
+	l.text = "PRESS  TAB  TO OPEN THE MENU"
+	l.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
+	l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 8)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector2(0, 250)
+	l.size = Vector2(1024, 40)
+	layer.add_child(l)
+	var t0 := Time.get_ticks_msec()
+	while not (Input.is_physical_key_pressed(KEY_TAB) or Input.is_physical_key_pressed(KEY_M) or Input.is_key_pressed(KEY_TAB)):
+		l.modulate.a = 1.0 if ((Time.get_ticks_msec() - t0) / 350) % 2 == 0 else 0.15
+		await get_tree().process_frame
+	layer.queue_free()
+	Game.play_select()
+	var menu = MENU.new()
+	menu.tutorial = true
+	level.add_child(menu)
+	var tb: CanvasLayer = level._talk_box
+	var tb_layer := tb.layer
+	tb.layer = 45   # Coach talks over the menu
+	await get_tree().process_frame
+	menu.highlight("levelup")
+	await level.say_lines([[COACH, "If a character has a level up available, you’ll see it here."]])
+	menu.highlight("")
+	await level.say_lines([[COACH, "Go ahead and choose your upgrade."]])
+	await _let(menu, ["move", "open"])
+	var who: String = await menu.picked
+	menu.allow = []
+	menu.lock_upgrade()
+	menu.highlight("moves")
+	await level.say_lines([[COACH, "This is a list of your moves with short descriptions if you ever want to check them outside of battle."]])
+	menu.highlight("upgrade")
+	await level.say_lines([[COACH, "And the upgrade menu is right here next to it."]])
+	await _let(menu, ["upgrade"])
+	await menu.upgrade_opened
+	menu.allow = []
+	menu.highlight("")
+	await level.say_lines([[COACH, "Remember! There is a level cap, so there is a limit to how many points you will get. Invest wisely!"]])
+	await _let(menu, ["spend"])
+	await menu.leveled
+	Game.log_beat("story: level-up walkthrough, %s levelled" % who)
+	menu.allow = []
+	await get_tree().create_timer(0.6).timeout
+	tb.layer = tb_layer
+	menu.queue_free()
+	await get_tree().process_frame
+
+
+## Opens the menu to the player a couple of frames after a line closes, so the key that closed it
+## doesn't also press something in the menu.
+func _let(menu: Node, what: Array) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	menu.allow = what
+
+
+## Fallback laugh if an actor has no "laugh" art: he bobs up and down.
 func _laugh(who: Node2D, state: Dictionary) -> void:
 	var y0 := who.position.y
 	while state["on"] and is_instance_valid(who):
@@ -527,9 +645,9 @@ func _tremble(who: Node2D, home_x: float, state: Dictionary) -> void:
 		await get_tree().create_timer(0.04).timeout
 
 
-func _actor_walk(who: AnimatedSprite2D, x: float, speed: float) -> void:
+func _actor_walk(who: AnimatedSprite2D, x: float, speed: float, anim: StringName = &"walk") -> void:
 	who.flip_h = x < who.position.x
-	who.play(&"walk")
+	who.play(anim)
 	var tw := create_tween()
 	tw.tween_property(who, "position:x", x, absf(x - who.position.x) / speed)
 	await tw.finished

@@ -522,6 +522,15 @@ func _fight() -> void:
 			await _shot("battle")
 		if b and is_instance_valid(b):
 			await _unstick(b)
+		if b == null and lvl.busy:
+			# Coach's menu walkthrough after the spar: TAB opens the menu, U picks / upgrades,
+			# D puts a point in before U levels up.
+			await _tap(KEY_TAB)
+			for c in lvl.get_children():
+				if c.get_script() == lvl.GAME_MENU and c.tutorial and "spend" in c.allow:
+					await _shot("levelup_spend")
+					await _tap(KEY_D)
+					await _wait(0.1)
 		await _tap(KEY_U)
 		await _wait(0.12)
 		t += 0.2

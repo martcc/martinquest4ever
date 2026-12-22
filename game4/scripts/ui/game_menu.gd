@@ -9,6 +9,10 @@ extends CanvasLayer
 ## A/D switches tabs, W/S moves, U opens, I/Esc/TAB goes back or closes.
 
 signal closed
+## Coach's walkthrough (sac_story.gd) listens to these.
+signal picked(id: String)
+signal upgrade_opened
+signal leveled(id: String)
 
 const PORTRAIT_BOX := preload("res://scripts/ui/portrait_box.gd")
 const STAT_CHART := preload("res://scripts/battle/stat_chart.gd")
@@ -27,6 +31,17 @@ var _root: Control
 var _tab_labels: Array[Label] = []
 var _body: Control
 var _font: Font = preload("res://assets/fonts/PressStart2P-Regular.ttf")
+
+## Walkthrough mode (Coach after the spar): the story says what the player may do. "move" W/S,
+## "open" a member with points, "upgrade" U on the member page, "spend" the points. Nothing else,
+## no backing out and no closing. Outside it the menu works as always.
+var tutorial := false
+var allow: Array = []
+var _upgrade_on := true        # in the walkthrough the points only open after U
+var _hl := ""                  # "levelup", "moves", "upgrade": a blinking frame around it
+var _hl_rects: Dictionary = {}
+var _mid_panel: Panel
+var _right_panel: Panel
 
 
 func _ready() -> void:
@@ -132,6 +147,7 @@ func _chart(parent: Node, at: Vector2, r: float, id: String, fs: int, preview :=
 func _redraw() -> void:
 	for c in _body.get_children():
 		c.queue_free()
+	_hl_rects.clear()
 	for i in _tab_labels.size():
 		_tab_labels[i].add_theme_color_override("font_color", GOLD if i == _tab else DIM)
 		_tab_labels[i].text = ("> " if i == _tab else "  ") + ["PARTY", "ITEMS"][i]
@@ -141,6 +157,32 @@ func _redraw() -> void:
 		_draw_party()
 	else:
 		_draw_items()
+	if _hl != "" and _hl_rects.has(_hl):
+		var r: Rect2 = _hl_rects[_hl]
+		var f := Panel.new()
+		f.position = r.position
+		f.size = r.size
+		var st := StyleBoxFlat.new()
+		st.draw_center = false
+		st.border_color = GOLD
+		st.set_border_width_all(4)
+		st.set_corner_radius_all(6)
+		f.add_theme_stylebox_override("panel", st)
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		f.name = "Glow"
+		_body.add_child(f)
+
+
+## The walkthrough's frame around part of the menu ("" for none).
+func highlight(what: String) -> void:
+	_hl = what
+	_redraw()
+
+
+## Walkthrough: the points screen opens only when the story lets it (after U).
+func lock_upgrade() -> void:
+	_upgrade_on = false
+	_redraw()
 
 
 func _party_ids() -> Array:
@@ -178,6 +220,8 @@ func _draw_party() -> void:
 			lu.text = "LEVEL UP!  %d POINTS TO SPEND  (U)" % RPG.points_of(id)
 			lu.add_theme_color_override("font_color", Color(0.4, 1, 0.5))
 			lu.name = "Blink"
+			if not _hl_rects.has("levelup"):
+				_hl_rects["levelup"] = Rect2(p.position + lu.position - Vector2(8, 6), Vector2(400, 28))
 		_chart(p, Vector2(800, 59), 38.0, id, 7)
 
 
@@ -202,6 +246,7 @@ func _draw_member(id: String) -> void:
 	bio.text = RPG.bio(id)
 
 	var mid := _panel(Vector2(344, 64), Vector2(300, 504), Color(0.85, 0.82, 0.72))
+	_hl_rects["moves"] = Rect2(mid.position - Vector2(6, 6), mid.size + Vector2(12, 12))
 	var y := 14.0
 	for kind in ["physical", "magic"]:
 		var h := _label(mid, Vector2(16, y), Vector2(270, 16), 11)
@@ -238,6 +283,7 @@ func _draw_member(id: String) -> void:
 		y += 10.0
 
 	var right := _panel(Vector2(652, 64), Vector2(336, 504), PARTY_COLOR)
+	_hl_rects["upgrade"] = Rect2(right.position - Vector2(6, 6), right.size + Vector2(12, 12))
 	_chart(right, Vector2(168, 150), 92.0, id, 9, true)
 	var pts := RPG.points_of(id)
 	var used := 0
@@ -249,16 +295,21 @@ func _draw_member(id: String) -> void:
 		var add := int(_pending.get(k, 0))
 		var now := RPG.stat(id, k)
 		# points, then what they come to (8 HP, x1.3, 8%)
-		row.text = ("> " if pts > 0 and i == _stat_index else "  ") + "%-9s%3d %-6s" % [RPG.STAT_NAMES[k], now, RPG.stat_text(k, now)]
+		var cur := pts > 0 and _upgrade_on and i == _stat_index
+		row.text = ("> " if cur else "  ") + "%-9s%3d %-6s" % [RPG.STAT_NAMES[k], now, RPG.stat_text(k, now)]
 		if add > 0:
 			row.text += " >%d %s" % [RPG.stat(id, k, add), RPG.stat_text(k, RPG.stat(id, k, add))]
 		elif now >= RPG.MAX_POINTS:
 			row.text += " MAX"
-		row.add_theme_color_override("font_color", GOLD if (pts > 0 and i == _stat_index) else (Color(0.4, 1, 0.5) if add > 0 else TEXT))
+		row.add_theme_color_override("font_color", GOLD if cur else (Color(0.4, 1, 0.5) if add > 0 else TEXT))
 	var foot := _label(right, Vector2(20, 422), Vector2(300, 70), 9)
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if pts > 0:
-		foot.text = "POINTS LEFT: %d\nW/S STAT   D ADD   A REMOVE\nU CONFIRM   I BACK OUT" % (pts - used)
+	if pts > 0 and not _upgrade_on:
+		foot.text = "LEVEL UP!  %d POINTS\nU  UPGRADE" % pts
+		foot.add_theme_color_override("font_color", Color(0.4, 1, 0.5))
+		foot.name = "Blink"
+	elif pts > 0:
+		foot.text = "POINTS LEFT: %d\nW/S STAT   D ADD   A REMOVE\nU LEVEL UP" % (pts - used) + ("" if tutorial else "   I BACK OUT")
 		foot.add_theme_color_override("font_color", Color(0.4, 1, 0.5))
 	else:
 		foot.text = "No points to spend.\nLevel up to get more.\nI: BACK"
@@ -335,9 +386,11 @@ func _icon(info: Dictionary) -> Texture2D:
 # ------------------------------------------------------------------ input
 
 func _process(_delta: float) -> void:
-	var blink := _body.find_child("Blink", true, false)
-	if blink:
-		(blink as Label).modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 150.0)
+	var a := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 150.0)
+	for n in _body.find_children("Blink", "", true, false) + _body.find_children("Glow", "", true, false):
+		(n as CanvasItem).modulate.a = a
+	if tutorial and allow.is_empty():
+		return
 	if _just(&"move_up") or _just(&"ui_up"):
 		_move(-1)
 	elif _just(&"crouch") or _just(&"ui_down"):
@@ -355,10 +408,13 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_TAB, KEY_M]:
 		get_viewport().set_input_as_handled()
-		_back(true)
+		if not tutorial:
+			_back(true)
 
 
 func _move(d: int) -> void:
+	if tutorial and not ("move" in allow or ("spend" in allow and _page != "")):
+		return
 	Game.play_select()
 	if _page != "":
 		_stat_index = wrapi(_stat_index + d, 0, RPG.STATS.size())
@@ -371,7 +427,7 @@ func _move(d: int) -> void:
 
 func _side(d: int) -> void:
 	if _page != "":
-		if RPG.points_of(_page) <= 0:
+		if RPG.points_of(_page) <= 0 or not _upgrade_on:
 			return
 		var k: String = RPG.STATS[_stat_index]
 		var used := 0
@@ -386,6 +442,8 @@ func _side(d: int) -> void:
 		Game.play_select()
 		_redraw()
 		return
+	if tutorial:
+		return
 	_tab = wrapi(_tab + d, 0, 2)
 	_index = 0
 	Game.play_select()
@@ -394,12 +452,23 @@ func _side(d: int) -> void:
 
 func _ok() -> void:
 	if _page != "":
+		if not _upgrade_on:
+			if "upgrade" in allow:
+				_upgrade_on = true
+				_stat_index = 0
+				Game.play_select()
+				_redraw()
+				upgrade_opened.emit()
+			return
 		if not _pending.is_empty():
 			RPG.spend(_page, _pending)
 			Game.log_beat("menu: %s spent %s" % [_page, _pending])
 			_pending = {}
 			Game.play_select()
 			_redraw()
+			leveled.emit(_page)
+		return
+	if tutorial and not ("open" in allow and _index < _party_ids().size() and RPG.points_of(_party_ids()[_index]) > 0):
 		return
 	if _tab == 0 and _index < _party_ids().size():
 		_page = _party_ids()[_index]
@@ -407,9 +476,12 @@ func _ok() -> void:
 		_stat_index = 0
 		Game.play_select()
 		_redraw()
+		picked.emit(_page)
 
 
 func _back(close_all := false) -> void:
+	if tutorial:
+		return
 	Game.play_select()
 	if _page != "" and not close_all:
 		_page = ""
