@@ -217,6 +217,12 @@ var _charts: Control = null
 var _chart_nodes: Array = []
 var _highlights: Array = []
 var _preview_on := false
+## Between a "free" step and the end of that turn the player picks anything (items aside).
+var _lesson_free := false
+## Watchers standing at the back: id -> {"node", "spot"}.
+var _watchers: Dictionary = {}
+## Name of the last move a party member used (for lesson branches).
+var _last_move := ""
 var _pray_glow: Node2D = null
 
 
@@ -457,6 +463,7 @@ func _setup() -> void:
 	_coach = {}
 	_bonus_xp = 0
 	_arrows_shot = {}
+	_watchers = {}
 	_prayer = {}
 	_pray_glow = null
 	# The player's character stands in front (rightmost). A battle can name its own "party" (they
@@ -483,17 +490,10 @@ func _setup() -> void:
 		m.face(1)
 		if watchers.has(id):
 			m.modulate = Color(0.8, 0.8, 0.85)
+			_watchers[id] = {"node": m, "spot": spot}
 			continue
-		var hp := RPG.pool(RPG.stat(id, "hp"))
-		var mana_max := RPG.pool(RPG.stat(id, "mana"))
-		var sta := RPG.pool(RPG.stat(id, "stamina"))
-		# "spd" is the turn-order value: STAMINA points.
-		var c := {"id": id, "name": s["name"], "side": "party", "hp": hp, "max": hp,
-			"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
-			"spd": RPG.stat(id, "stamina"),
-			"mana": RPG.mana_now(id), "mana_max": mana_max, "stamina": sta, "sta_max": sta,
-			"node": m, "down": false, "guard": false, "shield": 0, "zap": null,
-			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]}
+		var c := _member_stats(id)
+		c.merge({"side": "party", "node": m, "x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]})
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		party.append(c)
 	var list: Array = data["enemies"]
@@ -532,6 +532,18 @@ func _setup() -> void:
 		enemies.append(c)
 	_rank()
 	_refresh()
+
+
+## A party member's fighting numbers, fresh (full HP and STAMINA, MANA as it was left).
+func _member_stats(id: String) -> Dictionary:
+	var hp := RPG.pool(RPG.stat(id, "hp"))
+	var sta := RPG.pool(RPG.stat(id, "stamina"))
+	# "spd" is the turn-order value: STAMINA points.
+	return {"id": id, "name": RPG.member(id)["name"], "hp": hp, "max": hp,
+		"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
+		"spd": RPG.stat(id, "stamina"),
+		"mana": RPG.mana_now(id), "mana_max": RPG.pool(RPG.stat(id, "mana")), "stamina": sta, "sta_max": sta,
+		"down": false, "guard": false, "shield": 0, "zap": null}
 
 
 ## Fastest first; a tie is a coin flip (shuffle first, then a stable sort on speed).
@@ -713,6 +725,9 @@ func _run() -> void:
 	await level.say_lines(data.get("intro", []))
 	if data.has("lesson") and round_no == 0 and not _lesson_done:
 		_lesson = (RPG.stats["lessons"][data["lesson"]] as Array).duplicate(true)
+		if data.get("tutorial", false):
+			await _tutorial_flow()
+			return
 		await _lesson_until_menu()
 	while true:
 		round_no += 1
@@ -791,6 +806,13 @@ func _party_turn(c: Dictionary) -> void:
 		_refresh()
 		picked = await _turn_menu(c)
 		_show_turn_box(false)
+		if String(picked[0].get("kind", "")) == "item" and data.has("no_items"):
+			# the tutorial: save the bag for a real fight
+			var no: Dictionary = data["no_items"]
+			await level.say_lines(no.get(c["id"], no.get("_", [])))
+			await get_tree().process_frame   # the key that closed the line isn't a menu pick
+			await get_tree().process_frame
+			continue
 		if String(picked[0].get("kind", "")) == "item" and not _item_used:
 			_item_used = true
 			await _do_party_action(c, picked[0], picked[1])
@@ -805,6 +827,8 @@ func _party_turn(c: Dictionary) -> void:
 		_refresh()
 		return
 	await _do_party_action(c, picked[0], picked[1])
+	if picked[0].has("rizz"):
+		await _rizz_check()   # rizzing with no one else standing pops it straight away
 	if c["id"] == "sanjeev" and monkey_turns > 0:
 		monkey_turns -= 1
 		if monkey_turns == 0:
@@ -1035,7 +1059,7 @@ func _attack_numbers(c: Dictionary, act: Dictionary, t: Dictionary = {}) -> Dict
 	var flat := 0
 	if dark and act.has("dark_bonus"):
 		flat += int(act["dark_bonus"])
-		lines.append("+%d DMG FROM THE CLOSET" % int(act["dark_bonus"]))
+		lines.append("+%d DMG IN THE DARK" % int(act["dark_bonus"]))
 	var power := int(act.get("power", 0))
 	var dmg := _damage(power, pts, t if not t.is_empty() else {"def": -1}, act.get("pierce", false) or t.is_empty(), flat, c)
 	if not t.is_empty() and not act.get("pierce", false):
@@ -1061,6 +1085,8 @@ func _damage(power: int, boost_points: int, t: Dictionary, pierce := false, flat
 
 
 func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
+	if String(act.get("kind", "")) != "item":
+		_last_move = String(act.get("name", ""))
 	_menu_desc.text = ""
 	c["mana"] -= int(act.get("mana", 0))
 	c["stamina"] -= int(act.get("stamina", 0))
@@ -1591,6 +1617,8 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		t["shield"] -= soak
 		dmg -= soak
 	t["hp"] = maxi(0, t["hp"] - dmg)
+	if data.get("tutorial", false):
+		t["hp"] = t["max"]   # sparring: the number shows, the HP bar doesn't move
 	# STAR PLAYER can't go down before Coach O'Connor feeds himself to her: low HP sets it up.
 	if t["id"] == _boss_id() and not _eaten and t["hp"] <= int(ceil(t["max"] * float(data["boss"].get("heal_at", 0.4)))):
 		t["hp"] = maxi(1, t["hp"])
@@ -2130,47 +2158,80 @@ func _rizz_heart(t: Dictionary, turns: int) -> void:
 ##   "highlight": "red" / "green" / "blue" (chart thirds), "hp_bar", "physical" / "magic" (the
 ##                ACTIONS tabs), "move_info" (cost, power and the boost column), or "" for none
 ##   "menu": "turn" / "ACTIONS" / "PHYSICAL" / "MAGIC" / ...  wait for that menu to open first
-##   "press": option name           then only that option can be picked
+##   "press": option name           then only that option can be picked ("BACK": only backing out)
+##   "auto": option name / "BACK"   the game picks it for them (after the line, if any)
+##   "free": true                   from here the player picks any move (no items in a tutorial);
+##                                  the steps after it run once that turn is over
+##   "if_move": name, "then": [steps], "else": [steps]   branch on the last move used
+##   "swap": id                     that watcher walks up front and the fighter goes to the back
+##   "give": [[item, n]]            put items in the bag;  "return_arrows": true  hand back arrows
+##   "shake": true                  shake the screen during the line;  "lines": [[speaker, text], ...]
 ## Steps without "menu" run straight after the one before. After the last step the fight carries
 ## on as normal.
 
+const NO_AUTO := -99
+
+
 func _lesson_until_menu() -> void:
+	if _lesson_free:
+		return
 	while not _lesson.is_empty() and not (_lesson[0] as Dictionary).has("menu"):
 		await _lesson_step(_lesson.pop_front())
 	if _lesson.is_empty() and not _lesson_done and data.has("lesson"):
 		_lesson_done = true
 		_set_highlight("")
 		_show_charts(false)
-		if data.get("tutorial", false):
+		if data.get("tutorial", false) and not _tutorial:
 			await _end_tutorial()
 
 
-## A tutorial has no winner: after its last step the screen fades and the player is back on the
-## map. MANA and arrows are untouched (nothing was spent).
-func _end_tutorial() -> void:
-	Game.log_beat("battle: tutorial %s done" % data["lesson"])
-	_choosing = ""
-	_hide_menu()
-	await level.say_lines(data.get("win", []))
-	await Game.fade_to(1.0, 0.5)
-	visible = false
-	finished.emit()
-	Game.fade_to(0.0, 0.5)
+## The tutorial runs only on its steps: each "menu" step waits inside a turn of the party member in
+## front, plain steps run between turns, and the enemy never acts. After the last step it ends.
+var _tutorial := false
+
+func _tutorial_flow() -> void:
+	_tutorial = true
+	round_no = 1
+	while true:
+		await _lesson_until_menu()
+		if _lesson.is_empty():
+			break
+		var left := _lesson.size()
+		_current = party[0]
+		_refresh()
+		await _party_turn(party[0])
+		_lesson_free = false
+		_set_highlight("")
+		await _tick_effects(party[0])
+		if _lesson.size() == left:
+			push_warning("lesson step never matched a menu: %s" % str(_lesson[0]))
+			_lesson.pop_front()
+	_lesson_done = true
+	_set_highlight("")
+	_show_charts(false)
+	await _end_tutorial()
 
 
-## A menu just opened: run the lesson steps waiting for it.
-func _lesson_menu(title: String) -> void:
+## A menu just opened: run the lesson steps waiting for it. Returns an option the lesson picks by
+## itself ("auto"; -1 = back), or NO_AUTO to let the player pick.
+func _lesson_menu(title: String) -> int:
+	if _lesson_free:
+		return NO_AUTO
 	while not _lesson.is_empty():
 		var st: Dictionary = _lesson[0]
 		var want := String(st.get("menu", ""))
 		if want == "" or not (want == title or (want == "turn" and not _current.is_empty() and title == _current["name"])):
-			return
+			return NO_AUTO
 		_lesson.pop_front()
-		if st.has("press"):
+		var aim := String(st.get("press", st.get("auto", "")))
+		var hl := String(st.get("highlight", ""))
+		if aim == "" and hl.begins_with("option:"):
+			aim = hl.substr(7)
+		if aim != "" and aim != "BACK":
 			for i in _options.size():
-				if String(_options[i]["name"]) == String(st["press"]):
+				if String(_options[i]["name"]) == aim:
 					_index = i
-		elif String(st.get("highlight", "")) == "move_info":
+		elif hl == "move_info":
 			for i in _options.size():
 				if _options[i].has("power"):
 					_index = i
@@ -2183,12 +2244,25 @@ func _lesson_menu(title: String) -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		_choosing = keep
+		if st.has("free"):
+			# from here the player picks the move
+			_lesson_free = true
+			_set_highlight("")
+			return NO_AUTO
+		if st.has("auto"):
+			# the lesson moves the cursor and picks for them
+			if aim != "BACK":
+				_set_highlight("option:" + aim)
+			await _wait(0.45)
+			_set_highlight("")
+			return -1 if aim == "BACK" else _index
 		if st.has("press"):
 			_lesson_only = String(st["press"])
-			_set_highlight("option:" + _lesson_only)
-			return
+			_set_highlight("back" if _lesson_only == "BACK" else "option:" + _lesson_only)
+			return NO_AUTO
 	_set_highlight("")
 	await _lesson_until_menu()
+	return NO_AUTO
 
 
 func _lesson_step(st: Dictionary) -> void:
@@ -2198,9 +2272,83 @@ func _lesson_step(st: Dictionary) -> void:
 		"no_charts":
 			_show_charts(false)
 	if st.has("highlight") or st.has("press"):
-		_set_highlight(String(st.get("highlight", "option:" + String(st.get("press", "")))))
+		var p := String(st.get("press", ""))
+		_set_highlight(String(st.get("highlight", "back" if p == "BACK" else "option:" + p)))
+	for g: Array in st.get("give", []):
+		RPG.add_item(String(g[0]), int(g[1]))
+		level.toast("+%d %s" % [int(g[1]), String(g[0]).to_upper()])
+	if st.get("return_arrows", false):
+		# Coach hands back the arrows shot so far
+		for item: String in _arrows_shot:
+			RPG.add_item(item, int(_arrows_shot[item]))
+			level.toast("+%d %s" % [int(_arrows_shot[item]), item.to_upper()])
+		_arrows_shot = {}
+	if st.get("shake", false):
+		_shake_screen(0.9)
 	if st.has("line"):
 		await level.say_lines([st["line"]])
+	if st.has("lines"):
+		await level.say_lines(st["lines"])
+	if st.has("if_move"):
+		var branch: Array = st["then"] if _last_move == String(st["if_move"]) else st.get("else", [])
+		_lesson = (branch as Array).duplicate(true) + _lesson
+	if st.has("swap"):
+		await _swap_in(String(st["swap"]))
+
+
+## The fighter in front walks to the back, to where the watcher stood, and the watcher walks up
+## and takes over (their own numbers, the same turn badge and HP bar).
+func _swap_in(id: String) -> void:
+	if not _watchers.has(id) or party.is_empty():
+		return
+	var f: Dictionary = party[0]
+	var w: Dictionary = _watchers[id]
+	var spot: Array = w["spot"]
+	var old: Node2D = f["node"]
+	var new: Node2D = w["node"]
+	_clear_effects(f)
+	_end_glow()
+	_prayer = {}
+	_watchers.erase(id)
+	_watchers[f["id"]] = {"node": old, "spot": spot}
+	new.modulate = Color.WHITE
+	_walk(old, Vector2(spot[0], spot[1]), int(spot[1]) - 300)
+	await _walk(new, Vector2(f["x"], f["y"]), int(f["y"]) - 300)
+	await _wait(0.1)
+	_face(old, 1)
+	_face(new, 1)
+	old.modulate = Color(0.8, 0.8, 0.85)
+	f.merge(_member_stats(id), true)
+	f["node"] = new
+	_current = f
+	_refresh()
+
+
+## Shakes the whole battle screen for a moment (someone is yelling).
+func _shake_screen(time: float) -> void:
+	var tw := create_tween()
+	var steps := int(time / 0.05)
+	for i in steps:
+		var k := 1.0 - float(i) / steps
+		tw.tween_property(self, "offset", Vector2(randf_range(-9, 9), randf_range(-6, 6)) * k, 0.05)
+	tw.tween_property(self, "offset", Vector2.ZERO, 0.05)
+
+
+## A tutorial has no winner: after its last step the screen fades and the player is back on the
+## map. Coach heals everyone up: HP, STAMINA and MANA spent here are never saved, and every arrow
+## shot comes back.
+func _end_tutorial() -> void:
+	Game.log_beat("battle: tutorial %s done" % data["lesson"])
+	for item: String in _arrows_shot:
+		RPG.add_item(item, int(_arrows_shot[item]))
+	_arrows_shot = {}
+	_choosing = ""
+	_hide_menu()
+	await level.say_lines(data.get("win", []))
+	await Game.fade_to(1.0, 0.5)
+	visible = false
+	finished.emit()
+	Game.fade_to(0.0, 0.5)
 
 
 ## The three stat charts, like the character select: name above, each in its colour.
@@ -2280,6 +2428,8 @@ func _set_highlight(what: String) -> void:
 				_boost_box.visible = false
 			var l: Label = _menu_labels[0 if what == "physical" else 1]
 			rects.append(Rect2(l.global_position + Vector2(-4, -2), Vector2(130, l.size.y + 4)))
+		"back":
+			rects.append(Rect2(_menu_title.global_position + Vector2(-4, -2), Vector2(_menu_title.size.x + 8, _menu_title.size.y + 4)))
 		"move_info":
 			rects.append(Rect2(_desc_cost.global_position + Vector2(-4, -3), Vector2(250, _desc_cost.size.y + 6)))
 			rects.append(Rect2(_boost_box.global_position + Vector2(-6, -4), _boost_box.size + Vector2(10, 4)))
@@ -2320,7 +2470,13 @@ func _victory() -> void:
 	var ups := RPG.give_xp(xp)
 	var loot := ""
 	for item: String in _arrows_shot:
-		var back := int(ceil(int(_arrows_shot[item]) / 2.0))
+		# Each arrow shot has its own roll to be found again: "recover" in its item entry (plain
+		# arrows 0.5; rarer arrows lower).
+		var chance := float(RPG.stats["items"].get(item, {}).get("recover", 0.5))
+		var back := 0
+		for k in int(_arrows_shot[item]):
+			if randf() < chance:
+				back += 1
 		if back > 0:
 			RPG.add_item(item, back)
 			loot += "   %d %s (RECOVERED)" % [back, (item + ("S" if back != 1 else "")).to_upper()]
@@ -2372,8 +2528,15 @@ func _choose_option(title: String, opts: Array, can_back := false) -> int:
 	_menu_title.text = title + ("      I: BACK" if can_back else "")
 	_choosing = "menu"
 	_draw_menu()
-	await _lesson_menu(title)
-	var i: int = await _picked
+	var auto: int = await _lesson_menu(title)
+	if _lesson_only != "":
+		_menu_title.text = title   # no backing out while the lesson waits on one button
+	var i: int
+	if auto != NO_AUTO:
+		_choosing = ""
+		i = auto
+	else:
+		i = await _picked
 	_choosing = ""
 	if _lesson_only != "":
 		_lesson_only = ""
@@ -2461,7 +2624,7 @@ func _process(_delta: float) -> void:
 				return   # the lesson only lets this one option be picked
 			_choosing = ""
 			_picked.emit(_index)
-		elif _can_back and _lesson_only == "" and (_just(&"special") or _just(&"ui_cancel")):
+		elif _can_back and (_lesson_only == "" or _lesson_only == "BACK") and (_just(&"special") or _just(&"ui_cancel")):
 			_choosing = ""
 			_picked.emit(-1)
 	elif _choosing == "target":

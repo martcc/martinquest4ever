@@ -211,10 +211,13 @@ func _run_spar() -> void:
 		for c in lvl.get_children():
 			if c.get_script() == lvl.BATTLE:
 				b = c
+	print("[pilot] bag at the start: ", RPG.items)
 	var n := 0
 	var t := 0.0
 	var last_menu := ""
-	while t < 200.0 and is_instance_valid(b) and b.visible:
+	var rizz := OS.get_cmdline_user_args().has("--spar_rizz")
+	var free_done := {}
+	while t < 300.0 and is_instance_valid(b) and b.visible:
 		if lvl._talk_box.is_open:
 			await _wait(0.9)
 			if lvl._talk_box.is_open:
@@ -229,27 +232,96 @@ func _run_spar() -> void:
 				last_menu = b._menu_title.text
 				n += 1
 				await _shot("spar_%02d_only_%s" % [n, want])
-				# wrong button first: it must not work
 				var wrong := 0 if b._options[0]["name"] != want else 1
 				b._index = wrong
 				await _tap(KEY_U)
 				await _wait(0.3)
 				print("[pilot] pressed %s while only %s works: still in %s (%s)" % [b._options[wrong]["name"], want, b._menu_title.text, b._choosing])
+				if want != "BACK":
+					await _tap(KEY_I)
+					await _wait(0.3)
+					print("[pilot] back while locked: still in ", b._menu_title.text)
+			if want == "BACK":
+				await _tap(KEY_I)
+			else:
+				await _pick(b, want)
+			await _wait(0.4)
+			continue
+		if b._choosing == "menu" and b._lesson_free and not b._current.is_empty():
+			var who: String = b._current["id"]
+			if free_done.has(who):
+				await _wait(0.1)
+				continue
+			free_done[who] = true
+			n += 1
+			await _shot("spar_%02d_free_%s" % [n, who])
+			while not b._menu_title.text.begins_with(b._current["name"]):
 				await _tap(KEY_I)
 				await _wait(0.3)
-				print("[pilot] back while locked: still in ", b._menu_title.text)
-			for i in b._options.size():
-				if b._options[i]["name"] == want:
-					b._index = i
-			await _tap(KEY_U)
-			await _wait(0.4)
+			# a potion first: Coach must stop it
+			await _pick(b, "ITEMS")
+			print("[pilot] %s's items: %s" % [who, b._options.map(func(o: Dictionary) -> String: return o["name"])])
+			for o: Dictionary in b._options:
+				if String(o["name"]).contains("POTION"):
+					await _pick(b, o["name"])
+					break
+			if b._choosing == "target":
+				await _tap(KEY_U)
+			while not lvl._talk_box.is_open:
+				await _wait(0.1)
+			while lvl._talk_box.is_open:
+				await _wait(0.9)
+				n += 1
+				await _shot("spar_%02d_potion_%s" % [n, who])
+				await _tap(KEY_U)
+				await _wait(0.3)
+			while b._choosing != "menu":
+				await _wait(0.1)
+			print("[pilot] after the potion: %s, potions in bag %d" % [b._menu_title.text, int(RPG.items.get("Small Health Potion", 0))])
+			await _pick(b, "ACTIONS")
+			if who == "joseph":
+				if rizz:
+					await _pick(b, "MAGIC")
+					await _pick(b, "RIZZ")
+				else:
+					await _pick(b, "PHYSICAL")
+					await _pick(b, "GLIZZY BASH")
+			elif who == "sanjeev":
+				await _pick(b, "MAGIC")
+				await _pick(b, "FIREBOLT")
+				print("[pilot] coach hp before firebolt %d/%d" % [b.enemies[0]["hp"], b.enemies[0]["max"]])
+			elif rizz:
+				await _pick(b, "PHYSICAL")
+				await _pick(b, "SHADOW BACKSHOT")
+			else:
+				await _pick(b, "PHYSICAL")
+				await _pick(b, "LONGBOW")
+				if b._menu_title.text.begins_with("ARROWS"):
+					b._index = 0
+					await _tap(KEY_U)
+					await _wait(0.3)
+			if b._choosing == "target":
+				await _wait(0.3)
+				n += 1
+				await _shot("spar_%02d_aim_%s" % [n, who])
+				await _tap(KEY_U)
 			continue
 		await _wait(0.1)
 		t += 0.1
+	print("[pilot] arrows %d, potions %d" % [int(RPG.items.get("Arrow", 0)), int(RPG.items.get("Small Health Potion", 0))])
 	await _wait(1.5)
 	print("[pilot] spar over: battle gone %s, level busy %s" % [not is_instance_valid(b), lvl.busy])
 	await _shot("spar_after")
 	get_tree().quit()
+
+
+func _pick(b: Node, name: String) -> void:
+	for i in b._options.size():
+		if b._options[i]["name"] == name:
+			b._index = i
+	b._draw_menu()
+	await _tap(KEY_U)
+	await _wait(0.35)
 
 
 ## --autopilot=gssm_moves: the gym fight through the real menus. Enemies get 12 HP so it lasts a few rounds.
