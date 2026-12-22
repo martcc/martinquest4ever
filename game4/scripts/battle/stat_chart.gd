@@ -16,10 +16,24 @@ const GROUP_ALPHA := 0.13
 ## Optional: what each spoke's edge stands for, instead of leveling.chart_max (the character
 ## select uses the best starting value in the party, so strengths are easy to compare).
 var maxes: Dictionary = {}
+## Lit-up third (0 red, 1 green, 2 blue) for the tutorial, pulsing; -1 = none.
+var highlight := -1:
+	set(v):
+		highlight = v
+		set_process(v >= 0)
+		queue_redraw()
 var _stats: Dictionary = {}
 var _preview: Dictionary = {}
 var _color := Color(0.35, 0.6, 1.0)
 var _font: Font = preload("res://assets/fonts/PressStart2P-Regular.ttf")
+
+
+func _ready() -> void:
+	set_process(highlight >= 0)
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
 
 
 func show_for(stats: Dictionary, color: Color, preview: Dictionary = {}) -> void:
@@ -56,7 +70,10 @@ func _draw() -> void:
 		for j in 17:
 			var a := a0 + 2.0 * step * j / 16.0
 			wedge.append(Vector2(cos(a), sin(a)) * radius)
-		draw_colored_polygon(wedge, Color(GROUP_COLORS[g], GROUP_ALPHA))
+		var alpha := GROUP_ALPHA
+		if highlight >= 0:
+			alpha = 0.05 if g != highlight else 0.3 + 0.2 * sin(Time.get_ticks_msec() / 180.0)
+		draw_colored_polygon(wedge, Color(GROUP_COLORS[g], alpha))
 	for g in range(1, 5):                         # guide rings at 25 / 50 / 75 / 100%
 		var ring := PackedVector2Array()
 		for i in AXES.size() + 1:
