@@ -129,6 +129,18 @@ def cutout(path, height, crop=None, colors=32, sat=1.5, holes=0):
     return out
 
 
+def outline(spr, col=(34, 22, 16)):
+    """Adds a 1 px dark edge so a tiny sprite reads against the bench."""
+    a = spr[..., 3] > 0
+    grown = a.copy()
+    grown[1:] |= a[:-1]; grown[:-1] |= a[1:]; grown[:, 1:] |= a[:, :-1]; grown[:, :-1] |= a[:, 1:]
+    out = np.pad(spr, ((1, 1), (1, 1), (0, 0)))
+    edge = np.pad(grown & ~a, 1)
+    edge[1:-1, 1:-1] = grown & ~a
+    out[edge] = (*col, 255)
+    return out
+
+
 def paste(dst, spr, x, y):
     """Lays an RGBA sprite on an RGBA layer (bottom-left at x, y)."""
     h, w = spr.shape[:2]
@@ -176,28 +188,33 @@ for y in range(40, FLOOR_Y + 1):
 for _ in range(40):
     x, y = rnd.randint(2, 56), rnd.randint(FLOOR_Y + 1, FLOOR_Y + 12)
     rect(x, y, x + rnd.randint(1, 4), y + rnd.randint(1, 3), rnd.choice([(150, 148, 140), (110, 106, 100), (196, 188, 168)]))
-# a window behind the computer, boarded up from the inside
-WX0, WX1, WY0, WY1 = 64, 120, 28, 74
-rect(WX0 - 2, WY0 - 2, WX1 + 2, WY1 + 2, (150, 150, 152))          # metal frame
-rect(WX0, WY0, WX1, WY1, (34, 40, 52))                             # dark glass behind
-rect((WX0 + WX1) // 2, WY0, (WX0 + WX1) // 2 + 1, WY1, (120, 120, 124))
-rect(WX0, (WY0 + WY1) // 2, WX1, (WY0 + WY1) // 2 + 1, (120, 120, 124))
-line(WX0 + 6, WY0 + 2, WX0 + 18, WY0 + 16, (70, 80, 96))            # a crack in the glass
-line(WX0 + 18, WY0 + 16, WX0 + 14, WY0 + 26, (70, 80, 96))
-for k, (y, tilt) in enumerate(((WY0 + 3, 0), (WY0 + 14, 1), (WY0 + 25, -1), (WY0 + 36, 0))):
-    col = (132 + 8 * (k % 2), 98 + 6 * (k % 2), 62)
-    for x in range(WX0 - 5, WX1 + 5):
-        yy = y + round(tilt * (x - WX0) / 22)
-        rect(x, yy, x + 1, yy + 6, col)
-        px(x, yy + 6, (82, 60, 38))
-        if rnd.random() < 0.08:
-            px(x, yy + rnd.randint(1, 4), (104, 76, 48))
-    for nx in (WX0 - 3, WX1 + 2):                                     # nails
-        px(nx, y + round(tilt * (nx - WX0) / 22) + 2, (60, 60, 64))
-for x in range(WX0, WX1, 3):                                          # light leaking between boards
-    for y in (WY0 + 10, WY0 + 21, WY0 + 32):
-        if rnd.random() < 0.5:
-            px(x, y, (226, 226, 210))
+# boarded-up windows: one behind the computer, one over the robotics bench
+def boarded_window(WX0, WX1, WY0, WY1):
+    rect(WX0 - 2, WY0 - 2, WX1 + 2, WY1 + 2, (150, 150, 152))          # metal frame
+    rect(WX0, WY0, WX1, WY1, (34, 40, 52))                             # dark glass behind
+    rect((WX0 + WX1) // 2, WY0, (WX0 + WX1) // 2 + 1, WY1, (120, 120, 124))
+    rect(WX0, (WY0 + WY1) // 2, WX1, (WY0 + WY1) // 2 + 1, (120, 120, 124))
+    line(WX0 + 6, WY0 + 2, WX0 + 18, WY0 + 16, (70, 80, 96))            # a crack in the glass
+    line(WX0 + 18, WY0 + 16, WX0 + 14, WY0 + 26, (70, 80, 96))
+    n = max(2, round((WY1 - WY0 - 4) / 11))
+    for k in range(n):
+        y, tilt = WY0 + 3 + k * 11, (0, 1, -1, 0)[k % 4]
+        col = (132 + 8 * (k % 2), 98 + 6 * (k % 2), 62)
+        for x in range(WX0 - 5, WX1 + 5):
+            yy = y + round(tilt * (x - WX0) / 22)
+            rect(x, yy, x + 1, yy + 6, col)
+            px(x, yy + 6, (82, 60, 38))
+            if rnd.random() < 0.08:
+                px(x, yy + rnd.randint(1, 4), (104, 76, 48))
+        for nx in (WX0 - 3, WX1 + 2):                                     # nails
+            px(nx, y + round(tilt * (nx - WX0) / 22) + 2, (60, 60, 64))
+    for x in range(WX0, WX1, 3):                                          # light leaking between boards
+        for k in range(n - 1):
+            if rnd.random() < 0.5:
+                px(x, WY0 + 10 + k * 11, (226, 226, 210))
+
+
+boarded_window(64, 120, 28, 74)
 # workstation: a desk with an old computer, chair tipped over (x ~90)
 rect(66, 86, 118, 89, (120, 90, 60))
 rect(66, 89, 70, FLOOR_Y, (90, 66, 44))
@@ -223,7 +240,7 @@ rect(40, 30, 58, 50, (200, 190, 140))
 rect(42, 32, 56, 40, (90, 120, 160))
 for k in range(4):
     rect(42, 42 + k * 2, 56 - k * 3, 43 + k * 2, (110, 100, 80))
-# the whiteboard (x ~168): the real cat cafe menu, from Martin's photo. Pasted after the colour
+# the whiteboard (x ~168): the real cat cafe menu. Pasted after the colour
 # reduction so the marker colours survive; here only the frame and the tray.
 BX0, BY0, BW, BH = 143, 26, 50, 68
 rect(BX0 - 3, BY0 - 3, BX0 + BW + 3, BY0 + BH + 3, (24, 24, 26))      # black frame
@@ -298,12 +315,6 @@ for x, t, b in door_rows():
 
 # ------------------------------------------------------------------ right room: the robotics add-on
 RX = WALL_X1 + 4
-rect(296, 24, 360, 34, (30, 46, 96))                     # team banner
-rect(296, 34, 360, 35, (20, 30, 64))
-text(301, 27, "ROBOTICS", (236, 236, 236))
-for a in range(0, 360, 45):                              # a gear on it
-    px(353 + 3 * np.cos(np.radians(a)), 29 + 3 * np.sin(np.radians(a)), (240, 190, 60))
-px(353, 29, (240, 190, 60))
 rect(296, 40, 362, 80, (176, 138, 96))                   # pegboard full of tools
 for y in range(42, 80, 3):
     for x in range(298, 362, 3):
@@ -342,16 +353,17 @@ line(331, 67, 342, 59, (176, 180, 186))
 rect(341, 55, 346, 60, (60, 60, 66))                     # its gripper
 for k in range(5):
     line(316 + k * 6, 90, 314 + k * 7, 82 - k, rnd.choice([(200, 50, 40), (40, 40, 44), (220, 200, 60)]))
-# metal shelf of parts bins over the bench
-rect(374, 34, 472, 36, (120, 124, 130))
-rect(374, 54, 472, 56, (120, 124, 130))
+# metal shelf of parts bins over the left end of the bench
+rect(374, 34, 412, 36, (120, 124, 130))
+rect(374, 54, 412, 56, (120, 124, 130))
 rect(374, 34, 376, 60, (100, 104, 110))
-rect(470, 34, 472, 60, (100, 104, 110))
+rect(410, 34, 412, 60, (100, 104, 110))
 for row, y in enumerate((26, 46)):
-    for k, x in enumerate(range(378, 466, 11)):
+    for k, x in enumerate(range(378, 406, 11)):
         col = ((40, 80, 170), (210, 170, 40), (190, 50, 40), (40, 130, 70))[(k + row) % 4]
         rect(x, y, x + 9, y + 8, col)
         rect(x + 2, y + 3, x + 7, y + 5, (230, 230, 226))
+boarded_window(420, 470, 28, 72)
 # the workbench the stash sits on, with a vise
 rect(370, 82, 474, 86, (150, 112, 70))
 rect(370, 86, 474, 87, (100, 74, 46))
@@ -423,29 +435,17 @@ light = np.full((H, W), 0.78)
 light *= 0.7 + 0.3 * np.clip((yy - 4) / 50, 0, 1)
 light += 0.25 * np.clip(1 - np.hypot((xx - 90) / 60, (yy - 76) / 40), 0, 1)   # monitor glow
 light += 0.2 * np.clip(1 - np.hypot((xx - 92) / 50, (yy - 50) / 36), 0, 1)   # light through the boards
-light += 0.12 * np.clip(1 - np.hypot((xx - 420) / 90, (yy - 70) / 50), 0, 1)
+light += 0.18 * np.clip(1 - np.hypot((xx - 445) / 80, (yy - 56) / 46), 0, 1)   # light through the second window
 out = np.clip(img * light[..., None], 0, 255).astype(np.uint8)
 im = Image.fromarray(out, "RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 
-# the whiteboard, from the photo: straightened, shrunk, marker ink kept strong
-from PIL import ImageEnhance
-photo = Image.open(SRC / "whiteboard_menu.jpg").convert("RGB")
-flat = photo.transform((830, 1120), Image.QUAD, data=(250, 200, 278, 1278, 1060, 1276, 1068, 160), resample=Image.BICUBIC)
-from PIL import ImageFilter
-white = flat.convert("L").filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(24))
-flat = Image.fromarray(np.clip(np.asarray(flat) * (245.0 / np.maximum(np.asarray(white), 60))[..., None], 0, 255).astype(np.uint8))
-half = flat.resize((BW * 2, BH * 2), Image.BOX)
-half = ImageEnhance.Contrast(ImageEnhance.Color(half).enhance(2.2)).enhance(1.2)
-h = np.asarray(half).astype(np.int16)
-ink = 255 * 3 - h.sum(2)                                # how much marker is in each pixel
-blocks = h.reshape(BH, 2, BW, 2, 3).transpose(0, 2, 1, 3, 4).reshape(BH, BW, 4, 3)
-pick = ink.reshape(BH, 2, BW, 2).transpose(0, 2, 1, 3).reshape(BH, BW, 4).argmax(2)
-inked = np.take_along_axis(blocks, pick[..., None, None], 2)[:, :, 0]
-mean = blocks.mean(2)
-board = np.clip(0.15 * mean + 0.85 * inked, 0, 255)
-board = np.where((ink.reshape(BH, 2, BW, 2).max((1, 3)) < 70)[..., None], (236, 236, 232), board)   # clean white
+# the whiteboard: Martin's MENU board as small pixel art with rough outlines (tools/build_whiteboard.py)
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_whiteboard import whiteboard_small
+board = np.asarray(whiteboard_small(BW, BH)).astype(np.float32)
 board = np.clip(board * light[BY0:BY0 + BH, BX0:BX0 + BW, None] / 0.8, 0, 255).astype(np.uint8)
-board = Image.fromarray(board).quantize(colors=28, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+board = Image.fromarray(board).quantize(colors=32, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 im.paste(board, (BX0, BY0))
 dest = ROOT / "assets" / "gssm" / "bg_parshall_office.png"
 im.save(dest)
@@ -480,13 +480,14 @@ for x, t, b in rows[4::5]:                                # pages under it, now 
 Image.fromarray(door, "RGBA").save(ROOT / "assets" / "gssm" / "office_door_open.png")
 
 stash = np.zeros((H, W, 4), np.uint8)
-quiver = cutout(SRC / "quiver.png", 44, sat=1.8, holes=400)
-paste(stash, quiver, 392, 83)
-for cx, cy in ((418, 82), (421, 81), (424, 82)):           # silver
+quiver = cutout(SRC / "quiver_flat.png", 12, sat=1.8, holes=400)   # lying on its side
+quiver = outline(quiver)
+paste(stash, quiver, 383, 84)
+for cx, cy in ((424, 82), (427, 81), (430, 82)):           # silver
     rect(cx, cy, cx + 3, cy + 2, (200, 204, 210, 255), stash)
     px(cx + 1, cy, (240, 240, 244, 255), stash)
-potion = cutout(SRC / "potion.png", 16, crop=(180, 80, 580, 662))
-paste(stash, potion, 436, 83)
+potion = cutout(SRC / "potion.png", 10, crop=(180, 80, 580, 662))
+paste(stash, potion, 440, 83)
 Image.fromarray(stash, "RGBA").save(ROOT / "assets" / "gssm" / "office_stash.png")
 Image.fromarray(np.concatenate([np.pad(quiver, ((0, 0), (0, 4), (0, 0))), np.pad(potion, ((quiver.shape[0] - potion.shape[0], 0), (0, 0), (0, 0)))], 1), "RGBA").save("/tmp/office_sprites.png")
 print("wrote decals")

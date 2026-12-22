@@ -1,8 +1,7 @@
 """Office extras:
   assets/ui/journal_page.png          an old, stained, torn diary page (300 x 260, shown 2x)
-  assets/gssm/closeup_whiteboard.png  the cat cafe whiteboard close-up (placeholder until Martin
-                                      designs it): drawn at 320 x 180, blown up 4x like the cast
   assets/sfx/rumble.wav               the tunnel shifting overhead: a deep rumble, grit trickling
+(The whiteboard close-up is made by tools/build_whiteboard.py now.)
 Run from game4/:  python tools/build_office_extras.py
 """
 from pathlib import Path
@@ -50,45 +49,6 @@ out = Image.merge("RGBA", (*rgb.split(), im.split()[3]))
 (ROOT / "assets" / "ui").mkdir(exist_ok=True)
 out.save(ROOT / "assets" / "ui" / "journal_page.png")
 print("wrote journal_page.png")
-
-# ------------------------------------------------------------------ whiteboard close-up
-CW, CH = 320, 180
-img = Image.new("RGB", (CW, CH), (84, 80, 74))
-d = ImageDraw.Draw(img)
-d.rectangle((0, 0, CW, CH), fill=(170, 162, 140))                 # office wall behind
-d.rectangle((14, 10, CW - 14, CH - 18), fill=(150, 150, 156))     # frame
-d.rectangle((18, 14, CW - 18, CH - 22), fill=(232, 232, 226))     # board
-d.rectangle((40, CH - 18, CW - 40, CH - 12), fill=(130, 130, 136)) # tray
-d.rectangle((60, CH - 21, 76, CH - 18), fill=(40, 60, 150))
-d.rectangle((84, CH - 21, 98, CH - 18), fill=(180, 50, 50))
-font = ImageFont.truetype(str(ROOT / "assets" / "fonts" / "PressStart2P-Regular.ttf"), 8)
-BLUE, RED, GREEN, INK = (40, 60, 150), (180, 50, 50), (40, 120, 60), (40, 40, 44)
-d.text((CW // 2, 24), "MARTIN'S CAT CAFE", font=font, fill=BLUE, anchor="mt")
-d.line((70, 36, CW - 70, 36), fill=BLUE)
-menu = [("CATPUCCINO", "$3"), ("MEOWCHA LATTE", "$4"), ("PURR-OVER", "$3"),
-        ("TUNA MELT", "$5"), ("KITTY CHOW", "$2")]
-for i, (item, price) in enumerate(menu):
-    y = 48 + i * 16
-    d.text((40, y), item, font=font, fill=INK)
-    d.text((CW - 40, y), price, font=font, fill=GREEN, anchor="ra")
-d.text((CW // 2, CH - 36), "PET A CAT: FREE", font=font, fill=RED, anchor="mt")
-# a little cat doodle in the corner
-cx, cy = 286, 40
-d.ellipse((cx - 8, cy - 6, cx + 8, cy + 8), outline=INK)
-d.polygon([(cx - 8, cy - 2), (cx - 6, cy - 12), (cx - 2, cy - 5)], outline=INK)
-d.polygon([(cx + 8, cy - 2), (cx + 6, cy - 12), (cx + 2, cy - 5)], outline=INK)
-d.point([(cx - 3, cy), (cx + 3, cy)], fill=INK)
-d.line((cx - 1, cy + 3, cx + 1, cy + 3), fill=RED)
-# grime and smudges: it's been up for years
-a = np.asarray(img).astype(float)
-yy, xx = np.mgrid[0:CH, 0:CW]
-for _ in range(20):
-    sx, sy, r = rnd.uniform(18, CW - 18), rnd.uniform(14, CH - 22), rnd.uniform(6, 22)
-    a *= (1 - 0.08 * np.exp(-((xx - sx) ** 2 + (yy - sy) ** 2) / (2 * r * r)))[..., None]
-a *= (0.8 + 0.2 * np.clip(1 - np.hypot((xx - CW / 2) / CW, (yy - CH / 2) / CH) * 1.2, 0, 1))[..., None]
-small = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).quantize(colors=32, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")
-small.resize((CW * 4, CH * 4), Image.NEAREST).save(ROOT / "assets" / "gssm" / "closeup_whiteboard.png")
-print("wrote closeup_whiteboard.png")
 
 # ------------------------------------------------------------------ rumble
 R = 22050

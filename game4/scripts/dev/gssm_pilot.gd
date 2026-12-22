@@ -528,6 +528,11 @@ func _office_tour() -> void:
 				f.position.x = x - 90.0
 			await _wait(1.2)
 			await _shot("office_%s_%d" % ["open" if open else "locked", int(x)])
+	lvl.player.position.x = 672.0
+	await _wait(1.0)
+	await _tap(KEY_E)
+	await _wait(1.5)
+	await _shot("office_whiteboard_closeup")
 
 
 func _wait(s: float) -> void:
