@@ -1,0 +1,420 @@
+{
+	"_about": "Chapter 1 stats. Skills (Perception, Investigation) are from Martin's D&D sheets and still use d20 checks outside of fights. Fights have no dice (scripts/battle/battle.gd). Party stats are POINTS, 0 to 20 each: HP (2 + 2 per point, 50 at 20), ATTACK (physical damage x1 + 0.1 per point, x3 at 20), DEFENSE (2% + 2% per point less damage taken, 50% at 20), STAMINA (2 + 2 per point, 50 at 20; pays for physical moves and sets turn order, highest first, ties random), MANA (2 + 2 per point, 50 at 20; pays for magic, and only comes back with a long rest or a potion: it carries over between fights) and INTELLECT (magic damage x1 + 0.1 per point, x3 at 20). The formulas are in scripts/rpg/rpg_state.gd. Damage = power x ATTACK or INTELLECT multiplier x (1 - DEFENSE), rounded up once, at least 1. Enemies use the same ATTACK, DEFENSE and STAMINA points, but their hp is plain HP.",
+	"party": {
+		"joseph": {
+			"name": "JOSEPH",
+			"class": "Warlock, The Rizz God",
+			"skills": {
+				"perception": -4,
+				"investigation": -1
+			},
+			"hp": 3,
+			"atk": 2,
+			"def": 3,
+			"int": 1,
+			"mana": 1,
+			"stamina": 1,
+			"moves": [
+				{
+					"id": "pray",
+					"name": "PRAY",
+					"pray": true,
+					"desc": "Kneel and pray for someone in the party (or himself). The blessing lands at the start of Joseph's next turn. Can only have one active prayer at a time.",
+					"kind": "physical"
+				},
+				{
+					"id": "bash",
+					"name": "GLIZZY BASH",
+					"anim": "bash",
+					"melee": true,
+					"power": 3,
+					"stamina": 2,
+					"desc": "Bashes them over the head with the glizzy. Power 3.",
+					"kind": "physical"
+				},
+				{
+					"id": "punch",
+					"name": "PUNCH",
+					"power": 1,
+					"stamina": 1,
+					"desc": "A quick punch. Power 1.",
+					"kind": "physical"
+				},
+				{
+					"id": "rizz",
+					"name": "RIZZ",
+					"anim": "rizz",
+					"melee": true,
+					"rizz": 3,
+					"mana": 3,
+					"desc": "Walks up and rizzes an enemy: it can't attack Joseph for its next 3 turns (unless he's the only one left).",
+					"kind": "magic"
+				}
+			],
+			"prayers": [
+				{
+					"id": "endurance",
+					"name": "ENDURANCE",
+					"icon": "shield",
+					"def_bonus": 0.1,
+					"turns": 3,
+					"desc": "The target's DEFENSE blocks 10% more damage for 3 of their turns."
+				},
+				{
+					"id": "strength",
+					"name": "STRENGTH",
+					"icon": "explosion",
+					"mult_bonus": 0.1,
+					"turns": 3,
+					"desc": "The target's ATTACK and INTELLECT multipliers go up by 0.1 for 3 of their turns."
+				},
+				{
+					"id": "stamina",
+					"name": "STAMINA",
+					"stamina": 2,
+					"desc": "The target gets 2 STAMINA back."
+				}
+			],
+			"bio": [
+				{
+					"flag": "",
+					"text": "The Rizz God. A warlock who talks his way into and out of everything. Woke up in the GSSM courtyard dressed for a fantasy convention, with no idea how he got there."
+				},
+				{
+					"flag": "gym/fight",
+					"text": "The Rizz God. Turns out the rizz works on the volleyball team, and on Coach O'Connor. Joseph is starting to think this is not a dream."
+				}
+			]
+		},
+		"sanjeev": {
+			"name": "SANJEEV",
+			"class": "Wizard",
+			"skills": {
+				"perception": 4,
+				"investigation": 6
+			},
+			"hp": 2,
+			"atk": 1,
+			"def": 0,
+			"int": 3,
+			"mana": 2,
+			"stamina": 0,
+			"moves": [
+				{
+					"id": "firebolt",
+					"name": "FIREBOLT",
+					"anim": "firebolt",
+					"power": 6,
+					"pierce": true,
+					"desc": "Charges a bolt of fire and throws it. Power 6, boosted by INTELLECT. Ignores DEFENSE.",
+					"mana": 2,
+					"kind": "magic"
+				},
+				{
+					"id": "crackle",
+					"name": "CRACKLE",
+					"anim": "crackle",
+					"power": 2,
+					"all": true,
+					"weaken": true,
+					"desc": "Lightning from his hand hits every enemy for power 2 (boosted by INTELLECT) and rattles them: their next attack does 1 less.",
+					"mana": 2,
+					"kind": "magic"
+				},
+				{
+					"id": "punch",
+					"name": "PUNCH",
+					"power": 1,
+					"stamina": 1,
+					"desc": "A quick punch. Power 1.",
+					"kind": "physical"
+				}
+			],
+			"bio": [
+				{
+					"flag": "",
+					"text": "A wizard, and the smartest person in the room. Reads everything, notices everything. Something in him snaps when he gets pushed too far, and then he is a monkey."
+				},
+				{
+					"flag": "gym/fight",
+					"text": "A wizard, and the smartest person in the room. He's sure the teachers in the pile were dead before whatever happened to the school. He wants to know who did it."
+				}
+			]
+		},
+		"ben": {
+			"name": "BEN",
+			"class": "Ranger",
+			"skills": {
+				"perception": 2,
+				"investigation": -3
+			},
+			"hp": 3,
+			"atk": 3,
+			"def": 1,
+			"int": 0,
+			"mana": 0,
+			"stamina": 2,
+			"moves": [
+				{
+					"id": "bow",
+					"name": "LONGBOW",
+					"arrows": true,
+					"dark_bonus": 1,
+					"ranged": true,
+					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the power. From the Closet: +1 in the dark.",
+					"kind": "physical"
+				},
+				{
+					"id": "backshot",
+					"name": "SHADOW BACKSHOT",
+					"anim": "backshot",
+					"power": 3,
+					"dark_only": true,
+					"stamina": 2,
+					"desc": "Darkness only. Slips through the shadows and hits from behind. Power 3.",
+					"kind": "physical"
+				},
+				{
+					"id": "punch",
+					"name": "PUNCH",
+					"power": 1,
+					"stamina": 1,
+					"desc": "A quick punch. Power 1.",
+					"kind": "physical"
+				}
+			],
+			"bio": [
+				{
+					"flag": "",
+					"text": "A ranger with a shortbow and a cloak. Quiet, fast, and at home in the dark. Says he's a stupid monkey. He is not the monkey."
+				},
+				{
+					"flag": "gym/fight",
+					"text": "A ranger. Fought the whole gym fight in the dark and liked it. Keeps provoking Sanjeev to see what happens."
+				}
+			]
+		}
+	},
+	"items": {
+		"Banana": {
+			"icon": "banana",
+			"battle": "support",
+			"heal": 5,
+			"desc": "Heals 5 HP. Gets a knocked-out ally back up."
+		},
+		"Power Cell": {
+			"icon": "power_cell",
+			"battle": "damage",
+			"power": 4,
+			"desc": "A robotics battery. Throw it at an enemy: 4 damage, ignores DEFENSE."
+		},
+		"Greyson's Note": {
+			"icon": "note",
+			"key": true,
+			"desc": "A note from Greyson's room. [PLACEHOLDER: what it says]"
+		},
+		"Arrow": {
+			"icon": "arrow",
+			"arrow": true,
+			"power": 5,
+			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight Ben gets back half of the ones he shot (rounded up)."
+		},
+		"Small Health Potion": {
+			"icon": "potion",
+			"battle": "support",
+			"heal": 2,
+			"desc": "Heals 2 HP."
+		},
+		"Office Key": {
+			"icon": "key",
+			"desc": "Coach O'Connor had it on him. It opens the locked door in Dr. Parshall's office."
+		}
+	},
+	"enemies": {
+		"coach": {
+			"name": "COACH O'CONNOR",
+			"token": "coach",
+			"hp": 14,
+			"atk": 0,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "DODGEBALL",
+					"power": 3
+				},
+				{
+					"name": "WHISTLE BLAST",
+					"power": 1,
+					"all": true
+				}
+			],
+			"xp": 6
+		},
+		"mabel": {
+			"name": "MABEL",
+			"token": "mabel",
+			"hp": 7,
+			"atk": 0,
+			"def": 0,
+			"stamina": 4,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "SPIKE",
+					"power": 2
+				}
+			],
+			"xp": 4
+		},
+		"kevius": {
+			"name": "KEVIUS",
+			"token": "miya",
+			"hp": 7,
+			"atk": 0,
+			"def": 0,
+			"stamina": 4,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "SERVE",
+					"power": 1
+				}
+			],
+			"xp": 4
+		},
+		"miya": {
+			"name": "MIYA",
+			"token": "miya",
+			"hp": 7,
+			"atk": 0,
+			"def": 0,
+			"stamina": 4,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "SERVE",
+					"power": 1
+				}
+			],
+			"xp": 4
+		},
+		"star": {
+			"name": "STAR PLAYER",
+			"token": "mabel",
+			"hp": 9,
+			"atk": 0,
+			"def": 0,
+			"stamina": 3,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "MEGA SPIKE",
+					"power": 2
+				},
+				{
+					"name": "SHOCKWAVE SPIKE",
+					"power": 1,
+					"all": true
+				}
+			],
+			"xp": 12
+		}
+	},
+	"battles": {
+		"gym": {
+			"enemies": [
+				"coach",
+				"mabel",
+				"kevius"
+			],
+			"dark": true,
+			"bg": "res://assets/gssm/bg_gym.png",
+			"bg_x": 1100,
+			"intro": [
+				[
+					"DM",
+					"The gym lights are out. Something moves on the bleachers."
+				],
+				[
+					"DM",
+					"Coach O'Connor blows his whistle. The volleyball team turns around."
+				]
+			],
+			"win": [
+				[
+					"DM",
+					"The gym goes quiet."
+				]
+			],
+			"boss": {
+				"enemy": "star",
+				"heal_at": 0.4,
+				"whistle": [
+					[
+						"COACH O'CONNOR",
+						"Oh, I didn't want to have to do this..."
+					]
+				],
+				"call": [
+					[
+						"COACH O'CONNOR",
+						"COME OUT, MY STAR PLAYER!"
+					]
+				],
+				"arrive": [
+					[
+						"DM",
+						"Anne Hacket walks out of the locker room. Number 14. She stops."
+					]
+				],
+				"after": [
+					[
+						"DM",
+						"Anne Hacket is gone. STAR PLAYER is here."
+					],
+					[
+						"DM",
+						"Coach O'Connor runs for the corner to watch."
+					]
+				],
+				"worried": [
+					[
+						"COACH O'CONNOR",
+						"Anne Hacket, are you ok?"
+					]
+				],
+				"eaten": [
+					[
+						"DM",
+						"STAR PLAYER eats Coach O'Connor. She gets all her HP back!"
+					]
+				]
+			}
+		}
+	},
+	"leveling": {
+		"_about": "XP needed to reach level 2, 3, 4... (total, not per level). Every level up gives points_per_level points; one point raises a stat by one, up to max_points. chart_max is where each spoke of the stat shape reaches the edge.",
+		"xp_for_level": [
+			10,
+			25,
+			45,
+			70,
+			100,
+			140,
+			190,
+			250
+		],
+		"points_per_level": 3,
+		"chart_max": {
+			"hp": 10,
+			"atk": 10,
+			"def": 10,
+			"int": 10,
+			"mana": 10,
+			"stamina": 10
+		},
+		"max_points": 20
+	}
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/static.mp3-c59eab5aa509b2b0fbcdcd4d53a22a17.mp3str"
+
+[deps]
+
+source_file="res://Lore1/Voice_Lines/static.mp3"
+dest_files=[ "res://.import/static.mp3-c59eab5aa509b2b0fbcdcd4d53a22a17.mp3str" ]
+
+[params]
+
+loop=true
+loop_offset=0

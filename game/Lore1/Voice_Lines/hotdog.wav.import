@@ -1,0 +1,21 @@
+[remap]
+
+importer="wav"
+type="AudioStreamSample"
+path="res://.import/hotdog.wav-e0fb025cf33efc53e570c89416cdeaaa.sample"
+
+[deps]
+
+source_file="res://Lore1/Voice_Lines/hotdog.wav"
+dest_files=[ "res://.import/hotdog.wav-e0fb025cf33efc53e570c89416cdeaaa.sample" ]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop=false
+compress/mode=0

@@ -1,0 +1,21 @@
+[remap]
+
+importer="wav"
+type="AudioStreamSample"
+path="res://.import/i want.wav-c5b36104eba813f2f54f0b69b4e0cdb9.sample"
+
+[deps]
+
+source_file="res://Lore1/Voice_Lines/i want.wav"
+dest_files=[ "res://.import/i want.wav-c5b36104eba813f2f54f0b69b4e0cdb9.sample" ]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop=false
+compress/mode=0

@@ -1,0 +1,21 @@
+[remap]
+
+importer="wav"
+type="AudioStreamSample"
+path="res://.import/he is here.wav-19543824d311339c95399b5eddc4e3ea.sample"
+
+[deps]
+
+source_file="res://Lore1/Voice_Lines/he is here.wav"
+dest_files=[ "res://.import/he is here.wav-19543824d311339c95399b5eddc4e3ea.sample" ]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop=false
+compress/mode=0

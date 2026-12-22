@@ -1,0 +1,69 @@
+{
+	"_readme": "Mary's lines for the prologue. face = portrait name in assets/mary/portraits (without _cN). c = corruption level 0-8 (0 normal, 1-2 subtle hint, 3-8 skinwalker build-up). speed = typing speed multiplier (lower is slower). Edit freely; tools/build_assets.py reads this file to make placeholder portraits.",
+
+	"intro": [
+		{"text": "Martin!", "face": "scared", "c": 0},
+		{"text": "You were out for a really long time, I was starting to think-", "face": "teary", "c": 0},
+		{"text": "AH- IT'S NOT LIKE I WAS WORRIED OR ANYTHING! GOD YOU'RE SUCH A BAKA! >M< !!!", "face": "tsundere", "c": 0, "shake": true},
+		{"text": "HMPH. LISTEN UP IDIOT! Professor Lightbulb broke into your lab and stole your Magic Minion Watch!", "face": "scared", "c": 0},
+		{"text": "We have to get it back! I'll be right behind you!", "face": "normal", "c": 0}
+	],
+
+	"approach": [
+		{"text": "DOCTOR! It seems that Professor Lightbulb hired the local troubled youth to guard the entrance to the school!", "face": "scared", "c": 0},
+		{"text": "We're gonna have to fight! Go ahead, press the red button to throw a punch!", "face": "normal", "c": 0}
+	],
+
+	"whiff": [
+		{"text": "Ummm... doctor... the enemy is over there...", "face": "cold", "c": 0},
+		{"text": "You're supposed to hit the button when you're near them. So the punch.... connects", "face": "cold", "c": 0},
+		{"text": "I'll just... leave you to it", "face": "cold", "c": 0}
+	],
+
+	"stall_1": [
+		{"text": "Doctor! Your Magic Minion Watch! We don't have time to waste!", "face": "annoyed_smile", "c": 1}
+	],
+
+	"stall_2": [
+		{"text": "Doctor. Start the fight.", "face": "cold", "c": 2, "speed": 0.6}
+	],
+
+	"stall_3": [
+		{"text": "Why won't you fight?", "face": "cold", "c": 0, "speed": 0.5},
+		{"text": "This is the game, you wanted to play this game.", "face": "cold", "c": 0, "speed": 0.5},
+		{"text": "...", "face": "cold", "c": 0, "speed": 0.2},
+		{"text": "Why won't you play the game?", "face": "cold", "c": 0, "speed": 0.45},
+		{"text": "...", "face": "cold", "c": 0, "speed": 0.2},
+		{"text": "This is what you wanted.", "face": "cold", "c": 0, "speed": 0.4, "no_skip": true}
+	],
+
+	"martin_died": [
+		{"text": "...", "face": "cold", "c": 1, "speed": 0.2},
+		{"text": "You live a peaceful life", "face": "cold", "c": 1, "speed": 0.6},
+		{"text": "Not because you want to, but because you lack the strength to enforce your will", "face": "cold", "c": 1, "speed": 0.6},
+		{"text": "You really are pathetic", "face": "cold", "c": 1, "speed": 0.4, "no_skip": true}
+	],
+
+	"jake_died": [
+		{"text": "Great job, Doctor!", "face": "happy", "c": 1},
+		{"text": "You really are amazing!", "face": "swoon", "c": 1},
+		{"text": "What a delectable use of force!", "face": "swoon", "c": 1},
+		{"text": "An elegant solution to a problem in your path!", "face": "happy", "c": 1},
+		{"text": "Promise me you won't hesitate to do whatever it takes to protect me!", "face": "swoon", "c": 1}
+	],
+
+	"choice_protect": {
+		"question": "Will you do whatever it takes to protect her?",
+		"options": ["YES", "NO"]
+	},
+
+	"protect_yes": [
+		{"text": "I will never leave your side doctor.", "face": "happy", "c": 2, "speed": 0.4, "no_skip": true}
+	],
+
+	"protect_no": [
+		{"text": "...", "face": "sad", "c": 1, "speed": 0.2},
+		{"text": "Then,", "face": "sad", "c": 1, "speed": 0.5},
+		{"text": "promise that you'll let me go", "face": "sad", "c": 1, "speed": 0.4, "no_skip": true}
+	]
+}
