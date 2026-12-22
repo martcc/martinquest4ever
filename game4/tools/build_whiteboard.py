@@ -181,6 +181,42 @@ def age(a, seed, px=1.0, corner=True):
     if corner:                                                 # the bottom left corner broken off
         a[(xx + (h - 1 - yy)) < 5 * px] = (24, 22, 26)
     a *= (0.86 + 0.14 * np.clip(1 - yy / h, 0, 1))[..., None]  # dirtier towards the bottom
+    return decay(a, rnd, rng, px)
+
+
+def decay(a, rnd, rng, px):
+    """The heavy stuff: blotchy dirt, a big water stain with a rusty tide ring, the white coating
+    peeled off in patches down to the brown board, and a crack across it."""
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    grey = a.mean(2, keepdims=True)
+    a = a * 0.7 + grey * 0.3                                   # marker faded
+    lo = rng.random((max(2, h // 6), max(2, w // 6)))          # blotchy dirt
+    dirt = np.asarray(Image.fromarray((lo * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)) / 255
+    a *= (0.72 + 0.28 * dirt)[..., None]
+    cx, cy = rnd.uniform(0.55, 0.85) * w, rnd.uniform(0.0, 0.15) * h       # big water stain, top right
+    rx, ry = 0.3 * w, 0.32 * h
+    edge = np.sin(np.arctan2(yy - cy, xx - cx) * 7) * 0.08
+    d = np.hypot((xx - cx) / rx, (yy - cy) / ry) + edge
+    a = np.where((d < 1)[..., None], a * np.array([0.9, 0.84, 0.72]), a)
+    ring = (d > 1 - 0.06) & (d < 1)
+    a[ring] = a[ring] * np.array([0.6, 0.48, 0.32])
+    backing = np.array([150, 124, 92], np.float32)            # peeled patches
+    for _ in range(4):
+        px0, py0 = rnd.uniform(0, w), rnd.uniform(0.3, 1) * h
+        r = rnd.uniform(0.04, 0.08) * w
+        jag = rng.random((h, w)) * 0.35
+        m = np.hypot(xx - px0, (yy - py0) * 1.4) / r + jag < 1
+        a[m] = backing * rnd.uniform(0.8, 1.0)
+        rim = (np.hypot(xx - px0, (yy - py0) * 1.4) / r + jag < 1.25) & ~m
+        a[rim] = a[rim] * 0.75
+    x, y = rnd.uniform(0.1, 0.3) * w, 0.0                    # a crack, top to bottom-ish
+    while y < h * 0.85 and 0 <= x < w:
+        for k in range(max(1, int(px * 0.5))):
+            if 0 <= int(x) + k < w:
+                a[int(y), int(x) + k] = (40, 34, 30)
+        x += rnd.uniform(-0.6, 1.0) * max(1, px * 0.5)
+        y += max(1, px * 0.5)
     return np.clip(a, 0, 255).astype(np.uint8)
 
 
