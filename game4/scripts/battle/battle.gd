@@ -62,6 +62,9 @@ const ENEMY_ART := {
 			"idle": ["res://assets/enemies/coach_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/coach_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/coach_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			# gym scene: belly laugh facing the camera (loops under his lines), and a jog (faces right)
+			"laugh": ["res://assets/enemies/coach_laugh.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 130.0, true],
+			"run": ["res://assets/enemies/coach_run.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 85.0, true],
 			# ball throw: ready, wind-up, arm back, whip, release (ball flies), follow-through
 			"throw": ["res://assets/enemies/coach_throw.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0, false],
 			# whistle to his lips while he points, blows twice

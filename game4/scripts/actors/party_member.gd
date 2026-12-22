@@ -243,6 +243,30 @@ func face_towards(x: float) -> void:
 
 func _process(_delta: float) -> void:
 	_update_flip()
+	_settle_if_still(_delta)
+
+
+var _still_x := 0.0
+var _still_time := 0.0
+
+
+## A story scene that takes the party over (scripted / held) mid-step used to leave them walking
+## on the spot. Anyone in a walk animation who hasn't moved for a moment drops to their idle.
+## Scripted walks (tweens) move every frame, so they're left alone.
+func _settle_if_still(delta: float) -> void:
+	if not sprite or not (sprite.animation in [&"walk", &"crouch_walk"]):
+		_still_time = 0.0
+		_still_x = position.x
+		return
+	if absf(position.x - _still_x) > 0.01:
+		_still_time = 0.0
+	else:
+		_still_time += delta
+	_still_x = position.x
+	if _still_time >= 0.12:
+		_still_time = 0.0
+		var crouched := sprite.animation == &"crouch_walk" and sprite.sprite_frames.has_animation(&"crouch_idle")
+		sprite.play(&"crouch_idle" if crouched else &"idle")
 
 
 func _physics_process(delta: float) -> void:
