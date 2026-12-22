@@ -203,14 +203,26 @@ func _run_spar() -> void:
 	Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.1, -1.0)
 	await _wait(1.0)
 	lvl = get_tree().current_scene
-	await _settle()
-	lvl._start_battle({"battle": "gym_spar", "id": "pilot_spar", "kind": "fight"})
+	# The gym scene may start the spar by itself (the story's Coach scene): read through it until
+	# a battle shows up; if the level settles with none, start the spar here.
 	var b: Node = null
+	var idle := 0.0
 	while b == null:
-		await _wait(0.1)
+		await _wait(0.2)
 		for c in lvl.get_children():
 			if c.get_script() == lvl.BATTLE:
 				b = c
+		if b != null:
+			break
+		if lvl._talk_box.is_open:
+			idle = 0.0
+			await _tap(KEY_U)
+		elif not lvl.busy:
+			idle += 0.2
+			if idle > 3.0:
+				lvl._start_battle({"battle": "gym_spar", "id": "pilot_spar", "kind": "fight"})
+				idle = -999.0
+	print("[pilot] in the spar")
 	print("[pilot] bag at the start: ", RPG.items)
 	var n := 0
 	var t := 0.0
