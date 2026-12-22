@@ -295,7 +295,7 @@ func _gym_return() -> void:
 		[p1, "So, what did you find?"],
 		[who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")],
 		[who, "There’s references to a guy they call [b]“the Warden.”[/b] I think he imprisoned everyone in the school and began torturing them."],
-		[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously fucked up."],
+		[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously demented."],
 		[p2, "Why would someone do that?"],
 		[p1, "There’s lots of sick freaks out there, it could just be some psychopath."],
 		[who, "I’m not sure about that. The author said that the day he arrived, he rounded up the people he felt “wronged him.”"],
@@ -557,7 +557,8 @@ func _post_spar() -> void:
 		])
 		await _menu_walkthrough()
 	await level.say_lines([
-		[COACH, "You can upgrade everyone else whenever you want. Why don’t you get your thoughts together and come see me whenever you’re ready?"],
+		[COACH, "You can upgrade everyone else whenever you want."],
+		[COACH, "Why don’t you get your thoughts together and come see me whenever you’re ready?"],
 	])
 	RPG.set_flag("gym/levelup_tut")
 	_hold(false)
@@ -590,7 +591,8 @@ func _menu_walkthrough() -> void:
 	level.add_child(menu)
 	var tb: CanvasLayer = level._talk_box
 	var tb_layer := tb.layer
-	tb.layer = 45   # Coach talks over the menu
+	tb.layer = 45   # Coach talks over the menu: at the bottom over the party list (its 4th row is
+	tb.offset = Vector2(0, 418)   # empty), back at the top on someone's page (the points are low)
 	await get_tree().process_frame
 	menu.highlight("levelup")
 	await level.say_lines([[COACH, "If a character has a level up available, you’ll see it here."]])
@@ -600,8 +602,9 @@ func _menu_walkthrough() -> void:
 	var who: String = await menu.picked
 	menu.allow = []
 	menu.lock_upgrade()
-	menu.highlight("moves")
+	menu.highlight("moves")   # the moves sit at the top of their panel: the box stays at the bottom
 	await level.say_lines([[COACH, "This is a list of your moves with short descriptions if you ever want to check them outside of battle."]])
+	tb.offset = Vector2.ZERO   # the points sit at the bottom of theirs
 	menu.highlight("upgrade")
 	await level.say_lines([[COACH, "And the upgrade menu is right here next to it."]])
 	await _let(menu, ["upgrade"])
@@ -615,6 +618,7 @@ func _menu_walkthrough() -> void:
 	menu.allow = []
 	await get_tree().create_timer(0.6).timeout
 	tb.layer = tb_layer
+	tb.offset = Vector2.ZERO
 	menu.queue_free()
 	await get_tree().process_frame
 

@@ -554,6 +554,7 @@ func _build_ui() -> void:
 	_bag.position = Vector2(18, HINT_BAR_Y + 4)
 	_bag.size = Vector2(200, 36)
 	_bag.add_theme_color_override("font_color", Color(0.95, 0.85, 0.5))
+	_bag.visible = false   # Martín: no running item count in the bar (the menu has the bag)
 	_ui.add_child(_bag)
 	_toast = _small_label("", 14)
 	_toast.position = Vector2(112, HINT_BAR_Y + 4)
