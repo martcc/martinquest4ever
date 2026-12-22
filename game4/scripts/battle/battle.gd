@@ -42,6 +42,8 @@ signal _picked(index: int)
 ## 2.5D stage, like Paper Mario: party on the left, enemies on the right, each side staggered in
 ## depth (further back = higher up and smaller). [x, feet y, scale]
 const PARTY_SPOTS := [[100.0, 372.0, 0.70], [255.0, 410.0, 0.78], [410.0, 452.0, 0.86]]
+## Where watchers stand (a tutorial's "watchers"): the far left corner, in front of the bleachers.
+const WATCH_SPOTS := [[46.0, 318.0, 0.59], [104.0, 330.0, 0.61]]
 const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 2.2]]
 ## Where the spot scales would reach zero: every spot's scale is proportional to (y - DEPTH_Y0).
 const DEPTH_Y0 := 22.0
@@ -473,9 +475,13 @@ func _setup() -> void:
 		ids = watchers + data["party"]
 	for i in ids.size():
 		var id: String = ids[i]
-		var s: Dictionary = RPG.member(id)
 		var spot: Array = PARTY_SPOTS[i]
-		_shadow(spot)
+		if watchers.has(id):
+			spot = WATCH_SPOTS[watchers.find(id)]   # off the battle area, in the corner
+		elif data.has("party"):
+			spot = PARTY_SPOTS[PARTY_SPOTS.size() - data["party"].size() + data["party"].find(id)]
+		if not watchers.has(id):
+			_shadow(spot)
 		var m := PartyMember.new()
 		m.id = id
 		m.position = Vector2(spot[0], spot[1])
