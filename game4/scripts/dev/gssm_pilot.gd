@@ -52,6 +52,9 @@ func _run() -> void:
 	if plan == "gssm_glow":
 		await _glow_tour()
 		return
+	if plan == "gssm_office":
+		await _office_tour()
+		return
 	await _walk_to("pile")
 	await _shot("courtyard_pile_prompt")
 	await _tap(KEY_E)
@@ -510,6 +513,21 @@ func _glow_tour() -> void:
 		await _shot("glow_%d_a" % int(x))
 		await _wait(1.1)
 		await _shot("glow_%d_b" % int(x))
+
+
+## --autopilot=gssm_office: Dr. Parshall's office, locked and then with the door open.
+func _office_tour() -> void:
+	lvl._enter_area("parshall_office", 300.0)
+	for open in [false, true]:
+		if open:
+			RPG.set_flag("office/door_open")
+			lvl.refresh_decals()
+		for x in [300.0, 700.0, 1100.0, 1650.0]:
+			lvl.player.position.x = x
+			for f in lvl.followers:
+				f.position.x = x - 90.0
+			await _wait(1.2)
+			await _shot("office_%s_%d" % ["open" if open else "locked", int(x)])
 
 
 func _wait(s: float) -> void:

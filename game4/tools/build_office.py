@@ -18,8 +18,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 512, 150
 CEIL, FLOOR_Y = 18, 112
-WALL_X0, WALL_X1 = 244, 280          # the dividing wall, seen face on, with the door in it
-DOOR_X0, DOOR_X1 = 250, 274
+WALL_X0, WALL_X1 = 244, 280          # the dividing wall, seen side on: far end, near end
 rnd = random.Random(41)
 nrng = np.random.default_rng(41)
 img = np.zeros((H, W, 3), np.int16)
@@ -56,7 +55,7 @@ def shade(x0, y0, x1, y1, k):
 FONT = {"A": "010101111101101", "C": "011100100100011", "E": "111100110100111", "F": "111100110100100",
         "T": "111010010010010", "M": "101111111101101", "N": "110101101101101", "U": "101101101101111",
         "R": "110101110101101", "I": "111010010010111", "S": "011100010001110", "O": "010101101101010",
-        "P": "110101110100100", "L": "100100100100111", "H": "101101111101101", "D": "110101101101110",
+        "P": "110101110100100", "L": "100100100100111", "H": "101101111101101", "B": "110101110101110", "D": "110101101101110",
         "'": "010010000000000", ".": "000000000000010", " ": "000000000000000", "$": "011110010011110",
         "1": "010110010010111", "2": "110001010100111", "3": "110001010001110", "4": "101101111001001",
         "5": "111100110001110"}
@@ -68,6 +67,74 @@ def text(x, y, s, col, gap=1):
             if b == "1":
                 px(x + i % 3, y + i // 3, col)
         x += 3 + gap
+
+
+SRC = ROOT / "assets" / "gssm" / "source"
+
+
+def cutout(path, height, crop=None, colors=32, sat=1.5, holes=0):
+    """A Diffus render on white -> a small RGBA sprite `height` px tall with no background left.
+    Flood-fills the white from the borders, eats one more pixel of edge, shrinks premultiplied and
+    snaps alpha hard so nothing half-white survives."""
+    from PIL import ImageFilter, ImageEnhance
+    src = Image.open(path).convert("RGB")
+    if crop:
+        src = src.crop(crop)
+    src = ImageEnhance.Contrast(ImageEnhance.Color(src).enhance(sat)).enhance(1.15)
+    a = np.asarray(src).astype(np.int16)
+    h, w = a.shape[:2]
+    bgish = (a.min(2) > 205) & ((a.max(2) - a.min(2)) < 20)
+    seen = np.zeros((h, w), bool)
+    stack = [(y, x) for x in range(w) for y in (0, h - 1)] + [(y, x) for y in range(h) for x in (0, w - 1)]
+    while stack:
+        y, x = stack.pop()
+        if 0 <= y < h and 0 <= x < w and not seen[y, x] and bgish[y, x]:
+            seen[y, x] = True
+            stack += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+    if holes:                                  # white showing through gaps (a strap loop), cleaner than any ink
+        clean = (a.min(2) > 238) & ((a.max(2) - a.min(2)) < 10) & ~seen
+        done = np.zeros((h, w), bool)
+        for y0, x0 in zip(*np.nonzero(clean)):
+            if done[y0, x0]:
+                continue
+            blob, stack = [], [(y0, x0)]
+            while stack:
+                y, x = stack.pop()
+                if 0 <= y < h and 0 <= x < w and clean[y, x] and not done[y, x]:
+                    done[y, x] = True
+                    blob.append((y, x))
+                    stack += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+            if len(blob) > holes:
+                ys, xs = zip(*blob)
+                seen[list(ys), list(xs)] = True
+    alpha = Image.fromarray(np.where(seen, 0, 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))
+    ys, xs = np.nonzero(np.asarray(alpha))
+    box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+    rgba = src.convert("RGBA")
+    rgba.putalpha(alpha)
+    rgba = rgba.crop(box)
+    tw = max(1, round(rgba.width * height / rgba.height))
+    pm = np.asarray(rgba).astype(np.float32)
+    pm[..., :3] *= pm[..., 3:4] / 255
+    small = np.stack([np.asarray(Image.fromarray(pm[..., c].astype(np.uint8)).resize((tw, height), Image.BOX)).astype(np.float32)
+                      for c in range(4)], -1)
+    al = small[..., 3]
+    rgb = np.where(al[..., None] > 0, small[..., :3] * 255 / np.maximum(al, 1)[..., None], 0)
+    keep = al >= 128
+    pal = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    out = np.zeros((height, tw, 4), np.uint8)
+    out[..., :3] = np.asarray(pal)
+    out[..., 3] = np.where(keep, 255, 0)
+    out[~keep, :3] = 0
+    return out
+
+
+def paste(dst, spr, x, y):
+    """Lays an RGBA sprite on an RGBA layer (bottom-left at x, y)."""
+    h, w = spr.shape[:2]
+    y0 = y - h
+    m = spr[..., 3] > 0
+    dst[y0:y, x:x + w][m] = spr[m]
 
 
 # ------------------------------------------------------------------ room shell
@@ -85,6 +152,11 @@ line(180, CEIL, 192, CEIL + 14, (180, 180, 172))        # one hanging by a wire
 WALL = np.array([196, 188, 168])
 rect(0, CEIL, W, FLOOR_Y, WALL)
 rect(0, CEIL, W, CEIL + 2, (150, 144, 128))
+for y in range(CEIL + 6, FLOOR_Y - 6, 7):               # cinder block, like the real school
+    rect(0, y, W, y + 1, (178, 170, 150))
+    off = 0 if (y // 7) % 2 else 8
+    for x in range(off, W, 16):
+        rect(x, y, x + 1, y + 7, (178, 170, 150))
 rect(0, FLOOR_Y - 6, W, FLOOR_Y, (90, 70, 52))           # baseboard
 rect(0, FLOOR_Y - 6, W, FLOOR_Y - 5, (120, 96, 70))
 CARPET = np.array([92, 96, 106])
@@ -104,6 +176,28 @@ for y in range(40, FLOOR_Y + 1):
 for _ in range(40):
     x, y = rnd.randint(2, 56), rnd.randint(FLOOR_Y + 1, FLOOR_Y + 12)
     rect(x, y, x + rnd.randint(1, 4), y + rnd.randint(1, 3), rnd.choice([(150, 148, 140), (110, 106, 100), (196, 188, 168)]))
+# a window behind the computer, boarded up from the inside
+WX0, WX1, WY0, WY1 = 64, 120, 28, 74
+rect(WX0 - 2, WY0 - 2, WX1 + 2, WY1 + 2, (150, 150, 152))          # metal frame
+rect(WX0, WY0, WX1, WY1, (34, 40, 52))                             # dark glass behind
+rect((WX0 + WX1) // 2, WY0, (WX0 + WX1) // 2 + 1, WY1, (120, 120, 124))
+rect(WX0, (WY0 + WY1) // 2, WX1, (WY0 + WY1) // 2 + 1, (120, 120, 124))
+line(WX0 + 6, WY0 + 2, WX0 + 18, WY0 + 16, (70, 80, 96))            # a crack in the glass
+line(WX0 + 18, WY0 + 16, WX0 + 14, WY0 + 26, (70, 80, 96))
+for k, (y, tilt) in enumerate(((WY0 + 3, 0), (WY0 + 14, 1), (WY0 + 25, -1), (WY0 + 36, 0))):
+    col = (132 + 8 * (k % 2), 98 + 6 * (k % 2), 62)
+    for x in range(WX0 - 5, WX1 + 5):
+        yy = y + round(tilt * (x - WX0) / 22)
+        rect(x, yy, x + 1, yy + 6, col)
+        px(x, yy + 6, (82, 60, 38))
+        if rnd.random() < 0.08:
+            px(x, yy + rnd.randint(1, 4), (104, 76, 48))
+    for nx in (WX0 - 3, WX1 + 2):                                     # nails
+        px(nx, y + round(tilt * (nx - WX0) / 22) + 2, (60, 60, 64))
+for x in range(WX0, WX1, 3):                                          # light leaking between boards
+    for y in (WY0 + 10, WY0 + 21, WY0 + 32):
+        if rnd.random() < 0.5:
+            px(x, y, (226, 226, 210))
 # workstation: a desk with an old computer, chair tipped over (x ~90)
 rect(66, 86, 118, 89, (120, 90, 60))
 rect(66, 89, 70, FLOOR_Y, (90, 66, 44))
@@ -119,68 +213,171 @@ px(108, 83, (60, 200, 80))                              # a light still on
 rect(76, 85, 96, 86, (60, 60, 64))                      # keyboard
 line(122, FLOOR_Y - 2, 132, FLOOR_Y - 14, (40, 40, 44))  # tipped chair
 rect(126, FLOOR_Y - 4, 140, FLOOR_Y - 1, (40, 40, 44))
-# the whiteboard (x ~160): Martin's cat cafe menu, still up
-rect(140, 36, 196, 70, (160, 160, 164))
-rect(142, 38, 194, 68, (232, 232, 226))
-text(153, 41, "CAT CAFE", (40, 60, 150))
-for k, y in enumerate(range(54, 66, 4)):
-    for x in range(146, 180, 2):
-        if rnd.random() < 0.8:
-            px(x, y, (180, 50, 50) if k == 1 else (40, 40, 44))
-    rect(184, y - 1, 190, y + 1, (40, 120, 60))
-rect(144, 70, 192, 72, (140, 140, 144))                 # marker tray
-rect(150, 69, 156, 70, (40, 60, 150))
-# a desk with drawers (x ~212)
-rect(198, 82, 232, FLOOR_Y, (122, 92, 62))
-for k in range(3):
-    y = 86 + k * 8
-    rect(200, y, 230, y + 6, (140, 106, 72))
-    rect(212, y + 2, 218, y + 3, (60, 50, 40))
-rect(200, 102, 230, 108, (40, 30, 24))                  # the bottom one hangs open
-rect(198, 80, 234, 83, (100, 74, 50))
-rect(204, 74, 214, 80, (210, 200, 170))                 # a stack of folders
-# posters, a clock stopped
+# a clock, stopped
+for a in range(0, 360, 20):
+    px(128 + 5 * np.cos(np.radians(a)), 34 + 5 * np.sin(np.radians(a)), (40, 40, 44))
+line(128, 34, 128, 30, (40, 40, 44))
+line(128, 34, 131, 36, (40, 40, 44))
+# posters
 rect(40, 30, 58, 50, (200, 190, 140))
 rect(42, 32, 56, 40, (90, 120, 160))
 for k in range(4):
     rect(42, 42 + k * 2, 56 - k * 3, 43 + k * 2, (110, 100, 80))
-for a in range(0, 360, 20):
-    px(124 + 5 * np.cos(np.radians(a)), 36 + 5 * np.sin(np.radians(a)), (40, 40, 44))
-line(124, 36, 124, 32, (40, 40, 44))
-line(124, 36, 127, 38, (40, 40, 44))
+# the whiteboard (x ~168): the real cat cafe menu, from Martin's photo. Pasted after the colour
+# reduction so the marker colours survive; here only the frame and the tray.
+BX0, BY0, BW, BH = 143, 26, 50, 68
+rect(BX0 - 3, BY0 - 3, BX0 + BW + 3, BY0 + BH + 3, (24, 24, 26))      # black frame
+rect(BX0 - 1, BY0 - 1, BX0 + BW + 1, BY0 + BH + 1, (170, 172, 174))  # silver trim
+rect(BX0, BY0, BX0 + BW, BY0 + BH, (236, 236, 232))
+rect(BX0 + 2, BY0 + BH + 3, BX0 + BW - 2, BY0 + BH + 5, (140, 140, 144))   # marker tray
+rect(BX0 + 8, BY0 + BH + 2, BX0 + 14, BY0 + BH + 3, (40, 60, 150))
+rect(BX0 + 16, BY0 + BH + 2, BX0 + 21, BY0 + BH + 3, (190, 50, 50))
+# a rolling tool chest, the engineering kind (x ~216)
+TC0, TC1 = 198, 236
+rect(TC0 + 2, 66, TC1 - 2, 78, (176, 40, 36))           # top box
+rect(TC0 + 2, 66, TC1 - 2, 68, (200, 60, 52))
+for k in range(2):
+    rect(TC0 + 4, 70 + k * 4, TC1 - 4, 73 + k * 4, (150, 32, 30))
+    rect(TC0 + 14, 71 + k * 4, TC1 - 14, 72 + k * 4, (200, 200, 206))
+rect(TC0, 78, TC1, 80, (60, 60, 66))                    # seam
+rect(TC0, 80, TC1, FLOOR_Y - 4, (168, 36, 34))          # cabinet
+for k, (y, hgt) in enumerate(((82, 4), (87, 4), (92, 4), (97, 6))):
+    rect(TC0 + 2, y, TC1 - 2, y + hgt, (150, 30, 28))
+    rect(TC0 + 2, y, TC1 - 2, y + 1, (190, 54, 48))
+    rect(TC0 + 10, y + hgt - 2, TC1 - 10, y + hgt - 1, (200, 200, 206))
+rect(TC0 + 1, 103, TC1 - 1, 107, (120, 24, 22))         # the bottom drawer hangs open
+rect(TC0 + 3, 103, TC1 - 3, 104, (40, 30, 30))
+rect(TC0 + 6, 102, TC0 + 12, 103, (170, 170, 176))     # a wrench sticking out
+for cx in (TC0 + 3, TC1 - 5):                            # casters
+    rect(cx, FLOOR_Y - 4, cx + 3, FLOOR_Y, (30, 30, 32))
+line(TC0 + 6, 64, TC0 + 16, 64, (170, 170, 176))         # a wrench on top
+rect(TC0 + 4, 63, TC0 + 7, 66, (170, 170, 176))
+rect(TC0 + 22, 61, TC0 + 30, 66, (60, 60, 66))           # a socket case
+rect(TC0 + 23, 62, TC0 + 29, 63, (150, 150, 156))
 
-# ------------------------------------------------------------------ the dividing wall and its door
-rect(WALL_X0, CEIL, WALL_X1, FLOOR_Y, (176, 168, 150))
-rect(WALL_X0, CEIL, WALL_X0 + 1, FLOOR_Y, (130, 124, 110))
-rect(WALL_X1 - 1, CEIL, WALL_X1, FLOOR_Y, (130, 124, 110))
-rect(DOOR_X0 - 2, 56, DOOR_X1 + 2, FLOOR_Y, (90, 70, 52))      # frame
-rect(DOOR_X0, 58, DOOR_X1, FLOOR_Y, (138, 100, 62))            # door
-rect(DOOR_X0 + 3, 62, DOOR_X1 - 3, 78, (150, 112, 70))
-rect(DOOR_X0 + 3, 84, DOOR_X1 - 3, 106, (150, 112, 70))
-rect(DOOR_X1 - 5, 86, DOOR_X1 - 2, 88, (200, 190, 140))        # handle
-rect(DOOR_X0 + 6, 64, DOOR_X1 - 6, 70, (220, 220, 214))         # name plate
-text(DOOR_X0 + 7, 65, "DR. P", (40, 40, 44), gap=0)
+# ------------------------------------------------------------------ the dividing wall, seen side on
+# Its far end meets the back wall at WALL_X0; its near end comes out to WALL_X1 at the screen's
+# full height, so the door in it is seen at an angle.
+def wall_y(x):
+    u = (x - WALL_X0) / (WALL_X1 - WALL_X0)
+    return CEIL * (1 - u), FLOOR_Y + (H - FLOOR_Y) * u
 
-# ------------------------------------------------------------------ right room
-rect(296, 30, 360, 76, (170, 160, 130))                  # corkboard, stripped
-rect(298, 32, 358, 74, (150, 112, 72))
-for _ in range(18):
-    x, y = rnd.randint(300, 352), rnd.randint(34, 68)
-    rect(x, y, x + 6, y + 5, (226, 222, 206))
-    px(x + 3, y, (200, 40, 40))
-rect(372, 84, 472, 88, (150, 150, 154))                 # counter
-rect(374, 88, 470, FLOOR_Y, (110, 112, 118))
-for x in range(380, 470, 18):
-    rect(x, 92, x + 14, 108, (126, 128, 134))
-rect(482, 40, 506, FLOOR_Y, (90, 94, 100))               # metal cabinet
-for y in range(46, FLOOR_Y - 4, 14):
-    rect(484, y, 504, y + 12, (106, 110, 116))
-rect(392, 30, 452, 60, (110, 140, 170))                  # window, boarded over
-for y in (34, 44, 52):
-    rect(388, y, 456, y + 5, (130, 96, 60))
-    rect(388, y + 4, 456, y + 5, (90, 66, 40))
 
-# ------------------------------------------------------------------ pages all over the floor, under the door
+DOOR_U0, DOOR_U1, DOOR_HT = 0.2, 0.74, 0.62
+for x in range(WALL_X0, WALL_X1):
+    top, bot = wall_y(x)
+    rect(x, top, x + 1, bot, (170, 162, 144))
+    rect(x, bot - 6 * (1 + (x - WALL_X0) / 36), x + 1, bot, (84, 64, 46))   # baseboard, in perspective
+rect(WALL_X1, 0, WALL_X1 + 4, H, (132, 126, 110))       # the wall's end, its thickness
+rect(WALL_X1 + 3, 0, WALL_X1 + 4, H, (100, 96, 84))
+
+
+def door_rows(inset=0.0):
+    """Column-by-column span (x, top, bottom) of the doorway on the side wall."""
+    x0 = WALL_X0 + (WALL_X1 - WALL_X0) * DOOR_U0
+    x1 = WALL_X0 + (WALL_X1 - WALL_X0) * DOOR_U1
+    for x in range(round(x0 + inset), round(x1 - inset)):
+        top, bot = wall_y(x)
+        dt = bot - DOOR_HT * (bot - top)
+        yield x, dt + inset * 1.4, bot - inset * 0.3
+
+
+for x, t, b in door_rows(-1.5):
+    rect(x, t, x + 1, b, (86, 66, 48))                    # frame
+for x, t, b in door_rows():
+    rect(x, t, x + 1, b, (138, 100, 62))                  # door
+    hgt = b - t
+    rect(x, t + hgt * 0.1, x + 1, t + hgt * 0.38, (152, 112, 70))   # panels
+    rect(x, t + hgt * 0.48, x + 1, t + hgt * 0.92, (152, 112, 70))
+xs = [x for x, _, _ in door_rows()]
+for x, t, b in door_rows():
+    if x == xs[-3]:                                       # the handle, near the hinge-free edge
+        rect(x, t + (b - t) * 0.5, x + 2, t + (b - t) * 0.5 + 2, (210, 196, 140))
+    if xs[3] <= x <= xs[9]:                               # a name plate
+        rect(x, t + (b - t) * 0.16, x + 1, t + (b - t) * 0.16 + 3, (222, 222, 214))
+
+# ------------------------------------------------------------------ right room: the robotics add-on
+RX = WALL_X1 + 4
+rect(296, 24, 360, 34, (30, 46, 96))                     # team banner
+rect(296, 34, 360, 35, (20, 30, 64))
+text(301, 27, "ROBOTICS", (236, 236, 236))
+for a in range(0, 360, 45):                              # a gear on it
+    px(353 + 3 * np.cos(np.radians(a)), 29 + 3 * np.sin(np.radians(a)), (240, 190, 60))
+px(353, 29, (240, 190, 60))
+rect(296, 40, 362, 80, (176, 138, 96))                   # pegboard full of tools
+for y in range(42, 80, 3):
+    for x in range(298, 362, 3):
+        px(x, y, (132, 100, 66))
+for k, x in enumerate(range(300, 358, 7)):                # wrenches, smallest to biggest, two missing
+    if k in (3, 6):
+        rect(x, 44, x + 2, 52 + k, (150, 116, 80))       # outline where one used to hang
+        continue
+    rect(x, 44, x + 2, 52 + k, (176, 178, 184))
+    rect(x - 1, 43, x + 3, 45, (176, 178, 184))
+for k, x in enumerate(range(302, 356, 9)):                # screwdrivers
+    col = ((200, 50, 40), (240, 200, 40), (40, 90, 200))[k % 3]
+    rect(x, 62, x + 2, 68, col)
+    rect(x + 0.5, 68, x + 1.5, 76, (190, 190, 196))
+rect(344, 58, 358, 64, (60, 60, 64))                     # a coil of wire
+for y in (59, 61, 63):
+    rect(345, y, 357, y + 1, (200, 120, 50))
+# a half built competition robot on a cart, wheels off
+rect(298, 100, 360, 104, (90, 90, 96))                   # cart top
+for cx in (302, 354):
+    rect(cx, 104, cx + 2, FLOOR_Y - 2, (60, 60, 66))
+    rect(cx - 1, FLOOR_Y - 3, cx + 3, FLOOR_Y, (30, 30, 32))
+rect(306, 88, 352, 100, (180, 184, 190))                 # aluminium chassis
+rect(308, 90, 350, 98, (60, 64, 72))
+for x in range(310, 350, 8):
+    rect(x, 88, x + 1, 100, (150, 154, 160))
+rect(312, 91, 322, 97, (40, 120, 60))                    # a circuit board
+rect(326, 91, 334, 97, (200, 170, 40))                   # battery
+rect(338, 92, 346, 96, (200, 60, 40))
+for cx in (306, 346):                                    # the wheels it still has
+    rect(cx, 96, cx + 8, 104, (30, 30, 32))
+    rect(cx + 3, 99, cx + 5, 101, (150, 150, 156))
+rect(328, 64, 331, 88, (176, 180, 186))                  # an arm going up
+line(331, 66, 342, 58, (176, 180, 186))
+line(331, 67, 342, 59, (176, 180, 186))
+rect(341, 55, 346, 60, (60, 60, 66))                     # its gripper
+for k in range(5):
+    line(316 + k * 6, 90, 314 + k * 7, 82 - k, rnd.choice([(200, 50, 40), (40, 40, 44), (220, 200, 60)]))
+# metal shelf of parts bins over the bench
+rect(374, 34, 472, 36, (120, 124, 130))
+rect(374, 54, 472, 56, (120, 124, 130))
+rect(374, 34, 376, 60, (100, 104, 110))
+rect(470, 34, 472, 60, (100, 104, 110))
+for row, y in enumerate((26, 46)):
+    for k, x in enumerate(range(378, 466, 11)):
+        col = ((40, 80, 170), (210, 170, 40), (190, 50, 40), (40, 130, 70))[(k + row) % 4]
+        rect(x, y, x + 9, y + 8, col)
+        rect(x + 2, y + 3, x + 7, y + 5, (230, 230, 226))
+# the workbench the stash sits on, with a vise
+rect(370, 82, 474, 86, (150, 112, 70))
+rect(370, 86, 474, 87, (100, 74, 46))
+rect(372, 87, 376, FLOOR_Y, (90, 94, 100))
+rect(468, 87, 472, FLOOR_Y, (90, 94, 100))
+rect(376, 98, 468, 100, (90, 94, 100))                   # lower shelf with parts tubs
+for x in range(380, 464, 14):
+    rect(x, 90, x + 12, 98, (60, 64, 72))
+    rect(x + 1, 90, x + 11, 91, (120, 124, 130))
+for k in range(4):
+    rect(386 + k * 20, 101, 398 + k * 20, 106, ((40, 40, 44), (200, 120, 50), (150, 150, 156), (40, 80, 170))[k])
+rect(456, 74, 470, 82, (60, 70, 120))                    # a bench vise
+rect(458, 70, 468, 74, (60, 70, 120))
+rect(450, 72, 458, 74, (160, 160, 166))
+# a tall red tool cabinet in the corner
+rect(480, 36, 508, FLOOR_Y - 3, (168, 36, 34))
+for y in range(40, FLOOR_Y - 8, 6):
+    rect(482, y, 506, y + 5, (150, 30, 28))
+    rect(482, y, 506, y + 1, (190, 54, 48))
+    rect(488, y + 3, 500, y + 4, (200, 200, 206))
+for cx in (482, 503):
+    rect(cx, FLOOR_Y - 3, cx + 3, FLOOR_Y, (30, 30, 32))
+for cx in range(380, 470, 30):                           # cables hanging from the ceiling
+    line(cx, CEIL, cx + rnd.randint(-4, 4), CEIL + rnd.randint(4, 9), (40, 40, 44))
+
+# ------------------------------------------------------------------ pages all over the floor, parts in the back
 def page(x, y, col=(226, 220, 196)):
     w, h = rnd.randint(5, 8), rnd.randint(3, 4)
     rect(x, y, x + w, y + h, col)
@@ -190,25 +387,31 @@ def page(x, y, col=(226, 220, 196)):
 
 
 for _ in range(26):
-    x = int(nrng.normal(236, 14))
+    x = int(nrng.normal(226, 14))
     page(x, rnd.randint(FLOOR_Y + 2, H - 8))
 for _ in range(22):
-    x = int(nrng.normal(292, 14))
-    page(x, rnd.randint(FLOOR_Y + 2, H - 8))
-for x in range(DOOR_X0, DOOR_X1, 5):                    # the ones slid under the door
-    page(x, FLOOR_Y + 1)
+    x = int(nrng.normal(300, 14))
+    page(x, rnd.randint(FLOOR_Y + 6, H - 8))
+for x, t, b in list(door_rows())[::5]:                  # the ones slid under the door
+    page(x - 3, b - 1)
+for _ in range(30):                                      # screws, nuts and a lost wheel
+    x, y = rnd.randint(RX + 10, W - 4), rnd.randint(FLOOR_Y + 2, H - 4)
+    rect(x, y, x + rnd.randint(1, 2), y + 1, rnd.choice([(170, 170, 176), (120, 120, 126), (200, 160, 60)]))
+rect(420, 128, 428, 136, (30, 30, 32))
+rect(423, 131, 425, 133, (150, 150, 156))
 
 # ------------------------------------------------------------------ wear
 for _ in range(50):
     cx, cy = rnd.randrange(W), rnd.randrange(CEIL, FLOOR_Y - 10)
     for _ in range(60):
         x, y = int(nrng.normal(cx, 6)), int(nrng.normal(cy, 4))
-        if CEIL <= y < FLOOR_Y:
+        if CEIL <= y < FLOOR_Y and not (BX0 <= x < BX0 + BW and BY0 <= y < BY0 + BH):
             shade(x, y, x + 1, y + 1, 0.86)
 for _ in range(30):
     x = rnd.randrange(W)
-    shade(x, CEIL, x + 1, CEIL + rnd.randrange(10, 50), 0.88)
-for sx, sy in ((120, 52), (330, 80), (470, 30)):
+    if not BX0 - 4 <= x < BX0 + BW + 4:
+        shade(x, CEIL, x + 1, CEIL + rnd.randrange(10, 50), 0.88)
+for sx, sy in ((126, 52), (366, 70), (476, 30)):
     x, y = sx, sy
     for _ in range(22):
         px(x, y, (120, 112, 98))
@@ -219,18 +422,43 @@ yy, xx = np.mgrid[0:H, 0:W]
 light = np.full((H, W), 0.78)
 light *= 0.7 + 0.3 * np.clip((yy - 4) / 50, 0, 1)
 light += 0.25 * np.clip(1 - np.hypot((xx - 90) / 60, (yy - 76) / 40), 0, 1)   # monitor glow
-light += 0.2 * np.clip(1 - np.hypot((xx - 420) / 70, (yy - 46) / 40), 0, 1)  # light through the boards
+light += 0.2 * np.clip(1 - np.hypot((xx - 92) / 50, (yy - 50) / 36), 0, 1)   # light through the boards
+light += 0.12 * np.clip(1 - np.hypot((xx - 420) / 90, (yy - 70) / 50), 0, 1)
 out = np.clip(img * light[..., None], 0, 255).astype(np.uint8)
 im = Image.fromarray(out, "RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+
+# the whiteboard, from the photo: straightened, shrunk, marker ink kept strong
+from PIL import ImageEnhance
+photo = Image.open(SRC / "whiteboard_menu.jpg").convert("RGB")
+flat = photo.transform((830, 1120), Image.QUAD, data=(250, 200, 278, 1278, 1060, 1276, 1068, 160), resample=Image.BICUBIC)
+from PIL import ImageFilter
+white = flat.convert("L").filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(24))
+flat = Image.fromarray(np.clip(np.asarray(flat) * (245.0 / np.maximum(np.asarray(white), 60))[..., None], 0, 255).astype(np.uint8))
+half = flat.resize((BW * 2, BH * 2), Image.BOX)
+half = ImageEnhance.Contrast(ImageEnhance.Color(half).enhance(2.2)).enhance(1.2)
+h = np.asarray(half).astype(np.int16)
+ink = 255 * 3 - h.sum(2)                                # how much marker is in each pixel
+blocks = h.reshape(BH, 2, BW, 2, 3).transpose(0, 2, 1, 3, 4).reshape(BH, BW, 4, 3)
+pick = ink.reshape(BH, 2, BW, 2).transpose(0, 2, 1, 3).reshape(BH, BW, 4).argmax(2)
+inked = np.take_along_axis(blocks, pick[..., None, None], 2)[:, :, 0]
+mean = blocks.mean(2)
+board = np.clip(0.15 * mean + 0.85 * inked, 0, 255)
+board = np.where((ink.reshape(BH, 2, BW, 2).max((1, 3)) < 70)[..., None], (236, 236, 232), board)   # clean white
+board = np.clip(board * light[BY0:BY0 + BH, BX0:BX0 + BW, None] / 0.8, 0, 255).astype(np.uint8)
+board = Image.fromarray(board).quantize(colors=28, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+im.paste(board, (BX0, BY0))
 dest = ROOT / "assets" / "gssm" / "bg_parshall_office.png"
 im.save(dest)
 print("wrote", dest)
 
 # ------------------------------------------------------------------ decals (full-size RGBA layers)
 dark = np.zeros((H, W, 4), np.uint8)
-dark[:, WALL_X1:] = (6, 6, 8, 255)                       # the other room: pitch black
+dark[:, WALL_X1 + 4:] = (6, 6, 8, 255)                   # the other room: pitch black
 # lock on the door
-LX, LY = (DOOR_X0 + DOOR_X1) // 2 - 4, 76
+rows = list(door_rows())
+LX, _, _ = rows[len(rows) // 2 - 3]
+_, t, b = rows[len(rows) // 2]
+LY = round(t + (b - t) * 0.42)
 rect(LX + 1, LY, LX + 7, LY + 2, (40, 40, 44, 255), dark)
 rect(LX + 1, LY, LX + 2, LY + 5, (40, 40, 44, 255), dark)
 rect(LX + 6, LY, LX + 7, LY + 5, (40, 40, 44, 255), dark)
@@ -243,28 +471,22 @@ rect(LX + 3, LY + 7, LX + 5, LY + 10, (60, 44, 20, 255), dark)
 Image.fromarray(dark, "RGBA").save(ROOT / "assets" / "gssm" / "office_dark.png")
 
 door = np.zeros((H, W, 4), np.uint8)
-rect(DOOR_X0, 58, DOOR_X1, FLOOR_Y, (26, 22, 22, 255), door)         # doorway
-rect(DOOR_X0, 58, DOOR_X0 + 3, FLOOR_Y, (138, 100, 62, 255), door)   # the door swung in, edge on
-rect(DOOR_X0 + 3, 60, DOOR_X1, 62, (60, 50, 44, 255), door)
-for x in range(DOOR_X0 + 4, DOOR_X1 - 2, 6):                         # pages under it, now visible
-    rect(x, FLOOR_Y - 3, x + 5, FLOOR_Y, (200, 196, 176, 255), door)
+for x, t, b in door_rows():
+    rect(x, t, x + 1, b, (26, 22, 22, 255), door)        # doorway, dark beyond
+for x, t, b in rows[:3]:                                  # the door swung away, its edge at the hinge
+    rect(x, t, x + 1, b, (138, 100, 62, 255), door)
+for x, t, b in rows[4::5]:                                # pages under it, now visible
+    rect(x, b - 3, x + 4, b, (200, 196, 176, 255), door)
 Image.fromarray(door, "RGBA").save(ROOT / "assets" / "gssm" / "office_door_open.png")
 
 stash = np.zeros((H, W, 4), np.uint8)
-# a quiver of arrows
-rect(396, 70, 402, 84, (110, 70, 40, 255), stash)
-rect(397, 71, 401, 84, (140, 90, 52, 255), stash)
-for k in range(3):
-    line(397 + k * 2, 64, 398 + k * 2, 70, (200, 190, 160, 255), stash)
-    rect(396 + k * 2, 62, 399 + k * 2, 64, (200, 60, 50, 255), stash)
-# silver
-for cx, cy in ((418, 82), (421, 81), (424, 82)):
+quiver = cutout(SRC / "quiver.png", 44, sat=1.8, holes=400)
+paste(stash, quiver, 392, 83)
+for cx, cy in ((418, 82), (421, 81), (424, 82)):           # silver
     rect(cx, cy, cx + 3, cy + 2, (200, 204, 210, 255), stash)
     px(cx + 1, cy, (240, 240, 244, 255), stash)
-# a small potion
-rect(440, 76, 446, 84, (40, 40, 44, 255), stash)
-rect(441, 77, 445, 84, (200, 40, 60, 255), stash)
-rect(442, 74, 444, 76, (160, 130, 90, 255), stash)
-px(442, 79, (255, 160, 170, 255), stash)
+potion = cutout(SRC / "potion.png", 16, crop=(180, 80, 580, 662))
+paste(stash, potion, 436, 83)
 Image.fromarray(stash, "RGBA").save(ROOT / "assets" / "gssm" / "office_stash.png")
+Image.fromarray(np.concatenate([np.pad(quiver, ((0, 0), (0, 4), (0, 0))), np.pad(potion, ((quiver.shape[0] - potion.shape[0], 0), (0, 0), (0, 0)))], 1), "RGBA").save("/tmp/office_sprites.png")
 print("wrote decals")
