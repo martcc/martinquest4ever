@@ -1,8 +1,8 @@
 """Martin's cat cafe MENU whiteboard, two ways (from the photo in assets/gssm/source/whiteboard_menu.jpg):
   whiteboard_small(): 50 x 68 hand-placed pixel art with rough dark outlines, for the board on the
                       office wall (build_office.py pastes it in)
-  assets/gssm/closeup_whiteboard.png: the full board, pixelated, for the full-screen close-up you get
-                      when you inspect it (drawn at 426 x 240 on the cinder-block wall, blown up 3x)
+  assets/gssm/closeup_whiteboard.png: the whole photo, pixelated, for the full-screen close-up you get
+                      when you inspect it (drawn at 320 x 180, blown up 4x like the cast)
 Run from game4/:  python tools/build_whiteboard.py
 """
 from pathlib import Path
@@ -141,7 +141,7 @@ def whiteboard_small(W=50, H=68):
     return Image.fromarray(age(a, 11))
 
 
-def age(a, seed, px=1.0):
+def age(a, seed, px=1.0, corner=True):
     """Years in a ruined school: yellowed surface, faded marker, erased swipes, water stains running
     down from the top, grime, scratches. `px` is how many board pixels make one 'small' pixel."""
     rnd = random.Random(seed)
@@ -178,8 +178,8 @@ def age(a, seed, px=1.0):
             x, y = int(x0 + t * np.cos(ang)), int(y0 + t * np.sin(ang))
             if 0 <= x < w and 0 <= y < h:
                 a[y, x] = a[y, x] * 0.8 + 30
-    corner = (xx + (h - 1 - yy)) < 5 * px                      # the bottom left corner broken off
-    a[corner] = (24, 22, 26)
+    if corner:                                                 # the bottom left corner broken off
+        a[(xx + (h - 1 - yy)) < 5 * px] = (24, 22, 26)
     a *= (0.86 + 0.14 * np.clip(1 - yy / h, 0, 1))[..., None]  # dirtier towards the bottom
     return np.clip(a, 0, 255).astype(np.uint8)
 
@@ -193,40 +193,39 @@ def board_photo():
 
 
 def closeup():
-    CW, CH = 426, 240
-    img = np.zeros((CH, CW, 3), np.int16)
-    img[:] = (196, 188, 168)                               # cinder block, like the office wall
-    for y in range(0, CH, 14):
-        img[y:y + 1] = (170, 162, 142)
-        off = 0 if (y // 14) % 2 else 16
-        for x in range(off, CW, 32):
-            img[y:y + 14, x:x + 1] = (170, 162, 142)
-    BH = 212
-    BW = round(BH * 830 / 1120)
-    x0, y0 = (CW - BW) // 2, 10
-    img[y0 - 5:y0 + BH + 5, x0 - 5:x0 + BW + 5] = (24, 24, 26)        # black frame
-    img[y0 - 1:y0 + BH + 1, x0 - 1:x0 + BW + 1] = (176, 178, 180)    # silver trim
-    b = board_photo().resize((BW * 2, BH * 2), Image.LANCZOS)
-    b = ImageEnhance.Contrast(ImageEnhance.Color(b).enhance(1.35)).enhance(1.1).resize((BW, BH), Image.BOX)
-    b = Image.fromarray(age(np.asarray(b), 5, px=BH / 68)).quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    img[y0:y0 + BH, x0:x0 + BW] = np.asarray(b)
-    rnd = random.Random(3)
-    for _ in range(40):                                        # the frame chipped and scuffed
-        side = rnd.choice(["t", "b", "l", "r"])
-        x = rnd.randint(x0 - 5, x0 + BW + 4) if side in "tb" else (x0 - 5 if side == "l" else x0 + BW + 1)
-        y = rnd.randint(y0 - 5, y0 + BH + 4) if side in "lr" else (y0 - 5 if side == "t" else y0 + BH + 1)
-        img[y:y + rnd.randint(1, 3), x:x + rnd.randint(1, 4)] = rnd.choice([(70, 66, 62), (120, 110, 96)])
+    """The whole photo (board, wall, phone, marker cups), chunky pixels, 320 x 180 like the cast.
+    The photo is taller than the screen, so it's cropped to the board top to bottom and the sides
+    fall off into the dark of the ruined room."""
+    CW, CH = 320, 180
+    photo = Image.open(PHOTO).convert("RGB")
+    crop = photo.crop((0, 110, 1324, 1360))                      # board top to bottom, all the wall
+    pw = round(crop.width * CH / crop.height)
+    pic = crop.resize((pw * 2, CH * 2), Image.LANCZOS)
+    pic = ImageEnhance.Contrast(ImageEnhance.Color(pic).enhance(1.8)).enhance(1.15).resize((pw, CH), Image.BOX)
+    pic = age(np.asarray(pic), 5, px=CH / 68 * 0.75, corner=False).astype(np.float32)
+    img = np.zeros((CH, CW, 3), np.float32)
+    x0 = (CW - pw) // 2
+    img[:, x0:x0 + pw] = pic
+    wallc = np.median(pic[:, -12:].reshape(-1, 3), 0)          # the wall carries on: same block, same paint
+    mortar = wallc * 0.86
+    for side in (range(0, x0), range(x0 + pw, CW)):
+        for x in side:
+            img[:, x] = wallc
+            for y in range(0, CH, 9):
+                img[y, x] = mortar
+                if (x + (y // 9) % 2 * 9) % 18 == 0:
+                    img[y:y + 9, x] = mortar
+    img[:, x0 - 3:x0] = img[:, x0 - 3:x0] * 0.5 + pic[:, :3][:, ::-1] * 0.5           # soften the seams
+    img[:, x0 + pw:x0 + pw + 3] = img[:, x0 + pw:x0 + pw + 3] * 0.5 + pic[:, -3:][:, ::-1] * 0.5
+    img[:, :x0] = age(img[:, :x0].astype(np.uint8), 8, px=2, corner=False)
+    img[:, x0 + pw:] = age(img[:, x0 + pw:].astype(np.uint8), 9, px=2, corner=False)
     yy, xx = np.mgrid[0:CH, 0:CW]
-    img = img * (0.78 + 0.22 * np.clip(1 - np.hypot((xx - CW / 2) / CW, (yy - CH / 2) / CH) * 1.3, 0, 1))[..., None]
-    small = np.clip(img, 0, 255).astype(np.uint8)
-    wall = small.copy()
-    wall[y0 - 5:y0 + BH + 5, x0 - 5:x0 + BW + 5] = (196, 188, 168)
-    wall = np.asarray(Image.fromarray(wall).quantize(colors=16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")).copy()
-    wall[y0 - 5:y0 + BH + 5, x0 - 5:x0 + BW + 5] = small[y0 - 5:y0 + BH + 5, x0 - 5:x0 + BW + 5]   # the board keeps its own colours
-    return Image.fromarray(wall)
+    img *= (0.45 + 0.55 * np.clip(1 - np.hypot((xx - CW / 2) / (CW * 0.5), (yy - CH / 2) / (CH * 0.75)), 0, 1))[..., None]
+    img *= 0.88                                                  # no power: it's dim in there
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 
 
 if __name__ == "__main__":
     c = closeup()
-    c.resize((c.width * 3, c.height * 3), Image.NEAREST).save(ROOT / "assets" / "gssm" / "closeup_whiteboard.png")
+    c.resize((c.width * 4, c.height * 4), Image.NEAREST).save(ROOT / "assets" / "gssm" / "closeup_whiteboard.png")
     print("wrote closeup_whiteboard.png")
