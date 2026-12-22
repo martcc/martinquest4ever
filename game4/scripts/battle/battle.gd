@@ -84,6 +84,14 @@ const ENEMY_ART := {
 			"down": ["res://assets/enemies/mabel_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
 			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
+			# gym encounter: chilling with hands behind her back (faces the camera), freaking out (loop),
+			# snapping back upright at the whistle (plays once, ends standing), and a sprint (faces right)
+			"stand": ["res://assets/enemies/mabel_stand.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 300.0, true],
+			"freak": ["res://assets/enemies/mabel_freak.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 170.0, true],
+			"freak_end": ["res://assets/enemies/mabel_freak.png", 96, [4, 5], 1000.0 / 200.0, false],
+			"run": ["res://assets/enemies/mabel_run.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
+			# warming up with Kevius at the volleyball bin: forearm bump, faces right (no ball drawn)
+			"warmup": ["res://assets/enemies/mabel_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
 		},
 		"moves": {"SPIKE": ["serve", 4]},
 	},
@@ -95,6 +103,8 @@ const ENEMY_ART := {
 			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
 			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
+			# warming up with Mabel at the volleyball bin: overhead set, faces LEFT (no ball drawn)
+			"warmup": ["res://assets/enemies/kevius_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
 		},
 		"moves": {"SERVE": ["serve", 4]},
 	},

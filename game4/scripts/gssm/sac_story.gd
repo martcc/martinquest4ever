@@ -334,13 +334,11 @@ func _mabel() -> void:
 	# she runs over and stops in front of the leader
 	var to := lead.position.x + (-110.0 if mabel.position.x < lead.position.x else 110.0)
 	mabel.flip_h = to < mabel.position.x
-	mabel.speed_scale = 1.8
-	mabel.play(&"walk")
+	mabel.play(&"run")
 	var tw := create_tween()
 	tw.tween_property(mabel, "position:x", to, absf(to - mabel.position.x) / 520.0)
 	await tw.finished
-	mabel.speed_scale = 1.0
-	mabel.play(&"idle")
+	mabel.play(&"stand")
 	var lead_name: String = String(Game.PARTY_INFO[lead.id]["name"]).to_upper()
 	var corpse := "the rotting corpse of our Calculus BC professor" if RPG.has_flag("courtyard/pile_scene") else "rotting corpses"
 	await level.say_lines([
@@ -389,11 +387,12 @@ func _mabel() -> void:
 	zoom.tween_property(cam, "position:y", mabel.position.y - 140.0, 9.0).set_trans(Tween.TRANS_SINE)
 	var home_x := mabel.position.x
 	var shaking := {"amp": 1.0, "on": true}
+	mabel.play(&"freak")
 	_tremble(mabel, home_x, shaking)
 	for line in ["We’re at school—", "We’re all classmates—", "We—", "We…"]:
 		await level.say_lines([["mabel", line]])
-		shaking["amp"] += 1.2
-		mabel.speed_scale += 0.5
+		shaking["amp"] += 0.8
+		mabel.speed_scale += 0.35
 	# "Where did everyone…": types out slowly, shaking, can't be skipped, the suspense building
 	# until Coach's whistle cuts it off.
 	var box = level._talk_box
@@ -417,7 +416,7 @@ func _mabel() -> void:
 	zoom.kill()
 	mabel.position.x = home_x
 	mabel.speed_scale = 1.0
-	mabel.play(&"idle")
+	mabel.play(&"freak_end")   # straightens up, hands behind her back
 	cam.zoom = Vector2.ONE
 	cam.position.y = 300.0
 	level.cam_focus = null
@@ -428,20 +427,98 @@ func _mabel() -> void:
 	level._party.add_child(coach)
 	level._party.move_child(coach, 0)
 	await _actor_walk(coach, mabel.position.x - 120.0, 170.0)
-	mabel.flip_h = true   # turns to him
+	mabel.play(&"stand")
 	await level.say_lines([
-		["COACH O'CONNOR", "Mabel. Kevius is waiting for you by the volleyballs. Go ahead and warm up with some passes."],
+		[COACH, "Mabel. Kevius is waiting for you by the volleyballs. Go ahead and warm up with some passes."],
 	])
 	await level.say_lines([["mabel", "Ok coach!"]])
-	# Off she goes to the volleyball bin (left, out of frame), not a care in the world; he follows.
+	# Off she goes to the volleyball bin (left, out of frame), not a care in the world. Coach stays.
 	var off := cam.position.x - 620.0
 	_actor_walk(mabel, off, 150.0)
-	await get_tree().create_timer(1.2).timeout
-	await _actor_walk(coach, off, 170.0)
+	await get_tree().create_timer(1.0).timeout
+	coach.flip_h = false   # back to the party
+	await level.say_lines([
+		[COACH, "Sorry about that fellas. Mabel just gets a little… confused sometimes."],
+		[COACH, "How have you boys been? Did you bring good news?"],
+		["player", "I’m sorry coach, what good news were you… expecting from us?"],
+		[COACH, "…"],
+		[COACH, "Are you boys alright?"],
+		["sanjeev", "To be completely honest, we don’t really know what we’re doing here."],
+		["sanjeev", "We just kind of woke up in the courtyard with these outfits on."],
+		["sanjeev", "We haven’t been to this school since graduation."],
+		[COACH, "…"],
+	])
 	mabel.visible = false
+	# "I see what's going on here…": slow, the dots hanging
+	var box2 = level._talk_box
+	var cps2: float = box2.chars_per_second
+	box2.chars_per_second = 14.0
+	box2.slow_tail = 3
+	box2.slow_cps = 1.6
+	box2.locked = true   # no skipping the build-up
+	var said := {"done": false}
+	var say_it := func() -> void:
+		await level.say_lines([[COACH, "I see what’s going on here..."]])
+		said["done"] = true
+	say_it.call()
+	while box2.typing():
+		await get_tree().process_frame
+	await get_tree().create_timer(0.7).timeout
+	box2.locked = false
+	box2.slow_tail = 0
+	box2.chars_per_second = cps2
+	while not said["done"]:
+		await get_tree().process_frame
+	# He laughs from here until "...embarrassing yourselves like that!" (stand-in: a bouncing chuckle)
+	var laughing := {"on": true}
+	_laugh(coach, laughing)
+	await level.say_lines([
+		[COACH, "YOU BOYS MUST HAVE TAKEN QUITE THE BEATING OUT THERE, HUH?"],
+		["joseph", "We all DID wake up with killer headaches…"],
+		[COACH, "HAHAHAHAHA!"],
+		[COACH, "You can’t be going out there embarrassing yourselves like that!"],
+	])
+	laughing["on"] = false
+	await level.say_lines([
+		[COACH, "Oh man, I’ll tell y’all what—"],
+		[COACH, "Why don’t we do a little sparring to sharpen up those fighting skills of yours—that’ll probably jog your memories!"],
+		["joseph", "I don’t know if that’s the best idea—"],
+		[COACH, "Alright glizzy boy, you’re first!"],
+	])
+	# He runs at Joseph, and the screen cuts into the fight: Coach's spar, Joseph up front.
+	var jo := _member("joseph")
+	coach.speed_scale = 2.0
+	_actor_walk(coach, jo.position.x - 60.0 if jo else coach.position.x + 300.0, 520.0)
+	await get_tree().create_timer(0.35).timeout
+	await Game.fade_to(1.0, 0.3)
 	coach.queue_free()
-	level.build_npcs()   # Mabel and Kevius now warming up by the bin
+	level.build_npcs()
 	_hold(false)
+	# Coach's spar is the game's tutorial, its own practice "battle": "gym_spar" in rpg_stats.json
+	# (the battle thread's: Joseph alone up front, Ben and Sanjeev watching, Coach's lesson). It sets
+	# gym/spar; the real gym fight (past the volleyball bin) only comes after it.
+	if RPG.stats["battles"].has("gym_spar"):
+		await Game.fade_to(0.0, 0.01)
+		await level.start_battle_spec({"id": "spar", "kind": "battle", "battle": "gym_spar"})
+	else:
+		RPG.set_flag("gym/spar")   # not built yet: straight back to the gym
+		await get_tree().create_timer(0.6).timeout
+		await Game.fade_to(0.0, 0.5)
+
+
+const COACH := "coach"
+
+
+## Stand-in laugh until the Coach thread's art lands: he bobs up and down while laughing.
+func _laugh(who: Node2D, state: Dictionary) -> void:
+	var y0 := who.position.y
+	while state["on"] and is_instance_valid(who):
+		var tw := create_tween()
+		tw.tween_property(who, "position:y", y0 - 6.0, 0.08)
+		tw.tween_property(who, "position:y", y0, 0.08)
+		await tw.finished
+	if is_instance_valid(who):
+		who.position.y = y0
 
 
 func _tremble(who: Node2D, home_x: float, state: Dictionary) -> void:
