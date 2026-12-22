@@ -28,6 +28,9 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
+## Plays on a loop through every fight. BATTLE_MUSIC_DB is how loud: lower is quieter (keep it under the hits and whistles).
+const BATTLE_MUSIC := preload("res://assets/audio/infinite_darkness.ogg")
+const BATTLE_MUSIC_DB := -20.0
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
 
@@ -885,8 +888,18 @@ func _start_battle(t: Dictionary) -> void:
 	add_child(b)
 	if _amb:
 		create_tween().tween_property(_amb, "volume_db", _amb_db - 14.0, 1.0)   # under the fight
+	var music := AudioStreamPlayer.new()
+	var track: AudioStreamOggVorbis = BATTLE_MUSIC.duplicate()
+	track.loop = true
+	music.stream = track
+	music.volume_db = BATTLE_MUSIC_DB
+	add_child(music)
+	music.play()   # keeps going through a TRY AGAIN
 	await b.finished
 	b.queue_free()
+	var out := create_tween()
+	out.tween_property(music, "volume_db", -60.0, 1.2)
+	out.tween_callback(music.queue_free)
 	if _amb:
 		create_tween().tween_property(_amb, "volume_db", _amb_db, 2.0)
 	RPG.set_flag(_key(t))
