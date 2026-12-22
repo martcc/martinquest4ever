@@ -483,9 +483,15 @@ for x, t, b in rows[4::5]:                                # pages under it, now 
 Image.fromarray(door, "RGBA").save(ROOT / "assets" / "gssm" / "office_door_open.png")
 
 stash = np.zeros((H, W, 4), np.uint8)
-quiver = cutout(SRC / "quiver_flat.png", 12, sat=1.8, holes=400)   # lying on its side
+quiver = cutout(SRC / "quiver_flat.png", 12, sat=1.8, holes=400)   # lying on its side, strap up
 quiver = outline(quiver)
-paste(stash, quiver, 383, 84)
+qh, qw = quiver.shape[:2]
+body = max(np.nonzero(quiver[:, :qw // 2, 3].any(1))[0])  # lowest row of the leather body (left half)
+drop = 83 + (qh - 1 - body)                               # body rests on the wood; feathers droop over the edge
+paste(stash, quiver, 382, drop)
+for x in range(qw // 2 + 2):                              # its shadow on the wood under the body
+    if quiver[body, x, 3]:
+        stash[83, 382 + x] = (78, 56, 34, 255)
 for cx, cy in ((424, 82), (427, 81), (430, 82)):           # silver
     rect(cx, cy, cx + 3, cy + 2, (200, 204, 210, 255), stash)
     px(cx + 1, cy, (240, 240, 244, 255), stash)
