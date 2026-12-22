@@ -1,8 +1,8 @@
 """Martin's cat cafe MENU whiteboard, two ways (from the photo in assets/gssm/source/whiteboard_menu.jpg):
   whiteboard_small(): 50 x 68 hand-placed pixel art with rough dark outlines, for the board on the
                       office wall (build_office.py pastes it in)
-  assets/gssm/closeup_whiteboard.png: the whole photo, pixelated, for the full-screen close-up you get
-                      when you inspect it (drawn at 320 x 180, blown up 4x like the cast)
+  assets/gssm/closeup_whiteboard.png: the full-screen close-up you get when you inspect it: the office
+                      zoomed in, with the real board pixelated on the wall (320 x 180, blown up 4x)
 Run from game4/:  python tools/build_whiteboard.py
 """
 from pathlib import Path
@@ -193,36 +193,21 @@ def board_photo():
 
 
 def closeup():
-    """The whole photo (board, wall, phone, marker cups), chunky pixels, 320 x 180 like the cast.
-    The photo is taller than the screen, so it's cropped to the board top to bottom and the sides
-    fall off into the dark of the ruined room."""
+    """A zoom into the office itself (bg_parshall_office.png, so run build_office.py first): the room
+    around the board at 2x, with the board swapped for the real photo, pixelated and aged.
+    320 x 180, blown up 4x like the cast."""
+    BX0, BY0, BW, BH = 143, 26, 50, 68             # where build_office.py puts the board
+    CX0, CY0, Z = 88, 14, 2                         # the bit of the room the close-up shows
     CW, CH = 320, 180
-    photo = Image.open(PHOTO).convert("RGB")
-    crop = photo.crop((0, 110, 1324, 1360))                      # board top to bottom, all the wall
-    pw = round(crop.width * CH / crop.height)
-    pic = crop.resize((pw * 2, CH * 2), Image.LANCZOS)
-    pic = ImageEnhance.Contrast(ImageEnhance.Color(pic).enhance(1.8)).enhance(1.15).resize((pw, CH), Image.BOX)
-    pic = age(np.asarray(pic), 5, px=CH / 68 * 0.75, corner=False).astype(np.float32)
-    img = np.zeros((CH, CW, 3), np.float32)
-    x0 = (CW - pw) // 2
-    img[:, x0:x0 + pw] = pic
-    wallc = np.median(pic[:, -12:].reshape(-1, 3), 0)          # the wall carries on: same block, same paint
-    mortar = wallc * 0.86
-    for side in (range(0, x0), range(x0 + pw, CW)):
-        for x in side:
-            img[:, x] = wallc
-            for y in range(0, CH, 9):
-                img[y, x] = mortar
-                if (x + (y // 9) % 2 * 9) % 18 == 0:
-                    img[y:y + 9, x] = mortar
-    img[:, x0 - 3:x0] = img[:, x0 - 3:x0] * 0.5 + pic[:, :3][:, ::-1] * 0.5           # soften the seams
-    img[:, x0 + pw:x0 + pw + 3] = img[:, x0 + pw:x0 + pw + 3] * 0.5 + pic[:, -3:][:, ::-1] * 0.5
-    img[:, :x0] = age(img[:, :x0].astype(np.uint8), 8, px=2, corner=False)
-    img[:, x0 + pw:] = age(img[:, x0 + pw:].astype(np.uint8), 9, px=2, corner=False)
-    yy, xx = np.mgrid[0:CH, 0:CW]
-    img *= (0.45 + 0.55 * np.clip(1 - np.hypot((xx - CW / 2) / (CW * 0.5), (yy - CH / 2) / (CH * 0.75)), 0, 1))[..., None]
-    img *= 0.88                                                  # no power: it's dim in there
-    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    room = Image.open(ROOT / "assets" / "gssm" / "bg_parshall_office.png").convert("RGB")
+    img = np.asarray(room.crop((CX0, CY0, CX0 + CW // Z, CY0 + CH // Z)).resize((CW, CH), Image.NEAREST)).astype(np.float32)
+    bw, bh = BW * Z, BH * Z
+    b = board_photo().resize((bw * 2, bh * 2), Image.LANCZOS)
+    b = ImageEnhance.Contrast(ImageEnhance.Color(b).enhance(1.6)).enhance(1.1).resize((bw, bh), Image.BOX)
+    b = Image.fromarray(age(np.asarray(b), 5, px=Z)).quantize(colors=40, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    x0, y0 = (BX0 - CX0) * Z, (BY0 - CY0) * Z
+    img[y0:y0 + bh, x0:x0 + bw] = np.asarray(b) * 0.92            # same dim light as the room
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
 if __name__ == "__main__":
