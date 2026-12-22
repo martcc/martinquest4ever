@@ -31,7 +31,11 @@ const BATTLE := preload("res://scripts/battle/battle.gd")
 ## People met outside the party who talk with a portrait (assets/party/portraits/<id>.png).
 const NPC_INFO := {
 	"mabel": {"name": "MABEL", "color": Color(0.86, 0.42, 0.62), "pitch": 1.15},
+	"coach": {"name": "COACH O'CONNOR", "color": Color(0.78, 0.24, 0.2), "pitch": 0.6},
+	"kevius": {"name": "KEVIUS", "color": Color(0.92, 0.56, 0.18), "pitch": 0.75},
 }
+## Speaker names written out in older lines that mean one of NPC_INFO's people.
+const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius"}
 ## Plays on a loop through every fight. BATTLE_MUSIC_DB is how loud: lower is quieter (keep it under the hits and whistles).
 const BATTLE_MUSIC := preload("res://assets/audio/infinite_darkness.ogg")
 const BATTLE_MUSIC_DB := -20.0
@@ -932,6 +936,7 @@ func say_lines(lines: Array) -> void:
 		var who: String = l[0]
 		if who == "player":
 			who = player.id
+		who = NPC_ALIASES.get(who, who)
 		# optional third entry: a different portrait for this one line
 		var face: String = String(l[2]) if l.size() > 2 else ""
 		if who == "DM":

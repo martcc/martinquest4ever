@@ -430,7 +430,7 @@ func _mabel() -> void:
 	await _actor_walk(coach, mabel.position.x - 120.0, 170.0)
 	mabel.flip_h = true   # turns to him
 	await level.say_lines([
-		["COACH O'CONNOR", "Mabel. Kevius is waiting for you by the volleyballs. Go ahead and warm up with some passes."],
+		[COACH, "Mabel. Kevius is waiting for you by the volleyballs. Go ahead and warm up with some passes."],
 	])
 	await level.say_lines([["mabel", "Ok coach!"]])
 	# Off she goes to the volleyball bin (left, out of frame), not a care in the world. Coach stays.
@@ -507,7 +507,7 @@ func _mabel() -> void:
 		await Game.fade_to(0.0, 0.5)
 
 
-const COACH := "COACH O'CONNOR"
+const COACH := "coach"
 
 
 ## Stand-in laugh until the Coach thread's art lands: he bobs up and down while laughing.
