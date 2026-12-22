@@ -211,6 +211,7 @@ func _run_spar() -> void:
 		for c in lvl.get_children():
 			if c.get_script() == lvl.BATTLE:
 				b = c
+	print("[pilot] bag at the start: ", RPG.items)
 	var n := 0
 	var t := 0.0
 	var last_menu := ""
@@ -288,6 +289,7 @@ func _run_spar() -> void:
 			elif who == "sanjeev":
 				await _pick(b, "MAGIC")
 				await _pick(b, "FIREBOLT")
+				print("[pilot] coach hp before firebolt %d/%d" % [b.enemies[0]["hp"], b.enemies[0]["max"]])
 			elif rizz:
 				await _pick(b, "PHYSICAL")
 				await _pick(b, "SHADOW BACKSHOT")

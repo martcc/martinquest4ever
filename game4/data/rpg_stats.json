@@ -881,9 +881,50 @@
 				"swap": "sanjeev"
 			},
 			{
+				"line": [
+					"COACH O'CONNOR",
+					"You have a unique archetype, you're almost a glass cannon."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Remember that unlike STAMINA, your MANA doesn't replenish naturally after a fight. So you'll have to manage it more carefully and supplement it strategically with potions and long rests."
+				]
+			},
+			{
 				"menu": "turn",
+				"auto": "ACTIONS"
+			},
+			{
+				"menu": "ACTIONS",
+				"press": "MAGIC",
+				"line": [
+					"COACH O'CONNOR",
+					"If you open your MAGIC menu you can see the spells you have. As a wizard, you collect spells and add them to your spellbook. So, keep an eye out for those!"
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"After a long rest, you can select a few moves from your spellbook to equip. Unfortunately, you'll be locked into those until your next long rest. So, choose wisely!"
+				]
+			},
+			{
+				"menu": "MAGIC",
 				"free": true,
-				"_note": "Sanjeev's part of the script goes here. For now he gets one free move."
+				"line": [
+					"COACH O'CONNOR",
+					"The MANA for this spell is on the house, go ahead and give me your best shot, kid!"
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"That's the Duke Wizard for you!"
+				]
 			}
 		]
 	}

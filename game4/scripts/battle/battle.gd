@@ -1614,6 +1614,8 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		t["shield"] -= soak
 		dmg -= soak
 	t["hp"] = maxi(0, t["hp"] - dmg)
+	if data.get("tutorial", false):
+		t["hp"] = t["max"]   # sparring: the number shows, the HP bar doesn't move
 	# STAR PLAYER can't go down before Coach O'Connor feeds himself to her: low HP sets it up.
 	if t["id"] == _boss_id() and not _eaten and t["hp"] <= int(ceil(t["max"] * float(data["boss"].get("heal_at", 0.4)))):
 		t["hp"] = maxi(1, t["hp"])
