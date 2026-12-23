@@ -640,34 +640,33 @@ func _menu_items(ci: Control) -> void:
 # ================================================================ dialogue
 
 func _talk(ci: Control) -> void:
-	# the speaker is the star: a big framed portrait standing on the box's left, rising above it
-	var r := Rect2(14, 446, 996, 140)
+	# the current game's layout, measure for measure (talk_box.gd): box at the top 952x158,
+	# a 240px portrait hanging off its left edge, name tag and text starting 250 in. Only the look is A's.
+	var r := Rect2(36, 18, 952, 158)
 	UI.panel(ci, T, r)
-	var pr := Rect2(28, 330, 246, 246)
-	var fr := pr.grow(8)
-	UI.panel(ci, T, fr)
-	ci.draw_rect(pr.grow(3), T["accent"], false, 3.0)
-	UI.portrait(ci, T, "coach", pr)
-	# name tag in the highlight, heading the text like the current game's
+	var pr := Rect2(22, 2, 240, 240)
+	UI.portrait(ci, T, "coach", pr.grow(-6))
+	ci.draw_rect(pr.grow(-3), T["accent"], false, 6.0)
+	ci.draw_rect(pr, Color("0b0a12"), false, 1.0)
 	var nm := "COACH O'CONNOR"
-	var x := fr.end.x + 24
-	var nr := Rect2(x - 4, r.position.y + 14, UI.width(T, nm, 0) + 22, 28)
+	var nr := Rect2(r.position.x + 250, r.position.y + 16, maxf(110.0, UI.width(T, nm, 0) + 22), 26)
 	ci.draw_rect(nr, T["accent"])
-	UI.text(ci, T, nr.position.x + 11, nr.position.y + 5, nm, 0, Color("0b0a12"))
-	var y := r.position.y + 52
+	UI.text(ci, T, nr.position.x + 11, nr.position.y + 4, nm, 0, Color("0b0a12"))
+	var x := r.position.x + 250
+	var y := r.position.y + 54
 	var w0 := UI.text(ci, T, x, y, "Alright. Let's start with the basics. ", T["fs"] + 2)
 	UI.text(ci, T, x + w0, y, "EVERYONE LISTEN UP!", T["fs"] + 2, T["accent"])
 	UI.text(ci, T, x, y + 32, "Most of this applies to everyone in the party!", T["fs"] + 2)
 	UI.tri(ci, r.end.x - 26, r.end.y - 18, 7, T["text"])
-	# a choice, LO style: its own box, right side, above the talk box
-	var c := Rect2(760, 296, 250, 140)
+	# a choice: its own box under the talk box, on the right
+	var c := Rect2(738, 186, 250, 140)
 	UI.panel(ci, T, c)
 	var opts := ["YES", "NO", "MAYBE LATER"]
-	for i in opts.size():
-		var rr := Rect2(c.position.x + 12, c.position.y + 14 + i * 38, c.size.x - 24, 34)
-		if i == 0:
+	for k in opts.size():
+		var rr := Rect2(c.position.x + 12, c.position.y + 14 + k * 38, c.size.x - 24, 34)
+		if k == 0:
 			UI.select(ci, T, rr)
-		UI.text(ci, T, rr.position.x + 14, rr.position.y + 5, opts[i], 0, T["sel_text"] if i == 0 else T["text"])
+		UI.text(ci, T, rr.position.x + 14, rr.position.y + 5, opts[k], 0, T["sel_text"] if k == 0 else T["text"])
 
 
 # ================================================================ member, level up, victory
