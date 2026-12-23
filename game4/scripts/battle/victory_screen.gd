@@ -6,11 +6,13 @@ extends Control
 signal closed
 
 const UI := preload("res://scripts/ui/night_ui.gd")
-## [strip, frame w, frame h, first frame, frames]. Their idle loop until the dance strips land.
+## [strip, frame w, frame h, frames, fps, loop from]. Plays once from frame 0, then loops
+## from "loop from" to the end. Sanjeev hits the whip (0-13), then nae naes (14-41); Joseph's
+## goofy hora and Ben's air thrusts loop whole.
 const DANCERS := {
-	"sanjeev": ["res://assets/party/sanjeev_anims.png", 96, 100, 8, 4],
-	"joseph": ["res://assets/party/joseph_anims.png", 96, 120, 4, 4],
-	"ben": ["res://assets/party/ben_anims.png", 96, 100, 6, 4],
+	"sanjeev": ["res://assets/party/sanjeev_dance.png", 96, 100, 42, 12.0, 14],
+	"joseph": ["res://assets/party/joseph_dance.png", 96, 120, 42, 12.0, 0],
+	"ben": ["res://assets/party/ben_dance.png", 96, 100, 55, 12.0, 0],
 }
 const BOX := Rect2(132, 60, 760, 480)
 const ROWS := 7
@@ -136,7 +138,11 @@ func _square(sq: Rect2) -> void:
 		var sc := 1.9 if n <= 3 else 1.5
 		var fw: float = d[1]
 		var fh: float = d[2]
-		var frame: int = int(d[3]) + int(_t * 5.0 + i) % int(d[4])
+		var frames: int = d[3]
+		var from: int = d[5]
+		var frame := int(_t * float(d[4]))
+		if frame >= frames:
+			frame = from + (frame - from) % (frames - from)
 		draw_texture_rect_region(tex, Rect2(fx - fw * sc / 2, floor_y + 8 - fh * sc + 2 * sc, fw * sc, fh * sc), Rect2(fw * frame, 0, fw, fh))
 	UI.ring(self, sq, Color("050409"))
 	UI.ring(self, sq.grow(-2), Color("2c2539"))
