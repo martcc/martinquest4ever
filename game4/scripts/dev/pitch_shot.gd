@@ -617,7 +617,7 @@ func _menu_items(ci: Control) -> void:
 	UI.panel(ci, T, d)
 	var ir := Rect2(d.position.x + 16, d.position.y + 16, d.size.x - 32, 220)
 	UI.inset(ci, T, ir)
-	UI.icon(ci, "potion", ir.get_center().x - 64, ir.get_center().y - 64, 32, 4.0)
+	UI.icon(ci, "potion", ir.get_center().x - 64, ir.get_center().y - 64, 64, 2.0)
 	var x := d.position.x + 22
 	var y := ir.end.y + 16
 	UI.head(ci, T, x, y, "SMALL HEALTH POTION")
