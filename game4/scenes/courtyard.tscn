@@ -91,7 +91,7 @@ theme_override_font_sizes/font_size = 12
 text = "CHAPTER 1 - THE COURTYARD  (placeholder)
 
 Everyone wakes up in the courtyard of a nuked GSSM, dressed as adventurers.
-Walk up to someone and press U to talk."
+Walk up to someone and press E to talk."
 horizontal_alignment = 1
 autowrap_mode = 2
 

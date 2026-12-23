@@ -3278,7 +3278,7 @@ func _loot_screen(found: Array) -> void:
 			l.text = String(rows[i]["text"])
 			shown_nodes.append(l)
 		var last := page >= pages - 1
-		hint.text = ("[Q] BACK    " if page > 0 else "") + ("[U] CONTINUE" if last else "[U] NEXT PAGE")
+		hint.text = ("[Q] BACK    " if page > 0 else "") + ("[E] CONTINUE" if last else "[E] NEXT PAGE")
 		if Game.autopilot:
 			await _wait(1.5)
 			if last:
@@ -3313,7 +3313,7 @@ func _defeat() -> void:
 		GameOverScreen.party = party.map(func(p: Dictionary) -> String: return String(p["id"]))
 		Game.change_scene("res://scenes/game_over.tscn", 0.0, 0.3)
 		return
-	_say("THE PARTY HAS FALLEN.   PRESS U TO TRY THE FIGHT AGAIN")
+	_say("THE PARTY HAS FALLEN.   PRESS E TO TRY THE FIGHT AGAIN")
 	Game.log_beat("battle: party wiped in round %d" % round_no)
 	_turn_portrait.set_who("")
 	_turn_name.text = ""
@@ -3458,7 +3458,7 @@ func _choose_target(pool: Array, start := 0) -> Variant:
 	_targets.assign(pool)
 	_index = clampi(start, 0, pool.size() - 1)
 	_choosing = "target"
-	_say("PICK A TARGET   (A / D,  U to confirm,  Q to go back)")
+	_say("PICK A TARGET   (A / D,  E to confirm,  Q to go back)")
 	_place_arrow()
 	var i: int = await _picked
 	_arrow.visible = false

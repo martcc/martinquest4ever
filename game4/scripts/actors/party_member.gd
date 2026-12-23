@@ -1,7 +1,7 @@
 class_name PartyMember
 extends Node2D
 ## One of the chapter 1 party (Joseph, Sanjeev, Ben). The one the player picked walks around;
-## the other two stand there and talk when you walk up and press U (interact, same button as OK).
+## the other two stand there and talk when you walk up and press E (interact, same button as OK).
 ## Sprites are pixel stand-ins from tools/build_party_sprites.py, except where a character has
 ## finished art in ART below.
 

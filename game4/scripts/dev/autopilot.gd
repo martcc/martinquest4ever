@@ -31,12 +31,12 @@ func _run_party() -> void:
 	Game.set_prologue_outcome("protect_yes")
 	Game.change_scene(Game.MAIN_MENU, 0.1, 0.1)
 	await _wait(1.5)
-	await _tap(KEY_U)            # NEW GAME -> character select
+	await _tap(KEY_E)            # NEW GAME -> character select
 	await _wait(1.5)
 	print("[autopilot] scene: ", get_tree().current_scene.name)
 	await _tap(KEY_D)            # Joseph -> Sanjeev
 	await _wait(0.3)
-	await _tap(KEY_U)            # pick
+	await _tap(KEY_E)            # pick
 	await _wait(2.0)
 	var c := get_tree().current_scene
 	print("[autopilot] scene: %s, playing as %s" % [c.name, c.player.id])
@@ -63,9 +63,9 @@ func _run_party() -> void:
 
 func _run() -> void:
 	await _wait(2.5)
-	await _tap(KEY_U)            # screensaver -> title
+	await _tap(KEY_E)            # screensaver -> title
 	await _wait(2.5)
-	await _tap(KEY_U)            # title -> tutorial
+	await _tap(KEY_E)            # title -> tutorial
 	await _wait(2.0)
 	var t := get_tree().current_scene
 	while t == null or t.name != "Tutorial":
@@ -86,7 +86,7 @@ func _run() -> void:
 			while is_instance_valid(t) and get_tree().current_scene == t:
 				if t.dialogue.is_open and is_instance_valid(t):
 					await _wait(1.0)
-					await _tap(KEY_U)
+					await _tap(KEY_E)
 				await _wait(0.2)
 		"whiff", "win_no":
 			if plan == "whiff":
@@ -101,7 +101,7 @@ func _run() -> void:
 			if plan == "win_no":
 				await _tap(KEY_D)
 				await _wait(0.5)
-			await _tap(KEY_U)
+			await _tap(KEY_E)
 			await _wait(0.5)
 			await _finish_dialogue(t)
 		"die":
@@ -150,10 +150,10 @@ func _finish_dialogue(t: Node) -> void:
 		waited += 0.1
 	while is_instance_valid(t) and t.dialogue.is_open and not t.dialogue.is_choosing:
 		await _wait(0.9)
-		await _tap(KEY_U)   # finish typing
+		await _tap(KEY_E)   # finish typing
 		await _wait(0.4)
 		if is_instance_valid(t) and t.dialogue.is_open and not t.dialogue.is_choosing:
-			await _tap(KEY_U)   # next line
+			await _tap(KEY_E)   # next line
 
 
 func _key(code: Key, pressed: bool) -> void:

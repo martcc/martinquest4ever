@@ -15,8 +15,8 @@ func _go() -> void:
 			out_dir = a.get_slice("=", 1)
 	var game = root.get_node("Game")
 	game.autopilot = true  # never write the real save
-	# Input map: U and E are one button after the prologue, Q is back, no dash.
-	print("CHECK E->confirm ", _key_in(KEY_E, &"confirm"), "  U->interact ", _key_in(KEY_U, &"interact"),
+	# Input map: E does everything after the prologue, U only punches, Q is back, no dash.
+	print("CHECK E->confirm ", _key_in(KEY_E, &"confirm"), "  E->interact ", _key_in(KEY_E, &"interact"), "  U->confirm ", _key_in(KEY_U, &"confirm"), "  U->interact ", _key_in(KEY_U, &"interact"), "  U->attack ", _key_in(KEY_U, &"attack"),
 			"  Q->back ", _key_in(KEY_Q, &"back"), "  I->back ", _key_in(KEY_I, &"back"),
 			"  dash action ", InputMap.has_action(&"dash"), "  special action ", InputMap.has_action(&"special"))
 

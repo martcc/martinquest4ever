@@ -520,7 +520,7 @@ func _small_label(text: String, size: int) -> Label:
 
 
 func _build_ui() -> void:
-	_prompt = _small_label("U", 16)
+	_prompt = _small_label("E", 16)
 	_prompt.add_theme_color_override("font_color", Color.WHITE)
 	_prompt.size = Vector2(40, 24)
 	_prompt.visible = false
@@ -754,10 +754,10 @@ func _process(delta: float) -> void:
 	_prompt_name.visible = _prompt.visible and _toast.modulate.a <= 0.0
 	var bob := sin(Time.get_ticks_msec() / 150.0) * 3.0
 	if not _near.is_empty():
-		_prompt_name.text = "[U]  " + _verb(_near) + _near.get("label", "")
+		_prompt_name.text = "[E]  " + _verb(_near) + _near.get("label", "")
 		_prompt.position = Vector2(_near["x"] - 20, GROUND_Y - 260 + bob)
 	elif _near_friend:
-		_prompt_name.text = "[U]  TALK TO " + Game.PARTY_INFO[_near_friend.id]["name"]
+		_prompt_name.text = "[E]  TALK TO " + Game.PARTY_INFO[_near_friend.id]["name"]
 		_prompt.position = Vector2(_near_friend.position.x - 20, GROUND_Y - PartyMember.screen_height(_near_friend.id) - 36 + bob)
 
 

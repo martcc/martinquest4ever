@@ -115,7 +115,7 @@ func _show() -> void:
 	_body.text = _pages[_at]
 	_count.text = "PAGE %d/%d" % [_at + 1, _pages.size()]
 	var last := _at == _pages.size() - 1
-	_hint.text = ("[Q] BACK    " if _at > 0 else "") + ("[U] CLOSE" if last else "[U] NEXT PAGE")
+	_hint.text = ("[Q] BACK    " if _at > 0 else "") + ("[E] CLOSE" if last else "[E] NEXT PAGE")
 
 
 func _unhandled_input(event: InputEvent) -> void:

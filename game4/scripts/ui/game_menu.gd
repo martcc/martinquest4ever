@@ -38,7 +38,7 @@ var _cv: Control
 var T: Dictionary = UI.PAL
 
 ## Walkthrough mode (Coach after the spar): the story says what the player may do. "move" W/S,
-## "open" a member with points, "upgrade" U on the member page, "spend" the points. Nothing else,
+## "open" a member with points, "upgrade" E on the member page, "spend" the points. Nothing else,
 ## no backing out and no closing. Outside it the menu works as always.
 var tutorial := false
 var allow: Array = []
@@ -161,12 +161,12 @@ func _place() -> String:
 func _keys() -> Array:
 	if _page != "":
 		if RPG.points_of(_page) > 0 and _upgrade_on:
-			return ["W/S  STAT", "D  ADD   A  REMOVE", "U  LEVEL UP"] + ([] if tutorial else ["I  BACK OUT"])
+			return ["W/S  STAT", "D  ADD   A  REMOVE", "E  LEVEL UP"] + ([] if tutorial else ["Q  BACK OUT"])
 		if RPG.points_of(_page) > 0:
-			return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "U  UPGRADE"] + ([] if tutorial else ["I  BACK"])
+			return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "E  UPGRADE"] + ([] if tutorial else ["Q  BACK"])
 		return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "I  BACK"]
 	if _tab == 0:
-		return ["W/S  MOVE", "U  OPEN", "A/D  TAB", "I / TAB  CLOSE"]
+		return ["W/S  MOVE", "E  OPEN", "A/D  TAB", "Q / TAB  CLOSE"]
 	return ["W/S  MOVE", "A/D  TAB", "I / TAB  CLOSE"]
 
 
@@ -487,7 +487,7 @@ func _draw_levelup(id: String, left: int) -> void:
 	if not _pending.is_empty():
 		var ir := Rect2(r.position.x + 14, r.end.y - 58, r.size.x - 28, 44)
 		UI.select(ci, T, ir)
-		UI.text(ci, T, ir.position.x, ir.position.y + 10, "U  LEVEL UP", 0, T["sel_text"], HORIZONTAL_ALIGNMENT_CENTER, ir.size.x)
+		UI.text(ci, T, ir.position.x, ir.position.y + 10, "E  LEVEL UP", 0, T["sel_text"], HORIZONTAL_ALIGNMENT_CENTER, ir.size.x)
 
 
 const ITEM_ROWS := 12

@@ -199,7 +199,7 @@ func _run_star() -> void:
 		if seen.has("down_0"):
 			await _wait(3.0)
 			break
-		await _tap(KEY_U)
+		await _tap(KEY_E)
 		await _wait(0.05)
 		t += 0.13
 	for e: Dictionary in b.enemies:
@@ -277,11 +277,11 @@ func _run_punch() -> void:
 				open_for += 0.1
 				if open_for > 1.6:
 					open_for = 0.0
-					await _tap(KEY_U)
+					await _tap(KEY_E)
 			else:
 				open_for = 0.0
 			continue
-		await _tap(KEY_U)
+		await _tap(KEY_E)
 		await _wait(0.05)
 		t += 0.13
 	for p: Dictionary in b.party:
@@ -314,7 +314,7 @@ func _run_spar() -> void:
 			break
 		if lvl._talk_box.is_open:
 			idle = 0.0
-			await _tap(KEY_U)
+			await _tap(KEY_E)
 		elif not lvl.busy:
 			idle += 0.2
 			if idle > 3.0:
@@ -333,7 +333,7 @@ func _run_spar() -> void:
 			if lvl._talk_box.is_open:
 				n += 1
 				await _shot("spar_%02d" % n)
-				await _tap(KEY_U)
+				await _tap(KEY_E)
 				await _wait(0.3)
 			continue
 		if b._choosing == "menu" and b._lesson_only != "":
@@ -344,7 +344,7 @@ func _run_spar() -> void:
 				await _shot("spar_%02d_only_%s" % [n, want])
 				var wrong := 0 if b._options[0]["name"] != want else 1
 				b._index = wrong
-				await _tap(KEY_U)
+				await _tap(KEY_E)
 				await _wait(0.3)
 				print("[pilot] pressed %s while only %s works: still in %s (%s)" % [b._options[wrong]["name"], want, b._menu_title.text, b._choosing])
 				if want != "BACK":
@@ -376,14 +376,14 @@ func _run_spar() -> void:
 					await _pick(b, o["name"])
 					break
 			if b._choosing == "target":
-				await _tap(KEY_U)
+				await _tap(KEY_E)
 			while not lvl._talk_box.is_open:
 				await _wait(0.1)
 			while lvl._talk_box.is_open:
 				await _wait(0.9)
 				n += 1
 				await _shot("spar_%02d_potion_%s" % [n, who])
-				await _tap(KEY_U)
+				await _tap(KEY_E)
 				await _wait(0.3)
 			while b._choosing != "menu":
 				await _wait(0.1)
@@ -408,13 +408,13 @@ func _run_spar() -> void:
 				await _pick(b, "LONGBOW")
 				if b._menu_title.text.begins_with("ARROWS"):
 					b._index = 0
-					await _tap(KEY_U)
+					await _tap(KEY_E)
 					await _wait(0.3)
 			if b._choosing == "target":
 				await _wait(0.3)
 				n += 1
 				await _shot("spar_%02d_aim_%s" % [n, who])
-				await _tap(KEY_U)
+				await _tap(KEY_E)
 			continue
 		await _wait(0.1)
 		t += 0.1
@@ -430,7 +430,7 @@ func _pick(b: Node, name: String) -> void:
 		if b._options[i]["name"] == name:
 			b._index = i
 	b._draw_menu()
-	await _tap(KEY_U)
+	await _tap(KEY_E)
 	await _wait(0.35)
 
 
@@ -463,7 +463,7 @@ func _run_moves() -> void:
 			await _wait(1.4)
 			opened += 1
 			await _shot("gym_open_%d" % opened)
-			await _tap(KEY_U)
+			await _tap(KEY_E)
 			await _wait(0.3)
 		else:
 			await _wait(0.1)
@@ -548,12 +548,12 @@ func _run_moves() -> void:
 			item_tried = true
 			await _wait(0.3)
 			await _tap(KEY_S)              # ITEMS
-			await _tap(KEY_U)
+			await _tap(KEY_E)
 			await _wait(0.2)
 			print("[pilot] items: ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
-			await _tap(KEY_U)              # first item
+			await _tap(KEY_E)              # first item
 			await _wait(0.2)
-			await _tap(KEY_U)              # first target
+			await _tap(KEY_E)              # first target
 			while b._choosing != "menu":
 				await _wait(0.1)
 			await _wait(0.3)
@@ -563,39 +563,39 @@ func _run_moves() -> void:
 		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "joseph" and b._menu_title.text.begins_with("JOSEPH") and jo_turns < 3:
 			jo_turns += 1
 			await _wait(0.3)
-			await _tap(KEY_U)              # ACTIONS
+			await _tap(KEY_E)              # ACTIONS
 			await _wait(0.15)
 			if jo_turns == 2:
 				await _tap(KEY_S)          # MAGIC
 				await _wait(0.1)
-			await _tap(KEY_U)
+			await _tap(KEY_E)
 			await _wait(0.25)
 			if jo_turns == 3:
 				await _tap(KEY_S)          # GLIZZY BASH
 				await _wait(0.1)
 			await _shot("joseph_%d_moves" % jo_turns)
 			print("[pilot] joseph's moves: ", b._options.map(func(o: Dictionary) -> String: return o["name"] + (" [blocked]" if o.has("blocked") else "")))
-			await _tap(KEY_U)
+			await _tap(KEY_E)
 			await _wait(0.25)
 			if jo_turns == 1:
 				await _shot("joseph_prayers")
 				print("[pilot] prayers: ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
 				await _tap(KEY_S)          # STRENGTH
 				await _wait(0.1)
-				await _tap(KEY_U)
+				await _tap(KEY_E)
 				await _wait(0.2)
 				await _tap(KEY_D)          # Ben
 				await _wait(0.1)
-			await _tap(KEY_U)              # target
+			await _tap(KEY_E)              # target
 			await _wait(0.1)
 			continue
 		if b._choosing == "menu" and not b._current.is_empty() and b._current["id"] == "ben" and b._menu_title.text.begins_with("BEN"):
 			ben_turns += 1
 			await _wait(0.3)
 			await _shot("ben_%d_root" % ben_turns)
-			await _tap(KEY_U)            # ACTIONS
+			await _tap(KEY_E)            # ACTIONS
 			await _wait(0.2)
-			await _tap(KEY_U)            # PHYSICAL
+			await _tap(KEY_E)            # PHYSICAL
 			await _wait(0.3)
 			await _shot("ben_%d_physical" % ben_turns)
 			print("[pilot] ben's moves: ", b._options.map(func(o: Dictionary) -> String: return o["name"] + (" [blocked]" if o.has("blocked") else "")))
@@ -603,19 +603,19 @@ func _run_moves() -> void:
 				await _tap(KEY_S)
 				await _tap(KEY_S)     # PUNCH
 				await _wait(0.2)
-				await _tap(KEY_U)
+				await _tap(KEY_E)
 			else:
-				await _tap(KEY_U)        # LONGBOW -> ARROWS
+				await _tap(KEY_E)        # LONGBOW -> ARROWS
 				await _wait(0.3)
 				await _shot("ben_%d_arrows" % ben_turns)
 				print("[pilot] arrows menu: ", b._menu_title.text, " ", b._options.map(func(o: Dictionary) -> String: return o["name"]))
-				await _tap(KEY_U)
+				await _tap(KEY_E)
 			await _wait(0.2)
-			await _tap(KEY_U)            # target
+			await _tap(KEY_E)            # target
 			await _wait(0.1)
 			continue
 		await _unstick(b)
-		await _tap(KEY_U)
+		await _tap(KEY_E)
 		await _wait(0.05)
 		t += 0.13
 	print("[pilot] after the fight: arrows %d, log %s" % [int(RPG.items.get("Arrow", 0)), last_log])
@@ -632,7 +632,7 @@ func _menu_tour() -> void:
 	await _tap(KEY_TAB)
 	await _wait(0.5)
 	await _shot("menu_party")
-	await _tap(KEY_U)
+	await _tap(KEY_E)
 	await _wait(0.3)
 	await _tap(KEY_D)
 	await _tap(KEY_D)
@@ -640,7 +640,7 @@ func _menu_tour() -> void:
 	await _tap(KEY_D)
 	await _wait(0.3)
 	await _shot("menu_levelup")
-	await _tap(KEY_U)
+	await _tap(KEY_E)
 	await _wait(0.3)
 	await _shot("menu_spent")
 	print("[pilot] joseph lv %d, points left %d, spent %s" % [RPG.level_of("joseph"), RPG.points_of("joseph"), RPG.progress.get("joseph", {}).get("spent", {})])
@@ -688,7 +688,7 @@ func _settle(shoot := false) -> void:
 			await _wait(1.4)
 			await _shot("roll_landed")
 			landed = true
-		await _tap(KEY_U)
+		await _tap(KEY_E)
 		await _wait(0.15)
 	await _wait(0.3)
 
@@ -771,7 +771,7 @@ func _fight() -> void:
 					await _shot("levelup_spend")
 					await _tap(KEY_D)
 					await _wait(0.1)
-		await _tap(KEY_U)
+		await _tap(KEY_E)
 		await _wait(0.12)
 		t += 0.2
 		if b and not is_instance_valid(b):

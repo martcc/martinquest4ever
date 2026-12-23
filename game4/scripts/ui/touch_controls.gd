@@ -3,8 +3,8 @@ extends CanvasLayer
 ##
 ## Shows only on a touchscreen (or on PC with `-- --touch`, where the mouse stands in for a finger).
 ## Every button sends the same key the keyboard player would press, so the whole game (and every
-## "PRESS U" prompt) works unchanged:
-##   joystick = move (analog),  U = hit in the prologue / OK, use and talk after it,  Q = back,  MENU = TAB.
+## "PRESS E" prompt) works unchanged:
+##   joystick = move (analog),  E = OK, use and talk,  U = hit (prologue only),  Q = back,  MENU = TAB.
 ## The joystick floats: touch anywhere in the lower left and it centres under your thumb; the ball
 ## follows the thumb and springs back when you let go.
 ## Touches on the controls are eaten so they don't also count as "tap to continue".
@@ -27,8 +27,10 @@ const BALL_RADIUS := 34.0
 
 ## name: [centre, radius, key, big label, small label]
 const BUTTONS := {
-	"U": [Vector2(930, 476), 50.0, KEY_U, "U", "OK"],
+	"E": [Vector2(930, 476), 50.0, KEY_E, "E", "OK"],
 	"Q": [Vector2(820, 524), 36.0, KEY_Q, "Q", "BACK"],
+	## Punch. Only exists in the prologue.
+	"U": [Vector2(842, 408), 40.0, KEY_U, "U", "HIT"],
 	"MENU": [Vector2(966, 34), 26.0, KEY_TAB, "MENU", ""],
 }
 
@@ -121,6 +123,8 @@ func _input(event: InputEvent) -> void:
 
 func _hit(p: Vector2) -> String:
 	for b in BUTTONS:
+		if not _shown(b):
+			continue
 		if p.distance_to(_btn(b)) <= BUTTONS[b][1] + 10.0:
 			return b
 	if _zone().has_point(p) or p.distance_to(_home()) <= DPAD_RADIUS:
@@ -257,6 +261,8 @@ func _draw_controls() -> void:
 	_view.draw_arc(_stick_center + _ball, BALL_RADIUS, 0, TAU, 48, LINE, 2.0, true)
 
 	for b in BUTTONS:
+		if not _shown(b):
+			continue
 		var c := _btn(b)
 		var r: float = BUTTONS[b][1]
 		var on := _held_buttons.has(b)
@@ -272,8 +278,6 @@ func _draw_controls() -> void:
 		_view.draw_arc(c, r, 0, TAU, 40, LINE, 2.0)
 		_label(c + Vector2(0, -4), BUTTONS[b][3], int(r * 0.95), TEXT)
 		var small: String = BUTTONS[b][4]
-		if b == "U" and _in_prologue():
-			small = "HIT / OK"
 		_label(c + Vector2(0, r * 0.52), small, 14, TEXT_SMALL)
 
 
@@ -319,6 +323,11 @@ func _home() -> Vector2:
 
 func _zone() -> Rect2:
 	return Rect2(STICK_ZONE.position, STICK_ZONE.size - Vector2(0, _lift))
+
+
+## U (punch) is only on screen in the prologue; after it E does everything.
+func _shown(b: String) -> bool:
+	return b != "U" or _in_prologue()
 
 
 func _btn(b: String) -> Vector2:

@@ -356,9 +356,9 @@ func _list(trail: Array, title: String, opts: Array, index: int, mode: String) -
 	if first + ROWS < opts.size():
 		UI.tri(self, LIST.end.x - 20, LIST.end.y - 10, 5, T["dim"])
 	if bt._can_back or mode == "target":
-		var bw := UI.width(T, "I  BACK", T["small_fs"])
+		var bw := UI.width(T, "Q  BACK", T["small_fs"])
 		var bx := LIST.end.x - inner - 10 - bw
-		UI.text(self, T, bx, LIST.position.y + inner + 2, "I  BACK", T["small_fs"], T["dim"])
+		UI.text(self, T, bx, LIST.position.y + inner + 2, "Q  BACK", T["small_fs"], T["dim"])
 		spots["back"] = [Rect2(bx - 6, LIST.position.y + inner, bw + 12, 24)]
 
 

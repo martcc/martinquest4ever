@@ -204,7 +204,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _is_advance(event: InputEvent) -> bool:
 	if event.is_echo():
 		return false
-	if event.is_action_pressed(&"confirm") or event.is_action_pressed(&"attack"):
+	if event.is_action_pressed(&"confirm"):
 		return true
 	return (event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed()
 

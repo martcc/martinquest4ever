@@ -1,7 +1,7 @@
 extends Node2D
 ## PLACEHOLDER for chapter 1: everyone wakes up in the courtyard of a nuked GSSM, dressed as
 ## adventurers. You wake up as whoever you picked on the character select (Joseph, Sanjeev or
-## Ben); the other two are standing around. Walk up to one and press U to talk.
+## Ben); the other two are standing around. Walk up to one and press E to talk.
 ## The real art and story come from Martin's D&D campaign.
 
 @export var level_width := 2400.0
@@ -51,7 +51,7 @@ func _ready() -> void:
 	party.move_child(player, -1)  # player drawn in front
 
 	_prompt = Label.new()
-	_prompt.text = "U"
+	_prompt.text = "E"
 	_prompt.size = Vector2(40, 24)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.add_theme_font_size_override("font_size", 16)
