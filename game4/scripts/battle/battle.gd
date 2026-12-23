@@ -152,7 +152,6 @@ const EAT_COACH_DX := 85.0
 ## Where the back wall meets the floor, and the vanishing point of the floor boards.
 const HORIZON_Y := 330.0
 const VANISH := Vector2(512, 40)
-const PORTRAIT_BOX := preload("res://scripts/ui/portrait_box.gd")
 const HP_COLOR := Color(0.9, 0.22, 0.2)
 const MANA_COLOR := Color(0.35, 0.55, 1.0)
 const STA_COLOR := Color(0.3, 0.85, 0.4)
@@ -202,13 +201,32 @@ var _desc_title: Label
 var _menu_desc: Label
 var _desc_cost: Label
 var _status: Label
+## The classic blue look (Blue): the windows behind the menus, the menu trail and the cursor.
+var _status_win: Blue.Win
+var _turn_tab: Blue.Win
+var _log_win: Blue.Win
+var _who_win: Control
+var _menu_win: Control
+var _menu_tab: Blue.Win
+var _parent_win: Control
+var _desc_win: Control
+var _desc_tab: Blue.Win
+var _sel_win: Blue.Win
+var _cursor: Blue.Painter
+var _menu_costs: Array[Label] = []
+var _back_label: Label
+var _menu_trail: Array = []       # [{title, opts, index}] of the menus picked on the way here
+var _boost: Dictionary = {}
+var _turn_tab_text := "-"       # what the boost painter shows: {} or {"n", "act", "target"}
+const MENU_ROWS := 4
+const WHO_RECT := Rect2(8, 456, 256, 138)
 var _boost_box: Control
 var _boost_total: Label
 var _boost_dmg: Label
 var _boost_lines: Label
 ## The move being aimed (target picking shows what it will do to each target).
 var _aiming: Dictionary = {}
-var _arrow: Polygon2D
+var _arrow: Node2D
 var _choosing := ""            # "", "menu" or "target"
 var _can_back := false
 var _options: Array = []
@@ -277,27 +295,26 @@ func _build() -> void:
 	_stage = Node2D.new()
 	add_child(_stage)
 
-	_log = _label(Vector2(40, 64), Vector2(944, 30), 15)
-	_turn_label = _label(Vector2(40, 18), Vector2(944, 24), 12)
-	_turn_label.add_theme_color_override("font_color", Color(0.85, 0.82, 0.72))
-
-	var bottom := Panel.new()
-	bottom.position = Vector2(0, 478)
-	bottom.size = Vector2(1024, 122)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.07, 0.05, 0.11, 0.92)
-	st.border_color = Color(0.85, 0.82, 0.72)
-	st.border_width_top = 3
-	bottom.add_theme_stylebox_override("panel", st)
-	add_child(bottom)
+	# the top line: whose turn it is on a tab, what's happening, and the lights and the bag
+	_log_win = Blue.window(self, Rect2(14, 20, 676, 44))
+	_log = _label(Vector2(10, 0), Vector2(656, 44), 20, _log_win)
+	_turn_tab = Blue.window(self, Rect2(30, 2, 200, 30), Blue.TAB)
+	_turn_label = _label(Vector2(0, 0), Vector2(200, 30), 20, _turn_tab)
+	_turn_label.add_theme_color_override("font_color", Blue.GOLD)
+	_status_win = Blue.window(self, Rect2(700, 20, 310, 44))
+	Blue.painter(_status_win, _draw_status, Rect2(0, 0, 310, 44))
 	_build_box()
 
 	_status = _label(Vector2(680, 18), Vector2(330, 24), 11)
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_status.visible = false
 
-	_arrow = Polygon2D.new()
-	_arrow.polygon = PackedVector2Array([Vector2(-14, -18), Vector2(14, -18), Vector2(0, 2)])
-	_arrow.color = Color(1, 0.85, 0.3)
+	# the target cursor: the menu hand, its fingertip at the node's origin
+	_arrow = Node2D.new()
+	var hand := Sprite2D.new()
+	hand.texture = Blue.hand_texture()
+	hand.centered = false
+	hand.offset = -Blue.HAND_TIP
+	_arrow.add_child(hand)
 	_arrow.z_index = 950
 	_arrow.visible = false
 	add_child(_arrow)
@@ -308,143 +325,211 @@ func _build() -> void:
 	add_child(_hit_sfx)
 
 
-func _panel_style(border: Color) -> StyleBoxFlat:
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.1, 0.08, 0.15, 0.95)
-	st.border_color = border
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(4)
-	return st
-
-
-## A labelled bar: returns {"fill": ColorRect, "num": Label, "w": width}.
-## A stat bar: the tag on the left and "999/999" on the right above a full-width bar.
+## A stat gauge in the blue style: the tag, "6/8" and a framed bar. Returns the dict _set_bar fills.
 func _bar(parent: Control, pos: Vector2, w: float, tag: String, color: Color) -> Dictionary:
-	var t := _label(pos, Vector2(40, 13), 9, parent)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	t.text = tag
-	t.add_theme_color_override("font_color", color.lightened(0.35))
-	var num := _label(pos + Vector2(w - 90, 0), Vector2(90, 13), 9, parent)
-	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var back := ColorRect.new()
-	back.color = Color(0, 0, 0, 0.85)
-	back.position = pos + Vector2(0, 14)
-	back.size = Vector2(w, 9)
-	parent.add_child(back)
-	var fill := ColorRect.new()
-	fill.color = color
-	fill.position = back.position + Vector2(1, 1)
-	fill.size = Vector2(w - 2, 7)
-	parent.add_child(fill)
-	return {"fill": fill, "num": num, "w": w - 2}
+	var b := {"v": 0, "m": 0, "show": true}
+	var p := Blue.painter(parent, func(ci: CanvasItem) -> void:
+		if b["show"]:
+			Blue.gauge(ci, 0, 0, w, tag, b["v"], b["m"], color),
+		Rect2(pos, Vector2(w, 30)))
+	b["p"] = p
+	return b
 
 
-func _set_bar(b: Dictionary, v: int, m: int) -> void:
-	b["fill"].size.x = b["w"] * (clampf(float(v) / float(m), 0.0, 1.0) if m > 0 else 0.0)
-	b["num"].text = "%d/%d" % [v, m] if m > 0 else "-"
+func _set_bar(b: Dictionary, v: int, m: int, show := true) -> void:
+	b["v"] = v
+	b["m"] = m
+	b["show"] = show
+	(b["p"] as CanvasItem).queue_redraw()
+
+
+## A party member's panel: portrait, name, HP / STAMINA / MANA.
+func _who_panel(parent: Node, r: Rect2) -> Dictionary:
+	var win := Panel.new()
+	win.position = r.position
+	win.size = r.size
+	win.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(win)
+	Blue.skin(win)
+	var pb := Blue.Who.new()
+	pb.position = Vector2(18, (r.size.y - 96) / 2.0)
+	pb.size = Vector2(96, 96)
+	win.add_child(pb)
+	var tx := 128.0
+	var gw := r.size.x - 96 - 50
+	var nm := _label(Vector2(tx, 8), Vector2(gw, 24), 20, win)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	nm.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var bars := {"hp": _bar(win, Vector2(tx, 32), gw, "HP", Blue.HP),
+		"stamina": _bar(win, Vector2(tx, 62), gw, "STA", Blue.STA),
+		"mana": _bar(win, Vector2(tx, 92), gw, "MANA", Blue.MANA)}
+	return {"panel": win, "portrait": pb, "name": nm, "bars": bars}
 
 
 func _build_box() -> void:
-	# Not your turn: four slots.
+	# Not your turn: four slots, with what's going on with each on a tab above it.
 	for i in 4:
-		var slot := Panel.new()
-		slot.position = Vector2(8 + i * 254, BOX_Y)
-		slot.size = Vector2(248, BOX_H)
-		slot.add_theme_stylebox_override("panel", _panel_style(Color(0.35, 0.35, 0.42)))
-		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(slot)
-		var pb := PORTRAIT_BOX.new()
-		pb.position = Vector2(4, 13)
-		pb.size = Vector2(102, 102)
-		slot.add_child(pb)
-		var nm := _label(Vector2(112, 6), Vector2(132, 16), 11, slot)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var bars := {"hp": _bar(slot, Vector2(112, 24), 128, "HP", HP_COLOR),
-			"mana": _bar(slot, Vector2(112, 76), 128, "MANA", MANA_COLOR),
-			"stamina": _bar(slot, Vector2(112, 50), 128, "STAMINA", STA_COLOR)}
-		var note := _label(Vector2(112, 104), Vector2(132, 14), 9, slot)
-		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		note.add_theme_color_override("font_color", Color(1, 0.8, 0.5))
-		_slots.append({"panel": slot, "portrait": pb, "name": nm, "bars": bars, "note": note})
-	# Your turn: portrait, menu, description.
+		var sl := _who_panel(self, Rect2(6 + i * 254, 458, 250, 136))
+		var tab := Blue.window(self, Rect2(20 + i * 254, 436, 120, 30), Blue.TAB)
+		var note := _label(Vector2(0, 0), Vector2(120, 30), 20, tab)
+		note.add_theme_color_override("font_color", Blue.UP)
+		tab.visible = false
+		sl["note"] = note
+		sl["tab"] = tab
+		_slots.append(sl)
+	# Your turn: who, the menu (with the one it came from behind it), what the pick does.
 	_turn_box = Control.new()
 	_turn_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_turn_box.visible = false
 	add_child(_turn_box)
-	var left := Panel.new()
-	left.position = Vector2(8, BOX_Y)
-	left.size = Vector2(248, BOX_H)
-	left.add_theme_stylebox_override("panel", _panel_style(PARTY_COLOR))
-	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_turn_box.add_child(left)
-	_turn_portrait = PORTRAIT_BOX.new()
-	_turn_portrait.position = Vector2(4, 13)
-	_turn_portrait.size = Vector2(102, 102)
-	left.add_child(_turn_portrait)
-	_turn_name = _label(Vector2(112, 6), Vector2(132, 16), 11, left)
-	_turn_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_turn_name.add_theme_color_override("font_color", TURN_COLOR)
-	_turn_bars = {"hp": _bar(left, Vector2(112, 24), 128, "HP", HP_COLOR),
-		"mana": _bar(left, Vector2(112, 76), 128, "MANA", MANA_COLOR),
-		"stamina": _bar(left, Vector2(112, 50), 128, "STAMINA", STA_COLOR)}
-	var mid := Panel.new()
-	mid.position = Vector2(262, BOX_Y)
-	mid.size = Vector2(300, BOX_H)
-	mid.add_theme_stylebox_override("panel", _panel_style(Color(0.85, 0.82, 0.72)))
-	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_turn_box.add_child(mid)
-	_menu_title = _label(Vector2(10, 4), Vector2(280, 16), 10, mid)
-	_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_menu_title.add_theme_color_override("font_color", Color(0.7, 0.68, 0.6))
-	for i in 6:
-		var l := _label(Vector2(10, 24 + i * 16), Vector2(284, 15), 11, mid)
+	var who := _who_panel(_turn_box, WHO_RECT)
+	_who_win = who["panel"]
+	_turn_portrait = who["portrait"]
+	_turn_name = who["name"]
+	_turn_name.add_theme_color_override("font_color", Blue.UP)
+	_turn_bars = who["bars"]
+	_parent_win = Panel.new()
+	_parent_win.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_box.add_child(_parent_win)
+	Blue.skin(_parent_win)
+	Blue.painter(_parent_win, _draw_parent_menu, Rect2(0, 0, 150, 116))
+	_menu_win = Panel.new()
+	_menu_win.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_box.add_child(_menu_win)
+	Blue.skin(_menu_win)
+	_sel_win = Blue.window(_menu_win, Rect2(18, 0, 200, 24), Blue.SEL)
+	for i in MENU_ROWS:
+		var l := _label(Vector2(48, 20 + i * 24), Vector2(180, 24), 20, _menu_win)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		_menu_labels.append(l)
-	var right := Panel.new()
-	right.position = Vector2(568, BOX_Y)
-	right.size = Vector2(448, BOX_H)
-	right.add_theme_stylebox_override("panel", _panel_style(Color(0.85, 0.82, 0.72)))
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_turn_box.add_child(right)
-	_desc_title = _label(Vector2(12, 6), Vector2(424, 16), 12, right)
-	_desc_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_desc_title.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
-	_menu_desc = _label(Vector2(12, 26), Vector2(262, 76), 10, right)
+		var c := _label(Vector2(48, 20 + i * 24), Vector2(160, 24), 20, _menu_win)
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		c.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		_menu_costs.append(c)
+	_back_label = _label(Vector2(48, 112), Vector2(100, 22), 20, _menu_win)
+	_back_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_back_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_back_label.add_theme_color_override("font_color", Blue.DIM)
+	_back_label.text = "I: BACK"
+	_cursor = Blue.painter(_menu_win, func(ci: CanvasItem) -> void:
+		if _sel_win.visible:
+			Blue.hand(ci, 42, _sel_win.position.y + 12),
+		Rect2(0, 0, 240, 140))
+	_menu_tab = Blue.window(_menu_win, Rect2(16, -14, 100, 30), Blue.TAB)
+	_menu_title = _label(Vector2(0, 0), Vector2(100, 30), 20, _menu_tab)
+	_menu_title.add_theme_color_override("font_color", Blue.GOLD)
+	_desc_win = Panel.new()
+	_desc_win.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_box.add_child(_desc_win)
+	Blue.skin(_desc_win)
+	_desc_cost = _label(Vector2(12, 8), Vector2(400, 22), 20, _desc_win)
+	_desc_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_desc_cost.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_desc_cost.add_theme_color_override("font_color", Color(0.55, 0.95, 0.6))
+	_menu_desc = _label(Vector2(24, 32), Vector2(394, 58), 20, _desc_win)
 	_menu_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_menu_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_menu_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_menu_desc.add_theme_color_override("font_color", Color(0.85, 0.82, 0.76))
-	_desc_cost = _label(Vector2(12, 106), Vector2(424, 16), 9, right)
-	_desc_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_desc_cost.add_theme_color_override("font_color", Color(0.6, 0.8, 1.0))
-	# The boost column: total boost and damage, then where it comes from.
-	_boost_box = Control.new()
-	_boost_box.position = Vector2(284, 24)
-	_boost_box.size = Vector2(156, 80)
-	_boost_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right.add_child(_boost_box)
-	var sep := ColorRect.new()
-	sep.color = Color(0.85, 0.82, 0.72, 0.35)
-	sep.position = Vector2(-8, 0)
-	sep.size = Vector2(1, 78)
-	_boost_box.add_child(sep)
-	_boost_total = _label(Vector2(0, 0), Vector2(156, 14), 10, _boost_box)
-	_boost_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_boost_total.add_theme_color_override("font_color", Color(0.4, 1, 0.5))
-	_boost_dmg = _label(Vector2(0, 15), Vector2(156, 14), 10, _boost_box)
-	_boost_dmg.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_boost_dmg.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
-	_boost_lines = _label(Vector2(0, 32), Vector2(156, 48), 8, _boost_box)
-	_boost_lines.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_boost_lines.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_boost_lines.add_theme_color_override("font_color", Color(0.85, 0.82, 0.76))
+	_menu_desc.clip_text = true
+	_menu_desc.add_theme_color_override("font_color", Color(0.86, 0.88, 0.96))
+	_boost_box = Blue.painter(_desc_win, _draw_boost, Rect2(0, 0, 442, 138))
 	_boost_box.visible = false
+	_desc_tab = Blue.window(_desc_win, Rect2(16, -14, 100, 30), Blue.TAB)
+	_desc_title = _label(Vector2(0, 0), Vector2(100, 30), 20, _desc_tab)
+	_desc_title.add_theme_color_override("font_color", Blue.GOLD)
+	_menu_layout(false)
+
+
+## Where the menu windows sit: a submenu shows the menu it came from behind it.
+func _menu_layout(sub: bool) -> void:
+	_parent_win.visible = sub
+	_parent_win.position = Vector2(252, 470)
+	_parent_win.size = Vector2(150, 116)
+	_menu_win.position = Vector2(346 if sub else 262, 456)
+	_menu_win.size = Vector2(236, 138)
+	var dx := 574.0 if sub else 492.0
+	_desc_win.position = Vector2(dx, 456)
+	_desc_win.size = Vector2(1016 - dx, 138)
+	var w := _desc_win.size.x
+	_desc_cost.size.x = w - 24
+	_menu_desc.size.x = w - 48
+	_boost_box.size.x = w
+
+
+## A tab's width follows its label.
+func _fit_tab(tab: Blue.Win, l: Label) -> void:
+	var w := Blue.width(l.text) + 28.0
+	w += fmod(w, 2.0)
+	tab.win_size = Vector2(w, 30)
+	l.size = Vector2(w, 30)
+	tab.visible = l.text != ""
+
+
+func _draw_status(ci: CanvasItem) -> void:
+	var x := 16.0
+	x = Blue.text(ci, x, 10, "DARK" if dark else "LIT", 20, Color(0.7, 0.75, 1) if dark else Blue.GOLD) + 18
+	for it in [["banana", int(RPG.items.get("Banana", 0))], ["arrow", int(RPG.items.get("Arrow", 0))], ["silver", RPG.silver]]:
+		var t := Blue.tex("res://assets/items/%s.png" % it[0])
+		if t:
+			ci.draw_texture_rect(t, Rect2(x, 9, 26, 26), false)
+		x = Blue.text(ci, x + 30, 10, "x%d" % it[1]) + 14
+
+
+## The menu this one came from, with the pick that led here in gold.
+func _draw_parent_menu(ci: CanvasItem) -> void:
+	if _menu_trail.is_empty():
+		return
+	var p: Dictionary = _menu_trail[-1]
+	var opts: Array = p["opts"]
+	for i in mini(opts.size(), 4):
+		Blue.text(ci, 24, 14 + i * 24, String(opts[i]["name"]), 20, Blue.GOLD if i == int(p["index"]) else Blue.WHITE)
+
+
+## The boost column: where the boost comes from (when aiming) and the damage sum.
+func _draw_boost(ci: CanvasItem) -> void:
+	if _boost.is_empty():
+		return
+	var n: Dictionary = _boost["n"]
+	var act: Dictionary = _boost["act"]
+	var aimed: bool = not (_boost["target"] as Dictionary).is_empty()
+	var w := _boost_box.size.x
+	if aimed:
+		var y := 10.0
+		for line: String in (n["lines"] as Array).slice(0, 4):
+			var up := not line.begins_with("-")
+			var col := Blue.UP if up else Blue.DOWN
+			var sp := line.find(" ")
+			var head := line.left(sp) if sp > 0 and line[0] in ["+", "-"] else ""
+			var rest := line.substr(sp + 1) if head != "" else line
+			if head != "":
+				Blue.tri(ci, 24, y + 6, up, col)
+				Blue.text(ci, 40, y, head, 20, col)
+			Blue.text(ci, 92 if head != "" else 24, y, rest, 20, Blue.WHITE if head != "" else Blue.DIM)
+			y += 19
+	var ex := 18.0
+	var ey := 90.0
+	var ew := w - 36
+	ci.draw_rect(Rect2(ex, ey, ew, 38), Color("0a0a1a"))
+	ci.draw_rect(Rect2(ex, ey, ew, 2), Color.BLACK)
+	ci.draw_rect(Rect2(ex, ey, 2, 38), Color.BLACK)
+	ci.draw_rect(Rect2(ex, ey + 36, ew, 2), Color("9aa0c0"))
+	ci.draw_rect(Rect2(ex + ew - 2, ey, 2, 38), Color("9aa0c0"))
+	var e := Blue.text(ci, ex + 12, ey + 4, "%d" % int(act.get("power", 0)), 30, Blue.GOLD)
+	e = Blue.text(ci, e + 6, ey + 10, "BASE POWER", 20)
+	e = Blue.text(ci, e + 14, ey + 4, "%+d%%" % int(n["pct"]), 30, Blue.UP if int(n["pct"]) >= 0 else Blue.DOWN)
+	e = Blue.text(ci, e + 5, ey + 10, "BOOST", 20)
+	Blue.play_arrow(ci, e + 14, ey + 9)
+	var tail := "DAMAGE" if aimed else "DMG BEFORE DEF"
+	Blue.text(ci, ex, ey + 10, tail, 20, Blue.WHITE, 2, ew - 12)
+	Blue.text(ci, ex, ey + 4, "%d" % int(n["dmg"]), 30, Blue.GOLD, 2, ew - 18 - Blue.width(tail))
 
 
 func _show_turn_box(on: bool) -> void:
 	_turn_box.visible = on
 	for s in _slots:
 		s["panel"].visible = not on
+		s["tab"].visible = not on and String(s["note"].text) != ""
 
 
 func _label(pos: Vector2, size: Vector2, font_size: int, parent: Node = null) -> Label:
@@ -453,12 +538,16 @@ func _label(pos: Vector2, size: Vector2, font_size: int, parent: Node = null) ->
 	l.size = size
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 6)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if parent == _stage:
+		# name tags over the fighters keep the chunky outlined font
+		l.add_theme_font_size_override("font_size", font_size)
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 6)
 		l.z_index = 500
+	else:
+		# old pixel-font sizes (8-16) all read as the menu size; 20 and 30 are taken as they are
+		Blue.style_label(l, font_size if font_size >= 20 else 20)
 	(parent if parent else self).add_child(l)
 	return l
 
@@ -702,17 +791,17 @@ func _refresh() -> void:
 		var sl: Dictionary = _slots[i]
 		if i >= party.size():
 			sl["portrait"].set_who("")
-			sl["name"].text = ""
+			sl["name"].text = "EMPTY"
+			sl["name"].add_theme_color_override("font_color", Color(1, 1, 1, 0.35))
 			for k in sl["bars"]:
-				_set_bar(sl["bars"][k], 0, 0)
-				sl["bars"][k]["num"].text = ""
-			sl["note"].text = ""
+				_set_bar(sl["bars"][k], 0, 0, false)
+			sl["tab"].visible = false
 			continue
 		var c: Dictionary = party[i]
 		sl["portrait"].set_who(c["id"])
-		sl["portrait"].modulate = Color(0.45, 0.45, 0.5) if c["down"] else Color.WHITE
+		sl["portrait"].dim = c["down"]
 		sl["name"].text = c["name"]
-		sl["name"].add_theme_color_override("font_color", TURN_COLOR if is_same(c, _current) else PARTY_COLOR.lightened(0.45))
+		sl["name"].add_theme_color_override("font_color", Blue.UP if is_same(c, _current) else Blue.PC.get(c["id"], PARTY_COLOR).lightened(0.5))
 		_set_bar(sl["bars"]["hp"], c["hp"], c["max"])
 		_set_bar(sl["bars"]["mana"], c["mana"], c["mana_max"])
 		_set_bar(sl["bars"]["stamina"], c["stamina"], c["sta_max"])
@@ -726,12 +815,17 @@ func _refresh() -> void:
 		if c["id"] == "sanjeev":
 			if _has_monkey():
 				note += "MONKEY %s" % ("MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]])
-		sl["note"].text = note
+		sl["note"].text = note.strip_edges()
+		sl["note"].add_theme_color_override("font_color", Blue.DOWN if c["down"] else Blue.UP)
+		_fit_tab(sl["tab"], sl["note"])
+		sl["tab"].visible = sl["tab"].visible and sl["panel"].visible
 	if not _current.is_empty() and _current["side"] == "party":
 		_set_bar(_turn_bars["hp"], _current["hp"], _current["max"])
 		_set_bar(_turn_bars["mana"], _current["mana"], _current["mana_max"])
 		_set_bar(_turn_bars["stamina"], _current["stamina"], _current["sta_max"])
 	_status.text = ("DARK" if dark else "LIT") + "   BANANAS %d   ARROWS %d" % [int(RPG.items.get("Banana", 0)), int(RPG.items.get("Arrow", 0))]
+	if _status_win:
+		_status_win.get_child(0).queue_redraw()
 
 
 func _monkey() -> Dictionary:
@@ -927,7 +1021,7 @@ func _prayers_menu(pray: Dictionary, c: Dictionary) -> Variant:
 	for pr: Dictionary in RPG.member(c["id"]).get("prayers", []):
 		var o := pr.duplicate()
 		o["name"] = "PRAY FOR " + String(pr["name"])
-		o["cost"] = "(CAN ONLY HAVE ONE ACTIVE PRAYER AT A TIME)"
+		o["cost"] = "ONE PRAYER AT A TIME"
 		opts.append(o)
 	var i: int = await _choose_option("PRAYERS", opts, true)
 	if i < 0:
@@ -977,9 +1071,7 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		o["preview"] = m
 		var mana := int(m.get("mana", 0))
 		var sta := int(m.get("stamina", 0))
-		o["cost"] = ("COST %d MANA" % mana) if mana > 0 else (("COST %d STAMINA" % sta) if sta > 0 else "FREE")
-		if m.has("power"):
-			o["cost"] += "     %d BASE POWER" % int(m["power"])
+		o["cost"] = ("COST %d MANA" % mana) if mana > 0 else (("COST %d STA" % sta) if sta > 0 else "FREE")
 		if m.get("arrows", false):
 			o["cost"] = "1 ARROW"
 		if m.get("arrows", false) and _arrow_items().is_empty():
@@ -2758,7 +2850,7 @@ func _frame_highlight(what: String) -> void:
 				(ch as StatChart).stat_highlight = stat
 		"hp_bar":
 			var slot: Panel = _slots[0]["panel"]
-			rects.append(Rect2(slot.global_position + Vector2(106, 20), Vector2(140, 30)))
+			rects.append(Rect2(slot.global_position + Vector2(122, 28), Vector2(118, 30)))
 		"physical", "magic":
 			# show the ACTIONS tabs as they'll look, and frame the one Coach is talking about
 			if _choosing == "":
@@ -2766,19 +2858,28 @@ func _frame_highlight(what: String) -> void:
 				_turn_portrait.set_who("joseph")
 				_turn_name.text = "JOSEPH"
 				_show_turn_box(true)
+				_menu_layout(false)
 				_menu_title.text = "ACTIONS"
-				_menu_labels[0].text = "  PHYSICAL"
-				_menu_labels[1].text = "  MAGIC"
+				_fit_tab(_menu_tab, _menu_title)
+				_back_label.visible = false
+				_sel_win.visible = false
+				_cursor.queue_redraw()
+				_menu_labels[0].text = "PHYSICAL"
+				_menu_labels[1].text = "MAGIC"
+				for i in _menu_labels.size():
+					_menu_costs[i].text = ""
+					_menu_labels[i].add_theme_color_override("font_color", Blue.WHITE)
 				for i in range(2, _menu_labels.size()):
 					_menu_labels[i].text = ""
 				_desc_title.text = "PHYSICAL" if what == "physical" else "MAGIC"
+				_fit_tab(_desc_tab, _desc_title)
 				_menu_desc.text = "Hits, pokes, arrows. They cost STAMINA." if what == "physical" else "Spells. They cost MANA."
 				_desc_cost.text = ""
 				_boost_box.visible = false
 			var l: Label = _menu_labels[0 if what == "physical" else 1]
-			rects.append(Rect2(l.global_position + Vector2(-4, -2), Vector2(130, l.size.y + 4)))
+			rects.append(Rect2(l.global_position + Vector2(-8, -2), Vector2(130, 26)))
 		"back":
-			rects.append(Rect2(_menu_title.global_position + Vector2(-4, -2), Vector2(_menu_title.size.x + 8, _menu_title.size.y + 4)))
+			rects.append(Rect2(_back_label.global_position + Vector2(-6, -2), Vector2(90, 26)))
 		"badges":
 			# the numbered turn-order triangles over every fighter
 			for c: Dictionary in party + enemies:
@@ -2787,17 +2888,17 @@ func _frame_highlight(what: String) -> void:
 					var at := tri.get_global_transform_with_canvas().origin
 					rects.append(Rect2(at + Vector2(-20, -19), Vector2(40, 34)))
 		"move_info":
-			rects.append(Rect2(_desc_cost.global_position + Vector2(-4, -3), Vector2(250, _desc_cost.size.y + 6)))
-			rects.append(Rect2(_boost_box.global_position + Vector2(-6, -4), _boost_box.size + Vector2(10, 4)))
+			rects.append(Rect2(_desc_cost.global_position + Vector2(_desc_cost.size.x - 200, -3), Vector2(206, 26)))
+			rects.append(Rect2(_boost_box.global_position + Vector2(12, 84), Vector2(_boost_box.size.x - 24, 50)))
 		_:
 			if what.begins_with("option:"):
 				var name := what.substr(7)
-				var first := clampi(_index - 3, 0, maxi(0, _options.size() - _menu_labels.size()))
+				var first := _menu_first()
 				for i in _menu_labels.size():
 					var oi := first + i
 					if oi < _options.size() and String(_options[oi]["name"]) == name:
 						var l: Label = _menu_labels[i]
-						rects.append(Rect2(l.global_position + Vector2(-4, -2), Vector2(170, l.size.y + 4)))
+						rects.append(Rect2(l.global_position + Vector2(-8, -2), Vector2(184, 26)))
 	for r: Rect2 in rects:
 		var frame := Panel.new()
 		var sb := StyleBoxFlat.new()
@@ -2919,17 +3020,17 @@ func _loot_screen(found: Array) -> void:
 	var font := probe.get_theme_font("font")
 	var widest := 260.0
 	for r: Dictionary in rows:
-		widest = maxf(widest, font.get_string_size(String(r["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0)
+		widest = maxf(widest, font.get_string_size(String(r["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, probe.get_theme_font_size("font_size")).x + 12.0)
 	probe.queue_free()
 	var w := minf(84.0 + widest + 40.0, 1000.0)
 	var h := 64.0 + mini(rows.size(), LOOT_ROWS) * 40.0 + 34.0
 	var box := Panel.new()
-	box.add_theme_stylebox_override("panel", _panel_style(Color(0.95, 0.8, 0.3)))
 	box.size = Vector2(w, h)
 	box.position = Vector2(512 - w / 2.0, 280 - h / 2.0)
 	dim.add_child(box)
-	var title := _label(Vector2(0, 12), Vector2(w, 30), 20, box)
-	title.add_theme_color_override("font_color", Color(0.95, 0.8, 0.3))
+	Blue.skin(box)
+	var title := _label(Vector2(0, 12), Vector2(w, 30), 30, box)
+	title.add_theme_color_override("font_color", Blue.GOLD)
 	var hint := _label(Vector2(0, h - 30), Vector2(w, 22), 11, box)
 	hint.modulate = Color(1, 1, 1, 0.7)
 	var page := 0
@@ -3017,12 +3118,23 @@ func _choose_option(title: String, opts: Array, can_back := false) -> int:
 	_options = opts
 	_index = 0
 	_can_back = can_back
-	_menu_title.text = title + ("      I: BACK" if can_back else "")
+	# the trail of menus that led here: drop this menu and anything after it, a root starts over
+	if not can_back:
+		_menu_trail.clear()
+	for t in _menu_trail.size():
+		if String(_menu_trail[t]["title"]) == title:
+			_menu_trail.resize(t)
+			break
+	_menu_layout(can_back and not _menu_trail.is_empty())
+	_parent_win.get_child(1).queue_redraw()
+	_menu_title.text = title
+	_fit_tab(_menu_tab, _menu_title)
+	_back_label.visible = can_back
 	_choosing = "menu"
 	_draw_menu()
 	var auto: int = await _lesson_menu(title)
 	if _lesson_only != "":
-		_menu_title.text = title   # no backing out while the lesson waits on one button
+		_back_label.visible = false   # no backing out while the lesson waits on one button
 	var i: int
 	if auto != NO_AUTO:
 		_choosing = ""
@@ -3030,6 +3142,8 @@ func _choose_option(title: String, opts: Array, can_back := false) -> int:
 	else:
 		i = await _picked
 	_choosing = ""
+	if i >= 0:
+		_menu_trail.append({"title": title, "opts": opts, "index": i})
 	if _lesson_only != "":
 		_lesson_only = ""
 		_set_highlight("")
@@ -3042,38 +3156,76 @@ func _hide_menu() -> void:
 	_choosing = ""
 
 
+func _menu_first() -> int:
+	return clampi(_index - (MENU_ROWS - 1), 0, maxi(0, _options.size() - MENU_ROWS))
+
+
+## A move's cost in a few letters, for the right side of the menu.
+func _short_cost(o: Dictionary) -> String:
+	if not (String(o.get("kind", "")) in ["physical", "magic"]):
+		return ""
+	if o.get("arrows", false):
+		return "ARROW"
+	if int(o.get("mana", 0)) > 0:
+		return "%d MANA" % int(o["mana"])
+	if int(o.get("stamina", 0)) > 0:
+		return "%d STA" % int(o["stamina"])
+	return "FREE"
+
+
 func _draw_menu() -> void:
-	var first := clampi(_index - 3, 0, maxi(0, _options.size() - _menu_labels.size()))
+	var first := _menu_first()
 	for i in _menu_labels.size():
 		var oi := first + i
 		var l := _menu_labels[i]
+		var c := _menu_costs[i]
 		if oi >= _options.size():
 			l.text = ""
+			c.text = ""
 			continue
 		var o: Dictionary = _options[oi]
-		l.text = ("> " if oi == _index else "  ") + o["name"]
-		var col := Color(1, 0.85, 0.3) if oi == _index else Color(0.9, 0.9, 0.9)
+		l.text = o["name"]
+		c.text = _short_cost(o)
+		var cs := c.text
+		var col := Blue.GOLD if oi == _index else Blue.WHITE
+		var ccol := Blue.DIM if cs == "FREE" else (Color(0.55, 0.7, 1) if cs.ends_with("MANA") else Color(0.55, 0.95, 0.6))
 		if o.has("blocked"):
 			col.a = 0.45
+			ccol.a = 0.45
 		l.add_theme_color_override("font_color", col)
+		c.add_theme_color_override("font_color", ccol)
+	_sel_win.visible = true
+	_sel_win.position = Vector2(18, 20 + (_index - first) * 24 - 1)
+	_sel_win.win_size = Vector2(200, 24)
+	_cursor.queue_redraw()
 	var cur: Dictionary = _options[_index]
 	_desc_title.text = cur["name"]
-	_menu_desc.text = cur.get("desc", "")
+	_fit_tab(_desc_tab, _desc_title)
+	var desc := String(cur.get("desc", ""))
+	if cur.has("preview") and (cur["preview"] as Dictionary).has("power"):
+		var pw := int(cur["preview"]["power"])
+		desc = desc.replace(" %d BASE POWER." % pw, "").replace(" Power %d." % pw, "")
+	_menu_desc.text = desc
 	_desc_cost.text = cur.get("blocked", cur.get("cost", ""))
+	_desc_cost.add_theme_color_override("font_color", Blue.DOWN if cur.has("blocked") else Color(0.55, 0.95, 0.6))
 	_show_boost(cur.get("preview", {}))
 
 
-## Fills the boost column for a move (or hides it): total boost, damage before the target's
-## DEFENSE, and the breakdown.
+## Fills the boost column for a move (or hides it): the damage sum (before the target's DEFENSE
+## while picking, after it while aiming) and, while aiming, where the boost comes from.
 func _show_boost(act: Dictionary, t: Dictionary = {}) -> void:
 	if act.is_empty() or _current.is_empty() or _current.get("side", "") != "party" or not act.has("power"):
 		_boost_box.visible = false
+		_boost = {}
+		_menu_desc.visible = true
+		_menu_desc.size.y = 84
 		return
 	var n := _attack_numbers(_current, act, t)
+	_boost = {"n": n, "act": act, "target": t}
 	_boost_box.visible = true
-	_boost_total.text = "BOOST %+d%%" % int(n["pct"])
-	_boost_dmg.text = ("HITS FOR %d" if not t.is_empty() else "DAMAGE ~%d") % int(n["dmg"])
-	_boost_lines.text = "\n".join(n["lines"]) + ("" if not t.is_empty() else "\n(before DEFENSE)")
+	_boost_box.queue_redraw()
+	_menu_desc.visible = t.is_empty()
+	_menu_desc.size.y = 56
 
 
 ## Returns the picked combatant, or null if the player backed out. start = index the arrow starts on.
@@ -3091,17 +3243,29 @@ func _choose_target(pool: Array, start := 0) -> Variant:
 	return null if i < 0 else _targets[i]
 
 
+## Where the target hand points: just left of the fighter, at chest height.
+func _hand_spot(t: Dictionary) -> Vector2:
+	var top := float(t["top"])
+	var feet := float(t["y"])
+	return Vector2(roundf(float(t["x"]) - 26.0 - 30.0 * float(t["s"]) / (2.5 if t["side"] == "enemy" else 0.8)), roundf(lerpf(top, feet, 0.38)))
+
+
 func _place_arrow() -> void:
 	var t: Dictionary = _targets[_index]
-	_arrow.position = Vector2(t["x"], t["top"] - 82.0)
+	_arrow.position = _hand_spot(t)
 	_arrow.visible = true
 	_desc_title.text = t["name"]
+	_fit_tab(_desc_tab, _desc_title)
 	_menu_desc.text = "HP %d/%d    ATTACK %d    DEFENSE %d    INTELLECT %d    STAMINA %d" % [t["hp"], t["max"], t["atk"], t["def"], t["int"], t["spd"]]
 	_desc_cost.text = "DOWN" if t["down"] else ""
+	_desc_cost.add_theme_color_override("font_color", Blue.DOWN)
 	_show_boost(_aiming if t["side"] == "enemy" else {}, t)
 
 
 func _process(_delta: float) -> void:
+	if _turn_tab and _turn_label.text != _turn_tab_text:
+		_turn_tab_text = _turn_label.text
+		_fit_tab(_turn_tab, _turn_label)
 	if _choosing == "":
 		return
 	if _choosing == "menu":
@@ -3120,7 +3284,7 @@ func _process(_delta: float) -> void:
 			_choosing = ""
 			_picked.emit(-1)
 	elif _choosing == "target":
-		_arrow.position.y = _targets[_index]["top"] - 82.0 + sin(Time.get_ticks_msec() / 120.0) * 5.0
+		_arrow.position.x = _hand_spot(_targets[_index]).x + sin(Time.get_ticks_msec() / 120.0) * 4.0
 		if _just(&"move_left") or _just(&"ui_left") or _just(&"move_up"):
 			_index = wrapi(_index - 1, 0, _targets.size())
 			_place_arrow()
