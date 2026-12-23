@@ -99,6 +99,8 @@ const ENEMY_ART := {
 			"run": ["res://assets/enemies/mabel_run.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
 			# warming up with Kevius at the volleyball bin: forearm bump, faces right (no ball drawn)
 			"warmup": ["res://assets/enemies/mabel_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
+			# fleeing when Anne Hacket walks in: panicked sprint, faces right
+			"run_scared": ["res://assets/enemies/mabel_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
 		},
 		"moves": {"SPIKE": ["serve", 4]},
 	},
@@ -114,6 +116,8 @@ const ENEMY_ART := {
 			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# warming up with Mabel at the volleyball bin: overhead set, faces LEFT (no ball drawn)
 			"warmup": ["res://assets/enemies/kevius_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
+			# fleeing when Anne Hacket walks in: panicked sprint, faces right
+			"run_scared": ["res://assets/enemies/kevius_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
 		},
 		"moves": {"SERVE": ["serve", 4]},
 	},
