@@ -469,9 +469,9 @@ func _veil(ci: Control) -> void:
 
 
 func _side(ci: Control, pick: int) -> void:
-	var r := Rect2(774, 16, 236, 196)
+	var r := Rect2(774, 16, 236, 154)
 	UI.panel(ci, T, r)
-	var rows := ["PARTY", "ITEMS", "JOURNAL", "OPTIONS"]
+	var rows := ["PARTY", "ITEMS", "OPTIONS"]
 	for i in rows.size():
 		var rr := Rect2(r.position.x + 12, r.position.y + 14 + i * 42, r.size.x - 24, 38)
 		var selected := i == pick
@@ -479,7 +479,7 @@ func _side(ci: Control, pick: int) -> void:
 			UI.select(ci, T, rr)
 		var col: Color = T["sel_text"] if selected else (T["text"] if i < 2 else T["dim"])
 		UI.head(ci, T, rr.position.x + 16, rr.position.y + (10 if T["head_font"] == "press" else 3), rows[i], col)
-	var b := Rect2(774, 222, 236, 108)
+	var b := Rect2(774, 180, 236, 108)
 	UI.panel(ci, T, b)
 	var y := b.position.y + 16
 	for row in [["silver", "SILVER", "4"], ["arrow", "ARROWS", "3"]]:
@@ -487,7 +487,7 @@ func _side(ci: Control, pick: int) -> void:
 		UI.text(ci, T, b.position.x + 58, y + 4, row[1], 0, T["label"])
 		UI.text(ci, T, b.position.x, y + 4, row[2], 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 18)
 		y += 40
-	var p := Rect2(774, 340, 236, 244)
+	var p := Rect2(774, 298, 236, 286)
 	UI.panel(ci, T, p)
 	UI.text(ci, T, p.position.x + 16, p.position.y + 16, "LOCATION", T["small_fs"], T["dim"])
 	UI.head(ci, T, p.position.x + 16, p.position.y + 38, "LOCKER ROOM")
