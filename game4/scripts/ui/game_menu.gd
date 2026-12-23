@@ -30,6 +30,9 @@ var _tab := 0                  # 0 party, 1 items
 var _page := ""                # "" = the tab's list, else a party member's id
 var _index := 0
 var _stat_index := 0
+## On someone's page (not spending points) A/D moves the cursor between the stats and the moves list.
+var _on_moves := false
+var _move_index := 0
 var _pending: Dictionary = {}
 var _cv: Control
 var T: Dictionary = UI.PAL
@@ -160,8 +163,8 @@ func _keys() -> Array:
 		if RPG.points_of(_page) > 0 and _upgrade_on:
 			return ["W/S  STAT", "D  ADD   A  REMOVE", "U  LEVEL UP"] + ([] if tutorial else ["I  BACK OUT"])
 		if RPG.points_of(_page) > 0:
-			return ["W/S  STAT", "U  UPGRADE"] + ([] if tutorial else ["I  BACK"])
-		return ["W/S  STAT", "I  BACK"]
+			return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "U  UPGRADE"] + ([] if tutorial else ["I  BACK"])
+		return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "I  BACK"]
 	if _tab == 0:
 		return ["W/S  MOVE", "U  OPEN", "A/D  TAB", "I / TAB  CLOSE"]
 	return ["W/S  MOVE", "A/D  TAB", "I / TAB  CLOSE"]
@@ -353,7 +356,8 @@ func _draw_member(id: String) -> void:
 	UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
 	UI.head(ci, T, x + 276, y, str(RPG.level_of(id)))
 	_pools(x + 330, y + 6, 260, id, 24.0)
-	UI.para(ci, T, x, y + 56, RPG.bio(id), 316, T["small_fs"], T["text"], 19)
+	UI.scroll_text(ci, T, Rect2(x, y + 56, 316, 76), Array(UI.lines(T, RPG.bio(id), 316, T["small_fs"])),
+		T["small_fs"], T["text"], 19.0, (Time.get_ticks_msec() - _page_t0) / 1000.0)
 	# the stats
 	var pts := RPG.points_of(id)
 	var used := 0
@@ -363,7 +367,7 @@ func _draw_member(id: String) -> void:
 	var sr := Rect2(14, 174, 432, 410)
 	UI.panel(ci, T, sr)
 	_hl_rects["upgrade"] = sr.grow(4)
-	UI.head(ci, T, sr.position.x + inner + 10, sr.position.y + inner + 6, "STATS", T["label"])
+	UI.head(ci, T, sr.position.x + inner + 10, sr.position.y + inner + 6, "STATS", T["accent"] if (can or not _on_moves) else T["label"])
 	if pts > 0:
 		var note := ("%d POINTS LEFT" % (pts - used)) if can else ("LEVEL UP!  %d POINTS" % pts)
 		UI.text(ci, T, sr.position.x, sr.position.y + inner + 8, note, T["small_fs"], Color(T["good"], 1.0 if can else _pulse()), HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - inner - 12)
@@ -413,33 +417,49 @@ func _draw_moves(m: Dictionary) -> void:
 	var mr := Rect2(454, 174, 312, 410)
 	UI.panel(ci, T, mr)
 	_hl_rects["moves"] = mr.grow(4)
-	UI.head(ci, T, mr.position.x + inner + 10, mr.position.y + inner + 6, "MOVES", T["label"])
-	var y := mr.position.y + 50
-	for mv: Dictionary in m["moves"]:
+	UI.head(ci, T, mr.position.x + inner + 10, mr.position.y + inner + 6, "MOVES", T["label"] if not _on_moves else T["accent"])
+	var moves: Array = m["moves"]
+	if moves.is_empty():
+		return
+	var cur := clampi(_move_index, 0, moves.size() - 1)
+	# the list scrolls: MOVE_ROWS at a time, the picked one always in view
+	var first := clampi(cur - (MOVE_ROWS - 1), 0, maxi(0, moves.size() - MOVE_ROWS))
+	first = mini(first, cur)
+	var y0 := mr.position.y + 48
+	for row in mini(MOVE_ROWS, moves.size() - first):
+		var i := first + row
+		var mv: Dictionary = moves[i]
+		var rr := Rect2(mr.position.x + 12, y0 + row * 38, mr.size.x - 24, 34)
+		var sel := i == cur
+		if sel and _on_moves:
+			UI.select(ci, T, rr)
+		elif sel:
+			UI.ring(ci, rr, T["inset_line"])
 		var name := String(mv["name"])
 		var ic := String(MOVE_ICONS.get(name, ""))
 		if ic == "" and mv.get("kind", "") == "magic":
 			ic = String(mv.get("id", ""))
-		var tx := mr.position.x + 18
 		if ic != "" and UI.tex("res://assets/icons/%s_16.png" % ic) != null:
-			UI.icon(ci, ic, tx - 2, y, 16, 2.0)
-		UI.text(ci, T, tx + 40, y + 4, name, 0, T["text"])
+			UI.icon(ci, ic, rr.position.x + 6, rr.position.y + 1, 16, 2.0)
+		UI.text(ci, T, rr.position.x + 46, rr.position.y + 5, name, 0, T["sel_text"] if sel and _on_moves else T["text"])
 		var cost := _move_cost(mv)
-		UI.text(ci, T, mr.position.x, y + 6, cost[0], T["small_fs"], cost[1], HORIZONTAL_ALIGNMENT_RIGHT, mr.size.x - 20)
-		var pw := int(mv.get("power", 0))
-		var ds := String(mv.get("desc", "")).replace(" Power %d." % pw, "").replace(" %d BASE POWER." % pw, "")
-		if mv.has("power"):
-			ds = "%d BASE POWER.  %s" % [pw, ds]
-		var lines := UI.lines(T, ds, mr.size.x - 76, int(T["small_fs"]))
-		y += 28
-		for ln in lines:
-			if y > mr.end.y - 30:
-				break
-			UI.text(ci, T, tx + 40, y, ln, T["small_fs"], T["dim"])
-			y += 17
-		y += 10
-		if y > mr.end.y - 40:
-			break
+		UI.text(ci, T, rr.position.x, rr.position.y + 7, cost[0], T["small_fs"], T["sel_text"] if sel and _on_moves else cost[1], HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+	if first > 0:
+		UI.tri(ci, mr.end.x - 24, mr.position.y + 28, 6, T["accent"], false)
+	if first + MOVE_ROWS < moves.size():
+		UI.tri(ci, mr.end.x - 24, y0 + MOVE_ROWS * 38 + 2, 6, T["accent"])
+	# what the picked move does; a long one scrolls with it (W/S past the last line)
+	var dr := Rect2(mr.position.x + 12, mr.end.y - 150, mr.size.x - 24, 138)
+	UI.inset(ci, T, dr)
+	var mv: Dictionary = moves[cur]
+	var pw := int(mv.get("power", 0))
+	var ds := String(mv.get("desc", "")).replace(" Power %d." % pw, "").replace(" %d BASE POWER." % pw, "")
+	var lines := Array(UI.lines(T, ds, dr.size.x - 28, int(T["small_fs"])))
+	if mv.has("power"):
+		lines.push_front("%d BASE POWER" % pw)
+	var cols := [T["label"]] if mv.has("power") else []
+	UI.scroll_text(ci, T, Rect2(dr.position.x + 14, dr.position.y + 10, dr.size.x - 28, dr.size.y - 20), lines,
+		int(T["small_fs"]), T["text"], 19.0, (Time.get_ticks_msec() - _desc_t0) / 1000.0, cols)
 
 
 ## Spending points: what changes, the keys.
@@ -470,6 +490,9 @@ func _draw_levelup(id: String, left: int) -> void:
 
 
 const ITEM_ROWS := 12
+const MOVE_ROWS := 5
+var _desc_t0 := 0
+var _page_t0 := 0
 
 func _draw_items() -> void:
 	var ci := _cv
@@ -533,7 +556,8 @@ func _draw_items() -> void:
 				tag = "AMMO: BEN'S LONGBOW"
 				tc = Color(1, 0.8, 0.5)
 	UI.text(ci, T, x, y + 4, "%s  -  x%d" % [tag, int(RPG.items[item])], T["small_fs"], tc)
-	UI.para(ci, T, x, y + 36, String(info.get("desc", "")), d.size.x - 44, 0, T["text"], 24)
+	UI.scroll_text(ci, T, Rect2(x, y + 36, d.size.x - 44, d.end.y - y - 52), Array(UI.lines(T, String(info.get("desc", "")), d.size.x - 44)),
+		0, T["text"], 24.0, (Time.get_ticks_msec() - _desc_t0) / 1000.0)
 
 
 # ------------------------------------------------------------------ input
@@ -567,18 +591,26 @@ func _move(d: int) -> void:
 	if tutorial and not ("move" in allow or ("spend" in allow and _page != "")):
 		return
 	Game.play_select()
-	if _page != "":
+	if _page != "" and _on_moves and not (_upgrade_on and RPG.points_of(_page) > 0):
+		_move_index = wrapi(_move_index + d, 0, maxi(1, RPG.member(_page)["moves"].size()))
+		_desc_t0 = Time.get_ticks_msec()
+	elif _page != "":
 		_stat_index = wrapi(_stat_index + d, 0, RPG.STATS.size())
 	elif _tab == 0:
 		_index = wrapi(_index + d, 0, _party_ids().size())
 	else:
 		_index = wrapi(_index + d, 0, maxi(1, _item_list().size()))
+		_desc_t0 = Time.get_ticks_msec()
 	_redraw()
 
 
 func _side(d: int) -> void:
 	if _page != "":
 		if RPG.points_of(_page) <= 0 or not _upgrade_on:
+			if not tutorial:
+				_on_moves = not _on_moves
+				Game.play_select()
+				_redraw()
 			return
 		var k: String = RPG.STATS[_stat_index]
 		var used := 0
@@ -625,6 +657,10 @@ func _ok() -> void:
 		_page = _party_ids()[_index]
 		_pending = {}
 		_stat_index = 0
+		_on_moves = false
+		_move_index = 0
+		_page_t0 = Time.get_ticks_msec()
+		_desc_t0 = Time.get_ticks_msec()
 		Game.play_select()
 		_redraw()
 		picked.emit(_page)

@@ -190,6 +190,27 @@ static func para(ci: CanvasItem, T: Dictionary, x: float, y: float, s: String, w
 	return y
 
 
+## Text in a box that may hold more than fits: it shows what fits and, after a pause, scrolls a line
+## at a time to the end, then starts over (t: seconds since the text was put up). Small arrows
+## say there's more above or below. cols: one colour per line, or empty for col.
+static func scroll_text(ci: CanvasItem, T: Dictionary, r: Rect2, lines: Array, fs: int, col: Color,
+		lh: float, t: float, cols: Array = []) -> void:
+	var fit := maxi(1, int(r.size.y / lh))
+	var over := maxi(0, lines.size() - fit)
+	var top := 0
+	if over > 0:
+		var cycle := 2.0 + over * 1.4 + 2.0
+		var k := fmod(t, cycle)
+		top = clampi(int((k - 2.0) / 1.4) + 1, 0, over) if k > 2.0 else 0
+	for i in mini(fit, lines.size() - top):
+		var c: Color = cols[top + i] if top + i < cols.size() else col
+		text(ci, T, r.position.x, r.position.y + i * lh, String(lines[top + i]), fs, c)
+	if top > 0:
+		tri(ci, r.end.x - 4, r.position.y + 4, 5, T["dim"], false)
+	if top < over:
+		tri(ci, r.end.x - 4, r.end.y - 6, 5, T["dim"])
+
+
 ## A gauge: dark track, a gradient fill made of 2px columns, and an optional ghost chunk (a preview).
 static func bar(ci: CanvasItem, T: Dictionary, r: Rect2, v: float, m: float, pair: Array,
 		ghost := 0.0, blink := false) -> void:

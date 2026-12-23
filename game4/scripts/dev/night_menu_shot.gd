@@ -38,6 +38,17 @@ func _go() -> void:
 	menu._upgrade_on = false
 	menu._stat_index = 2
 	await _shot(menu, "2_member")
+	var mv: Array = rpg.member("joseph")["moves"]
+	var keep := mv.duplicate(true)
+	for k in 5:
+		mv.append({"name": "TEST MOVE %d" % (k + 1), "kind": "physical", "stamina": 1, "power": 2, "desc": "A long test description to check that a move that says a lot scrolls inside its box instead of running out of the panel, line after line after line, and keeps going for a while yet."})
+	menu._on_moves = true
+	menu._move_index = 8
+	menu._desc_t0 = Time.get_ticks_msec() - 7000
+	await _shot(menu, "2b_moves_scroll")
+	mv.clear()
+	mv.append_array(keep)
+	menu._on_moves = false
 	menu._upgrade_on = true
 	menu._pending = {"atk": 1}
 	menu._stat_index = 2

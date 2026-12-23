@@ -400,10 +400,25 @@ func _detail(o: Dictionary, mode: String) -> void:
 	if act.has("power") and bt._current.get("side", "") == "party":
 		var pw := int(act["power"])
 		desc = desc.replace(" %d BASE POWER." % pw, "").replace(" Power %d." % pw, "")
-		UI.para(self, T, x + 250, y + 2, desc, DETAIL.end.x - x - 262, T["small_fs"], T["text"], 20)
+		UI.scroll_text(self, T, Rect2(x + 250, y + 2, DETAIL.end.x - x - 262, 60), Array(UI.lines(T, desc, DETAIL.end.x - x - 262, T["small_fs"])),
+			T["small_fs"], T["text"], 20.0, _desc_age(o))
 		_forecast_box(act, t if (not t.is_empty() and t["side"] == "enemy") else {})
 	else:
-		UI.para(self, T, x, y + 58, desc, DETAIL.size.x - 2 * inner - 24, 0, T["text"], 24)
+		UI.scroll_text(self, T, Rect2(x, y + 58, DETAIL.size.x - 2 * inner - 24, DETAIL.end.y - y - 66), Array(UI.lines(T, desc, DETAIL.size.x - 2 * inner - 24)),
+			0, T["text"], 24.0, _desc_age(o))
+
+
+## Seconds the detail panel has shown this pick (its description scrolls when it's long).
+var _desc_key := ""
+var _desc_since := 0
+
+
+func _desc_age(o: Dictionary) -> float:
+	var k := String(o.get("name", ""))
+	if k != _desc_key:
+		_desc_key = k
+		_desc_since = Time.get_ticks_msec()
+	return (Time.get_ticks_msec() - _desc_since) / 1000.0
 
 
 func _subtitle(o: Dictionary) -> String:
