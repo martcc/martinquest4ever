@@ -781,8 +781,25 @@ func _freed() -> void:
 		level._party.add_child(a)
 		level._party.move_child(a, 0)   # behind the party, so they pass behind them on the way back
 	await get_tree().create_timer(0.6).timeout
-	_actor_walk(kev, right + 230.0, 260.0, &"run" if kev.sprite_frames.has_animation(&"run") else &"walk")
-	await _actor_walk(mabel, right + 140.0, 260.0, &"run" if mabel.sprite_frames.has_animation(&"run") else &"walk")
+	var mx := right + 140.0
+	var kx := right + 230.0
+	if kx > 1590.0 and mx < 1900.0:   # not on top of the star player's body (bg x 408-468)
+		mx = right + 105.0             # they run past her and stop between her and the party
+		kx = mx + 85.0
+		if kx > 1625.0:                # no room on this side: just past her instead
+			mx = 1910.0
+			kx = 2000.0
+	# Frame everyone: the camera eases over to the middle of the party and the two of them.
+	var left := INF
+	for m: PartyMember in party:
+		left = minf(left, m.position.x)
+	var focus := Node2D.new()
+	focus.position.x = cam.position.x
+	level.add_child(focus)
+	level.cam_focus = focus
+	create_tween().tween_property(focus, "position:x", (left + kx) / 2.0, 1.2).set_trans(Tween.TRANS_SINE)
+	_actor_walk(kev, kx, 260.0, &"run" if kev.sprite_frames.has_animation(&"run") else &"walk")
+	await _actor_walk(mabel, mx, 260.0, &"run" if mabel.sprite_frames.has_animation(&"run") else &"walk")
 	while kev.animation != &"idle":
 		await get_tree().process_frame
 	await level.say_lines([
@@ -837,10 +854,6 @@ func _freed() -> void:
 	_actor_walk(mabel, 520.0, 170.0)
 	_actor_walk(kev, 660.0, 170.0)
 	# The busted doors on the left light up: the way into the rest of the school.
-	var focus := Node2D.new()
-	focus.position.x = cam.position.x
-	level.add_child(focus)
-	level.cam_focus = focus
 	var pan := create_tween()
 	pan.tween_property(focus, "position:x", 140.0, 1.4).set_trans(Tween.TRANS_SINE)
 	await pan.finished
