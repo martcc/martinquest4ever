@@ -4,7 +4,9 @@ extends Node
 ##
 ## A tree is {"speaker", "nodes": {id: node}}. The conversation starts at "root".
 ## A node:
-##   "lines":   [[speaker, text], ...]        said first ("player" is the leader)
+##   "lines":   [[speaker, text], ...]        said first ("player" is the leader). A speaker written
+##                                            "ben/sanjeev" is the first of them who isn't leading,
+##                                            and "{leader}" in a line is the leader's name
 ##   "options": [{"id", "text", "to"}, ...]  what the leader can say next; "to" is the node it leads
 ##                                            to (defaults to the option's own id); "if": [flags]
 ##                                            shows it only once any of those flags is set
@@ -47,12 +49,13 @@ func run(id: String) -> String:
 	while true:
 		var node: Dictionary = tree["nodes"].get(at, {})
 		RPG.set_flag("talk/%s/seen/%s" % [tree_id, at])
-		if node.get("suspense", false) and not node.get("lines", []).is_empty():
-			await _suspense(node["lines"][0])
-			await level.say_lines(node["lines"].slice(1))
+		var lines := _for_leader(node.get("lines", []))
+		if node.get("suspense", false) and not lines.is_empty():
+			await _suspense(lines[0])
+			await level.say_lines(lines.slice(1))
 			_music(true)
 		else:
-			await level.say_lines(node.get("lines", []))
+			await level.say_lines(lines)
 		for t in node.get("trim", []):
 			RPG.set_flag("talk/%s/trim/%s" % [tree_id, t])
 		if node.has("busy"):
@@ -112,6 +115,28 @@ func _music(on: bool) -> void:
 		return
 	var tw := amb.create_tween()
 	tw.tween_property(amb, "volume_db", level._amb_db if on else -60.0, 0.4 if on else 0.25)
+
+
+## The lines as this leader hears them: "ben/sanjeev" becomes the first of those who isn't the
+## leader, and "{leader}" in the text becomes the leader's name (Ben, Sanjeev, Joseph).
+func _for_leader(raw: Array) -> Array:
+	var lead := String(level.player.id)
+	var lead_name := String(Game.PARTY_INFO.get(lead, {"name": lead})["name"]).capitalize()
+	var out: Array = []
+	for l: Array in raw:
+		var line := l.duplicate()
+		var who := String(line[0])
+		if "/" in who:
+			var picks := who.split("/")
+			who = picks[picks.size() - 1]
+			for p: String in picks:
+				if p != lead:
+					who = p
+					break
+			line[0] = who
+		line[1] = String(line[1]).replace("{leader}", lead_name)
+		out.append(line)
+	return out
 
 
 func _busy_line() -> String:

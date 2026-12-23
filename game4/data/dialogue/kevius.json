@@ -34,7 +34,14 @@
 				{"id": "AAAB", "text": "“Uhh, yeah hahaha got you!”"}
 			]
 		},
-		"AAAA": {"lines": [["kevius", "Alright, seriously. Cut it out, I’m busy."]], "trim": ["A", "B", "C"], "busy": "I’m busy."},
+		"AAAA": {
+			"lines": [
+				["kevius", "Alright, seriously. Cut it out, I’m busy."],
+				["ben/sanjeev", "Great job {leader}, you really are a master detective."],
+				["ben/sanjeev", "What happened to playing our cards close to our chest?"]
+			],
+			"trim": ["A", "B", "C"], "busy": "I’m busy."
+		},
 		"AAAB": {"lines": [["kevius", "Oh, hahaha. Yeah that makes sense."]], "trim": ["A"]},
 		"AAB": {"lines": [["kevius", "Alright man."]], "trim": ["A"]},
 		"B": {
