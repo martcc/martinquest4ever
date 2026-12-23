@@ -89,7 +89,6 @@ const ENEMY_ART := {
 			"down": ["res://assets/enemies/mabel_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
 			# worried, scared sprint off screen when STAR PLAYER shows up
-			"run_scared": ["res://assets/enemies/mabel_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 80.0, true],
 			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# gym encounter: chilling with hands behind her back (faces the camera), freaking out (loop),
 			# snapping back upright at the whistle (plays once, ends standing), and a sprint (faces right)
@@ -112,7 +111,6 @@ const ENEMY_ART := {
 			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
 			# worried, scared sprint off screen when STAR PLAYER shows up
-			"run_scared": ["res://assets/enemies/kevius_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 80.0, true],
 			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# warming up with Mabel at the volleyball bin: overhead set, faces LEFT (no ball drawn)
 			"warmup": ["res://assets/enemies/kevius_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
@@ -1679,8 +1677,9 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				monkey_turns = 0
 				(t["node"] as Node2D).modulate = Color.WHITE
 			_say("%s is knocked out!" % t["name"])
-			if data.get("wipe_black", false) and _alive(party).is_empty():
+			if _alive(party).is_empty() and not data.get("tutorial", false):
 				_blackout(true)   # the last one standing just went down: lights out at once
+				_death_sound()
 		else:
 			var node: Node2D = t["node"]
 			var tw := create_tween().set_parallel()
@@ -2169,8 +2168,17 @@ func _blackout(on: bool) -> void:
 	_black.color = Color.BLACK
 	_black.size = Vector2(1024, 600)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_black.z_index = 900   # over the fighters and their name tags too
 	add_child(_black)
 	move_child(_black, _stage.get_index() + 1)
+
+
+## The high school game's death sound (Springtrap), played the moment the last one goes down.
+func _death_sound() -> void:
+	var sfx := AudioStreamPlayer.new()
+	sfx.stream = load("res://assets/gameover/death.mp3")
+	add_child(sfx)
+	sfx.play()
 
 
 ## A big moment: the stage shakes and flashes white.
@@ -2777,29 +2785,31 @@ func _victory() -> void:
 		xp += int(RPG.stats["enemies"][e["id"]].get("xp", 0))
 	xp += _bonus_xp
 	var ups := RPG.give_xp(xp)
-	var loot := ""
+	# Loot: what the fight's "loot" lists, then the arrows found again.
+	var found: Array = []
+	for pair: Array in data.get("loot", []):
+		RPG.add_item(String(pair[0]), int(pair[1]))
+		found.append([String(pair[0]), int(pair[1]), ""])
 	for item: String in _arrows_shot:
-		# Each arrow shot has its own roll to be found again: "recover" in its item entry (plain
-		# arrows 0.5; rarer arrows lower).
-		var chance := float(RPG.stats["items"].get(item, {}).get("recover", 0.5))
-		var back := 0
-		for k in int(_arrows_shot[item]):
-			if randf() < chance:
-				back += 1
+		var back := _arrows_back(item, int(_arrows_shot[item]))
 		if back > 0:
 			RPG.add_item(item, back)
-			loot += "   %d %s (RECOVERED)" % [back, (item + ("S" if back != 1 else "")).to_upper()]
+			found.append([item, back, "(recovered)"])
 	_arrows_shot = {}
 	# MANA carries over to the next fight (only a long rest or a potion refills it).
 	for p in party:
 		RPG.set_mana(p["id"], int(p["mana"]))
-	_say("VICTORY!   +%d XP%s" % [xp, loot])
-	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s" % [round_no, xp, ups])
+	_say("VICTORY!   +%d XP" % xp)
+	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s, loot %s" % [round_no, xp, ups, found])
 	await _wait(1.4)
 	if not ups.is_empty():
 		var names: Array = ups.map(func(id: String) -> String: return RPG.member(id)["name"])
 		_say("LEVEL UP: %s!   Open the menu (TAB) to spend the points." % ", ".join(names))
 		await _wait(2.0)
+	if not found.is_empty():
+		_hide_menu()
+		await _loot_screen(found)
+		await level.say_lines(_story_lines(data.get("after_loot", [])))
 	await level.say_lines(data.get("win", []))
 	_hide_menu()
 	await Game.fade_to(1.0, 0.5)
@@ -2808,9 +2818,101 @@ func _victory() -> void:
 	Game.fade_to(0.0, 0.5)
 
 
+## Lines from the data, ready for say_lines: "{leader}" becomes whoever the player is, and a line
+## written as {"if": flag, "line": [...]} or {"unless": flag, "line": [...]} only plays when that
+## flag is (or isn't) set.
+func _story_lines(raw: Array) -> Array:
+	var out: Array = []
+	for l: Variant in raw:
+		var line: Array
+		if l is Dictionary:
+			if l.has("if") and not RPG.has_flag(String(l["if"])):
+				continue
+			if l.has("unless") and RPG.has_flag(String(l["unless"])):
+				continue
+			line = (l["line"] as Array).duplicate()
+		else:
+			line = (l as Array).duplicate()
+		if line[0] == "{leader}":
+			line[0] = level.player.id
+		out.append(line)
+	return out
+
+
+## How many of the `shot` arrows of one kind are found again after a won fight. Each arrow gets
+## its own roll at the item's "recover" chance (plain arrows 0.5, rarer ones lower), and at most
+## half of them come back (rounded down, but a single arrow can still be found).
+func _arrows_back(item: String, shot: int) -> int:
+	var chance := float(RPG.stats["items"].get(item, {}).get("recover", 0.5))
+	var back := 0
+	for k in shot:
+		if randf() < chance:
+			back += 1
+	return mini(back, maxi(1, shot / 2))
+
+
+## "LOOT FOUND": each item with its icon and count, until the player presses a button.
+func _loot_screen(found: Array) -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.size = Vector2(1024, 600)
+	dim.z_index = 1000   # over the fighters and their name tags
+	add_child(dim)
+	var h := 64.0 + found.size() * 40.0 + 34.0
+	var box := Panel.new()
+	box.add_theme_stylebox_override("panel", _panel_style(Color(0.95, 0.8, 0.3)))
+	box.size = Vector2(540, h)
+	box.position = Vector2(512 - 270, 280 - h / 2.0)
+	dim.add_child(box)
+	var title := _label(Vector2(0, 12), Vector2(540, 30), 20, box)
+	title.text = "LOOT FOUND"
+	title.add_theme_color_override("font_color", Color(0.95, 0.8, 0.3))
+	for i in found.size():
+		var item := String(found[i][0])
+		var n := int(found[i][1])
+		var y := 56.0 + i * 40.0
+		var info: Dictionary = RPG.stats["items"].get(item, {})
+		var icon_path := "res://assets/items/%s.png" % (str(info.get("icon", "")) if item != "Silver" else "silver")
+		if ResourceLoader.exists(icon_path):
+			var ic := TextureRect.new()
+			ic.texture = load(icon_path)
+			ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.size = Vector2(32, 32)
+			ic.position = Vector2(40, y)
+			box.add_child(ic)
+		var l := _label(Vector2(84, y), Vector2(440, 32), 16, box)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var shown := item
+		if n != 1 and item != "Silver" and not item.ends_with("s"):
+			shown += "s"
+		l.text = "%dx %s %s" % [n, shown, String(found[i][2])]
+	var hint := _label(Vector2(0, h - 30), Vector2(540, 22), 11, box)
+	hint.text = "PRESS U TO CONTINUE"
+	hint.modulate = Color(1, 1, 1, 0.7)
+	if Game.autopilot:
+		await _wait(1.5)
+	else:
+		await _wait(0.4)
+		while not (_just(&"confirm") or _just(&"interact") or _just(&"ui_accept")):
+			await get_tree().process_frame
+	dim.queue_free()
+
+
+## The party is wiped out: lights out, the death sound, then the game over countdown (copied from
+## the high school game), which shows everyone who was in this fight beaten up. CONTINUE there puts
+## the party back where they last entered a room.
 func _defeat() -> void:
-	if data.get("wipe_black", false):
+	if not data.get("tutorial", false):
 		_blackout(true)
+		move_child(_black, get_child_count() - 1)   # over the log and menus too
+		_hide_menu()
+		_say("")
+		Game.log_beat("battle: party wiped in round %d, game over" % round_no)
+		await _wait(3.0)
+		GameOverScreen.party = party.map(func(p: Dictionary) -> String: return String(p["id"]))
+		Game.change_scene("res://scenes/game_over.tscn", 0.0, 0.3)
+		return
 	_say("THE PARTY HAS FALLEN.   PRESS U TO TRY THE FIGHT AGAIN")
 	Game.log_beat("battle: party wiped in round %d" % round_no)
 	_turn_portrait.set_who("")

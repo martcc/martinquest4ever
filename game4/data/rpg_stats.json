@@ -220,9 +220,9 @@
 			"icon": "arrow",
 			"arrow": true,
 			"power": 5,
-			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight, each one he shot has a 50% chance of being found again.",
+			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight, each one he shot has a 50% chance of being found again, but never more than half of them.",
 			"recover": 0.5,
-			"_about": "Arrow items: \"recover\" is the chance (0 to 1) that each arrow shot is found again after a won fight. Plain 0.5; give rarer arrows less (e.g. 0.35, 0.2)."
+			"_about": "Arrow items: \"recover\" is the chance (0 to 1) that each arrow shot is found again after a won fight, rolled per arrow; at most half of each kind come back (a single one still can). Plain 0.5; give rarer, stronger or effect arrows less (e.g. 0.35, 0.2)."
 		},
 		"Small Health Potion": {
 			"icon": "potion",
@@ -233,6 +233,14 @@
 		"Office Key": {
 			"icon": "key",
 			"desc": "Coach O'Connor had it on him. It opens the locked door in Dr. Parshall's office."
+		},
+		"Shiny Silver Whistle": {
+			"icon": "whistle",
+			"desc": "Coach O'Connor's shiny silver whistle. He said he cast a mind binding spell through it."
+		},
+		"Coach O'Connor's Key Ring": {
+			"icon": "key_ring",
+			"desc": "Coach O'Connor's key ring."
 		}
 	},
 	"enemies": {
@@ -481,7 +489,49 @@
 					]
 				}
 			},
-			"wipe_black": true
+			"wipe_black": true,
+			"loot": [
+				[
+					"Small Health Potion",
+					2
+				],
+				[
+					"Silver",
+					4
+				],
+				[
+					"Shiny Silver Whistle",
+					1
+				],
+				[
+					"Coach O'Connor's Key Ring",
+					1
+				]
+			],
+			"after_loot": [
+				[
+					"{leader}",
+					"Coach O'Connor's Key Ring!"
+				],
+				[
+					"{leader}",
+					"It's only for stuff around the gym and the SAC..."
+				],
+				{
+					"if": "gym/rubble_dug",
+					"line": [
+						"{leader}",
+						"Wait... the tunnel to the SAC!"
+					]
+				},
+				{
+					"unless": "gym/rubble_dug",
+					"line": [
+						"{leader}",
+						"Maybe we should look around and see if we can open anything with it before we move on."
+					]
+				}
+			]
 		},
 		"gym_spar": {
 			"enemies": [

@@ -272,6 +272,23 @@ func save_path() -> String:
 	return AUTOPILOT_SAVE_PATH if autopilot else SAVE_PATH
 
 
+## The checkpoint: a copy of the save made each time the player enters a room. After a lost
+## fight the game over screen puts it back, so CONTINUE starts from that room as it was then.
+func checkpoint_path() -> String:
+	return save_path().replace(".cfg", "_checkpoint.cfg")
+
+
+func write_checkpoint() -> void:
+	write_save(checkpoint_path())
+
+
+## Makes the checkpoint the current save again. False if there is none yet.
+func restore_checkpoint() -> bool:
+	if not FileAccess.file_exists(checkpoint_path()):
+		return false
+	return load_save_file(checkpoint_path())
+
+
 func _load() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path()) == OK:
