@@ -2851,51 +2851,90 @@ func _arrows_back(item: String, shot: int) -> int:
 	return mini(back, maxi(1, shot / 2))
 
 
-## "LOOT FOUND": each item with its icon and count, until the player presses a button.
+## "LOOT FOUND": each item with its icon and count. The box is always wide enough for the longest
+## line; more than LOOT_ROWS items go on pages, turned like the diary pages: E (or Enter, or right)
+## for the next page and to close after the last one, I (or left) to go back.
+const LOOT_ROWS := 6
+
 func _loot_screen(found: Array) -> void:
+	var rows: Array = []
+	for f: Array in found:
+		var item := String(f[0])
+		var n := int(f[1])
+		var shown := item
+		if item == "Silver":
+			shown = "Silver Coin" + ("s" if n != 1 else "")
+		elif n != 1 and not item.ends_with("s"):
+			shown += "s"
+		var info: Dictionary = RPG.stats["items"].get(item, {})
+		var icon := "silver" if item == "Silver" else str(info.get("icon", ""))
+		rows.append({"text": ("%dx %s %s" % [n, shown, String(f[2])]).strip_edges(), "icon": icon})
+	var pages := ceili(rows.size() / float(LOOT_ROWS))
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.size = Vector2(1024, 600)
 	dim.z_index = 1000   # over the fighters and their name tags
 	add_child(dim)
-	var h := 64.0 + found.size() * 40.0 + 34.0
+	# measure the widest line so the box always fits it
+	var probe := _label(Vector2.ZERO, Vector2(10, 10), 16, dim)
+	var font := probe.get_theme_font("font")
+	var widest := 260.0
+	for r: Dictionary in rows:
+		widest = maxf(widest, font.get_string_size(String(r["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0)
+	probe.queue_free()
+	var w := minf(84.0 + widest + 40.0, 1000.0)
+	var h := 64.0 + mini(rows.size(), LOOT_ROWS) * 40.0 + 34.0
 	var box := Panel.new()
 	box.add_theme_stylebox_override("panel", _panel_style(Color(0.95, 0.8, 0.3)))
-	box.size = Vector2(540, h)
-	box.position = Vector2(512 - 270, 280 - h / 2.0)
+	box.size = Vector2(w, h)
+	box.position = Vector2(512 - w / 2.0, 280 - h / 2.0)
 	dim.add_child(box)
-	var title := _label(Vector2(0, 12), Vector2(540, 30), 20, box)
-	title.text = "LOOT FOUND"
+	var title := _label(Vector2(0, 12), Vector2(w, 30), 20, box)
 	title.add_theme_color_override("font_color", Color(0.95, 0.8, 0.3))
-	for i in found.size():
-		var item := String(found[i][0])
-		var n := int(found[i][1])
-		var y := 56.0 + i * 40.0
-		var info: Dictionary = RPG.stats["items"].get(item, {})
-		var icon_path := "res://assets/items/%s.png" % (str(info.get("icon", "")) if item != "Silver" else "silver")
-		if ResourceLoader.exists(icon_path):
-			var ic := TextureRect.new()
-			ic.texture = load(icon_path)
-			ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ic.size = Vector2(32, 32)
-			ic.position = Vector2(40, y)
-			box.add_child(ic)
-		var l := _label(Vector2(84, y), Vector2(440, 32), 16, box)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var shown := item
-		if n != 1 and item != "Silver" and not item.ends_with("s"):
-			shown += "s"
-		l.text = "%dx %s %s" % [n, shown, String(found[i][2])]
-	var hint := _label(Vector2(0, h - 30), Vector2(540, 22), 11, box)
-	hint.text = "PRESS U TO CONTINUE"
+	var hint := _label(Vector2(0, h - 30), Vector2(w, 22), 11, box)
 	hint.modulate = Color(1, 1, 1, 0.7)
-	if Game.autopilot:
-		await _wait(1.5)
-	else:
-		await _wait(0.4)
-		while not (_just(&"confirm") or _just(&"interact") or _just(&"ui_accept")):
+	var page := 0
+	var shown_nodes: Array[Node] = []
+	while true:
+		for n in shown_nodes:
+			n.queue_free()
+		shown_nodes.clear()
+		title.text = "LOOT FOUND" + ("   %d/%d" % [page + 1, pages] if pages > 1 else "")
+		for i in range(page * LOOT_ROWS, mini(rows.size(), (page + 1) * LOOT_ROWS)):
+			var y := 56.0 + (i - page * LOOT_ROWS) * 40.0
+			var icon_path := "res://assets/items/%s.png" % String(rows[i]["icon"])
+			if ResourceLoader.exists(icon_path):
+				var ic := TextureRect.new()
+				ic.texture = load(icon_path)
+				ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				ic.size = Vector2(32, 32)
+				ic.position = Vector2(40, y)
+				box.add_child(ic)
+				shown_nodes.append(ic)
+			var l := _label(Vector2(84, y), Vector2(widest, 32), 16, box)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			l.text = String(rows[i]["text"])
+			shown_nodes.append(l)
+		var last := page >= pages - 1
+		hint.text = ("[I] BACK    " if page > 0 else "") + ("[E] CONTINUE" if last else "[E] NEXT PAGE")
+		if Game.autopilot:
+			await _wait(1.5)
+			if last:
+				break
+			page += 1
+			continue
+		await _wait(0.3)
+		var step := 0
+		while step == 0:
 			await get_tree().process_frame
+			if _just(&"interact") or _just(&"confirm") or _just(&"ui_accept") or _just(&"move_right") or _just(&"ui_right"):
+				step = 1
+			elif page > 0 and (_just(&"special") or _just(&"move_left") or _just(&"ui_left")):
+				step = -1
+		if step == 1 and last:
+			break
+		page += step
 	dim.queue_free()
 
 
