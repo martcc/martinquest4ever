@@ -331,7 +331,8 @@ func _fight_moves(ci: Control, aim := false, panels_only := false) -> void:
 	UI.text(ci, T, lr.position.x + inner + 8, lr.position.y + inner + 2, "ACTIONS  /", T["small_fs"], T["dim"])
 	var crumb := UI.width(T, "ACTIONS  / ", T["small_fs"])
 	UI.text(ci, T, lr.position.x + inner + 8 + crumb, lr.position.y + inner + 2, "PHYSICAL", T["small_fs"], T["label"])
-	var moves := [["PRAY", "pray", "FREE"], ["GLIZZY BASH", "bash", "2 STA"], ["PUNCH", "punch", "1 STA"]]
+	## Icons only for signature moves (PRAY, LONGBOW) and every spell. Plain moves stay text.
+	var moves := [["PRAY", "pray", "FREE"], ["GLIZZY BASH", "", "2 STA"], ["PUNCH", "", "1 STA"]]
 	for i in moves.size():
 		var rr := Rect2(lr.position.x + 12, lr.position.y + 38 + i * 40, lr.size.x - 24, 36)
 		var selected := i == 1
@@ -340,7 +341,8 @@ func _fight_moves(ci: Control, aim := false, panels_only := false) -> void:
 		var col: Color = T["sel_text"] if selected else T["text"]
 		if aim and not selected:
 			col = T["dim"]
-		UI.icon(ci, moves[i][1], rr.position.x + 8, rr.position.y + 2, 16, 2.0, Color.WHITE if not aim or selected else Color(1, 1, 1, 0.45))
+		if moves[i][1] != "":
+			UI.icon(ci, moves[i][1], rr.position.x + 8, rr.position.y + 2, 16, 2.0, Color.WHITE if not aim or selected else Color(1, 1, 1, 0.45))
 		UI.text(ci, T, rr.position.x + 50, rr.position.y + 6, moves[i][0], 0, col)
 		var cc: Color = T["sel_text"] if selected else (T["label"] if moves[i][2] != "FREE" else T["good"])
 		UI.text(ci, T, rr.position.x, rr.position.y + 6, moves[i][2], T["small_fs"], cc, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
@@ -349,9 +351,8 @@ func _fight_moves(ci: Control, aim := false, panels_only := false) -> void:
 	UI.panel(ci, T, dr)
 	var x := dr.position.x + inner + 10
 	var y := dr.position.y + inner + 4
-	UI.icon(ci, "bash", x, y, 24, 2.0)
-	UI.head(ci, T, x + 58, y + (6 if T["head_font"] == "press" else 0), "GLIZZY BASH")
-	UI.text(ci, T, x + 58, y + 26, "PHYSICAL  -  MELEE  -  2 STA", T["small_fs"], T["label"])
+	UI.head(ci, T, x, y + (6 if T["head_font"] == "press" else 0), "GLIZZY BASH")
+	UI.text(ci, T, x, y + 26, "PHYSICAL  -  MELEE  -  2 STA", T["small_fs"], T["label"])
 	UI.para(ci, T, x + 210 + 58, y + 2, "Bashes them over the head with the glizzy.", 200, T["small_fs"], T["text"], 20)
 	# the forecast: base, what pushes it up or down, the number
 	var fy := dr.position.y + 72
@@ -692,13 +693,14 @@ func _menu_member(ci: Control, levelup := false) -> void:
 	var mr := Rect2(454, 174, 312, 300)
 	UI.panel(ci, T, mr)
 	UI.head(ci, T, mr.position.x + inner + 10, mr.position.y + inner + 6, "MOVES", T["label"])
-	var moves := [["PRAY", "pray", "FREE"], ["GLIZZY BASH", "bash", "2 STA"], ["PUNCH", "punch", "1 STA"], ["RIZZ", "rizz", "3 MANA"]]
+	var moves := [["PRAY", "pray", "FREE"], ["GLIZZY BASH", "", "2 STA"], ["PUNCH", "", "1 STA"], ["RIZZ", "rizz", "3 MANA"]]
 	for i in moves.size():
 		var rr := Rect2(mr.position.x + 12, mr.position.y + 50 + i * 44, mr.size.x - 24, 40)
 		var sel := i == 3
 		if sel:
 			UI.select(ci, T, rr)
-		UI.icon(ci, moves[i][1], rr.position.x + 8, rr.position.y + 4, 16, 2.0)
+		if moves[i][1] != "":
+			UI.icon(ci, moves[i][1], rr.position.x + 8, rr.position.y + 4, 16, 2.0)
 		var col: Color = T["sel_text"] if sel else T["text"]
 		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, moves[i][0], 0, col)
 		var cc: Color = T["sel_text"] if sel else (T["good"] if moves[i][2] == "FREE" else (T["mana"][1] if moves[i][2].ends_with("MANA") else T["label"]))
