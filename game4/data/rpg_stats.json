@@ -396,7 +396,8 @@
 						"STAR PLAYER eats Coach O'Connor. She gets all her HP back!"
 					]
 				]
-			}
+			},
+			"lesson": "gym"
 		},
 		"gym_spar": {
 			"enemies": [
@@ -562,6 +563,13 @@
 				"line": [
 					"COACH O'CONNOR",
 					"Read the descriptions of your attacks to find out what they do."
+				]
+			},
+			{
+				"highlight": "green:stamina",
+				"line": [
+					"COACH O'CONNOR",
+					"STAMINA also sets your speed and the turn order: fighters with higher STAMINA go first."
 				]
 			},
 			{
@@ -1030,6 +1038,27 @@
 					"COACH O'CONNOR",
 					"That's the Duke Wizard for you!"
 				]
+			}
+		],
+		"gym": [
+			{
+				"highlight": "badges",
+				"line": [
+					"COACH O'CONNOR",
+					"Here's one last lesson, boys. You see these triangles with a number marking?"
+				]
+			},
+			{
+				"show": "charts",
+				"highlight": "green:stamina+badges",
+				"line": [
+					"COACH O'CONNOR",
+					"That's the turn order. The ranking is decided by the STAMINA stat of everyone in the fight."
+				]
+			},
+			{
+				"show": "no_charts",
+				"highlight": ""
 			}
 		]
 	}

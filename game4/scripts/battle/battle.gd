@@ -563,8 +563,8 @@ func _rank() -> void:
 		tagged.append([all[i], i])
 	tagged.sort_custom(func(a: Array, b: Array) -> bool:
 		return a[0]["spd"] > b[0]["spd"] or (a[0]["spd"] == b[0]["spd"] and a[1] < b[1]))
-	if data.has("lesson"):
-		# a lesson starts with the party's turn
+	if data.get("tutorial", false):
+		# the tutorial starts with the party's turn
 		tagged.sort_custom(func(a: Array, b: Array) -> bool:
 			return (a[0]["side"] == "party" and b[0]["side"] != "party") or (a[0]["side"] == b[0]["side"] and a[1] < b[1]))
 	order.clear()
@@ -573,6 +573,10 @@ func _rank() -> void:
 		c["num"] = i + 1
 		order.append(c)
 		c["badge"] = _badge(c)
+		if party.size() == 1 and enemies.size() == 1:
+			# one on one: no turn order to show
+			for k in ["tri", "edge", "num"]:
+				(c["badge"][k] as CanvasItem).visible = false
 	Game.log_beat("battle: order " + ", ".join(order.map(func(c: Dictionary) -> String: return "%d %s (sta %d)" % [c["num"], c["name"], c["spd"]])))
 
 
@@ -2459,6 +2463,13 @@ func _frame_highlight(what: String) -> void:
 			rects.append(Rect2(l.global_position + Vector2(-4, -2), Vector2(130, l.size.y + 4)))
 		"back":
 			rects.append(Rect2(_menu_title.global_position + Vector2(-4, -2), Vector2(_menu_title.size.x + 8, _menu_title.size.y + 4)))
+		"badges":
+			# the numbered turn-order triangles over every fighter
+			for c: Dictionary in party + enemies:
+				if c.has("badge") and not c["down"]:
+					var tri: Node2D = c["badge"]["tri"]
+					var at := tri.get_global_transform_with_canvas().origin
+					rects.append(Rect2(at + Vector2(-20, -19), Vector2(40, 34)))
 		"move_info":
 			rects.append(Rect2(_desc_cost.global_position + Vector2(-4, -3), Vector2(250, _desc_cost.size.y + 6)))
 			rects.append(Rect2(_boost_box.global_position + Vector2(-6, -4), _boost_box.size + Vector2(10, 4)))
