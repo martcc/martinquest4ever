@@ -88,6 +88,8 @@ const ENEMY_ART := {
 			"idle": ["res://assets/enemies/mabel_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/mabel_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			# worried, scared sprint off screen when STAR PLAYER shows up
+			"run_scared": ["res://assets/enemies/mabel_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 80.0, true],
 			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# gym encounter: chilling with hands behind her back (faces the camera), freaking out (loop),
 			# snapping back upright at the whistle (plays once, ends standing), and a sprint (faces right)
@@ -107,6 +109,8 @@ const ENEMY_ART := {
 			"idle": ["res://assets/enemies/kevius_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			# worried, scared sprint off screen when STAR PLAYER shows up
+			"run_scared": ["res://assets/enemies/kevius_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 80.0, true],
 			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# warming up with Mabel at the volleyball bin: overhead set, faces LEFT (no ball drawn)
 			"warmup": ["res://assets/enemies/kevius_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
@@ -225,6 +229,11 @@ var _lesson_free := false
 var _watchers: Dictionary = {}
 ## Name of the last move a party member used (for lesson branches).
 var _last_move := ""
+## Story lines waiting for the end of the turn (data["events"]), and the events already used.
+var _event_queue: Array = []
+var _events_done: Dictionary = {}
+## The gym's chained exit door (shown when the camera pans to it).
+var _door: Sprite2D = null
 var _pray_glow: Node2D = null
 
 
@@ -752,6 +761,7 @@ func _run() -> void:
 			else:
 				await _enemy_turn(c)
 			await _tick_effects(c)
+			await _play_events()
 			if _eat_pending and not _alive(party).is_empty():
 				await _coach_eats()
 		_current = {}
@@ -1541,6 +1551,8 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 	var anims: Dictionary = art["anims"]
 	for n in anims:
 		var a: Array = anims[n]
+		if not ResourceLoader.exists(a[0]):
+			continue   # an animation whose art isn't made yet
 		var tex: Texture2D = load(a[0])
 		var w: int = a[1]
 		var mirrored: bool = a.size() > 5 and a[5]
@@ -1641,6 +1653,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 	else:
 		await _wait(0.25)
 	_refresh()
+	_event_check("first_hit", t, source, dmg)
 	if t["side"] == "party" and dmg > 0:
 		if t["id"] == "sanjeev" and _has_monkey() and monkey_turns == 0:
 			monkey_meter = mini(int(_monkey()["meter"]), monkey_meter + 1)
@@ -1662,6 +1675,8 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				monkey_turns = 0
 				(t["node"] as Node2D).modulate = Color.WHITE
 			_say("%s is knocked out!" % t["name"])
+			if data.get("wipe_black", false) and _alive(party).is_empty():
+				_blackout(true)   # the last one standing just went down: lights out at once
 		else:
 			var node: Node2D = t["node"]
 			var tw := create_tween().set_parallel()
@@ -1676,6 +1691,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				source["shield"] = maxi(source["shield"], 2)
 				_say("%s goes down!  RIZZ ABSORPTION: Joseph gets a 2 HP shield." % t["name"])
 		Game.log_beat("battle: %s down" % t["name"])
+		_event_check("down", t, source, dmg)
 		_refresh()
 		await _rizz_check()
 		await _wait(0.9)
@@ -1715,6 +1731,177 @@ func _shake(node: Node2D) -> void:
 	await tw.finished
 
 
+# ------------------------------------------------------------------ story events
+## data["events"]: lines that play once, at the end of the turn they happen in.
+##   "first_hit": {"by": [enemy ids], "lines": [...]}   the first time one of them hurts the party
+##   "down": {"who": [enemy ids], "lines": [...]}       the first time one of them goes down
+## In the lines, a speaker "{victim}" / "{killer}" is the party member hit / who dealt the last hit,
+## and {Name} / {NAME} is the enemy's name. A line can be {"if": flag, "line": [...]}.
+
+func _event_check(kind: String, t: Dictionary, source: Dictionary, dmg: int) -> void:
+	var ev: Dictionary = data.get("events", {}).get(kind, {})
+	if ev.is_empty() or _events_done.has(kind) or source.is_empty():
+		return
+	var party_one: Dictionary
+	var foe: Dictionary
+	if kind == "first_hit":
+		if t["side"] != "party" or dmg <= 0 or not (ev.get("by", []) as Array).has(source.get("id", "")):
+			return
+		party_one = t
+		foe = source
+	else:
+		if t["side"] != "enemy" or source.get("side", "") != "party" or not (ev.get("who", []) as Array).has(t["id"]):
+			return
+		party_one = source
+		foe = t
+	_events_done[kind] = true
+	var nm := String(foe["name"]).capitalize()
+	var lines: Array = []
+	for l: Variant in ev.get("lines", []):
+		var line: Array
+		if l is Dictionary:
+			if not RPG.has_flag(String(l["if"])):
+				continue
+			line = (l["line"] as Array).duplicate()
+		else:
+			line = (l as Array).duplicate()
+		if line[0] in ["{victim}", "{killer}"]:
+			line[0] = party_one["id"]
+		line[1] = String(line[1]).replace("{NAME}", nm.to_upper()).replace("{Name}", nm)
+		lines.append(line)
+	_event_queue.append(lines)
+
+
+func _play_events() -> void:
+	while not _event_queue.is_empty():
+		var lines: Array = _event_queue.pop_front()
+		_say("")
+		await level.say_lines(lines)
+
+
+## STAR PLAYER comes through the door (data["boss"]["door"]): the view slides left along the gym
+## wall to the chained exit door, Coach yells for help (and runs to his corner, off screen), the
+## door rattles and bursts open, and Anne Hacket fades in out of the dark doorway walking down to the
+## floor. The view follows her back to the fight; Mabel and Kevius get up and run off scared as she
+## gets close. Coach and the leader talk, she transforms with a roar. Returns her sprite.
+func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite2D:
+	var at: AtlasTexture = _bg.texture
+	var from_x := at.region.position.x
+	var door: Dictionary = boss["door"]
+	var chain := Sprite2D.new()
+	chain.texture = load(String(door["tex"]))
+	chain.centered = false
+	chain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	chain.scale = Vector2.ONE * float(door.get("scale", 2.0))
+	add_child(chain)
+	move_child(chain, _bg.get_index() + 1)   # on the wall, under the dark and the fighters
+	var hole := Sprite2D.new()
+	hole.texture = load(String(door["open_tex"]))
+	hole.centered = false
+	hole.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hole.scale = Vector2.ONE * 4.0
+	hole.visible = false
+	add_child(hole)
+	move_child(hole, _bg.get_index() + 1)
+	_door = chain
+	var wall_y := _bg.position.y
+	var place := func(rx: float) -> void:
+		at.region.position.x = rx
+		if is_instance_valid(chain):
+			chain.position = Vector2((float(door["x"]) - rx) * 4.0, float(door["y"]) * 4.0 + wall_y)
+		if is_instance_valid(hole):
+			hole.position = Vector2((float(door["open_x"]) - rx) * 4.0, float(door["open_y"]) * 4.0 + wall_y)
+		_stage.position.x = (from_x - rx) * 4.0
+	var to_x := clampf(float(door["x"]) - 20.0, 0.0, from_x)
+	place.call(from_x)
+	var pan := create_tween()
+	pan.tween_method(place, from_x, to_x, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await pan.finished
+	await _wait(0.4)
+	await level.say_lines(boss.get("door_lines", []))
+	# Coach heads for his corner now (off screen while we look at the door)
+	if not _coach.is_empty():
+		var cn := _coach["node"] as AnimatedSprite2D
+		cn.flip_h = true
+		cn.z_index = int(COACH_CORNER[1]) - 300
+		cn.position = Vector2(COACH_CORNER[0], COACH_CORNER[1])
+		cn.scale = Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * COACH_CORNER[2] / ENEMY_TO_PARTY
+		cn.play(&"idle")
+	# the door rattles: short hard shakes, a few bursts
+	var sfx := AudioStreamPlayer.new()
+	add_child(sfx)
+	var home := chain.position
+	for burst in 3:
+		sfx.stream = load("res://assets/sfx/chain_rattle.wav")
+		sfx.pitch_scale = randf_range(0.9, 1.1)
+		sfx.play()
+		for i in 12:
+			chain.position = home + Vector2(randf_range(-5, 5), randf_range(-2, 2))
+			await _wait(0.05)
+		chain.position = home
+		await _wait(0.5 - burst * 0.1)
+	# it bursts open: the chain flies off, the doorway is dark
+	sfx.stream = load("res://assets/sfx/door_bust.wav")
+	sfx.pitch_scale = 1.0
+	sfx.play()
+	hole.visible = true
+	var fly := create_tween().set_parallel()
+	fly.tween_property(chain, "position", home + Vector2(30, 90), 0.35)
+	fly.tween_property(chain, "rotation", 0.6, 0.35)
+	fly.tween_property(chain, "modulate:a", 0.0, 0.35)
+	await _rumble()
+	chain.queue_free()
+	await _wait(0.6)
+	# Anne Hacket, still herself, walks out of the dark and down onto the floor, fading in
+	var art: Dictionary = ENEMY_ART[id]
+	var t := _enemy_sprite(art)
+	var door_x := (float(door["open_x"]) + float(door.get("open_w", 26)) / 2.0 - from_x) * 4.0
+	var door_y := (float(door["open_y"]) + float(door.get("open_h", 41))) * 4.0 + wall_y - 6.0
+	var scale_at := func(y: float) -> float:
+		return float(art["scale"]) * float(spot[2]) / ENEMY_TO_PARTY * (y - DEPTH_Y0) / (float(spot[1]) - DEPTH_Y0)
+	t.position = Vector2(door_x, door_y)
+	t.scale = Vector2.ONE * scale_at.call(door_y)
+	t.modulate.a = 0.0
+	t.flip_h = false   # art faces right: she walks out toward the fight
+	t.z_index = int(door_y) - 300
+	_stage.add_child(t)
+	t.play(&"walk_in")
+	var down_y := float(spot[1])
+	var step := create_tween().set_parallel()
+	step.tween_property(t, "modulate:a", 1.0, 1.4)
+	step.tween_property(t, "position:y", down_y, 2.0)
+	step.tween_method(func(y: float) -> void: t.scale = Vector2.ONE * scale_at.call(y), door_y, down_y, 2.0)
+	await step.finished
+	t.z_index = int(down_y) - 300
+	# then over to Coach's old spot, the view following her back to the fight
+	var dist := float(spot[0]) - t.position.x
+	var time := dist / 300.0
+	var walk := create_tween().set_parallel()
+	walk.tween_property(t, "position:x", float(spot[0]), time)
+	walk.tween_method(place, to_x, from_x, time * 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Mabel and Kevius get up and run when she's close
+	get_tree().create_timer(time * 0.72).timeout.connect(func() -> void: _lackeys_run_off(true))
+	await walk.finished
+	place.call(from_x)
+	t.play(&"stand")
+	await _wait(1.4)
+	var arrive: Array = []
+	for l: Array in boss.get("arrive", []):
+		arrive.append([level.player.id if l[0] == "{leader}" else l[0], l[1]])
+	await level.say_lines(arrive)
+	t.play(&"transform")
+	sfx.stream = load("res://assets/sfx/roar.wav")
+	sfx.play()
+	await t.animation_finished
+	_hit_sfx.pitch_scale = 0.35
+	_hit_sfx.play()
+	await _rumble()
+	t.play(&"idle")
+	await level.say_lines(boss.get("after", []))
+	hole.queue_free()   # the battle view goes back to the fight wall
+	return t
+
+
 # ------------------------------------------------------------------ STAR PLAYER
 
 func _boss_id() -> String:
@@ -1732,7 +1919,7 @@ func _hide_fighter_ui(c: Dictionary) -> void:
 
 ## Coach has called his STAR PLAYER: the beaten volleyball players (Mabel, Kevius) scramble up and
 ## run off the right edge of the screen. They stay in the enemy list (down), just hidden.
-func _lackeys_run_off() -> void:
+func _lackeys_run_off(scared := false) -> void:
 	var runners: Array = []
 	for e in enemies:
 		if e["id"] in ["mabel", "kevius"] and e.has("node"):
@@ -1749,8 +1936,12 @@ func _lackeys_run_off() -> void:
 	for e in runners:
 		var n := e["node"] as AnimatedSprite2D
 		n.flip_h = false   # art faces right: off they go
-		n.speed_scale = 1.8
-		n.play(&"walk")
+		if scared and n.sprite_frames.has_animation(&"run_scared"):
+			n.speed_scale = 1.0
+			n.play(&"run_scared")
+		else:
+			n.speed_scale = 1.8
+			n.play(&"walk")
 		var dist := 1180.0 - n.position.x
 		run.tween_property(n, "position:x", 1180.0, dist / 560.0)
 		if e.has("shadow"):   # the floor shadow runs off with them
@@ -1786,54 +1977,61 @@ func _star_player_arrives() -> void:
 		create_tween().tween_property(cn, "modulate", Color.WHITE, 0.3)
 		cn.play(&"idle")
 		await _wait(0.5)
-	await level.say_lines(boss.get("whistle", []))
-	if not _coach.is_empty():
-		var cn := _coach["node"] as AnimatedSprite2D
-		cn.play(&"whistle")
-		await cn.animation_finished
-		cn.play(&"idle")
-	await level.say_lines(boss.get("call", []))
-	await _lackeys_run_off()
-
-	# Anne Hacket walks in slowly from the right and stops at her spot.
 	var id: String = boss["enemy"]
 	var e: Dictionary = RPG.stats["enemies"][id]
 	var art: Dictionary = ENEMY_ART[id]
 	var spot: Array = STAR_SPOT
-	var t := _enemy_sprite(art)
-	t.scale = Vector2.ONE * float(art["scale"]) * spot[2] / ENEMY_TO_PARTY
-	t.position = STAR_ENTRY
-	t.z_index = int(spot[1]) - 300
-	_stage.add_child(t)
-	t.play(&"walk_in")
-	var walk := create_tween()
-	walk.tween_property(t, "position", Vector2(spot[0], spot[1]), 3.2)
-	await walk.finished
-	t.play(&"stand")
-	await _wait(0.9)
-	await level.say_lines(boss.get("arrive", []))
-	t.play(&"transform")
-	await t.animation_finished
-	_hit_sfx.pitch_scale = 0.35
-	_hit_sfx.play()
-	await _rumble()
-	t.play(&"idle")
+	var t: AnimatedSprite2D
+	if boss.has("door"):
+		# She comes through the chained exit door and takes Coach's spot.
+		spot = ENEMY_SPOTS[0]
+		await level.say_lines(boss.get("whistle", []))
+		t = await _door_entrance(boss, id, spot)
+	else:
+		await level.say_lines(boss.get("whistle", []))
+		if not _coach.is_empty():
+			var cn := _coach["node"] as AnimatedSprite2D
+			cn.play(&"whistle")
+			await cn.animation_finished
+			cn.play(&"idle")
+		await level.say_lines(boss.get("call", []))
+		await _lackeys_run_off()
 
-	# Coach runs to the back corner and just watches from there.
-	if not _coach.is_empty():
-		var cn := _coach["node"] as AnimatedSprite2D
-		cn.speed_scale = 1.6
-		cn.play(&"walk")
-		cn.flip_h = false
-		cn.z_index = int(COACH_CORNER[1]) - 300
-		var run := create_tween().set_parallel()
-		run.tween_property(cn, "position", Vector2(COACH_CORNER[0], COACH_CORNER[1]), 0.9)
-		run.tween_property(cn, "scale", Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * COACH_CORNER[2] / ENEMY_TO_PARTY, 0.9)
-		await run.finished
-		cn.speed_scale = 1.0
-		cn.flip_h = true
-		cn.play(&"idle")
-	await level.say_lines(boss.get("after", []))
+		# Anne Hacket walks in slowly from the right and stops at her spot.
+		t = _enemy_sprite(art)
+		t.scale = Vector2.ONE * float(art["scale"]) * spot[2] / ENEMY_TO_PARTY
+		t.position = STAR_ENTRY
+		t.z_index = int(spot[1]) - 300
+		_stage.add_child(t)
+		t.play(&"walk_in")
+		var walk := create_tween()
+		walk.tween_property(t, "position", Vector2(spot[0], spot[1]), 3.2)
+		await walk.finished
+		t.play(&"stand")
+		await _wait(0.9)
+		await level.say_lines(boss.get("arrive", []))
+		t.play(&"transform")
+		await t.animation_finished
+		_hit_sfx.pitch_scale = 0.35
+		_hit_sfx.play()
+		await _rumble()
+		t.play(&"idle")
+
+		# Coach runs to the back corner and just watches from there.
+		if not _coach.is_empty():
+			var cn := _coach["node"] as AnimatedSprite2D
+			cn.speed_scale = 1.6
+			cn.play(&"walk")
+			cn.flip_h = false
+			cn.z_index = int(COACH_CORNER[1]) - 300
+			var run := create_tween().set_parallel()
+			run.tween_property(cn, "position", Vector2(COACH_CORNER[0], COACH_CORNER[1]), 0.9)
+			run.tween_property(cn, "scale", Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * COACH_CORNER[2] / ENEMY_TO_PARTY, 0.9)
+			await run.finished
+			cn.speed_scale = 1.0
+			cn.flip_h = true
+			cn.play(&"idle")
+		await level.say_lines(boss.get("after", []))
 
 	# She joins the fight: an HP bar, and a place in the turn order by SPEED.
 	var height := float(art["height"]) * t.scale.y
@@ -1900,8 +2098,75 @@ func _coach_eats() -> void:
 	Game.log_beat("battle: STAR PLAYER eats Coach O'Connor, back to full HP")
 	cn.queue_free()
 	_coach = {}
-	await level.say_lines(boss.get("eaten", []))
 	_refresh()
+	await level.say_lines(boss.get("eaten", []))
+	if boss.has("punch"):
+		await _star_punch(star, boss["punch"])
+
+
+## After eating Coach, STAR PLAYER walks up to someone and punches them down to 1 HP. They fall
+## all the way, then get back up (just for drama). boss["punch"] = {"who": id, "after": [lines]}.
+func _star_punch(star: Dictionary, punch: Dictionary) -> void:
+	var t: Dictionary = {}
+	for p in party:
+		if p["id"] == String(punch["who"]) and not p["down"]:
+			t = p
+	if t.is_empty():
+		return
+	var sn := star["node"] as AnimatedSprite2D
+	var home := sn.position
+	# walk up to them (she faces left, toward the party)
+	sn.play(&"walk")
+	sn.flip_h = true
+	sn.z_index = int(t["y"]) - 299
+	var to := Vector2(t["x"] + 110.0, t["y"])
+	var go := create_tween().set_parallel()
+	go.tween_property(sn, "position", to, 1.1)
+	go.tween_property(sn, "scale", sn.scale * (to.y - DEPTH_Y0) / (home.y - DEPTH_Y0), 1.1)
+	await go.finished
+	sn.play(&"spike")
+	await _wait(0.35)
+	_hit_sfx.pitch_scale = 0.45
+	_hit_sfx.play()
+	var dmg := maxi(0, int(t["hp"]) - 1)
+	t["hp"] = 1
+	_float_number(t, "-%d" % dmg, Color(1, 0.35, 0.3))
+	var pm := t["node"] as PartyMember
+	pm.knock_down()
+	_refresh()
+	await sn.animation_finished
+	sn.play(&"walk")
+	sn.flip_h = false
+	var back := create_tween().set_parallel()
+	back.tween_property(sn, "position", home, 1.0)
+	back.tween_property(sn, "scale", sn.scale * (home.y - DEPTH_Y0) / (to.y - DEPTH_Y0), 1.0)
+	await back.finished
+	sn.flip_h = true
+	sn.z_index = int(home.y) - 300
+	sn.play(&"idle")
+	await _wait(0.8)
+	pm.get_up(0.7)
+	await _wait(0.9)
+	await level.say_lines(punch.get("after", []))
+
+
+## Lights out over the whole fight (background, floor, fighters); the text and menus stay on top.
+var _black: ColorRect = null
+
+func _blackout(on: bool) -> void:
+	if not on:
+		if _black != null:
+			_black.queue_free()
+		_black = null
+		return
+	if _black != null:
+		return
+	_black = ColorRect.new()
+	_black.color = Color.BLACK
+	_black.size = Vector2(1024, 600)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_black)
+	move_child(_black, _stage.get_index() + 1)
 
 
 ## A big moment: the stage shakes and flashes white.
@@ -2540,6 +2805,8 @@ func _victory() -> void:
 
 
 func _defeat() -> void:
+	if data.get("wipe_black", false):
+		_blackout(true)
 	_say("THE PARTY HAS FALLEN.   PRESS U TO TRY THE FIGHT AGAIN")
 	Game.log_beat("battle: party wiped in round %d" % round_no)
 	_turn_portrait.set_who("")
@@ -2553,6 +2820,7 @@ func _defeat() -> void:
 		RPG.add_item(item, int(_arrows_shot[item]))
 	# For now a retry also refills MANA, so nobody gets stuck with none (no potions or rests yet).
 	RPG.rest()
+	_blackout(false)
 	_setup()
 	await Game.fade_to(0.0, 0.4)
 	_run()

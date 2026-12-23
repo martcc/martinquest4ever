@@ -308,7 +308,7 @@
 		"star": {
 			"name": "STAR PLAYER",
 			"token": "mabel",
-			"hp": 9,
+			"hp": 20,
 			"atk": 0,
 			"def": 0,
 			"stamina": 3,
@@ -347,41 +347,29 @@
 					"Coach O'Connor blows his whistle. The volleyball team turns around."
 				]
 			],
-			"win": [
-				[
-					"DM",
-					"The gym goes quiet."
-				]
-			],
 			"boss": {
 				"enemy": "star",
-				"heal_at": 0.4,
+				"heal_at": 0.5,
 				"whistle": [
 					[
 						"COACH O'CONNOR",
-						"Oh, I didn't want to have to do this..."
-					]
-				],
-				"call": [
-					[
-						"COACH O'CONNOR",
-						"COME OUT, MY STAR PLAYER!"
+						"I didn't want to make her leave her post, but you guys leave me no choice."
 					]
 				],
 				"arrive": [
 					[
-						"DM",
-						"Anne Hacket walks out of the locker room. Number 14. She stops."
+						"{leader}",
+						"Anne-Hacket? Is that supposed to scare us?"
+					],
+					[
+						"COACH O'CONNOR",
+						"That's not just Anne-Hacket..."
 					]
 				],
 				"after": [
 					[
-						"DM",
-						"Anne Hacket is gone. STAR PLAYER is here."
-					],
-					[
-						"DM",
-						"Coach O'Connor runs for the corner to watch."
+						"COACH O'CONNOR",
+						"THAT'S MY STAR PLAYER!"
 					]
 				],
 				"worried": [
@@ -392,12 +380,108 @@
 				],
 				"eaten": [
 					[
-						"DM",
-						"STAR PLAYER eats Coach O'Connor. She gets all her HP back!"
+						"ben",
+						"HOLY SHIT THE BITCH ATE HIM!"
+					],
+					[
+						"sanjeev",
+						"Benjamin, you really shouldn't use that word to refer to women."
 					]
-				]
+				],
+				"door": {
+					"tex": "res://assets/gssm/gym_door_chain.png",
+					"x": 16,
+					"y": 66,
+					"scale": 2,
+					"open_tex": "res://assets/gssm/gym_door_open.png",
+					"open_x": 22,
+					"open_y": 71,
+					"open_w": 26,
+					"open_h": 41
+				},
+				"door_lines": [
+					[
+						"COACH O'CONNOR",
+						"HELP! THERE'S MONSTERS IN HERE!"
+					]
+				],
+				"punch": {
+					"who": "sanjeev",
+					"after": [
+						[
+							"sanjeev",
+							"I changed my mind."
+						]
+					]
+				}
 			},
-			"lesson": "gym"
+			"lesson": "gym",
+			"events": {
+				"first_hit": {
+					"by": [
+						"mabel",
+						"kevius"
+					],
+					"lines": [
+						[
+							"{victim}",
+							"{NAME}! WHAT THE HELL! THAT HURT!"
+						],
+						[
+							"COACH O'CONNOR",
+							"They can't hear you now, boy."
+						],
+						[
+							"COACH O'CONNOR",
+							"I cast a mind binding spell to them through my shiny silver whistle."
+						]
+					]
+				},
+				"down": {
+					"who": [
+						"mabel",
+						"kevius"
+					],
+					"lines": [
+						[
+							"{killer}",
+							"GOD DAMN IT! I'm sorry, {Name}."
+						],
+						[
+							"{killer}",
+							"God damn it Coach, are you the reason the school is like this?"
+						],
+						{
+							"if": "office/papers_a",
+							"line": [
+								"{killer}",
+								"Are you [b]The Warden[/b] that did all those horrible things?"
+							]
+						},
+						[
+							"COACH O'CONNOR",
+							"I ain't the god damn warden! All you monsters can stop playing dumb."
+						],
+						[
+							"COACH O'CONNOR",
+							"I'm keeping what's left of this school intact!"
+						],
+						[
+							"COACH O'CONNOR",
+							"I'm doing these kids a mercy, they get to think they're just normal highschool kids."
+						],
+						[
+							"COACH O'CONNOR",
+							"I'm taking care of them. I'm all they have left."
+						],
+						[
+							"COACH O'CONNOR",
+							"And I won't let you monster bastards hurt them!"
+						]
+					]
+				}
+			},
+			"wipe_black": true
 		},
 		"gym_spar": {
 			"enemies": [
@@ -1058,7 +1142,11 @@
 			},
 			{
 				"show": "no_charts",
-				"highlight": ""
+				"highlight": "",
+				"line": [
+					"COACH O'CONNOR",
+					"Now, we're gonna fuck you up like them cops did to that George Floyd fella."
+				]
 			}
 		]
 	}

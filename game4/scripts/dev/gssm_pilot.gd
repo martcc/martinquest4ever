@@ -397,7 +397,30 @@ func _run_moves() -> void:
 	var item_tried := false
 	var last_log := ""
 	var t := 0.0
+	var last_talk := ""
+	var talk_n := 0
+	var star_shots := 0
+	var eat_shots := 0
 	while t < 300.0 and is_instance_valid(b) and b.visible:
+		if b._boss_done and star_shots < 60 and not b._eaten and not lvl._talk_box.is_open and b._choosing == "":
+			# the STAR PLAYER entrance, frame by frame-ish
+			star_shots += 1
+			await _shot("star_%02d" % star_shots)
+			await _wait(0.25)
+			continue
+		if b._eaten and eat_shots < 40 and not lvl._talk_box.is_open and b._choosing == "":
+			eat_shots += 1
+			await _shot("eat_%02d" % eat_shots)
+			await _wait(0.2)
+			continue
+		if lvl._talk_box.is_open and lvl._talk_box._text.text != last_talk:
+			# a story line mid-fight: let it type out, then a shot
+			last_talk = lvl._talk_box._text.text
+			await _wait(1.6)
+			talk_n += 1
+			print("[pilot] talk: ", last_talk)
+			await _shot("talk_%02d" % talk_n)
+			continue
 		for c: Dictionary in b.party + b.enemies:
 			var k: String = c["name"]
 			if hp.has(k) and int(hp[k]) != int(c["hp"]):
