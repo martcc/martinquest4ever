@@ -952,7 +952,7 @@ func _arrows_menu(bow: Dictionary) -> Variant:
 		var shot := bow.duplicate()
 		shot["power"] = int(info.get("power", 0))
 		opts.append({"name": "%s  x%d" % [item.to_upper(), int(RPG.items[item])], "item": item,
-			"desc": info.get("desc", ""), "cost": "POWER %d" % int(info.get("power", 0)), "preview": shot})
+			"desc": info.get("desc", ""), "cost": "%d BASE POWER" % int(info.get("power", 0)), "preview": shot})
 	var i: int = await _choose_option("ARROWS", opts, true)
 	if i < 0:
 		return null
@@ -976,7 +976,7 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		var sta := int(m.get("stamina", 0))
 		o["cost"] = ("COST %d MANA" % mana) if mana > 0 else (("COST %d STAMINA" % sta) if sta > 0 else "FREE")
 		if m.has("power"):
-			o["cost"] += "     POWER %d" % int(m["power"])
+			o["cost"] += "     %d BASE POWER" % int(m["power"])
 		if m.get("arrows", false):
 			o["cost"] = "1 ARROW"
 		if m.get("arrows", false) and _arrow_items().is_empty():
@@ -2127,7 +2127,7 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	go.tween_property(sn, "position", to, 1.1)
 	go.tween_property(sn, "scale", sn.scale * (to.y - DEPTH_Y0) / (home.y - DEPTH_Y0), 1.1)
 	await go.finished
-	sn.play(&"spike")
+	sn.play(&"punch" if sn.sprite_frames.has_animation(&"punch") else &"spike")
 	await _wait(0.35)
 	_hit_sfx.pitch_scale = 0.45
 	_hit_sfx.play()
@@ -2192,9 +2192,10 @@ func _rumble() -> void:
 	f.tween_property(flash, "modulate:a", 0.0, 0.5)
 	f.tween_callback(flash.queue_free)
 	var tw := create_tween()
+	var base := _stage.position   # the view may be panned (the door entrance): shake around it
 	for i in 8:
-		tw.tween_property(_stage, "position", Vector2((8.0 if i % 2 == 0 else -8.0) * (1.0 - i / 9.0), 0.0), 0.04)
-	tw.tween_property(_stage, "position", Vector2.ZERO, 0.04)
+		tw.tween_property(_stage, "position", base + Vector2((8.0 if i % 2 == 0 else -8.0) * (1.0 - i / 9.0), 0.0), 0.04)
+	tw.tween_property(_stage, "position", base, 0.04)
 	await tw.finished
 
 
@@ -2804,7 +2805,7 @@ func _victory() -> void:
 	await _wait(1.4)
 	if not ups.is_empty():
 		var names: Array = ups.map(func(id: String) -> String: return RPG.member(id)["name"])
-		_say("LEVEL UP: %s!   Open the menu (TAB) to spend the points." % ", ".join(names))
+		_say("LEVEL UP: %s!   TAB TO SPEND POINTS" % ", ".join(names))
 		await _wait(2.0)
 	if not found.is_empty():
 		_hide_menu()

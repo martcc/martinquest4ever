@@ -29,7 +29,7 @@
 					"melee": true,
 					"power": 3,
 					"stamina": 2,
-					"desc": "Bashes them over the head with the glizzy. Power 3.",
+					"desc": "Bashes them over the head with the glizzy. 3 BASE POWER.",
 					"kind": "physical"
 				},
 				{
@@ -37,7 +37,7 @@
 					"name": "PUNCH",
 					"power": 1,
 					"stamina": 1,
-					"desc": "A quick punch. Power 1.",
+					"desc": "A quick punch. 1 BASE POWER.",
 					"kind": "physical"
 				},
 				{
@@ -106,7 +106,7 @@
 					"anim": "firebolt",
 					"power": 6,
 					"pierce": true,
-					"desc": "Charges a bolt of fire and throws it. Power 6, boosted by INTELLECT. Ignores DEFENSE.",
+					"desc": "Charges a bolt of fire and throws it. 6 BASE POWER, boosted by INTELLECT. Ignores DEFENSE.",
 					"mana": 2,
 					"kind": "magic"
 				},
@@ -117,7 +117,7 @@
 					"power": 2,
 					"all": true,
 					"weaken": true,
-					"desc": "Lightning from his hand hits every enemy for power 2 (boosted by INTELLECT) and rattles them: their next attack does 1 less.",
+					"desc": "Lightning from his hand hits every enemy for 2 BASE POWER (boosted by INTELLECT) and rattles them: their next attack does 1 less.",
 					"mana": 2,
 					"kind": "magic"
 				},
@@ -126,7 +126,7 @@
 					"name": "PUNCH",
 					"power": 1,
 					"stamina": 1,
-					"desc": "A quick punch. Power 1.",
+					"desc": "A quick punch. 1 BASE POWER.",
 					"kind": "physical"
 				}
 			],
@@ -161,7 +161,7 @@
 					"arrows": true,
 					"dark_bonus": 1,
 					"ranged": true,
-					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the power. From the Closet: +1 in the dark.",
+					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the base power. From the Closet: +1 in the dark.",
 					"kind": "physical"
 				},
 				{
@@ -171,7 +171,7 @@
 					"power": 3,
 					"dark_only": true,
 					"stamina": 2,
-					"desc": "Darkness only. Slips through the shadows and hits from behind. Power 3.",
+					"desc": "Darkness only. Slips through the shadows and hits from behind. 3 BASE POWER.",
 					"kind": "physical"
 				},
 				{
@@ -179,7 +179,7 @@
 					"name": "PUNCH",
 					"power": 1,
 					"stamina": 1,
-					"desc": "A quick punch. Power 1.",
+					"desc": "A quick punch. 1 BASE POWER.",
 					"kind": "physical"
 				}
 			],
@@ -220,7 +220,7 @@
 			"icon": "arrow",
 			"arrow": true,
 			"power": 5,
-			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight, each one he shot has a 50% chance of being found again, but never more than half of them.",
+			"desc": "A plain arrow for Ben's LONGBOW. 5 BASE POWER. Arrows are rare: after a won fight, each one he shot has a 50% chance of being found again, but never more than half of them.",
 			"recover": 0.5,
 			"_about": "Arrow items: \"recover\" is the chance (0 to 1) that each arrow shot is found again after a won fight, rolled per arrow; at most half of each kind come back (a single one still can). Plain 0.5; give rarer, stronger or effect arrows less (e.g. 0.35, 0.2)."
 		},
