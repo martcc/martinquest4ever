@@ -2236,15 +2236,22 @@ func _coach_eats() -> void:
 	cn.queue_free()
 	_coach = {}
 	_refresh()
-	await level.say_lines(boss.get("eaten", []))
+	# Anyone knocked out who has a line here gets up for it (still on 0 HP) and stays standing.
+	for line: Array in boss.get("eaten", []):
+		for p in party:
+			if p["id"] == String(line[0]) and p["down"] and (p["node"] as PartyMember).sprite.animation == &"down":
+				await _wait(0.4)
+				await (p["node"] as PartyMember).get_up(0.7)
+				await _wait(0.2)
+		await level.say_lines([line])
 	if boss.has("punch"):
 		await _star_punch(star, boss["punch"])
 
 
 ## After eating Coach, STAR PLAYER walks up to someone and punches them down to 1 HP. They fall
 ## all the way, then get back up (just for drama). boss["punch"] = {"who": id, "after": [lines]}.
-## If they're already knocked out, there's no punch: they get up (still on 0 HP) just to say the
-## line, then drop again.
+## If they were knocked out (they only got up to say their line), she still punches them, they stay
+## down on 0 HP and say the "after" lines from the floor.
 func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	var t: Dictionary = {}
 	for p in party:
@@ -2252,15 +2259,10 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 			t = p
 	if t.is_empty():
 		return
-	if t["down"]:
-		var dpm := t["node"] as PartyMember
-		await _wait(0.6)
-		await dpm.get_up(0.7)
-		await _wait(0.3)
+	var ko: bool = t["down"]
+	if ko and (t["node"] as PartyMember).sprite.animation == &"down":
+		# still lying there (no line to get up for): nothing to punch
 		await level.say_lines(punch.get("after", []))
-		dpm.knock_down()
-		await dpm.sprite.animation_finished
-		await _wait(0.4)
 		return
 	var sn := star["node"] as AnimatedSprite2D
 	var home := sn.position
@@ -2276,9 +2278,10 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	sn.play(&"punch" if sn.sprite_frames.has_animation(&"punch") else &"spike")
 	await _wait(0.35)
 	_heavy_sfx.play()
-	var dmg := maxi(0, int(t["hp"]) - 1)
-	t["hp"] = 1
-	_float_number(t, "-%d" % dmg, Color(1, 0.35, 0.3))
+	if not ko:
+		var dmg := maxi(0, int(t["hp"]) - 1)
+		t["hp"] = 1
+		_float_number(t, "-%d" % dmg, Color(1, 0.35, 0.3))
 	var pm := t["node"] as PartyMember
 	pm.knock_down()
 	_refresh()
@@ -2293,7 +2296,8 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	sn.z_index = int(home.y) - 300
 	sn.play(&"idle")
 	await _wait(0.8)
-	pm.get_up(0.7)
+	if not ko:
+		pm.get_up(0.7)
 	await _wait(0.9)
 	await level.say_lines(punch.get("after", []))
 
