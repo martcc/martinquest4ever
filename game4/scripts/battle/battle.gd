@@ -1822,14 +1822,20 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		add_child(lock)
 		move_child(lock, chain.get_index() + 1)
 	var wall_y := _bg.position.y
+	# The sprites go through a dictionary, not captured directly: once the chain and lock are freed
+	# (the door bursts) a lambda that captured them would complain every frame of the pan back.
+	var parts := {"chain": chain, "lock": lock, "hole": hole}
 	var place := func(rx: float) -> void:
 		at.region.position.x = rx
-		if is_instance_valid(chain):
-			chain.position = Vector2((float(door["x"]) - rx) * 4.0, float(door["y"]) * 4.0 + wall_y)
-		if is_instance_valid(lock):
-			lock.position = Vector2((float(lock_d["x"]) - rx) * 4.0, float(lock_d["y"]) * 4.0 + wall_y)
-		if is_instance_valid(hole):
-			hole.position = Vector2((float(door["open_x"]) - rx) * 4.0, float(door["open_y"]) * 4.0 + wall_y)
+		var c: Variant = parts["chain"]
+		if is_instance_valid(c):
+			(c as Sprite2D).position = Vector2((float(door["x"]) - rx) * 4.0, float(door["y"]) * 4.0 + wall_y)
+		var l: Variant = parts["lock"]
+		if is_instance_valid(l):
+			(l as Sprite2D).position = Vector2((float(lock_d["x"]) - rx) * 4.0, float(lock_d["y"]) * 4.0 + wall_y)
+		var h: Variant = parts["hole"]
+		if is_instance_valid(h):
+			(h as Sprite2D).position = Vector2((float(door["open_x"]) - rx) * 4.0, float(door["open_y"]) * 4.0 + wall_y)
 		_stage.position.x = (from_x - rx) * 4.0
 	var to_x := clampf(float(door["x"]) - 20.0, 0.0, from_x)
 	place.call(from_x)
@@ -1881,8 +1887,10 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		fly.tween_property(lock, "modulate:a", 0.0, 0.35)
 	await _rumble()
 	chain.queue_free()
+	parts["chain"] = null
 	if lock:
 		lock.queue_free()
+		parts["lock"] = null
 	await _wait(0.6)
 	# Anne Hacket, still herself, walks out of the dark and down onto the floor, fading in
 	var art: Dictionary = ENEMY_ART[id]
@@ -1931,6 +1939,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	t.play(&"idle")
 	await level.say_lines(boss.get("after", []))
 	hole.queue_free()   # the battle view goes back to the fight wall
+	parts["hole"] = null
 	return t
 
 
