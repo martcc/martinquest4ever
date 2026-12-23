@@ -110,7 +110,8 @@ const ENEMY_ART := {
 			"idle": ["res://assets/enemies/kevius_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
-			# worried, scared sprint off screen when STAR PLAYER shows up
+			# relaxed, facing the camera, breathing; used while Joseph talks to him
+			"stand": ["res://assets/enemies/kevius_stand.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 300.0, true],
 			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# warming up with Mabel at the volleyball bin: overhead set, faces LEFT (no ball drawn)
 			"warmup": ["res://assets/enemies/kevius_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
@@ -132,6 +133,8 @@ const ENEMY_ART := {
 			"walk": ["res://assets/enemies/star_walk.png", 128, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 120.0, true],
 			# crouch, jump, cock the arm, SPIKE (frame 3), land, stand
 			"spike": ["res://assets/enemies/star_spike.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 130.0, false],
+			# fists up, wind up, step in, big right hook (frame 3), follow through, back to stance; no ball
+			"punch": ["res://assets/enemies/star_punch.png", 128, [0, 1, 2, 3, 3, 4, 5], 1000.0 / 110.0, false],
 			"down": ["res://assets/enemies/star_down.png", 128, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			# grabs Coach, lifts him, swallows him, pats her stomach (Coach is drawn in, on her left)
 			"eat": ["res://assets/enemies/star_eat.png", 220, [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5], 1000.0 / 300.0, false],
@@ -952,7 +955,7 @@ func _arrows_menu(bow: Dictionary) -> Variant:
 		var shot := bow.duplicate()
 		shot["power"] = int(info.get("power", 0))
 		opts.append({"name": "%s  x%d" % [item.to_upper(), int(RPG.items[item])], "item": item,
-			"desc": info.get("desc", ""), "cost": "POWER %d" % int(info.get("power", 0)), "preview": shot})
+			"desc": info.get("desc", ""), "cost": "%d BASE POWER" % int(info.get("power", 0)), "preview": shot})
 	var i: int = await _choose_option("ARROWS", opts, true)
 	if i < 0:
 		return null
@@ -976,7 +979,7 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		var sta := int(m.get("stamina", 0))
 		o["cost"] = ("COST %d MANA" % mana) if mana > 0 else (("COST %d STAMINA" % sta) if sta > 0 else "FREE")
 		if m.has("power"):
-			o["cost"] += "     POWER %d" % int(m["power"])
+			o["cost"] += "     %d BASE POWER" % int(m["power"])
 		if m.get("arrows", false):
 			o["cost"] = "1 ARROW"
 		if m.get("arrows", false) and _arrow_items().is_empty():
@@ -1807,11 +1810,24 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	add_child(hole)
 	move_child(hole, _bg.get_index() + 1)
 	_door = chain
+	# Dr. Parshall's padlock on the chain (same sprite and spot as the map's), if there is one
+	var lock_d: Dictionary = door.get("lock", {})
+	var lock: Sprite2D = null
+	if not lock_d.is_empty() and ResourceLoader.exists(String(lock_d["tex"])):
+		lock = Sprite2D.new()
+		lock.texture = load(String(lock_d["tex"]))
+		lock.centered = false
+		lock.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		lock.scale = Vector2.ONE * float(lock_d.get("scale", 4.0))
+		add_child(lock)
+		move_child(lock, chain.get_index() + 1)
 	var wall_y := _bg.position.y
 	var place := func(rx: float) -> void:
 		at.region.position.x = rx
 		if is_instance_valid(chain):
 			chain.position = Vector2((float(door["x"]) - rx) * 4.0, float(door["y"]) * 4.0 + wall_y)
+		if is_instance_valid(lock):
+			lock.position = Vector2((float(lock_d["x"]) - rx) * 4.0, float(lock_d["y"]) * 4.0 + wall_y)
 		if is_instance_valid(hole):
 			hole.position = Vector2((float(door["open_x"]) - rx) * 4.0, float(door["open_y"]) * 4.0 + wall_y)
 		_stage.position.x = (from_x - rx) * 4.0
@@ -1834,14 +1850,20 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	var sfx := AudioStreamPlayer.new()
 	add_child(sfx)
 	var home := chain.position
+	var lock_home := lock.position if lock else Vector2.ZERO
 	for burst in 3:
 		sfx.stream = load("res://assets/sfx/chain_rattle.wav")
 		sfx.pitch_scale = randf_range(0.9, 1.1)
 		sfx.play()
 		for i in 12:
-			chain.position = home + Vector2(randf_range(-5, 5), randf_range(-2, 2))
+			var jig := Vector2(randf_range(-5, 5), randf_range(-2, 2))
+			chain.position = home + jig
+			if lock:
+				lock.position = lock_home + jig * 1.4
 			await _wait(0.05)
 		chain.position = home
+		if lock:
+			lock.position = lock_home
 		await _wait(0.5 - burst * 0.1)
 	# it bursts open: the chain flies off, the doorway is dark
 	sfx.stream = load("res://assets/sfx/door_bust.wav")
@@ -1852,8 +1874,15 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	fly.tween_property(chain, "position", home + Vector2(30, 90), 0.35)
 	fly.tween_property(chain, "rotation", 0.6, 0.35)
 	fly.tween_property(chain, "modulate:a", 0.0, 0.35)
+	if lock:
+		# the padlock snaps off and drops to the floor with the chain
+		fly.tween_property(lock, "position", lock_home + Vector2(-20, 150), 0.35).set_ease(Tween.EASE_IN)
+		fly.tween_property(lock, "rotation", -1.2, 0.35)
+		fly.tween_property(lock, "modulate:a", 0.0, 0.35)
 	await _rumble()
 	chain.queue_free()
+	if lock:
+		lock.queue_free()
 	await _wait(0.6)
 	# Anne Hacket, still herself, walks out of the dark and down onto the floor, fading in
 	var art: Dictionary = ENEMY_ART[id]
@@ -2127,7 +2156,7 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	go.tween_property(sn, "position", to, 1.1)
 	go.tween_property(sn, "scale", sn.scale * (to.y - DEPTH_Y0) / (home.y - DEPTH_Y0), 1.1)
 	await go.finished
-	sn.play(&"spike")
+	sn.play(&"punch" if sn.sprite_frames.has_animation(&"punch") else &"spike")
 	await _wait(0.35)
 	_hit_sfx.pitch_scale = 0.45
 	_hit_sfx.play()
@@ -2192,9 +2221,10 @@ func _rumble() -> void:
 	f.tween_property(flash, "modulate:a", 0.0, 0.5)
 	f.tween_callback(flash.queue_free)
 	var tw := create_tween()
+	var base := _stage.position   # the view may be panned (the door entrance): shake around it
 	for i in 8:
-		tw.tween_property(_stage, "position", Vector2((8.0 if i % 2 == 0 else -8.0) * (1.0 - i / 9.0), 0.0), 0.04)
-	tw.tween_property(_stage, "position", Vector2.ZERO, 0.04)
+		tw.tween_property(_stage, "position", base + Vector2((8.0 if i % 2 == 0 else -8.0) * (1.0 - i / 9.0), 0.0), 0.04)
+	tw.tween_property(_stage, "position", base, 0.04)
 	await tw.finished
 
 
@@ -2804,7 +2834,7 @@ func _victory() -> void:
 	await _wait(1.4)
 	if not ups.is_empty():
 		var names: Array = ups.map(func(id: String) -> String: return RPG.member(id)["name"])
-		_say("LEVEL UP: %s!   Open the menu (TAB) to spend the points." % ", ".join(names))
+		_say("LEVEL UP: %s!   TAB TO SPEND POINTS" % ", ".join(names))
 		await _wait(2.0)
 	if not found.is_empty():
 		_hide_menu()
