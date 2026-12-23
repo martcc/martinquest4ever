@@ -22,7 +22,7 @@ extends Node
 ## reached sets talk/<tree>/seen/<node> (another tree's "if" can ask for it).
 
 const CHOICE_BOX := preload("res://scripts/ui/choice_box.gd")
-const RISER := preload("res://assets/sfx/suspense_riser.wav")
+const RISER := preload("res://assets/sfx/tv_static.wav")   # analog TV static creeping in
 
 var level: Node
 var tree_id := ""

@@ -161,3 +161,26 @@ if want("dice"):
     t = fade(hp(src("dice/661935.mp3", 0.135, 0.06), 600), 0.001, 0.03)
     save(OUT + "die_tick.wav", match(t, sel, win=0.03, db=-6))
     print("dice")
+
+# ---- tv_static: Mabel's freakout and the other "something is wrong with my head" moments. Analog
+# TV static that creeps in muffled and opens up, louder and harsher, with the CRT's whine and hum
+# under it; then it holds (the scene cuts it off or fades it out).
+if want("tv_static"):
+    L = 16.0
+    a = src("static/546047.mp3", 2.0, L)
+    b = src("static/478760.mp3", 0.5, 10.5); b = np.tile(b, 2)[:len(a)]
+    h = src("static/818513.mp3", 1.0, 11.0); h = np.tile(h, 2)[:len(a)]
+    t = np.arange(len(a)) / R
+    rise = np.clip(t / 6.5, 0, 1)
+    env_ = 0.04 + 0.96 * rise ** 2.2
+    env_ *= 1 + 0.12 * np.sin(2 * np.pi * 0.37 * t) + 0.06 * np.sin(2 * np.pi * 1.9 * t)   # analog drift
+    # the picture "opens up": blend from a muffled copy to the full-band static as it rises
+    muff = lp(a, 900)
+    st = muff * (1 - rise) + a * rise
+    x = (st + 0.5 * b * rise) * env_ + 0.6 * h * (0.3 + 0.7 * rise)
+    x = fade(x, 0.4, 0.3)
+    ref = load(GAME + "\\_to_delete\\2026-12-23_pre_sfx_rework\\assets\\sfx\\suspense_riser_strings_version.wav")
+    held = np.sqrt((x[int(7 * R):int(12 * R)] ** 2).mean())
+    peak_old = np.sqrt((ref[int(4.5 * R):] ** 2).mean())     # where the old riser was loudest
+    save(OUT + "tv_static.wav", x * peak_old / held * 10 ** (-3 / 20))
+    print("tv_static")

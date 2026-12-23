@@ -342,7 +342,7 @@ const ALERT_EXCLAIM := preload("res://assets/sfx/alert_exclaim.wav")
 const ALERT_QUESTION := preload("res://assets/sfx/alert_question.wav")
 const REVEAL := preload("res://assets/sfx/reveal_sting.wav")
 const DOOR_OPEN := preload("res://assets/sfx/door_open.wav")
-const RISER := preload("res://assets/sfx/suspense_riser.wav")
+const RISER := preload("res://assets/sfx/tv_static.wav")   # analog TV static creeping in
 const WHISTLE := preload("res://assets/sfx/whistle_blast_1.wav")
 
 
