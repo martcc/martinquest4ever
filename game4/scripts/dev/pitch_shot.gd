@@ -731,25 +731,23 @@ func _menu_member(ci: Control, levelup := false) -> void:
 	UI.text(ci, T, sr.position.x, sr.position.y + inner + 8, right_txt, T["small_fs"], T["good"], HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - inner - 12)
 	var pts := _points("joseph")
 	var adds := {"atk": 1, "def": 1} if levelup else {}
-	for i in STAT_ROWS.size():
-		var row: Array = STAT_ROWS[i]
-		var y := sr.position.y + 54 + i * 58
-		var rr := Rect2(sr.position.x + 12, y - 4, sr.size.x - 24, 52)
-		var sel := i == (1 if levelup else 0)
-		if sel:
-			UI.select(ci, T, rr)
-		var tc: Color = T["sel_text"] if sel else T["text"]
-		var lc: Color = Color("000000") if sel and T["cursor"] == "invert" else T["label"]
-		UI.icon(ci, row[2], rr.position.x + 8, y + 4, 16, 2.0)
-		UI.text(ci, T, rr.position.x + 50, y, row[1], 0, tc)
-		var p: int = pts.get(row[0], 0)
-		var a: int = adds.get(row[0], 0)
-		var eff := _stat_effect(row[0], p + a)
-		UI.text(ci, T, rr.position.x, y, eff, T["small_fs"], T["good"] if a > 0 else lc, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
-		_pips(ci, rr.position.x + 50, y + 26, p, a, Color("000000") if sel and T["cursor"] == "invert" else Color(0, 0, 0, 0))
-		UI.text(ci, T, rr.position.x + 50 + 20 * 9 + 8, y + 20, "%d" % (p + a) if a == 0 else "%d +%d" % [p, a], T["small_fs"], T["good"] if a > 0 else tc)
-		if levelup and sel:
-			UI.tri(ci, rr.position.x + 30 + 0, y + 0, 0, tc)
+	var sel_key := "atk" if levelup else "hp"
+	_big_chart(ci, Vector2(sr.position.x + sr.size.x / 2, sr.position.y + 196), 92.0, "joseph", pts, adds, sel_key)
+	# the picked stat, spelled out
+	var info := Rect2(sr.position.x + 12, sr.end.y - 74, sr.size.x - 24, 62)
+	UI.select(ci, T, info)
+	var row: Array = STAT_ROWS[0]
+	for rw in STAT_ROWS:
+		if rw[0] == sel_key:
+			row = rw
+	var p: int = pts.get(sel_key, 0)
+	var a: int = adds.get(sel_key, 0)
+	var tc: Color = T["sel_text"]
+	UI.icon(ci, row[2], info.position.x + 10, info.position.y + 14, 16, 2.0)
+	UI.text(ci, T, info.position.x + 54, info.position.y + 8, row[1], 0, tc)
+	UI.text(ci, T, info.position.x + 54, info.position.y + 34, ("%d POINTS" % p) if a == 0 else ("%d  >  %d POINTS" % [p, p + a]), T["small_fs"], T["good"] if a > 0 else (Color("000000") if T["cursor"] == "invert" else T["label"]))
+	var eff := _stat_effect(sel_key, p) if a == 0 else "%s  >  %s" % [_stat_effect(sel_key, p), _stat_effect(sel_key, p + a)]
+	UI.text(ci, T, info.position.x, info.position.y + 20, eff, 0, T["good"] if a > 0 else tc, HORIZONTAL_ALIGNMENT_RIGHT, info.size.x - 14)
 	if levelup:
 		_levelup_side(ci, jo)
 		return
@@ -879,3 +877,67 @@ func _dance_square(ci: Control, sq: Rect2) -> void:
 		ci.draw_texture_rect_region(tex, Rect2(fx - fw * sc / 2, floor_y + 8 - fh * sc + 2 * sc, fw * sc, fh * sc), Rect2(fw * d[3], 0, fw, fh))
 	UI.ring(ci, sq, Color("050409"))
 	UI.ring(ci, sq.grow(-2), Color("2c2539"))
+
+
+## The stat shape, big: icons at the spoke tips, the picked spoke lit, a level-up preview outlined in gold.
+func _big_chart(ci: Control, o: Vector2, rad: float, id: String, pts: Dictionary, adds: Dictionary, sel_key: String) -> void:
+	var rpg: Node = root.get_node("RPG")
+	var edge: Dictionary = rpg.stats["leveling"]["chart_max"]
+	var n := CHART_AXES.size()
+	var icons := {"hp": "heart", "def": "helmet", "atk": "sword", "stamina": "sneaker", "int": "brain", "mana": "crystal"}
+	var pt := func(i: int, rr: float) -> Vector2:
+		var ang := -PI / 2.0 + TAU * i / n
+		return o + Vector2(cos(ang), sin(ang)) * rr
+	var step := TAU / n
+	for g in 3:
+		var a0 := -PI / 2.0 + step * (2 * g) - step / 2.0
+		var wedge := PackedVector2Array([o])
+		for j in 17:
+			var ang := a0 + 2.0 * step * j / 16.0
+			wedge.append(o + Vector2(cos(ang), sin(ang)) * rad)
+		ci.draw_colored_polygon(wedge, Color(CHART_GROUPS[g], 0.12))
+	for g in range(1, 5):
+		var ring := PackedVector2Array()
+		for i in n + 1:
+			ring.append(pt.call(i % n, rad * g / 4.0))
+		ci.draw_polyline(ring, Color(0.85, 0.82, 0.72, 0.45 if g == 4 else 0.14), 1.0)
+	for i in n:
+		var lit: bool = CHART_AXES[i][0] == sel_key
+		ci.draw_line(o, pt.call(i, rad), Color(T["accent"], 0.9) if lit else Color(0.85, 0.82, 0.72, 0.25), 3.0 if lit else 1.0)
+	var shape := PackedVector2Array()
+	var after := PackedVector2Array()
+	for i in n:
+		var k: String = CHART_AXES[i][0]
+		var m := maxf(1.0, float(edge[k]))
+		shape.append(pt.call(i, rad * clampf(float(pts.get(k, 0)) / m, 0.05, 1.0)))
+		after.append(pt.call(i, rad * clampf(float(pts.get(k, 0) + adds.get(k, 0)) / m, 0.05, 1.0)))
+	var col: Color = PC.get(id, Color.WHITE)
+	ci.draw_colored_polygon(shape, Color(col, 0.5))
+	var ol := shape.duplicate()
+	ol.append(shape[0])
+	ci.draw_polyline(ol, col.lightened(0.35), 2.0)
+	if not adds.is_empty():
+		var al := after.duplicate()
+		al.append(after[0])
+		ci.draw_polyline(al, Color(1, 0.9, 0.4), 2.0)
+	# icon and number at every tip
+	for i in n:
+		var k: String = CHART_AXES[i][0]
+		var tip: Vector2 = pt.call(i, rad + 30.0)
+		var lit: bool = k == sel_key
+		if lit:
+			UI.ring(ci, Rect2(tip.x - 22, tip.y - 22, 44, 44), T["accent"])
+		UI.icon(ci, icons[k], tip.x - 16, tip.y - 16, 16, 2.0)
+		var v: int = pts.get(k, 0) + adds.get(k, 0)
+		var txt := "%s %d" % [CHART_AXES[i][1], v]
+		var w := UI.width(T, txt, T["small_fs"])
+		var tx := tip.x - w / 2.0
+		var ty := tip.y + 22
+		if i == 0:
+			ty = tip.y - 6
+			tx = tip.x + 26
+		elif i == 3:
+			tx = tip.x + 26
+			ty = tip.y - 8
+		var changed: bool = adds.get(k, 0) > 0
+		UI.text(ci, T, tx, ty, txt, T["small_fs"], T["good"] if changed else (T["accent"] if lit else T["label"]))
