@@ -565,7 +565,7 @@ func _group_talk() -> void:
 		["joseph", "I mean, I don’t know about YOU guys but I feel like my memories are complete."],
 		["joseph", "They just don’t line up with what we’re seeing here."],
 		["ben", "Yeah, we all know who Mabel is."],
-		["ben", "And her foid ass is NOT 19."],
+		["ben", "And her foid ass is NOT 18."],
 		["sanjeev", "Should we really let Coach O’Connor know that?"],
 		["sanjeev", "It seems the only reason he’s being friendly is because he thinks we really DID lose our memories."],
 		["joseph", "And let’s not forget Mabel’s freakout earlier."],
