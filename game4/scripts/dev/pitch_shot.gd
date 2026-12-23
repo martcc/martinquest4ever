@@ -321,7 +321,7 @@ func _fight_moves(ci: Control, aim := false, panels_only := false) -> void:
 		_log(ci, "JOSEPH: WHAT WILL YOU DO?" if not aim else "GLIZZY BASH: PICK A TARGET")
 		_turn_order(ci, 0)
 		for e in bt.enemies:
-			_enemy_tag(ci, e, 4.0 if (aim and e == _coach()) else 0.0, aim and e == _coach())
+			_enemy_tag(ci, e, 2.0 if (aim and e == _coach()) else 0.0, aim and e == _coach())
 	if not panels_only:
 		_card(ci, jo, 14, true, false)
 	# the move list
@@ -365,17 +365,22 @@ func _fight_moves(ci: Control, aim := false, panels_only := false) -> void:
 	cx += _chip(ci, cx, row1, "ATTACK x1.2", T["good"]) + 8
 	cx += _chip(ci, cx, row1, "BLESSING +10%", T["good"]) + 8
 	if aim:
-		cx += _chip(ci, cx, row1, "DEF -2%", T["bad"]) + 8
+		# the target's side: DEFENSE 1 point blocks 4%, and he's guarding (half damage after DEFENSE)
+		cx += _chip(ci, cx, row1, "DEF -4%", T["bad"]) + 8
+		cx += _chip(ci, cx, row1, "GUARD x0.5", T["bad"]) + 8
+	# the bottom line: everything multiplied together, then the number it lands on.
+	# 3 x 1.2 x 1.1 = 3.96, rounded up = 4.  On the guarding coach: 3.96 x 0.96 = 3.8 -> 4, x 0.5 = 2.
 	var row2 := ir.position.y + 48
-	UI.text(ci, T, ir.position.x + 12, row2 + 6, "EXPECTED" if aim else "BEFORE DEFENSE", T["small_fs"], T["dim"])
-	if aim:
-		UI.text(ci, T, ir.position.x + 110, row2 + 6, "ON COACH O'CONNOR  (14 HP LEFT)", T["small_fs"], T["label"])
-	var big := "4 DMG"
+	UI.text(ci, T, ir.position.x + 12, row2 + 6, "TOTAL", T["small_fs"], T["dim"])
+	var tw := UI.width(T, "TOTAL ", T["small_fs"]) + 6
+	UI.head(ci, T, ir.position.x + 12 + tw, row2 + (8 if T["head_font"] == "press" else 2), "x0.63" if aim else "x1.32", T["bad"] if aim else T["good"])
+	var big := "2 DMG" if aim else "4 DMG"
 	UI.head(ci, T, ir.position.x, row2 + (8 if T["head_font"] == "press" else 2), big, T["accent"], HORIZONTAL_ALIGNMENT_RIGHT, ir.size.x - 14)
 	if aim:
 		var co := _coach()
 		UI.hand(ci, co["x"] - 34, co["top"] + 70, 2.0)
-		UI.head(ci, T, co["x"] - 62 - UI.width(T, "-4", 0, "head_font"), co["top"] - 26, "-4", T["accent"])
+		UI.head(ci, T, co["x"] - 62 - UI.width(T, "-2", 0, "head_font"), co["top"] - 26, "-2", T["accent"])
+		UI.icon(ci, "guard", co["x"] + 26, co["top"] + 2, 16, 1.5)
 
 
 ## One frame of the collapse: the root slides away, JOSEPH's card glides left, the move panels rise.
