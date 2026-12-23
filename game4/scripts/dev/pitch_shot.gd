@@ -445,8 +445,21 @@ func _fight_enemy(ci: Control) -> void:
 	UI.portrait(ci, T, "coach", Rect2(r.position.x + 14, r.position.y + 14, 64, 64))
 	UI.text(ci, T, r.position.x + 90, r.position.y + 16, "COACH", 0, T["bad"])
 	UI.text(ci, T, r.position.x + 90, r.position.y + 40, "O'CONNOR", 0, T["bad"])
-	UI.text(ci, T, r.position.x + 14, r.position.y + 92, "DODGEBALL", 0, T["text"])
-	UI.text(ci, T, r.position.x + 14, r.position.y + 118, "3 BASE POWER", T["small_fs"], T["label"])
+	UI.text(ci, T, r.position.x + 90, r.position.y + 62, "DODGEBALL", T["small_fs"], T["label"])
+	# the forecast against the target, same three numbers you get on your own turn.
+	# 3 power x ATTACK x1.0 x Joseph's DEFENSE (3 points, 8% blocked) = 2.76, rounded up = 3.
+	var ir := Rect2(r.position.x + 10, r.position.y + 88, r.size.x - 20, 60)
+	UI.inset(ci, T, ir)
+	UI.text(ci, T, ir.position.x + 10, ir.position.y + 8, "BASE", T["small_fs"], T["dim"])
+	UI.text(ci, T, ir.position.x + 10, ir.position.y + 26, "3", 0, T["text"])
+	UI.text(ci, T, ir.position.x + 64, ir.position.y + 8, "TOTAL", T["small_fs"], T["dim"])
+	UI.text(ci, T, ir.position.x + 64, ir.position.y + 26, "x0.92", 0, T["bad"])
+	UI.text(ci, T, ir.position.x, ir.position.y + 8, "ON JOSEPH", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_RIGHT, ir.size.x - 10)
+	UI.head(ci, T, ir.position.x, ir.position.y + (28 if T["head_font"] == "press" else 22), "3 DMG", T["accent"], HORIZONTAL_ALIGNMENT_RIGHT, ir.size.x - 10)
+	# and the target's card is marked
+	var tx := 14.0 + 2 * (CARD_W + 8)
+	UI.ring(ci, Rect2(tx - 4, BAND_Y - 4, CARD_W + 8, CARD_H + 8), T["bad"])
+	UI.tri(ci, tx + CARD_W / 2, BAND_Y - 10, 7, T["bad"])
 
 
 # ================================================================ pause menu
