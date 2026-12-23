@@ -78,11 +78,11 @@
 			"bio": [
 				{
 					"flag": "",
-					"text": "The Rizz God. A warlock who talks his way into and out of everything. Woke up in the GSSM courtyard dressed for a fantasy convention, with no idea how he got there."
+					"text": "The Rizz God. A warlock who talks his way out of anything. Woke up in the GSSM courtyard with no idea how."
 				},
 				{
 					"flag": "gym/fight",
-					"text": "The Rizz God. Turns out the rizz works on the volleyball team, and on Coach O'Connor. Joseph is starting to think this is not a dream."
+					"text": "The Rizz God. The rizz works on the volleyball team, and on Coach O'Connor. Maybe this isn't a dream."
 				}
 			]
 		},
@@ -117,7 +117,7 @@
 					"power": 2,
 					"all": true,
 					"weaken": true,
-					"desc": "Lightning from his hand hits every enemy for 2 BASE POWER (boosted by INTELLECT) and rattles them: their next attack does 1 less.",
+					"desc": "Lightning from his hand hits every enemy and rattles them: their next attack does 1 less. 2 BASE POWER.",
 					"mana": 2,
 					"kind": "magic"
 				},
@@ -133,11 +133,11 @@
 			"bio": [
 				{
 					"flag": "",
-					"text": "A wizard, and the smartest person in the room. Reads everything, notices everything. Something in him snaps when he gets pushed too far, and then he is a monkey."
+					"text": "A wizard, and the smartest person in the room. Push him too far and he snaps, and then he is a monkey."
 				},
 				{
 					"flag": "gym/fight",
-					"text": "A wizard, and the smartest person in the room. He's sure the teachers in the pile were dead before whatever happened to the school. He wants to know who did it."
+					"text": "A wizard. Sure the teachers in the pile were dead before the school went wrong. Wants to know who did it."
 				}
 			]
 		},
@@ -186,11 +186,11 @@
 			"bio": [
 				{
 					"flag": "",
-					"text": "A ranger with a longbow and a cloak. Quiet, fast, and at home in the dark. Says he's a stupid monkey. He is not the monkey."
+					"text": "A ranger with a longbow. Quiet, fast, at home in the dark. Says he's a stupid monkey. He is not the monkey."
 				},
 				{
 					"flag": "gym/fight",
-					"text": "A ranger. Fought the whole gym fight in the dark and liked it. Keeps provoking Sanjeev to see what happens."
+					"text": "A ranger. Fought the whole gym fight in the dark and liked it. Keeps poking Sanjeev to see what happens."
 				}
 			],
 			"locked": [
