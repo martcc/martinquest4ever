@@ -778,6 +778,7 @@ func _freed() -> void:
 	kev.position = Vector2(cam.position.x + 740.0, level.GROUND_Y)
 	for a in [mabel, kev]:
 		level._party.add_child(a)
+		level._party.move_child(a, 0)   # behind the party, so they pass behind them on the way back
 	await get_tree().create_timer(0.6).timeout
 	_actor_walk(kev, right + 230.0, 260.0, &"run" if kev.sprite_frames.has_animation(&"run") else &"walk")
 	await _actor_walk(mabel, right + 140.0, 260.0, &"run" if mabel.sprite_frames.has_animation(&"run") else &"walk")

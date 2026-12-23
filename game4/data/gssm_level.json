@@ -19,7 +19,7 @@
 		"gym": {
 			"name": "THE GYM", "width": 2560, "map": [0.18, 0.78], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -18.0,
 			"enter_scene": "gym_enter",
-			"decals": [{"tex": "res://assets/gssm/gym_rubble_hole.png", "x": 580, "y": 92, "if": "gym/rubble_dug"}, {"tex": "res://assets/gssm/ball_cart.png", "x": 173.25, "y": 80, "scale": 2}, {"tex": "res://assets/gssm/gym_door_chain.png", "x": 16, "y": 66, "scale": 2, "unless": "gym/fight"}, {"tex": "res://assets/gssm/lock.png", "x": 31, "y": 91, "unless": "gym/fight"}, {"tex": "res://assets/gssm/gym_door_open.png", "x": 22, "y": 71, "if": "gym/fight"}, {"tex": "res://assets/gssm/star_dead.png", "x": 405, "y": 118, "scale": 2.4, "if": "gym/fight"}],
+			"decals": [{"tex": "res://assets/gssm/gym_rubble_hole.png", "x": 580, "y": 92, "if": "gym/rubble_dug"}, {"tex": "res://assets/gssm/ball_cart.png", "x": 173.25, "y": 80, "scale": 2}, {"tex": "res://assets/gssm/gym_door_chain.png", "x": 16, "y": 66, "scale": 2, "unless": "gym/fight"}, {"tex": "res://assets/gssm/lock.png", "x": 31, "y": 91, "unless": "gym/fight"}, {"tex": "res://assets/gssm/gym_door_open.png", "x": 22, "y": 71, "if": "gym/fight"}, {"tex": "res://assets/gssm/star_dead.png", "x": 408, "y": 121, "scale": 2.36, "if": "gym/fight"}],
 			"things": [
 				{"id": "courtyard_door", "kind": "door", "x": 1880, "edge": "right", "at_door": true, "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
 				{"id": "mabel", "kind": "npc", "x": 1130, "actor": "mabel", "face": 1, "anim": "stand", "unless": "gym/mabel_met"},
