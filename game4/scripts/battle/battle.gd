@@ -233,6 +233,8 @@ var _options: Array = []
 var _index := 0
 var _targets: Array[Dictionary] = []
 var _hit_sfx: AudioStreamPlayer
+## The big moments of the gym fight: STAR PLAYER landing, eating Coach, her punch.
+var _heavy_sfx: AudioStreamPlayer
 ## Joseph's prayer waiting to land at the start of his next turn: {"prayer": {...}, "target": c}.
 var _prayer: Dictionary = {}
 ## Used this turn's free item already (ITEMS greys out until the next turn).
@@ -320,9 +322,13 @@ func _build() -> void:
 	add_child(_arrow)
 
 	_hit_sfx = AudioStreamPlayer.new()
-	_hit_sfx.stream = load("res://assets/audio/selecting.mp3")
-	_hit_sfx.volume_db = -10.0
+	_hit_sfx.stream = load("res://assets/sfx/battle_hit.wav")
+	_hit_sfx.volume_db = -4.0
 	add_child(_hit_sfx)
+	_heavy_sfx = AudioStreamPlayer.new()
+	_heavy_sfx.stream = load("res://assets/sfx/heavy_impact.wav")
+	_heavy_sfx.volume_db = -2.0
+	add_child(_heavy_sfx)
 
 
 ## A stat gauge in the blue style: the tag, "6/8" and a framed bar. Returns the dict _set_bar fills.
@@ -1744,7 +1750,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		_eat_pending = true
 	_float_number(t, "-%d" % dmg if dmg > 0 else "0", Color(1, 0.35, 0.3) if dmg > 0 else Color(0.8, 0.8, 0.85))
 	if dmg > 0:
-		_hit_sfx.pitch_scale = 0.5
+		_hit_sfx.pitch_scale = randf_range(0.92, 1.06)
 		_hit_sfx.play()
 		await _shake(t["node"])
 	else:
@@ -1950,8 +1956,9 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	var home := chain.position
 	var lock_home := lock.position if lock else Vector2.ZERO
 	for burst in 3:
-		sfx.stream = load("res://assets/sfx/chain_rattle.wav")
-		sfx.pitch_scale = randf_range(0.9, 1.1)
+		# three different takes of the doors slamming against the chain
+		sfx.stream = load("res://assets/sfx/chain_rattle%s.wav" % ["", "_2", "_3"][burst])
+		sfx.pitch_scale = randf_range(0.94, 1.04)
 		sfx.play()
 		for i in 12:
 			var jig := Vector2(randf_range(-5, 5), randf_range(-2, 2))
@@ -2025,8 +2032,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	sfx.stream = load("res://assets/sfx/roar.wav")
 	sfx.play()
 	await t.animation_finished
-	_hit_sfx.pitch_scale = 0.35
-	_hit_sfx.play()
+	_heavy_sfx.play()
 	await _rumble()
 	t.play(&"idle")
 	await level.say_lines(boss.get("after", []))
@@ -2145,8 +2151,7 @@ func _star_player_arrives() -> void:
 		await level.say_lines(boss.get("arrive", []))
 		t.play(&"transform")
 		await t.animation_finished
-		_hit_sfx.pitch_scale = 0.35
-		_hit_sfx.play()
+		_heavy_sfx.play()
 		await _rumble()
 		t.play(&"idle")
 
@@ -2225,8 +2230,7 @@ func _coach_eats() -> void:
 	sn.play(&"eat")
 	await sn.animation_finished
 	sn.play(&"idle")
-	_hit_sfx.pitch_scale = 0.3
-	_hit_sfx.play()
+	_heavy_sfx.play()
 	_heal(star, int(star["max"]) - int(star["hp"]))
 	Game.log_beat("battle: STAR PLAYER eats Coach O'Connor, back to full HP")
 	cn.queue_free()
@@ -2259,8 +2263,7 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	await go.finished
 	sn.play(&"punch" if sn.sprite_frames.has_animation(&"punch") else &"spike")
 	await _wait(0.35)
-	_hit_sfx.pitch_scale = 0.45
-	_hit_sfx.play()
+	_heavy_sfx.play()
 	var dmg := maxi(0, int(t["hp"]) - 1)
 	t["hp"] = 1
 	_float_number(t, "-%d" % dmg, Color(1, 0.35, 0.3))

@@ -29,7 +29,7 @@ func _ready() -> void:
 	var loop: AudioStreamWAV = BUZZ.duplicate()
 	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	loop.loop_begin = 0
-	loop.loop_end = loop.data.size() / 2  # 16-bit mono: frames = bytes / 2
+	loop.loop_end = roundi(loop.get_length() * loop.mix_rate)  # whole file (data is compressed, so not bytes / 2)
 	snd.stream = loop
 	snd.max_distance = hearing_radius
 	snd.attenuation = 1.6

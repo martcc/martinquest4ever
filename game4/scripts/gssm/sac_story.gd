@@ -341,6 +341,7 @@ func _gym_return() -> void:
 const ALERT_EXCLAIM := preload("res://assets/sfx/alert_exclaim.wav")
 const ALERT_QUESTION := preload("res://assets/sfx/alert_question.wav")
 const REVEAL := preload("res://assets/sfx/reveal_sting.wav")
+const DOOR_OPEN := preload("res://assets/sfx/door_open.wav")
 const RISER := preload("res://assets/sfx/suspense_riser.wav")
 const WHISTLE := preload("res://assets/sfx/whistle_blast_1.wav")
 
@@ -858,7 +859,7 @@ func _freed() -> void:
 	pan.tween_property(focus, "position:x", 140.0, 1.4).set_trans(Tween.TRANS_SINE)
 	await pan.finished
 	RPG.set_flag("gym/freed")
-	_sfx(REVEAL, -6.0)
+	_sfx(DOOR_OPEN, -6.0)
 	level.glow_show = "hall_door"
 	level._build_marks()
 	await get_tree().create_timer(1.8).timeout

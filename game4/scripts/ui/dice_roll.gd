@@ -79,11 +79,11 @@ func _ready() -> void:
 	_math = _label(Vector2(312, 326), Vector2(400, 24), 15)
 	_verdict = _label(Vector2(312, 356), Vector2(400, 40), 26)
 	_sfx = AudioStreamPlayer.new()
-	_sfx.stream = load("res://assets/audio/selecting.mp3")
+	_sfx.stream = load("res://assets/sfx/die_tick.wav")
 	_sfx.volume_db = -18.0
 	add_child(_sfx)
 	_knock = AudioStreamPlayer.new()
-	_knock.stream = _sfx.stream
+	_knock.stream = load("res://assets/sfx/die_knock.wav")
 	_knock.volume_db = -10.0
 	add_child(_knock)
 	_root.visible = false
@@ -389,7 +389,7 @@ func _throw() -> int:
 		var v := _d20.linear_velocity.length()
 		# clack when it hits the floor or a wall hard
 		if last_v - v > 1.2:
-			_knock.pitch_scale = randf_range(0.7, 1.0)
+			_knock.pitch_scale = randf_range(0.85, 1.1)
 			_knock.play()
 		last_v = v
 		if v < 0.06 and _d20.angular_velocity.length() < 0.06:
@@ -619,7 +619,7 @@ func _show(title: String, sides: int, final: int, second: String, math: String, 
 			step = 0.0
 			_num.text = str(randi_range(1, maxi(2, sides)))
 			_die.rotation = randf_range(-0.4, 0.4)
-			_sfx.pitch_scale = randf_range(1.6, 2.2)
+			_sfx.pitch_scale = randf_range(0.9, 1.15)
 			_sfx.play()
 		await get_tree().process_frame
 	_die.rotation = 0.0
