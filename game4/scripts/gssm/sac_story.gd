@@ -704,7 +704,7 @@ func _kevius_freak() -> void:
 		[COACH, "I don’t know what you are."],
 		[COACH, "Some sort of shapeshifter, or maybe you’re using illusion magic."],
 		[COACH, "But it’s obvious now that you’re not who you appear to be."],
-		[COACH, "Whatever you are, you want to get into the school I’ve been tasked to protect."],
+		[COACH, "Whatever you are, you want to get into the school I’m protecting."],
 		[COACH, "So you must die."],
 	])
 	await _charge(coach, [kev, mabel])
