@@ -345,16 +345,6 @@
 			"dark": true,
 			"bg": "res://assets/gssm/bg_gym.png",
 			"bg_x": 1100,
-			"intro": [
-				[
-					"DM",
-					"The gym lights are out. Something moves on the bleachers."
-				],
-				[
-					"DM",
-					"Coach O'Connor blows his whistle. The volleyball team turns around."
-				]
-			],
 			"boss": {
 				"enemy": "star",
 				"heal_at": 0.5,
