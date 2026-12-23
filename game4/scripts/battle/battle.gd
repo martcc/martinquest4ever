@@ -1430,8 +1430,9 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 				pm.sprite.play(n)
 				played = true
 				if n == &"bow":
-					# the arrow leaves on the release frame and flies while he finishes the motion
-					while pm.sprite.is_playing() and pm.sprite.frame < 4:
+					# frame 4 is full draw with the arrow on the string; it leaves from there the moment
+					# he lets go (frame 5) and flies while he finishes the motion
+					while pm.sprite.is_playing() and pm.sprite.frame < 5:
 						await get_tree().process_frame
 					await _arrow_shot(node, focus)
 				if pm.sprite.is_playing():
@@ -1585,26 +1586,39 @@ func _shadow_home(pm: PartyMember, c: Dictionary) -> void:
 	pm.sprite.play(&"idle")
 
 
+## Ben's arrow flies from the bow to the target with a faint trail of afterimages. The arrow is a
+## pixelated realistic render, made once per flight angle (assets/fx/fx_arrow_angles.png: -24 to +24
+## degrees in 3 degree steps, 40x24 cells), so it is never rotated in game and stays crisp.
 func _arrow_shot(from: Node2D, focus: Dictionary) -> void:
-	var a := Line2D.new()
-	a.name = "Arrow"
-	a.points = PackedVector2Array([Vector2(-22, 0), Vector2(22, 0)])
-	a.width = 3.0
-	a.default_color = Color(0.85, 0.75, 0.55)
-	a.z_index = 800
-	var tip := Polygon2D.new()
-	tip.polygon = PackedVector2Array([Vector2(22, -5), Vector2(32, 0), Vector2(22, 5)])
-	tip.color = Color(0.8, 0.82, 0.88)
-	a.add_child(tip)
-	# where the arrow sits on the bow at the release frame (source px from the feet, x2.75 art scale)
-	var start := from.position + Vector2(30, -65) * 2.75 * from.scale.x
+	var tex: Texture2D = load("res://assets/fx/fx_arrow_angles.png")
+	# the middle of the arrow on the string at full draw (frame 4 of ben_bow.png: x 48-77, row 44;
+	# source px from the feet, x2.75 art scale)
+	var start := from.position + Vector2(14.5, -66) * 2.75 * from.scale.x
 	var end := Vector2(focus["x"] - 20.0, focus["top"] + 70.0)
-	a.position = start
-	_stage.add_child(a)
-	var tw := create_tween()
-	tw.tween_property(a, "position", end, clampf(start.distance_to(end) / 1400.0, 0.15, 0.4))
-	await tw.finished
-	a.queue_free()
+	var t := clampf(start.distance_to(end) / 1400.0, 0.15, 0.4)
+	var deg := clampf(rad_to_deg((end - start).angle()), -24.0, 24.0)
+	var cell := AtlasTexture.new()
+	cell.atlas = tex
+	cell.region = Rect2(40 * int(round((deg + 24.0) / 3.0)), 0, 40, 24)
+	var parts: Array[Sprite2D] = []
+	# afterimages first (drawn under the arrow), each a little further behind and fainter
+	for i in [2, 1, 0]:
+		var s := Sprite2D.new()
+		s.name = "Arrow" if i == 0 else "ArrowTrail%d" % i
+		s.texture = cell
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.scale = Vector2.ONE * 2.75 * from.scale.x
+		s.z_index = 800
+		s.modulate.a = [1.0, 0.28, 0.12][i]
+		s.position = start
+		_stage.add_child(s)
+		parts.append(s)
+		var tw := create_tween()
+		tw.tween_interval(0.035 * i)
+		tw.tween_property(s, "position", end, t)
+	await get_tree().create_timer(t).timeout
+	for s in parts:
+		s.queue_free()
 
 
 # ------------------------------------------------------------------ enemy turns

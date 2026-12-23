@@ -184,3 +184,17 @@ if want("tv_static"):
     peak_old = np.sqrt((ref[int(4.5 * R):] ** 2).mean())     # where the old riser was loudest
     save(OUT + "tv_static.wav", x * peak_old / held * 10 ** (-3 / 20))
     print("tv_static")
+
+# ---- coach_laugh_1..4: Coach O'Connor's old-man belly laugh, takes played back to back under his
+# lines while the laugh animation runs (OLD MISER LAUGH). coach_laugh_alt_* are a second voice
+# (Five Hearty Laffs) kept for comparison.
+if want("coach_laugh"):
+    ref = load(GAME + "\\assets\\sfx\\sniff.wav")
+    for tag, f, cuts in (("", "laugh/545479.mp3", [(0.3, 2.9), (3.7, 2.8), (6.5, 2.6), (12.3, 2.9)]),
+                         ("_alt", "laugh/463816.mp3", [(0.05, 2.7), (3.65, 1.75), (6.55, 1.9), (8.85, 2.2)])):
+        for i, (a, d) in enumerate(cuts, 1):
+            x = fade(src(f, a, d), 0.02, 0.35)
+            x = hp(x, 80)
+            x = reverb(x, rt=1.7, wet=0.18, pre=0.03, dark=3500, seed=60 + i)[:int((d + 0.6) * R)]
+            save(OUT + f"coach_laugh{tag}_{i}.wav", fade(match(x, ref, win=0.5, db=-2), 0.001, 0.4))
+    print("coach_laugh")

@@ -498,6 +498,7 @@ func _mabel() -> void:
 		await get_tree().process_frame
 	# He laughs from here until "...embarrassing yourselves like that!"
 	var laughing := {"on": true}
+	_laugh_sound(laughing)
 	var face0: bool = coach.flip_h
 	if coach.sprite_frames.has_animation(&"laugh"):
 		coach.flip_h = false   # faces the camera
@@ -1032,6 +1033,34 @@ func _let(menu: Node, what: Array) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	menu.allow = what
+
+
+## Coach O'Connor's old-man belly laugh under his lines: takes back to back (never the same one twice
+## in a row) while state["on"], then the last one fades out.
+const COACH_LAUGHS := [
+	preload("res://assets/sfx/coach_laugh_1.wav"), preload("res://assets/sfx/coach_laugh_2.wav"),
+	preload("res://assets/sfx/coach_laugh_3.wav"), preload("res://assets/sfx/coach_laugh_4.wav"),
+]
+
+
+func _laugh_sound(state: Dictionary) -> void:
+	var last := -1
+	var p: AudioStreamPlayer = null
+	while state["on"]:
+		var i := randi() % COACH_LAUGHS.size()
+		if i == last:
+			i = (i + 1) % COACH_LAUGHS.size()
+		last = i
+		p = _sfx(COACH_LAUGHS[i], -6.0)
+		p.pitch_scale = randf_range(0.97, 1.03)
+		var left: float = COACH_LAUGHS[i].get_length() - 0.7   # the next take comes in over the tail
+		while left > 0.0 and state["on"]:
+			await get_tree().process_frame
+			left -= get_process_delta_time()
+	if p and is_instance_valid(p) and p.playing:
+		var tw := p.create_tween()
+		tw.tween_property(p, "volume_db", -40.0, 0.5)
+		tw.tween_callback(p.queue_free)
 
 
 ## Fallback laugh if an actor has no "laugh" art: he bobs up and down.
