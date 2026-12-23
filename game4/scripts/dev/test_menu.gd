@@ -25,6 +25,7 @@ const POINTS := [
 	["courtyard_sanjeev", "Chapter 1: GSSM, wake up in the courtyard (as Sanjeev, bag emptied)"],
 	["courtyard_ben", "Chapter 1: GSSM, wake up in the courtyard (as Ben, bag emptied)"],
 	["gssm_battle", "Chapter 1: gym, right before the fight (2 bananas)"],
+	["gssm_free_roam", "Chapter 1: gym right after Coach's tutorial and the level up: free roam (talk to Coach, Mabel, Kevius)"],
 	["gssm_key", "Chapter 1: gym by the SAC rubble, fight won, Office Key in the bag, tunnel already explored, office door still locked"],
 	["gssm_tunnel", "Chapter 1: the tunnel to Dr. Parshall's office (Joseph went in)"],
 	["gssm_tunnel_ben", "Chapter 1: the tunnel to Dr. Parshall's office (Ben went in)"],

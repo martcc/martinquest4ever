@@ -136,6 +136,16 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _kevius_talk()
 		"mabel_talk":
 			await _bin_talk("mabel", "mabel_bin", -1)
+		"coach_talk":
+			var ev := await _bin_talk("coach", "coach_gym", 1, false)
+			if ev == "coach_confront":
+				await _coach_confront()
+		"gym_door":
+			RPG.set_flag("gym/door_seen")
+			await level.say_lines([
+				["player", "This is the only way to the rest of the school…"],
+				["player", "And it’s locked. Great."],
+			])
 		"rumble":
 			await _rumble()
 		"office_enter":
@@ -581,16 +591,16 @@ func _kevius_talk() -> void:
 ## A talk at the volleyball bin: they stop passing and turn to the group, who line up on one
 ## side of them (side -1 left, 1 right: Mabel's left keeps them off Kevius), then the tree plays
 ## (data/dialogue/<tree>.json). Afterwards they go back to passing, unless it ended in an event.
-func _bin_talk(tree: String, npc_id: String, side: int) -> String:
+func _bin_talk(tree: String, npc_id: String, side: int, at_bin := true) -> String:
 	var npc: AnimatedSprite2D = level.npcs.get(npc_id)
 	_hold(true)
 	var balls: Array = []
 	for k in level.npcs.keys():
-		if String(k).begins_with("_ball"):
+		if String(k).begins_with("_ball") and at_bin:
 			balls.append(level.npcs[k])
 			level.npcs[k].visible = false
 	var bin_npcs: Array = []
-	for id in ["mabel_bin", "kevius_bin"]:
+	for id in (["mabel_bin", "kevius_bin"] if at_bin else []):
 		if level.npcs.has(id):
 			bin_npcs.append(level.npcs[id])
 			level.npcs[id].play(&"idle")   # ready stance, facing right
@@ -677,10 +687,115 @@ func _kevius_freak() -> void:
 	cam.position.y = 300.0
 	level.cam_focus = null
 	await get_tree().create_timer(1.4).timeout
+	await _subtlety()
+	# Coach walks over and stops on the other side of the group: they're boxed in.
+	var coach: AnimatedSprite2D = level.npcs.get("coach_gym")
+	var party: Array = [level.player] + level.followers
+	var far := 0.0
+	for m: PartyMember in party:
+		far = maxf(far, m.position.x)
+	if coach:
+		await _actor_walk(coach, far + 120.0, 170.0)
+		coach.flip_h = true
+		for m: PartyMember in party:
+			m.face_towards(coach.position.x)
+	await level.say_lines([
+		[COACH, "…"],
+		[COACH, "I don’t know what you are."],
+		[COACH, "Some sort of shapeshifter, or maybe you’re using illusion magic."],
+		[COACH, "But it’s obvious now that you’re not who you appear to be."],
+		[COACH, "Whatever you are, you want to get into the school I’ve been tasked to protect."],
+		[COACH, "So you must die."],
+	])
+	await _charge(coach, [kev, mabel])
+
+
+## "So much for subtlety": Ben says it (Sanjeev when Ben leads).
+func _subtlety() -> void:
 	var lead_name := String(Game.PARTY_INFO[level.player.id]["name"]).capitalize()
 	await level.say_lines([["sanjeev" if level.player.id == "ben" else "ben", "So much for subtlety, " + lead_name + "."]])
+
+
+## Coach blows his whistle and he, Mabel and Kevius run at the group: cut to the gym fight.
+func _charge(coach: AnimatedSprite2D, team: Array) -> void:
+	await _blow(coach)
+	var party: Array = [level.player] + level.followers
+	var mid := 0.0
+	for m: PartyMember in party:
+		mid += m.position.x
+	mid /= party.size()
+	for a in [coach] + team:
+		var n: AnimatedSprite2D = a
+		if n == null:
+			continue
+		n.flip_h = mid < n.position.x
+		n.play(&"run" if n.sprite_frames.has_animation(&"run") else &"walk")
+		if not n.sprite_frames.has_animation(&"run"):
+			n.speed_scale = 2.0
+		var tw := create_tween()
+		tw.tween_property(n, "position:x", mid + (40.0 if n.position.x > mid else -40.0), 0.7)
+	await get_tree().create_timer(0.45).timeout
+	await Game.fade_to(1.0, 0.25)
 	_hold(false)
+	for n in [coach] + team:
+		if n:
+			n.speed_scale = 1.0
+	Game.fade_to(0.0, 0.3)
 	await level.start_battle_thing("fight")
+	level.refresh_decals()   # the chain comes off the exit doors
+
+
+## Coach's whistle: the "whistle" animation if he has it, and the blast.
+func _blow(coach: AnimatedSprite2D) -> void:
+	if coach and coach.sprite_frames.has_animation(&"whistle"):
+		coach.play(&"whistle")
+	await get_tree().create_timer(0.25).timeout
+	_sfx(WHISTLE, 0.0)
+	await get_tree().create_timer(0.8).timeout
+	if coach:
+		coach.play(&"idle")
+
+
+## Talking to Coach got too close: "You almost had me." He whistles Mabel and Kevius over behind
+## the group, calls them out, and the gym fight starts.
+func _coach_confront() -> void:
+	var coach: AnimatedSprite2D = level.npcs.get("coach_gym")
+	var mabel: AnimatedSprite2D = level.npcs.get("mabel_bin")
+	var kev: AnimatedSprite2D = level.npcs.get("kevius_bin")
+	_hold(true)
+	await level.say_lines([["player", "What do you mean?"]])
+	await _blow(coach)
+	# Mabel and Kevius drop the ball and walk over, stopping behind the group: boxed in.
+	for k in level.npcs.keys():
+		if String(k).begins_with("_ball"):
+			level.npcs[k].queue_free()
+			level.npcs.erase(k)
+	var party: Array = [level.player] + level.followers
+	var far := 0.0
+	for m: PartyMember in party:
+		far = maxf(far, m.position.x)
+	var spots := [far + 110.0, far + 190.0]
+	var team := [kev, mabel]
+	for i in 2:
+		var n: AnimatedSprite2D = team[i]
+		if n == null:
+			continue
+		level._party.move_child(n, 0)   # behind the group as they pass
+		_actor_walk(n, spots[i], 230.0)
+	await get_tree().create_timer(absf(spots[1] - 520.0) / 230.0 + 0.1).timeout
+	for n in team:
+		if n:
+			n.flip_h = true   # facing the group
+			n.play(&"idle")
+	await level.say_lines([
+		["player", "…"],
+		["player", "Is everything alright?"],
+		[COACH, "…"],
+		[COACH, "You can’t fool me."],
+		[COACH, "Whatever shapeshifting or illusion magic you’ve got going on, it wasn’t good enough."],
+	])
+	await _subtlety()
+	await _charge(coach, team)
 
 
 ## After the spar: back in the gym with Coach in front of the group. Everyone levels up, and Coach

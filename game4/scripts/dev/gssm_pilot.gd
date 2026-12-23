@@ -81,14 +81,25 @@ func _run() -> void:
 	# through the lines first. If the spar was its own battle, the gym fight is still further left.
 	await _fight()
 	print("[pilot] mabel scene passed: ", RPG.has_flag("gym/mabel_met"))
-	# Further left: the group talk once you're a few steps from Coach, then the gym fight.
-	for _try in 4:
-		if RPG.has_flag("gym/fight"):
-			break
+	# A few steps from Coach: the group talk. Then the chained exit doors, and talking to Coach
+	# ("Why is the door locked?" and on, always the first option) ends in the gym fight.
+	if not RPG.has_flag("gym/fight"):
 		_press(KEY_A)
-		while not lvl.busy:
+		var tw := 0.0
+		while not lvl.busy and tw < 6.0:
 			await _wait(0.05)
+			tw += 0.05
 		_release(KEY_A)
+		await _settle()
+		print("[pilot] group talk: ", RPG.has_flag("gym/group_talk"))
+		await _walk_to("exit_locked")
+		await _tap(KEY_E)
+		await _wait(0.4)
+		await _settle()
+		print("[pilot] door seen: ", RPG.has_flag("gym/door_seen"))
+		await _walk_to("coach_talk")
+		await _tap(KEY_E)
+		await _wait(0.4)
 		await _fight()
 	print("[pilot] after battle, area %s, fight flag %s" % [lvl.area_id, RPG.has_flag("gym/fight")])
 	await _menu_tour()

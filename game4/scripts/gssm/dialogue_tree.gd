@@ -6,7 +6,8 @@ extends Node
 ## A node:
 ##   "lines":   [[speaker, text], ...]        said first ("player" is the leader)
 ##   "options": [{"id", "text", "to"}, ...]  what the leader can say next; "to" is the node it leads
-##                                            to (defaults to the option's own id)
+##                                            to (defaults to the option's own id); "if": [flags]
+##                                            shows it only once any of those flags is set
 ##   "trim":    [id, ...]                     prune those branches: an option is gone for good once
 ##                                            its id or the node it leads to starts with a trimmed
 ##                                            id ("A" takes A, AA, AAB...)
@@ -15,7 +16,8 @@ extends Node
 ##   "suspense": true                         the sound cuts out, the first line types out slowly
 ## A node without options (or whose options are all pruned) ends the conversation.
 ## An option whose node only leads to pruned options is pruned too.
-## Pruning and "busy" are saved as flags: talk/<tree>/trim/<id>, talk/<tree>/busy.
+## Pruning and "busy" are saved as flags: talk/<tree>/trim/<id>, talk/<tree>/busy. Every node
+## reached sets talk/<tree>/seen/<node> (another tree's "if" can ask for it).
 
 const CHOICE_BOX := preload("res://scripts/ui/choice_box.gd")
 const RISER := preload("res://assets/sfx/suspense_riser.wav")
@@ -44,6 +46,7 @@ func run(id: String) -> String:
 	var at := "root"
 	while true:
 		var node: Dictionary = tree["nodes"].get(at, {})
+		RPG.set_flag("talk/%s/seen/%s" % [tree_id, at])
 		if node.get("suspense", false) and not node.get("lines", []).is_empty():
 			await _suspense(node["lines"][0])
 			await level.say_lines(node["lines"].slice(1))
@@ -134,6 +137,8 @@ func open_options(node: Dictionary, depth := 0) -> Array:
 	for o: Dictionary in node.get("options", []):
 		var to := String(o.get("to", o["id"]))
 		if trimmed(String(o["id"])) or trimmed(to):
+			continue
+		if o.has("if") and not (o["if"] as Array).any(func(f: String) -> bool: return RPG.has_flag(f)):
 			continue
 		var next: Dictionary = tree["nodes"].get(to, {})
 		# a branch whose every option is pruned is pruned too (unless it says something itself
