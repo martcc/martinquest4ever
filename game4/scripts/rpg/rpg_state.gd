@@ -52,7 +52,8 @@ func member(id: String) -> Dictionary:
 
 func _prog(id: String) -> Dictionary:
 	if not progress.has(id):
-		progress[id] = {"level": 1, "xp": 0, "points": 0, "spent": {}}
+		# everyone starts at level 0: levels come from story moments (Coach's level up makes it 1)
+		progress[id] = {"level": 0, "xp": 0, "points": 0, "spent": {}}
 	return progress[id]
 
 
@@ -141,6 +142,8 @@ func rest() -> void:
 func xp_next(id: String) -> int:
 	var table: Array = stats["leveling"]["xp_for_level"]
 	var lv := level_of(id)
+	if lv < 1:
+		return 0
 	return int(table[lv - 1]) if lv - 1 < table.size() else -1
 
 
@@ -149,6 +152,15 @@ func xp_floor(id: String) -> int:
 	var table: Array = stats["leveling"]["xp_for_level"]
 	var lv := level_of(id)
 	return 0 if lv <= 1 else int(table[lv - 2])
+
+
+## A story moment: everyone in the party goes up one level and gets points to spend.
+func level_up_all() -> void:
+	for id: String in stats["party"]:
+		var p := _prog(id)
+		p["level"] = int(p["level"]) + 1
+		p["points"] = int(p["points"]) + int(stats["leveling"]["points_per_level"])
+	save()
 
 
 ## Gives every party member xp; returns the ids that levelled up.
@@ -292,6 +304,11 @@ func _upgrade() -> void:
 			if locked(id, k) and int(spent[k]) > 0:
 				progress[id]["points"] = int(progress[id].get("points", 0)) + int(spent[k])
 				spent.erase(k)
+	# saves from before levels started at 0: nobody has had Coach's level up yet, so they're level 0
+	if not flags.has("gym/spar_xp"):
+		for id in progress:
+			if int(progress[id].get("level", 0)) == 1 and int(progress[id].get("points", 0)) == 0 and progress[id].get("spent", {}).is_empty():
+				progress[id]["level"] = 0
 	if not flags.has("ben/arrows"):
 		flags["ben/arrows"] = true
 		items["Arrow"] = int(items.get("Arrow", 0)) + START_ARROWS

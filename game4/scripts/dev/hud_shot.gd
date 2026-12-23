@@ -93,7 +93,7 @@ func _go() -> void:
 	await _shot("7_lesson")
 	bt._hud_frames = []
 	# 8. victory
-	root.get_node("Game").autopilot = false
+	# (autopilot stays on: the victory screen would close itself, so it waits on create_timer instead)
 	bt._victory_screen([["Silver", 2, ""], ["Banana", 1, ""], ["Arrow", 1, "(recovered)"]])
 	await create_timer(1.1).timeout
 	await _shot("8_victory")

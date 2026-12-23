@@ -950,10 +950,7 @@ func _post_spar() -> void:
 	await Game.fade_to(0.0, 0.5)
 	if not RPG.has_flag("gym/spar_xp"):
 		if not RPG.any_level_up():
-			var need := 0
-			for id: String in RPG.stats["party"]:
-				need = maxi(need, RPG.xp_next(id) - RPG.xp_of(id))
-			RPG.give_xp(maxi(need, 0))
+			RPG.level_up_all()   # level 0 to 1: the party's first level up
 		RPG.set_flag("gym/spar_xp")
 	if RPG.any_level_up():
 		await level.say_lines([

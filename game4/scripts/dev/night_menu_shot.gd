@@ -24,10 +24,11 @@ func _go() -> void:
 		tr.size = Vector2(1024, 600)
 		l.add_child(tr)
 		root.add_child(l)
+	root.get_node("Game").autopilot = true   # saves go to save_autopilot.cfg, never the real save
 	var rpg: Node = root.get_node("RPG")
 	rpg.clear()
 	rpg.area = "gym"
-	rpg.give_xp(10)
+	rpg.level_up_all()
 	rpg.silver = 4
 	for it in [["Banana", 2], ["Small Health Potion", 3], ["Power Cell", 1], ["Arrow", 3], ["Shiny Silver Whistle", 1], ["Office Key", 1], ["Greyson's Note", 1]]:
 		rpg.add_item(it[0], it[1])

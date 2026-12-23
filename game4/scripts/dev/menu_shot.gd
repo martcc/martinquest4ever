@@ -10,6 +10,7 @@ func _go() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			out = a.get_slice("=", 1)
+	root.get_node("Game").autopilot = true   # saves go to save_autopilot.cfg, never the real save
 	var rpg: Node = root.get_node("RPG")
 	rpg.clear()
 	rpg.give_xp(10)
