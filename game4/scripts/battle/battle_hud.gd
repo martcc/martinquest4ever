@@ -42,7 +42,8 @@ func _process(_d: float) -> void:
 func _mode() -> String:
 	if bt._choosing == "target":
 		return "target"
-	if bt._choosing == "menu":
+	if bt._choosing == "menu" or (bt._menu_up and bt._choosing == ""):
+		# (also while Coach talks between picks: the menu stays up under his lines)
 		return "sub" if bt._can_back else "root"
 	if bt._preview_on:
 		return "preview"
@@ -62,6 +63,13 @@ func _draw() -> void:
 	for e: Dictionary in bt.enemies:
 		if not e["down"] and (e["node"] as Node2D).visible:
 			_enemy_tag(e)
+	# The party's HP sits over their heads too; the cards below keep STAMINA and MANA.
+	for i in bt.party.size():
+		var p: Dictionary = bt.party[i]
+		if not p["down"] and (p["node"] as Node2D).visible:
+			var r := _enemy_tag(p, 0.0, false, true)
+			if i == 0:
+				spots["hp_bar"] = [r.grow(3)]
 	var cur: Dictionary = bt._current
 	var now_id: String = cur.get("id", "") if cur.get("side", "") == "party" else ""
 	match mode:
@@ -140,7 +148,9 @@ func _turn_order() -> void:
 
 # ---------------------------------------------------------------- enemies
 
-func _enemy_tag(e: Dictionary, ghost := 0.0, target := false) -> void:
+## Also used for the party (party = true): their name in the party colour, and the red ring when an
+## enemy is aiming at them. Returns the tag's rect.
+func _enemy_tag(e: Dictionary, ghost := 0.0, target := false, party := false) -> Rect2:
 	var node: Node2D = e["node"]
 	var cx := node.position.x
 	var top: float = e["top"] + (node.position.y - float(e["y"]))
@@ -153,13 +163,18 @@ func _enemy_tag(e: Dictionary, ghost := 0.0, target := false) -> void:
 	UI.panel(self, T, r, 0.92)
 	if target:
 		UI.ring(self, r.grow(-2), T["accent"])
-	UI.text(self, T, r.position.x + 10, r.position.y + 4, e["name"], T["small_fs"], T["accent"] if target else T["bad"])
+	var ea: Dictionary = bt._enemy_aim
+	if party and not ea.is_empty() and is_same(ea.get("t"), e):
+		UI.ring(self, r.grow(-2), T["bad"])
+	var name_col: Color = T["accent"] if target else (T["text"] if party else T["bad"])
+	UI.text(self, T, r.position.x + 10, r.position.y + 4, e["name"], T["small_fs"], name_col)
 	UI.bar(self, T, Rect2(r.position.x + 10, r.position.y + 24, w - 20, 10), e["hp"], e["max"], T["hp"], ghost, true)
 	var fx := _effect_icons(e)
 	var ix := r.end.x - 4
 	for f in fx:
 		ix -= 22
 		UI.icon(self, f, ix, r.position.y - 20, 16, 1.125)
+	return r
 
 
 # ---------------------------------------------------------------- the party band
@@ -171,8 +186,6 @@ func _band(now_id: String) -> void:
 			var c: Dictionary = bt.party[i]
 			var now: bool = c["id"] == now_id
 			_card(c, x, now, c["down"])
-			if i == 0:
-				spots["hp_bar"] = [Rect2(x + 10, BAND_Y + 8 + 66 + 20, CARD_W - 20, 22)]
 		else:
 			_empty_card(x)
 		x += CARD_W + 8
@@ -205,9 +218,9 @@ func _card(c: Dictionary, x: float, now: bool, dim: bool) -> void:
 	if tag != "":
 		UI.text(self, T, tx, ty, tag, T["small_fs"], T["accent"] if now else T["bad"], HORIZONTAL_ALIGNMENT_RIGHT, CARD_W - 2 * inner - 12)
 	var gw := CARD_W - 2 * inner - 12
-	UI.gauge(self, T, tx, ty + 26, gw, "HP", c["hp"], c["max"], T["hp"])
-	UI.gauge(self, T, tx, ty + 44, gw, "STA", c["stamina"], c["sta_max"], T["sta"])
-	UI.gauge(self, T, tx, ty + 62, gw, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"])
+	# HP lives over their head now (_enemy_tag); the card keeps STAMINA and MANA.
+	UI.gauge(self, T, tx, ty + 30, gw, "STA", c["stamina"], c["sta_max"], T["sta"])
+	UI.gauge(self, T, tx, ty + 52, gw, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"])
 
 
 func _empty_card(x: float) -> void:

@@ -1,15 +1,11 @@
 class_name Martin
 extends Fighter
 ## The player. Same moves and numbers as the old game's stage 1, minus magic:
-## walk, crouch, punch (U / A button), crouch punch, dash (L / X button).
+## walk, crouch, punch (U / A button), crouch punch. No dash.
 
 signal attack_started(kind: StringName)
-signal stamina_changed(ratio: float)
 
 @export var speed := 200.0
-@export var dash_speed := 400.0
-@export var dash_time := 0.5
-@export var dash_cooldown := 4.0
 
 ## Attack data, from the old game's hitbox scripts.
 const ATTACKS := {
@@ -22,14 +18,12 @@ var targets: Array[Fighter] = []
 ## Cutscenes turn this off.
 var controllable := false
 
-enum State { FREE, ATTACK, DASH, REEL, DOWN }
+enum State { FREE, ATTACK, REEL, DOWN }
 var state := State.FREE
 var _attack := {}
 var _attack_kind: StringName
 var _attack_time := 0.0
 var _already_hit: Array[Fighter] = []
-var _dash_left := 0.0
-var _dash_cd := 0.0
 var _crouching := false
 
 @onready var whoosh: AudioStreamPlayer2D = $Whoosh
@@ -39,9 +33,6 @@ var _crouching := false
 func _physics_process(delta: float) -> void:
 	if dead or frozen:
 		return
-	if _dash_cd > 0.0:
-		_dash_cd = maxf(0.0, _dash_cd - delta)
-		stamina_changed.emit(1.0 - _dash_cd / dash_cooldown)
 
 	if update_reel(delta):
 		state = State.REEL
@@ -53,11 +44,6 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.ATTACK:
 			_update_attack(delta)
-		State.DASH:
-			_dash_left -= delta
-			move_x(dash_speed * facing * delta)
-			if _dash_left <= 0.0:
-				state = State.FREE
 		State.FREE:
 			_update_free(delta)
 
@@ -72,13 +58,6 @@ func _update_free(delta: float) -> void:
 
 	if Input.is_action_just_pressed(&"attack"):
 		start_attack(&"crouch_punch" if crouch else &"punch")
-		return
-	if Input.is_action_just_pressed(&"dash") and _dash_cd <= 0.0 and not crouch:
-		state = State.DASH
-		_dash_left = dash_time
-		_dash_cd = dash_cooldown
-		stamina_changed.emit(0.0)
-		play_anim(&"dash")
 		return
 
 	if crouch:
@@ -129,7 +108,7 @@ func _update_attack(delta: float) -> void:
 
 
 func can_be_knocked() -> bool:
-	return state != State.DASH
+	return true
 
 
 func on_reel_start() -> void:

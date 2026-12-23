@@ -96,6 +96,7 @@ func play() -> void:
 		return
 
 	Game.log_beat("gssm: pile, Ben keeps looking")
+	RPG.set_flag("courtyard/found_sris")
 	await level.say_lines(LINES["yes_sanjeev"] if level.player.id == "sanjeev" else LINES["yes_joseph"])
 	# The other two step out to either side of him, so he's never hidden while he digs.
 	_walk_to(san, pile_x - 150.0)

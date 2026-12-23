@@ -115,7 +115,7 @@ func _show() -> void:
 	_body.text = _pages[_at]
 	_count.text = "PAGE %d/%d" % [_at + 1, _pages.size()]
 	var last := _at == _pages.size() - 1
-	_hint.text = ("[I] BACK    " if _at > 0 else "") + ("[E] CLOSE" if last else "[E] NEXT PAGE")
+	_hint.text = ("[Q] BACK    " if _at > 0 else "") + ("[U] CLOSE" if last else "[U] NEXT PAGE")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -130,7 +130,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_at += 1
 			_show()
-	elif event.is_action(&"special") or event.is_action(&"move_left") or event.is_action(&"ui_left"):
+	elif event.is_action(&"back") or event.is_action(&"move_left") or event.is_action(&"ui_left"):
 		get_viewport().set_input_as_handled()
 		if _at > 0:
 			Game.play_select()

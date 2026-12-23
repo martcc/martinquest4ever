@@ -20,11 +20,6 @@ func set_health(health: int, _max_health: int) -> void:
 	health_sprite.texture = load("res://assets/hud/health_%02d.png" % step)
 
 
-## Stamina (dash) is paused for now, so the card no longer shows it.
-func set_stamina(_ratio: float) -> void:
-	pass
-
-
 func show_hint(text: String) -> void:
 	hint.text = text
 	hint.visible = true

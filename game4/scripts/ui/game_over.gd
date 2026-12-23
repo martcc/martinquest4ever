@@ -120,7 +120,7 @@ func _process(delta: float) -> void:
 				_to_menu()
 				return
 			_counter.texture = _frames[_frame]
-	for a in ["confirm", "attack", "special", "interact"]:
+	for a in ["confirm", "attack", "back", "interact"]:
 		if InputMap.has_action(a) and Input.is_action_just_pressed(a):
 			_continue()
 			return

@@ -1,7 +1,7 @@
 class_name Follower
 extends PartyMember
 ## A party member who isn't the one you play: walks after the leader, keeping a gap, and
-## crouches when the leader crouches. Still talks when you press E next to them.
+## crouches when the leader crouches. Still talks when you press U next to them.
 
 ## The member walked behind (the player, or the follower in front).
 var leader: PartyMember

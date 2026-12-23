@@ -365,7 +365,9 @@ func _mabel() -> void:
 	await tw.finished
 	mabel.play(&"stand")
 	var lead_name: String = String(Game.PARTY_INFO[lead.id]["name"]).to_upper()
-	var corpse := "the rotting corpse of our Calculus BC professor" if RPG.has_flag("courtyard/pile_scene") else "rotting corpses"
+	# Dr. Sris only comes up if Ben kept digging and they found him.
+	var shadow_line := "Sanjeev, we saw the rotting corpse of our Calculus BC professor outside and I can disappear into my own shadow." \
+		if RPG.has_flag("courtyard/found_sris") else "Sanjeev, I can disappear into my own shadow."
 	await level.say_lines([
 		["mabel", lead_name + "!"],
 		["player", "Umm, Mabel?"],
@@ -380,7 +382,7 @@ func _mabel() -> void:
 		["joseph", "Mabel, you’re supposed to be like super washed up."],
 		["sanjeev", "JOSEPH!!!"],
 		["sanjeev", "YOU CAN’T JUST SAY THAT TO A LADY!"],
-		["ben", "Sanjeev, we saw " + corpse + " outside and I can disappear into my own shadow."],
+		["ben", shadow_line],
 		["ben", "I think there’s more important things we need to worry about."],
 		["ben", "Mabel, you need to answer our question. Why don’t you look like a Mid-Tier Becky?"],
 		["mabel", "…"],
@@ -993,7 +995,7 @@ func _menu_walkthrough() -> void:
 	var tb: CanvasLayer = level._talk_box
 	var tb_layer := tb.layer
 	tb.layer = 45   # Coach talks over the menu: at the bottom over the party list (its 4th row is
-	tb.offset = Vector2(0, 418)   # empty), back at the top on someone's page (the points are low)
+	tb.set_bottom(true)   # empty), back at the top on someone's page (the points are low)
 	await get_tree().process_frame
 	menu.highlight("levelup")
 	await level.say_lines([[COACH, "If a character has a level up available, you’ll see it here."]])
@@ -1005,7 +1007,7 @@ func _menu_walkthrough() -> void:
 	menu.lock_upgrade()
 	menu.highlight("moves")   # the moves sit at the top of their panel: the box stays at the bottom
 	await level.say_lines([[COACH, "This is a list of your moves with short descriptions if you ever want to check them outside of battle."]])
-	tb.offset = Vector2.ZERO   # the points sit at the bottom of theirs
+	tb.set_bottom(false)   # the points sit at the bottom of theirs
 	menu.highlight("upgrade")
 	await level.say_lines([[COACH, "And the upgrade menu is right here next to it."]])
 	await _let(menu, ["upgrade"])
@@ -1019,7 +1021,7 @@ func _menu_walkthrough() -> void:
 	menu.allow = []
 	await get_tree().create_timer(0.6).timeout
 	tb.layer = tb_layer
-	tb.offset = Vector2.ZERO
+	tb.set_bottom(false)
 	menu.queue_free()
 	await get_tree().process_frame
 

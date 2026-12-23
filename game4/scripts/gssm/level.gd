@@ -93,6 +93,7 @@ var glow_show := ""
 var npcs := {}
 ## This visit's spot for each trigger that has an "x_range".
 var _away_from := {}
+var _lv_badge: Control
 var _trigger_x := {}
 var _story: Node
 
@@ -519,7 +520,7 @@ func _small_label(text: String, size: int) -> Label:
 
 
 func _build_ui() -> void:
-	_prompt = _small_label("E", 16)
+	_prompt = _small_label("U", 16)
 	_prompt.add_theme_color_override("font_color", Color.WHITE)
 	_prompt.size = Vector2(40, 24)
 	_prompt.visible = false
@@ -548,10 +549,16 @@ func _build_ui() -> void:
 	_keys_hint = keys
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# wide enough for the whole hint, so the label never grows past the right edge and cuts off MENU
-	keys.position = Vector2(586, HINT_BAR_Y + 4)
-	keys.size = Vector2(420, 36)
+	keys.position = Vector2(566, HINT_BAR_Y + 4)
+	keys.size = Vector2(414, 36)
 	keys.add_theme_color_override("font_color", Color(0.7, 0.68, 0.62))
 	_ui.add_child(keys)
+	# A "!" after MENU while someone has level-up points to spend.
+	_lv_badge = Control.new()
+	_lv_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lv_badge.position = Vector2(998, HINT_BAR_Y + 22)
+	_lv_badge.draw.connect(func() -> void: NightUI.alert_badge(_lv_badge, Vector2.ZERO, 10.0))
+	_ui.add_child(_lv_badge)
 	# Location title: white text on a semi-transparent black box; the two fade in and out together.
 	_area_box = ColorRect.new()
 	_area_box.color = Color(0, 0, 0, 0.6)
@@ -683,6 +690,10 @@ func toast(text: String) -> void:
 # ------------------------------------------------------------------ the frame
 
 func _process(delta: float) -> void:
+	if _lv_badge:
+		_lv_badge.visible = _keys_hint.visible and RPG.any_level_up()
+		if _lv_badge.visible:
+			_lv_badge.queue_redraw()
 	var fx := cam_focus.position.x if is_instance_valid(cam_focus) else player.position.x
 	_camera.position.x = lerpf(_camera.position.x, fx, 1.0 - exp(-6.0 * delta))
 	_map.queue_redraw()
@@ -706,7 +717,10 @@ func _process(delta: float) -> void:
 			var tx := float(_trigger_x.get(t["id"], t.get("x", 0.0)))
 			# "dir": "left" fires walking left past it (px <= x); the default is walking right
 			var passed := px <= tx if String(t.get("dir", "right")) == "left" else px >= tx
-			if t.has("away"):
+			if t.has("far_from"):
+				# fires once the leader is "away" px from a fixed spot (out of someone's earshot)
+				passed = absf(px - float(t["far_from"])) >= float(t["away"])
+			elif t.has("away"):
 				# fires once you've walked "away" px from where you stood when it showed up
 				if not _away_from.has(t["id"]):
 					_away_from[t["id"]] = px
@@ -740,10 +754,10 @@ func _process(delta: float) -> void:
 	_prompt_name.visible = _prompt.visible and _toast.modulate.a <= 0.0
 	var bob := sin(Time.get_ticks_msec() / 150.0) * 3.0
 	if not _near.is_empty():
-		_prompt_name.text = "[E]  " + _verb(_near) + _near.get("label", "")
+		_prompt_name.text = "[U]  " + _verb(_near) + _near.get("label", "")
 		_prompt.position = Vector2(_near["x"] - 20, GROUND_Y - 260 + bob)
 	elif _near_friend:
-		_prompt_name.text = "[E]  TALK TO " + Game.PARTY_INFO[_near_friend.id]["name"]
+		_prompt_name.text = "[U]  TALK TO " + Game.PARTY_INFO[_near_friend.id]["name"]
 		_prompt.position = Vector2(_near_friend.position.x - 20, GROUND_Y - PartyMember.screen_height(_near_friend.id) - 36 + bob)
 
 

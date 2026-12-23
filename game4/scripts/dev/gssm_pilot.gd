@@ -349,11 +349,11 @@ func _run_spar() -> void:
 				await _wait(0.3)
 				print("[pilot] pressed %s while only %s works: still in %s (%s)" % [b._options[wrong]["name"], want, b._menu_title.text, b._choosing])
 				if want != "BACK":
-					await _tap(KEY_I)
+					await _tap(KEY_Q)
 					await _wait(0.3)
 					print("[pilot] back while locked: still in ", b._menu_title.text)
 			if want == "BACK":
-				await _tap(KEY_I)
+				await _tap(KEY_Q)
 			else:
 				await _pick(b, want)
 			await _wait(0.4)
@@ -367,7 +367,7 @@ func _run_spar() -> void:
 			n += 1
 			await _shot("spar_%02d_free_%s" % [n, who])
 			while not b._menu_title.text.begins_with(b._current["name"]):
-				await _tap(KEY_I)
+				await _tap(KEY_Q)
 				await _wait(0.3)
 			# a potion first: Coach must stop it
 			await _pick(b, "ITEMS")
@@ -786,7 +786,7 @@ func _unstick(b: Node) -> void:
 	if b._choosing != "menu" or b._options.is_empty() or not b._options[b._index].has("blocked"):
 		return
 	for i in 3:
-		await _tap(KEY_I)
+		await _tap(KEY_Q)
 		await _wait(0.1)
 	await _tap(KEY_S)
 	await _tap(KEY_S)

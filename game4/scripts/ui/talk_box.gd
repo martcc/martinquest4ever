@@ -32,8 +32,12 @@ var _next_on := false
 
 const UI := preload("res://scripts/ui/night_ui.gd")
 const PORTRAIT_DIR := "res://assets/party/portraits/"
-const PANEL := Rect2(36, 18, 952, 158)
+const PANEL := Rect2(36, 18, 952, 196)
 const PORTRAIT := Rect2(22, 2, 240, 240)
+## Bigger than the menu font so lines read easily (on a phone too).
+const TEXT_FS := 31
+const SCREEN_H := 600.0
+const NAME_FS := 29
 
 
 ## The layout we've always had (box along the top, a big portrait hanging off its left edge, name tag
@@ -41,6 +45,7 @@ const PORTRAIT := Rect2(22, 2, 240, 240)
 ## name tag, the menu font; [b]words[/b] light up gold.
 func _ready() -> void:
 	layer = 10
+	add_to_group(&"talk_box")
 	_box = Control.new()
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)
@@ -59,14 +64,14 @@ func _ready() -> void:
 	_text.scroll_active = false
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
-	_text.position = Vector2(250, 50)
-	_text.size = Vector2(680, 100)
+	_text.position = Vector2(250, 56)
+	_text.size = Vector2(680, 134)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var font: Font = UI.font(String(T["font"]))
 	_text.add_theme_font_override("normal_font", font)
 	_text.add_theme_font_override("bold_font", font)
-	_text.add_theme_font_size_override("normal_font_size", int(T["fs"]) + 2)
-	_text.add_theme_font_size_override("bold_font_size", int(T["fs"]) + 2)
+	_text.add_theme_font_size_override("normal_font_size", TEXT_FS)
+	_text.add_theme_font_size_override("bold_font_size", TEXT_FS)
 	_text.add_theme_color_override("default_color", T["text"])
 	_text.add_theme_color_override("font_shadow_color", T["shadow"])
 	_text.add_theme_constant_override("shadow_offset_x", 2)
@@ -94,9 +99,10 @@ func _paint_panel() -> void:
 	var r := Rect2(Vector2.ZERO, PANEL.size)
 	UI.panel(_panel, T, r)
 	if _speaker != "":
-		var nr := Rect2(250, 16, maxf(110.0, UI.width(T, _speaker) + 22), 26)
+		var nt := {"font": T["font"], "fs": NAME_FS, "text": T["text"], "shadow": Color(0, 0, 0, 0)}
+		var nr := Rect2(250, 12, maxf(130.0, UI.width(nt, _speaker) + 26), 36)
 		_panel.draw_rect(nr, T["accent"])
-		UI.text(_panel, {"font": T["font"], "fs": T["fs"], "text": T["text"], "shadow": Color(0, 0, 0, 0)}, nr.position.x + 11, nr.position.y + 2, _speaker, 0, Color("0b0a12"))
+		UI.text(_panel, nt, nr.position.x + 13, nr.position.y + 2, _speaker, 0, Color("0b0a12"))
 	if _next_on:
 		UI.tri(_panel, r.end.x - 26, r.end.y - 18, 7, T["text"])
 
@@ -128,6 +134,19 @@ func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -
 	_box.visible = true
 	is_open = true
 	await _closed
+
+
+## Moves the box to the bottom of the screen (to keep the top clear) or back to the top. At the
+## bottom it's the same layout mirrored: the text box lines up with the bottom of the portrait
+## instead of the top, so the portrait is never cut off by the edge of the screen.
+func set_bottom(on: bool) -> void:
+	offset = Vector2.ZERO
+	if on:
+		_face.position.y = SCREEN_H - PORTRAIT.position.y - PORTRAIT.size.y
+		_panel.position.y = _face.position.y + PORTRAIT.size.y - (PANEL.position.y - PORTRAIT.position.y) - PANEL.size.y
+	else:
+		_face.position.y = PORTRAIT.position.y
+		_panel.position.y = PANEL.position.y
 
 
 ## Closes the box from code (a locked line that something else cuts off).

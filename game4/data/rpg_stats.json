@@ -437,7 +437,7 @@
 						],
 						[
 							"COACH O'CONNOR",
-							"I cast a mind binding spell to them through my shiny silver whistle."
+							"I cast a mind binding spell on them through my shiny silver whistle."
 						]
 					]
 				},
@@ -453,7 +453,7 @@
 						],
 						[
 							"{killer}",
-							"God damn it Coach, are you the reason the school is like this?"
+							"Coach, are you the reason the school is like this?"
 						],
 						{
 							"if": "office/papers_a",

@@ -29,6 +29,20 @@ static func tex(path: String) -> Texture2D:
 	return _tex[path]
 
 
+## The "!" badge that shows a level up is waiting: a gold disc with a dark "!", gently bobbing.
+## Used next to MENU (the hint bar, the phone's MENU button) and on that character in the menu.
+static func alert_badge(ci: CanvasItem, center: Vector2, r := 11.0) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var c := center + Vector2(0, -absf(sin(t * 4.0)) * 3.0)
+	ci.draw_circle(c, r + 2.0, Color(0.04, 0.03, 0.07, 0.9))
+	ci.draw_circle(c, r, Color("ffc83d"))
+	var f := font("jersey")
+	var fs := int(r * 2.0)
+	var w := f.get_string_size("!", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	ci.draw_string(f, c + Vector2(-w / 2.0, (f.get_ascent(fs) - f.get_descent(fs)) / 2.0), "!",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("0b0a12"))
+
+
 # ---------------------------------------------------------------- the palette
 
 static var PAL: Dictionary = theme_a()

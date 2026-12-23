@@ -4,35 +4,52 @@ extends CanvasLayer
 ## Shows only on a touchscreen (or on PC with `-- --touch`, where the mouse stands in for a finger).
 ## Every button sends the same key the keyboard player would press, so the whole game (and every
 ## "PRESS U" prompt) works unchanged:
-##   d-pad = W A S D,  U = hit / OK,  I = back,  L = dash,  E = use / talk,  MENU = TAB.
+##   joystick = move (analog),  U = hit in the prologue / OK, use and talk after it,  Q = back,  MENU = TAB.
+## The joystick floats: touch anywhere in the lower left and it centres under your thumb; the ball
+## follows the thumb and springs back when you let go.
 ## Touches on the controls are eaten so they don't also count as "tap to continue".
 ## Android's back button sends ESC.
 
 const JERSEY := preload("res://assets/fonts/Jersey10-Regular.ttf")
 
-const DPAD_CENTER := Vector2(116, 446)
-const DPAD_RADIUS := 100.0
-const DPAD_DEAD := 16.0
+## Where the stick rests when nobody is touching it.
+const DPAD_CENTER := Vector2(126, 460)
+const DPAD_RADIUS := 92.0
+## How far (0..1 of the radius) the ball has to go before it counts as a direction.
+const DPAD_DEAD := 0.18
+## Touches in this box grab the stick (it re-centres under the thumb).
+const STICK_ZONE := Rect2(0, 200, 470, 400)
+## In a battle everything moves up this far, above the battle menu and its tabs.
+const BATTLE_LIFT := 140.0
+## How see-through the controls get in a battle while the menu isn't waiting on you.
+const BATTLE_IDLE_ALPHA := 0.18
+const BALL_RADIUS := 34.0
 
 ## name: [centre, radius, key, big label, small label]
 const BUTTONS := {
-	"U": [Vector2(942, 462), 44.0, KEY_U, "U", "HIT / OK"],
-	"I": [Vector2(846, 502), 34.0, KEY_I, "I", "BACK"],
-	"L": [Vector2(964, 364), 32.0, KEY_L, "L", "DASH"],
-	"E": [Vector2(860, 404), 34.0, KEY_E, "E", "USE"],
+	"U": [Vector2(930, 476), 50.0, KEY_U, "U", "OK"],
+	"Q": [Vector2(820, 524), 36.0, KEY_Q, "Q", "BACK"],
 	"MENU": [Vector2(966, 34), 26.0, KEY_TAB, "MENU", ""],
 }
 
-const DIR_KEYS := {"up": KEY_W, "down": KEY_S, "left": KEY_A, "right": KEY_D}
+const DIR_ACTIONS := {"up": &"move_up", "down": &"crouch", "left": &"move_left", "right": &"move_right"}
 
 var enabled := false
 var _mouse_is_finger := false
 var _view: Control
 ## touch index -> "dpad" or a button name
 var _fingers := {}
-## finger index -> Vector2 (only for d-pad fingers)
-var _dpad_pos := {}
+## The finger on the stick (-1 = none), where the stick is centred now, and where the thumb is.
+var _stick_finger := -1
+var _stick_center := DPAD_CENTER
+var _stick_target := Vector2.ZERO
+## The ball's drawn offset, eased towards the thumb so it moves smoothly.
+var _ball := Vector2.ZERO
+## direction -> strength (0..1) currently held
 var _held_dirs := {}
+## How far up the controls sit right now (BATTLE_LIFT in a battle), and their fade.
+var _lift := 0.0
+var _alpha := 1.0
 var _held_buttons := {}
 
 
@@ -49,6 +66,21 @@ func _ready() -> void:
 	add_child(_view)
 	visible = enabled
 	set_process_input(enabled)
+	set_process(enabled)
+
+
+func _process(delta: float) -> void:
+	_follow_battle(delta)
+	# The stick drifts home when it's let go; the ball eases after the thumb.
+	var home := _stick_finger < 0
+	if home:
+		_stick_target = Vector2.ZERO
+		_stick_center = _stick_center.lerp(_home(), 1.0 - exp(-delta * 10.0))
+	var before := _ball
+	_ball = _ball.lerp(_stick_target, 1.0 - exp(-delta * (14.0 if home else 30.0)))
+	if before.distance_to(_ball) > 0.05 or home:
+		_view.queue_redraw()
+	_update_dirs()
 
 
 func _notification(what: int) -> void:
@@ -88,12 +120,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _hit(p: Vector2) -> String:
-	if p.distance_to(DPAD_CENTER) <= DPAD_RADIUS:
-		return "dpad"
 	for b in BUTTONS:
-		var c: Vector2 = BUTTONS[b][0]
-		if p.distance_to(c) <= BUTTONS[b][1] + 10.0:
+		if p.distance_to(_btn(b)) <= BUTTONS[b][1] + 10.0:
 			return b
+	if _zone().has_point(p) or p.distance_to(_home()) <= DPAD_RADIUS:
+		return "dpad"
 	return ""
 
 
@@ -102,49 +133,69 @@ func _on_touch(index: int, p: Vector2, pressed: bool) -> void:
 		var what := _hit(p)
 		if what == "":
 			return
-		_fingers[index] = what
 		if what == "dpad":
-			_dpad_pos[index] = p
-			_update_dirs()
+			if _stick_finger >= 0:
+				return
+			_stick_finger = index
+			# Re-centre under the thumb, kept far enough in that the whole ring stays on screen.
+			var z := _zone()
+			_stick_center = Vector2(clampf(p.x, DPAD_RADIUS + 8, z.end.x - DPAD_RADIUS),
+					clampf(p.y, z.position.y + DPAD_RADIUS, z.end.y - DPAD_RADIUS - 8))
+			_stick_target = (p - _stick_center).limit_length(DPAD_RADIUS)
 		else:
 			_set_button(what, true)
+		_fingers[index] = what
 	elif _fingers.has(index):
 		var what: String = _fingers[index]
 		if what == "dpad":
-			_dpad_pos.erase(index)
-			_update_dirs()
+			_stick_finger = -1
+			_stick_target = Vector2.ZERO
 		else:
 			_set_button(what, false)
+	_update_dirs()
 	_view.queue_redraw()
 
 
 func _on_drag(index: int, p: Vector2) -> void:
 	if _fingers[index] == "dpad":
-		_dpad_pos[index] = p
+		_stick_target = (p - _stick_center).limit_length(DPAD_RADIUS)
 		_update_dirs()
 		_view.queue_redraw()
 
 
+## Analog: how far the thumb is pushed sets how hard each direction is held, so walking speeds up
+## smoothly. A direction turns on and off with one input event, so menus step once per push.
 func _update_dirs() -> void:
+	var v := _stick_target / DPAD_RADIUS if _stick_finger >= 0 else Vector2.ZERO
 	var want := {}
-	for i in _dpad_pos:
-		var v: Vector2 = _dpad_pos[i] - DPAD_CENTER
-		if v.length() < DPAD_DEAD:
-			continue
+	if v.length() >= DPAD_DEAD:
+		# Past the dead zone, ramp 0..1 so a light push is a slow walk.
+		var k := clampf((v.length() - DPAD_DEAD) / (0.85 - DPAD_DEAD), 0.0, 1.0)
 		var n := v.normalized()
-		# 8-way: a diagonal holds two directions.
-		if n.x > 0.38: want["right"] = true
-		if n.x < -0.38: want["left"] = true
-		if n.y > 0.38: want["down"] = true
-		if n.y < -0.38: want["up"] = true
-	for d in DIR_KEYS:
-		var on := want.has(d)
-		if on != _held_dirs.has(d):
-			_key(DIR_KEYS[d], on)
-			if on:
-				_held_dirs[d] = true
-			else:
-				_held_dirs.erase(d)
+		# 8-way for menus and crouch: a diagonal holds two directions.
+		if n.x > 0.38: want["right"] = maxf(0.05, n.x * k)
+		if n.x < -0.38: want["left"] = maxf(0.05, -n.x * k)
+		if n.y > 0.6: want["down"] = 1.0
+		if n.y < -0.6: want["up"] = 1.0
+	for d in DIR_ACTIONS:
+		var a: StringName = DIR_ACTIONS[d]
+		if want.has(d):
+			if not _held_dirs.has(d):
+				_action_event(a, true, want[d])
+			Input.action_press(a, want[d])
+			_held_dirs[d] = want[d]
+		elif _held_dirs.has(d):
+			_held_dirs.erase(d)
+			Input.action_release(a)
+			_action_event(a, false, 0.0)
+
+
+func _action_event(a: StringName, pressed: bool, strength: float) -> void:
+	var e := InputEventAction.new()
+	e.action = a
+	e.pressed = pressed
+	e.strength = strength
+	Input.parse_input_event(e)
 
 
 func _set_button(b: String, on: bool) -> void:
@@ -160,13 +211,15 @@ func _set_button(b: String, on: bool) -> void:
 
 func _release_all() -> void:
 	for d in _held_dirs.keys():
-		_key(DIR_KEYS[d], false)
+		Input.action_release(DIR_ACTIONS[d])
+		_action_event(DIR_ACTIONS[d], false, 0.0)
 	for b in _held_buttons.keys():
 		_key(BUTTONS[b][2], false)
 	_held_dirs.clear()
 	_held_buttons.clear()
 	_fingers.clear()
-	_dpad_pos.clear()
+	_stick_finger = -1
+	_stick_target = Vector2.ZERO
 	if _view:
 		_view.queue_redraw()
 
@@ -196,26 +249,15 @@ const TEXT_SMALL := Color(1.0, 1.0, 1.0, 0.5)
 
 
 func _draw_controls() -> void:
-	# D-pad: a ring with four arrow wedges that light up while held.
-	_view.draw_circle(DPAD_CENTER, DPAD_RADIUS, FILL)
-	_view.draw_arc(DPAD_CENTER, DPAD_RADIUS, 0, TAU, 48, LINE, 2.0)
-	var arrows := {"up": Vector2.UP, "down": Vector2.DOWN, "left": Vector2.LEFT, "right": Vector2.RIGHT}
-	var letters := {"up": "W", "down": "S", "left": "A", "right": "D"}
-	for d in arrows:
-		var dir: Vector2 = arrows[d]
-		var tip := DPAD_CENTER + dir * (DPAD_RADIUS - 14)
-		var base := DPAD_CENTER + dir * (DPAD_RADIUS - 46)
-		var side := dir.orthogonal() * 22
-		var col := FILL_ON if _held_dirs.has(d) else Color(1, 1, 1, 0.14)
-		_view.draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), col)
-		_view.draw_polyline(PackedVector2Array([tip, base + side, base - side, tip]), LINE, 2.0)
-		_label(DPAD_CENTER + dir * (DPAD_RADIUS - 68), letters[d], 18, TEXT_SMALL)
-	for i in _dpad_pos:
-		var v: Vector2 = _dpad_pos[i] - DPAD_CENTER
-		_view.draw_circle(DPAD_CENTER + v.limit_length(DPAD_RADIUS - 20), 20, Color(1, 1, 1, 0.22))
+	# Joystick: just a ring, and a ball where the thumb is.
+	var held := _stick_finger >= 0
+	_view.draw_circle(_stick_center, DPAD_RADIUS, FILL)
+	_view.draw_arc(_stick_center, DPAD_RADIUS, 0, TAU, 64, LINE, 2.0, true)
+	_view.draw_circle(_stick_center + _ball, BALL_RADIUS, Color(1, 1, 1, 0.42 if held else 0.26), true, -1.0, true)
+	_view.draw_arc(_stick_center + _ball, BALL_RADIUS, 0, TAU, 48, LINE, 2.0, true)
 
 	for b in BUTTONS:
-		var c: Vector2 = BUTTONS[b][0]
+		var c := _btn(b)
 		var r: float = BUTTONS[b][1]
 		var on := _held_buttons.has(b)
 		if b == "MENU":
@@ -223,11 +265,16 @@ func _draw_controls() -> void:
 			_view.draw_rect(rect, FILL_ON if on else FILL)
 			_view.draw_rect(rect, LINE, false, 2.0)
 			_label(c, "MENU", 22, TEXT)
+			if not _in_prologue() and RPG.any_level_up():
+				NightUI.alert_badge(_view, c + Vector2(44, -14), 10.0)
 			continue
 		_view.draw_circle(c, r, FILL_ON if on else FILL)
 		_view.draw_arc(c, r, 0, TAU, 40, LINE, 2.0)
 		_label(c + Vector2(0, -4), BUTTONS[b][3], int(r * 0.95), TEXT)
-		_label(c + Vector2(0, r * 0.52), BUTTONS[b][4], 14, TEXT_SMALL)
+		var small: String = BUTTONS[b][4]
+		if b == "U" and _in_prologue():
+			small = "HIT / OK"
+		_label(c + Vector2(0, r * 0.52), small, 14, TEXT_SMALL)
 
 
 func _label(center: Vector2, s: String, size: int, col: Color) -> void:
@@ -236,3 +283,44 @@ func _label(center: Vector2, s: String, size: int, col: Color) -> void:
 	var desc := JERSEY.get_descent(size)
 	_view.draw_string(JERSEY, center + Vector2(-w / 2.0, (asc - desc) / 2.0), s,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+## In the prologue U is the punch; after it, U is OK, use and talk.
+func _in_prologue() -> bool:
+	var cur := get_tree().current_scene
+	return cur != null and cur.scene_file_path.ends_with("tutorial.tscn")
+
+
+## Battles: the controls sit above the battle menu, and fade right down while it isn't waiting on a
+## pick (attacks playing out), so you can see the fight behind them.
+func _follow_battle(delta: float) -> void:
+	var battle := get_tree().get_first_node_in_group(&"battle")
+	var lift := 0.0
+	var alpha := 1.0
+	if battle != null and battle.is_inside_tree():
+		lift = BATTLE_LIFT
+		# Waiting on you (a menu, a target, or a line to read on): fully there. Otherwise faded.
+		var waiting := String(battle.get("_choosing")) != ""
+		for tb in get_tree().get_nodes_in_group(&"talk_box"):
+			if tb.get("is_open"):
+				waiting = true
+		if not waiting:
+			alpha = BATTLE_IDLE_ALPHA
+	if lift != _lift:
+		_stick_center.y += _lift - lift
+		_lift = lift
+	_alpha = move_toward(_alpha, alpha, delta * 4.0)
+	_view.modulate.a = _alpha
+
+
+func _home() -> Vector2:
+	return DPAD_CENTER - Vector2(0, _lift)
+
+
+func _zone() -> Rect2:
+	return Rect2(STICK_ZONE.position, STICK_ZONE.size - Vector2(0, _lift))
+
+
+func _btn(b: String) -> Vector2:
+	var c: Vector2 = BUTTONS[b][0]
+	return c if b == "MENU" else c - Vector2(0, _lift)

@@ -11,13 +11,12 @@ Open `game4/project.godot` in Godot 4.8 (or newer 4.x) and press Play.
 |---|---|---|
 | Move | A / D or arrows | Left stick or d-pad |
 | Crouch | S or Down | Stick down |
-| Punch (the "red button") | U | A / bottom button |
-| Dash | L | X / left button |
-| Advance dialogue | U, Enter or Space (or click) | A |
-| Talk (chapter 1) | E | Y / Triangle |
+| Punch (the "red button", prologue only) | U | A / bottom button |
+| OK, advance dialogue, use, talk (after the prologue) | U or E (same button), Enter or Space (or click) | A or Y |
+| Back | Q or Esc | B / right button |
 | Fullscreen | F11 | |
 
-Same keys as the old game. The magic button (I / B) does nothing yet, on purpose.
+There is no dash. On phones: a floating joystick (touch anywhere in the lower left), U, Q and MENU.
 
 ## What happens
 

@@ -172,7 +172,7 @@ func _ask_input(event: InputEvent) -> void:
 		Game.play_select()
 		_asked.emit(_ask_pick)
 		return
-	elif event.is_action(&"special") or event.is_action(&"ui_cancel"):
+	elif event.is_action(&"back") or event.is_action(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _ask_cancel >= 0:
 			_asked.emit(_ask_cancel)

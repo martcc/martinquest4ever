@@ -34,7 +34,7 @@ extends CanvasLayer
 ## - ITEMS: one item a turn doesn't use the turn up; after it you still pick a move.
 ## - Everyone down = try again.
 ##
-## Controls: W/S to pick, A/D (or W/S) to move the target arrow, U/E/Enter to confirm, I/Esc to go back a menu.
+## Controls: W/S to pick, A/D (or W/S) to move the target arrow, U/E/Enter to confirm, Q/Esc to go back a menu.
 
 signal finished
 signal _picked(index: int)
@@ -274,6 +274,7 @@ var _hud_hidden := false
 
 
 func _ready() -> void:
+	add_to_group(&"battle")   # the phone controls move up and fade while a battle is on
 	layer = 6
 	data = RPG.stats["battles"][battle_id]
 	_build()
@@ -437,7 +438,7 @@ func _build_box() -> void:
 	_back_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_back_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_back_label.add_theme_color_override("font_color", Blue.DIM)
-	_back_label.text = "I: BACK"
+	_back_label.text = "Q: BACK"
 	_cursor = Blue.painter(_menu_win, func(ci: CanvasItem) -> void:
 		if _sel_win.visible:
 			Blue.hand(ci, 42, _sel_win.position.y + 12),
@@ -2636,6 +2637,11 @@ func _rizz_heart(t: Dictionary, turns: int) -> void:
 ## on as normal.
 
 const NO_AUTO := -99
+## True while a real menu is open (also while Coach talks over it): his lines then sit on top of the
+## menu, and the "here's what the tabs look like" preview never replaces it.
+var _menu_up := false
+## While Coach talks over an open menu: it stays drawn but takes no keys.
+var _menu_paused := false
 
 
 func _lesson_until_menu() -> void:
@@ -2703,13 +2709,13 @@ func _lesson_menu(title: String) -> int:
 					_index = i
 					break
 		_draw_menu()
-		var keep := _choosing
-		_choosing = ""
+		# The menu stays on screen under Coach's line; it just ignores keys until he's done.
+		_menu_paused = true
 		await _lesson_step(st)
 		# the key that closed the line must not also pick an option
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_choosing = keep
+		_menu_paused = false
 		if st.has("free"):
 			# from here the player picks the move
 			_lesson_free = true
@@ -2862,7 +2868,7 @@ func _set_highlight(what: String) -> void:
 	var parts := what.split("+")
 	if _preview_on and not ("physical" in parts or "magic" in parts):
 		_preview_on = false
-		if _choosing == "":
+		if _choosing == "" and not _menu_up:
 			_show_turn_box(false)
 	_set_highlight_one(parts[0])
 	for i in range(1, parts.size()):
@@ -2904,14 +2910,14 @@ func _frame_highlight(what: String) -> void:
 			var slot: Panel = _slots[0]["panel"]
 			rects.append(Rect2(slot.global_position + Vector2(122, 28), Vector2(118, 30)))
 		"physical", "magic" when NIGHT:
-			if _choosing == "":
+			if _choosing == "" and not _menu_up:
 				_preview_on = true
 				_preview_kind = what
 			_hud_frames.append(what)
 			return
 		"physical", "magic":
 			# show the ACTIONS tabs as they'll look, and frame the one Coach is talking about
-			if _choosing == "":
+			if _choosing == "" and not _menu_up:
 				_preview_on = true
 				_turn_portrait.set_who("joseph")
 				_turn_name.text = "JOSEPH"
@@ -3085,7 +3091,7 @@ func _arrows_back(item: String, shot: int) -> int:
 
 ## "LOOT FOUND": each item with its icon and count. The box is always wide enough for the longest
 ## line; more than LOOT_ROWS items go on pages, turned like the diary pages: E (or Enter, or right)
-## for the next page and to close after the last one, I (or left) to go back.
+## for the next page and to close after the last one, Q (or left) to go back.
 const LOOT_ROWS := 6
 
 func _loot_screen(found: Array) -> void:
@@ -3149,7 +3155,7 @@ func _loot_screen(found: Array) -> void:
 			l.text = String(rows[i]["text"])
 			shown_nodes.append(l)
 		var last := page >= pages - 1
-		hint.text = ("[I] BACK    " if page > 0 else "") + ("[E] CONTINUE" if last else "[E] NEXT PAGE")
+		hint.text = ("[Q] BACK    " if page > 0 else "") + ("[U] CONTINUE" if last else "[U] NEXT PAGE")
 		if Game.autopilot:
 			await _wait(1.5)
 			if last:
@@ -3162,7 +3168,7 @@ func _loot_screen(found: Array) -> void:
 			await get_tree().process_frame
 			if _just(&"interact") or _just(&"confirm") or _just(&"ui_accept") or _just(&"move_right") or _just(&"ui_right"):
 				step = 1
-			elif page > 0 and (_just(&"special") or _just(&"move_left") or _just(&"ui_left")):
+			elif page > 0 and (_just(&"back") or _just(&"move_left") or _just(&"ui_left")):
 				step = -1
 		if step == 1 and last:
 			break
@@ -3207,6 +3213,7 @@ func _defeat() -> void:
 
 ## Returns the picked index, or -1 if the player backed out (only when can_back).
 func _choose_option(title: String, opts: Array, can_back := false) -> int:
+	_menu_up = true
 	_options = opts
 	_index = 0
 	_can_back = can_back
@@ -3240,6 +3247,7 @@ func _choose_option(title: String, opts: Array, can_back := false) -> int:
 		_lesson_only = ""
 		_set_highlight("")
 		await _lesson_until_menu()
+	_menu_up = false
 	return i
 
 
@@ -3327,7 +3335,7 @@ func _choose_target(pool: Array, start := 0) -> Variant:
 	_targets.assign(pool)
 	_index = clampi(start, 0, pool.size() - 1)
 	_choosing = "target"
-	_say("PICK A TARGET   (A / D,  U to confirm,  I to go back)")
+	_say("PICK A TARGET   (A / D,  U to confirm,  Q to go back)")
 	_place_arrow()
 	var i: int = await _picked
 	_arrow.visible = false
@@ -3358,7 +3366,7 @@ func _process(_delta: float) -> void:
 	if _turn_tab and _turn_label.text != _turn_tab_text:
 		_turn_tab_text = _turn_label.text
 		_fit_tab(_turn_tab, _turn_label)
-	if _choosing == "":
+	if _choosing == "" or _menu_paused:
 		return
 	if _choosing == "menu":
 		if _just(&"move_up") or _just(&"ui_up"):
@@ -3372,7 +3380,7 @@ func _process(_delta: float) -> void:
 				return   # the lesson only lets this one option be picked
 			_choosing = ""
 			_picked.emit(_index)
-		elif _can_back and (_lesson_only == "" or _lesson_only == "BACK") and (_just(&"special") or _just(&"ui_cancel")):
+		elif _can_back and (_lesson_only == "" or _lesson_only == "BACK") and (_just(&"back") or _just(&"ui_cancel")):
 			_choosing = ""
 			_picked.emit(-1)
 	elif _choosing == "target":
@@ -3386,7 +3394,7 @@ func _process(_delta: float) -> void:
 		elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
 			_choosing = ""
 			_picked.emit(_index)
-		elif _just(&"special") or _just(&"ui_cancel"):
+		elif _just(&"back") or _just(&"ui_cancel"):
 			_choosing = ""
 			_picked.emit(-1)
 

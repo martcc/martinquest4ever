@@ -30,7 +30,7 @@
 				{"id": "bin_ball", "kind": "pass_ball", "x": 590, "a": "mabel_bin", "b": "kevius_bin", "if": "gym/mabel_met", "unless": "gym/fight"},
 				{"id": "bin_talk", "kind": "inspect", "x": 520, "label": "MABEL", "verb": "TALK TO", "story": "mabel_talk", "if": "gym/mabel_met", "unless": "gym/fight"},
 				{"id": "kevius_talk", "kind": "inspect", "x": 660, "label": "KEVIUS", "verb": "TALK TO", "story": "kevius_talk", "if": "gym/mabel_met", "unless": "gym/fight"},
-				{"id": "group_talk", "kind": "trigger", "x": 0, "away": 140, "story": "group_talk", "if": "gym/levelup_tut", "unless": "gym/group_talk"},
+				{"id": "group_talk", "kind": "trigger", "x": 0, "far_from": 1340, "away": 460, "_note": "out of Coach's earshot: 460 px from his spot", "story": "group_talk", "if": "gym/levelup_tut", "unless": "gym/group_talk"},
 				{"id": "mabel_spots", "kind": "trigger", "x": 1570, "dir": "left", "story": "mabel", "unless": "gym/mabel_met"},
 				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym", "reward": [["Office Key", 1]], "unless": "gym/mabel_met"},
 				{"id": "fight", "kind": "battle", "x": -100000, "battle": "gym", "if": "gym/spar", "_note": "started by Coach (coach.json AAA) or Kevius (kevius.json BCBB), never by walking"},

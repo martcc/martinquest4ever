@@ -13,7 +13,7 @@ const MAIN_MENU := "res://scenes/main_menu.tscn"
 const CHARACTER_SELECT := "res://scenes/character_select.tscn"
 
 ## Chapter 1 party (Martin isn't in it). The player picks one in the character select and wakes
-## up as him; the other two are in the courtyard and say their line when you press E next to them.
+## up as him; the other two are in the courtyard and say their line when you press U next to them.
 const PARTY := ["joseph", "sanjeev", "ben"]
 const PARTY_INFO := {
 	"joseph": {"name": "JOSEPH", "color": Color(0.97, 0.96, 0.88), "line": "Bro... what happened to the school?"},

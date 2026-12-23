@@ -221,6 +221,7 @@ func _draw_party() -> void:
 		_pools(x, y + 52, 300, id)
 		var pts := RPG.points_of(id)
 		if pts > 0:
+			NightUI.alert_badge(ci, Vector2(rr.position.x + rh - 14, rr.position.y + 16), 12.0)
 			var lr := Rect2(x + 244, y + 24, UI.width(T, "+%d POINTS" % pts, T["small_fs"]) + 12, 26)
 			UI.text(ci, T, lr.position.x + 6, lr.position.y + 4, "+%d POINTS" % pts, T["small_fs"], Color(T["good"], _pulse()))
 			if not _hl_rects.has("levelup"):
@@ -576,7 +577,7 @@ func _process(_delta: float) -> void:
 		_side(1)
 	elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
 		_ok()
-	elif _just(&"special") or _just(&"ui_cancel"):
+	elif _just(&"back") or _just(&"ui_cancel"):
 		_back()
 
 
