@@ -395,7 +395,13 @@
 					"open_x": 22,
 					"open_y": 71,
 					"open_w": 26,
-					"open_h": 41
+					"open_h": 41,
+					"lock": {
+						"tex": "res://assets/gssm/lock.png",
+						"x": 31,
+						"y": 91,
+						"scale": 4
+					}
 				},
 				"door_lines": [
 					[

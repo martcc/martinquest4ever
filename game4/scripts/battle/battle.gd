@@ -1808,11 +1808,24 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	add_child(hole)
 	move_child(hole, _bg.get_index() + 1)
 	_door = chain
+	# Dr. Parshall's padlock on the chain (same sprite and spot as the map's), if there is one
+	var lock_d: Dictionary = door.get("lock", {})
+	var lock: Sprite2D = null
+	if not lock_d.is_empty() and ResourceLoader.exists(String(lock_d["tex"])):
+		lock = Sprite2D.new()
+		lock.texture = load(String(lock_d["tex"]))
+		lock.centered = false
+		lock.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		lock.scale = Vector2.ONE * float(lock_d.get("scale", 4.0))
+		add_child(lock)
+		move_child(lock, chain.get_index() + 1)
 	var wall_y := _bg.position.y
 	var place := func(rx: float) -> void:
 		at.region.position.x = rx
 		if is_instance_valid(chain):
 			chain.position = Vector2((float(door["x"]) - rx) * 4.0, float(door["y"]) * 4.0 + wall_y)
+		if is_instance_valid(lock):
+			lock.position = Vector2((float(lock_d["x"]) - rx) * 4.0, float(lock_d["y"]) * 4.0 + wall_y)
 		if is_instance_valid(hole):
 			hole.position = Vector2((float(door["open_x"]) - rx) * 4.0, float(door["open_y"]) * 4.0 + wall_y)
 		_stage.position.x = (from_x - rx) * 4.0
@@ -1835,14 +1848,20 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	var sfx := AudioStreamPlayer.new()
 	add_child(sfx)
 	var home := chain.position
+	var lock_home := lock.position if lock else Vector2.ZERO
 	for burst in 3:
 		sfx.stream = load("res://assets/sfx/chain_rattle.wav")
 		sfx.pitch_scale = randf_range(0.9, 1.1)
 		sfx.play()
 		for i in 12:
-			chain.position = home + Vector2(randf_range(-5, 5), randf_range(-2, 2))
+			var jig := Vector2(randf_range(-5, 5), randf_range(-2, 2))
+			chain.position = home + jig
+			if lock:
+				lock.position = lock_home + jig * 1.4
 			await _wait(0.05)
 		chain.position = home
+		if lock:
+			lock.position = lock_home
 		await _wait(0.5 - burst * 0.1)
 	# it bursts open: the chain flies off, the doorway is dark
 	sfx.stream = load("res://assets/sfx/door_bust.wav")
@@ -1853,8 +1872,15 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	fly.tween_property(chain, "position", home + Vector2(30, 90), 0.35)
 	fly.tween_property(chain, "rotation", 0.6, 0.35)
 	fly.tween_property(chain, "modulate:a", 0.0, 0.35)
+	if lock:
+		# the padlock snaps off and drops to the floor with the chain
+		fly.tween_property(lock, "position", lock_home + Vector2(-20, 150), 0.35).set_ease(Tween.EASE_IN)
+		fly.tween_property(lock, "rotation", -1.2, 0.35)
+		fly.tween_property(lock, "modulate:a", 0.0, 0.35)
 	await _rumble()
 	chain.queue_free()
+	if lock:
+		lock.queue_free()
 	await _wait(0.6)
 	# Anne Hacket, still herself, walks out of the dark and down onto the floor, fading in
 	var art: Dictionary = ENEMY_ART[id]
