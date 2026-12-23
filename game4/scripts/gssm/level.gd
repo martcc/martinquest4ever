@@ -90,6 +90,7 @@ var cam_focus: Node2D
 ## People standing around in the area ("npc" things), by id: AnimatedSprite2D using their battle art.
 var npcs := {}
 ## This visit's spot for each trigger that has an "x_range".
+var _away_from := {}
 var _trigger_x := {}
 var _story: Node
 
@@ -204,6 +205,7 @@ func _enter_area(id: String, x: float) -> void:
 	_searched.clear()
 	# Triggers with "x_range" land somewhere new every visit; with "chance" they may not happen at all.
 	_trigger_x.clear()
+	_away_from.clear()
 	for t: Dictionary in area["things"]:
 		if t["kind"] == "trigger":
 			if t.has("x_range"):
@@ -691,6 +693,11 @@ func _process(delta: float) -> void:
 			var tx := float(_trigger_x.get(t["id"], t.get("x", 0.0)))
 			# "dir": "left" fires walking left past it (px <= x); the default is walking right
 			var passed := px <= tx if String(t.get("dir", "right")) == "left" else px >= tx
+			if t.has("away"):
+				# fires once you've walked "away" px from where you stood when it showed up
+				if not _away_from.has(t["id"]):
+					_away_from[t["id"]] = px
+				passed = absf(px - float(_away_from[t["id"]])) >= float(t["away"])
 			if not _searched.has(t["id"]) and passed:
 				_searched[t["id"]] = true
 				_fire_trigger(t)
@@ -729,6 +736,8 @@ func _process(delta: float) -> void:
 
 ## What E will do, for the hint bar.
 func _verb(t: Dictionary) -> String:
+	if t.has("verb"):
+		return String(t["verb"]) + " "
 	match t["kind"]:
 		"door":
 			return "GO TO "

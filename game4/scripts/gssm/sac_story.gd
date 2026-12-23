@@ -130,6 +130,12 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _mabel()
 		"post_spar":
 			await _post_spar()
+		"group_talk":
+			await _group_talk()
+		"kevius_talk":
+			await _kevius_talk()
+		"mabel_talk":
+			await _bin_talk("mabel", "mabel_bin", -1)
 		"rumble":
 			await _rumble()
 		"office_enter":
@@ -521,6 +527,160 @@ func _mabel() -> void:
 
 const COACH := "coach"
 const MENU := preload("res://scripts/ui/game_menu.gd")
+const DIALOGUE := preload("res://scripts/gssm/dialogue_tree.gd")
+
+
+## A few steps away from Coach after the level up: the group compares notes. Then free roam.
+func _group_talk() -> void:
+	if RPG.has_flag("gym/group_talk"):
+		return
+	RPG.set_flag("gym/group_talk")
+	_hold(true)
+	_face_each_other()
+	# the first to answer is Sanjeev (Joseph when Sanjeev leads)
+	var guy1 := "joseph" if level.player.id == "sanjeev" else "sanjeev"
+	await level.say_lines([
+		["player", "So…"],
+		["player", "Does anyone know what news he’s talking about?"],
+		[guy1, "I have no idea, why was he acting like he knew us?"],
+		["joseph", "I mean, he DOES know us, but he was talking to us like we’re supposed to know what’s going on here."],
+		["joseph", "I think we should just come clean and tell him we don’t know what’s going on."],
+		["joseph", "I don’t think we have amnesia."],
+		["joseph", "I mean, I don’t know about YOU guys but I feel like my memories are complete."],
+		["joseph", "They just don’t line up with what we’re seeing here."],
+		["ben", "Yeah, we all know who Mabel is."],
+		["ben", "And her foid ass is NOT 19."],
+		["sanjeev", "Should we really let Coach O’Connor know that?"],
+		["sanjeev", "It seems the only reason he’s being friendly is because he thinks we really DID lose our memories."],
+		["joseph", "And let’s not forget Mabel’s freakout earlier."],
+		["ben", "We don’t know what’s going on, but everyone thinks that we do."],
+		["ben", "I don’t think we should reveal our cards too early."],
+		["ben", "Let’s try to gather some information first."],
+	])
+	_hold(false)
+
+
+## The leader turns to the others, the others to the leader.
+func _face_each_other() -> void:
+	var lead: PartyMember = level.player
+	var avg := 0.0
+	for f in level.followers:
+		avg += f.position.x
+		f.face_towards(lead.position.x)
+	if not level.followers.is_empty():
+		lead.face_towards(avg / level.followers.size())
+
+
+## Talking to Kevius at the bin: his dialogue tree (data/dialogue/kevius.json).
+func _kevius_talk() -> void:
+	var ev := await _bin_talk("kevius", "kevius_bin", 1)
+	if ev == "kevius_freak":
+		await _kevius_freak()
+
+
+## A talk at the volleyball bin: they stop passing and turn to the group, who line up on one
+## side of them (side -1 left, 1 right: Mabel's left keeps them off Kevius), then the tree plays
+## (data/dialogue/<tree>.json). Afterwards they go back to passing, unless it ended in an event.
+func _bin_talk(tree: String, npc_id: String, side: int) -> String:
+	var npc: AnimatedSprite2D = level.npcs.get(npc_id)
+	_hold(true)
+	var balls: Array = []
+	for k in level.npcs.keys():
+		if String(k).begins_with("_ball"):
+			balls.append(level.npcs[k])
+			level.npcs[k].visible = false
+	var bin_npcs: Array = []
+	for id in ["mabel_bin", "kevius_bin"]:
+		if level.npcs.has(id):
+			bin_npcs.append(level.npcs[id])
+			level.npcs[id].play(&"idle")   # ready stance, facing right
+	if npc:
+		npc.flip_h = side < 0               # face the group
+		var order: Array = [level.player] + level.followers
+		for i in order.size():
+			var m: PartyMember = order[i]
+			var to := npc.position.x + side * (115.0 + 72.0 * i)
+			_walk_to(m, to)
+		await get_tree().create_timer(0.1).timeout
+		while order.any(func(m: PartyMember) -> bool: return m.sprite.animation == &"walk"):
+			await get_tree().process_frame
+		for m: PartyMember in order:
+			m.face_towards(npc.position.x)
+	var talk := DIALOGUE.new()
+	talk.level = level
+	add_child(talk)
+	var ev: String = await talk.run(tree)
+	talk.queue_free()
+	if ev == "":
+		for b in balls:
+			if is_instance_valid(b):
+				b.visible = true
+		for n: AnimatedSprite2D in bin_npcs:
+			n.play(&"warmup")
+			n.flip_h = false   # Mabel's warm-up faces right, Kevius's left
+	_hold(false)
+	return ev
+
+
+## "The whole school is in ruins": Kevius loses it like Mabel did, Coach's whistle cuts him off,
+## and the gym fight starts.
+func _kevius_freak() -> void:
+	var kev: AnimatedSprite2D = level.npcs.get("kevius_bin")
+	var mabel: AnimatedSprite2D = level.npcs.get("mabel_bin")
+	if kev == null:
+		await level.start_battle_thing("fight")
+		return
+	_hold(true)
+	var cam: Camera2D = level._camera
+	level.cam_focus = kev
+	var zoom := create_tween().set_parallel()
+	zoom.tween_property(cam, "zoom", Vector2(2.0, 2.0), 7.0).set_trans(Tween.TRANS_SINE)
+	zoom.tween_property(cam, "position:y", kev.position.y - 150.0, 7.0).set_trans(Tween.TRANS_SINE)
+	var home_x := kev.position.x
+	var shaking := {"amp": 1.2, "on": true}
+	kev.play(&"idle")
+	_tremble(kev, home_x, shaking)
+	for line in ["You—", "You—", "You’re lying—"]:
+		await level.say_lines([["kevius", line]])
+		shaking["amp"] += 1.0
+		kev.speed_scale += 0.4
+	# "It's—": slow, shaking, can't be skipped, until the whistle
+	var box = level._talk_box
+	var cps: float = box.chars_per_second
+	box.chars_per_second = 2.4
+	box.locked = true
+	box.shake = 3.0
+	var riser := _sfx(RISER, -6.0)
+	shaking["amp"] = 6.0
+	var npc: Dictionary = level.NPC_INFO["kevius"]
+	box.say(npc["name"], npc["color"], "It’s—", npc["pitch"], "kevius")
+	await get_tree().create_timer(3.2).timeout
+	_sfx(WHISTLE, 0.0)
+	riser.stop()
+	box.close()
+	box.locked = false
+	box.shake = 0.0
+	box.chars_per_second = cps
+	# Everything stops. Mabel and Kevius drop what they're doing and stand ready.
+	shaking["on"] = false
+	zoom.kill()
+	kev.position.x = home_x
+	kev.speed_scale = 1.0
+	for k in level.npcs.keys():
+		if String(k).begins_with("_ball"):
+			level.npcs[k].queue_free()
+			level.npcs.erase(k)
+	kev.play(&"idle")
+	if mabel:
+		mabel.play(&"idle")
+	cam.zoom = Vector2.ONE
+	cam.position.y = 300.0
+	level.cam_focus = null
+	await get_tree().create_timer(1.4).timeout
+	var lead_name := String(Game.PARTY_INFO[level.player.id]["name"]).capitalize()
+	await level.say_lines([["sanjeev" if level.player.id == "ben" else "ben", "So much for subtlety, " + lead_name + "."]])
+	_hold(false)
+	await level.start_battle_thing("fight")
 
 
 ## After the spar: back in the gym with Coach in front of the group. Everyone levels up, and Coach

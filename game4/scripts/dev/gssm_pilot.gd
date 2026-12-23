@@ -81,7 +81,10 @@ func _run() -> void:
 	# through the lines first. If the spar was its own battle, the gym fight is still further left.
 	await _fight()
 	print("[pilot] mabel scene passed: ", RPG.has_flag("gym/mabel_met"))
-	if not RPG.has_flag("gym/fight"):
+	# Further left: the group talk once you're a few steps from Coach, then the gym fight.
+	for _try in 4:
+		if RPG.has_flag("gym/fight"):
+			break
 		_press(KEY_A)
 		while not lvl.busy:
 			await _wait(0.05)
@@ -585,7 +588,7 @@ func _fight() -> void:
 				b = c
 		# Before the fight there can be talk (U moves it on); only give up once a fight has come
 		# and gone, or nothing has started after 60 s.
-		if b == null and not lvl.busy and (seen_battle or t > 60.0):
+		if b == null and not lvl.busy and (seen_battle or t > 8.0):
 			return
 		if b != null and not seen_battle:
 			seen_battle = true

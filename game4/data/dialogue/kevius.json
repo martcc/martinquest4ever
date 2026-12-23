@@ -1,0 +1,85 @@
+{
+	"_about": "Kevius at the volleyball bin, after Coach's tutorial. Martín's tree: option ids are his labels (A, AA, BCB...). See scripts/gssm/dialogue_tree.gd for how trim/busy/event work.",
+	"speaker": "kevius",
+	"nodes": {
+		"root": {
+			"lines": [["kevius", "Hey guys, what’s up?"]],
+			"options": [
+				{"id": "A", "text": "“How long have you been here?”"},
+				{"id": "B", "text": "“Do you know what’s up with Mabel?”"},
+				{"id": "C", "text": "“What do you know about the pile of bodies outside?”", "to": "BCB"},
+				{"id": "X", "text": "“Nevermind.”", "to": "_exit"}
+			]
+		},
+		"A": {
+			"lines": [["kevius", "What do you mean, at practice?"], ["kevius", "We just started warming up."]],
+			"options": [
+				{"id": "AA", "text": "“No, retard. At the school.”"},
+				{"id": "AB", "text": "“You know what— nevermind.”"}
+			]
+		},
+		"_exit": {},
+		"AB": {"trim": ["A"]},
+		"AA": {
+			"lines": [["kevius", "…"], ["kevius", "Like… a year?"], ["kevius", "You guys DO know [b]I’m a Junior[/b], right?"]],
+			"options": [
+				{"id": "AAA", "text": "“You’re not a junior. You’re graduating from Clemson. Wyatt’s dad is your landlord?”"},
+				{"id": "AAB", "text": "“Hahaha, oh yeah. Sorry, I guess I forgot.”"}
+			]
+		},
+		"AAA": {
+			"lines": [["kevius", "…"], ["kevius", "Are you joking?"]],
+			"options": [
+				{"id": "AAAA", "text": "“NO. I’M NOT JOKING. YOU’RE 22 YEARS OLD! WHERE IS THE REST OF THE SCHOOL!”"},
+				{"id": "AAAB", "text": "“Uhh, yeah hahaha got you!”"}
+			]
+		},
+		"AAAA": {"lines": [["kevius", "Alright, seriously. Cut it out, I’m busy."]], "trim": ["A", "B", "C"], "busy": "I’m busy."},
+		"AAAB": {"lines": [["kevius", "Oh, hahaha. Yeah that makes sense."]], "trim": ["A"]},
+		"AAB": {"lines": [["kevius", "Alright man."]], "trim": ["A"]},
+		"B": {
+			"lines": [["kevius", "What do you mean?"]],
+			"options": [
+				{"id": "BA", "text": "“She was, like, totally freaking out earlier? Then Coach O’Connor blew his whistle and she just stopped.”"},
+				{"id": "BC", "text": "“I asked her where everyone else was and she just… lost it?”"}
+			]
+		},
+		"BA": {
+			"lines": [
+				["kevius", "That does sound weird…"],
+				["kevius", "But no, sorry. I don’t really know what that was all about."],
+				["kevius", "It sounds like Coach had it covered, though."],
+				["kevius", "His whistle helps us calm down when we’re anxious."],
+				["kevius", "He blows it, and it’s like… you’re somewhere else."],
+				["kevius", "No thoughts, you just go back to doing what you were doing."],
+				["kevius", "I wouldn’t worry about what happened with Mabel."]
+			],
+			"trim": ["BA"]
+		},
+		"BC": {
+			"lines": [
+				["kevius", "…"],
+				["kevius", "What do you mean?"],
+				["kevius", "I mean, we’re the only ones in the gym but everyone else is… around?"],
+				["kevius", "There’s probably a bunch of people out in the courtyard, right now."]
+			],
+			"options": [
+				{"id": "BCA", "text": "“Yeah, it was a stupid question. Nevermind.”"},
+				{"id": "BCB", "text": "“Kevius, there’s no one outside. It’s just a rotting pile of the teachers’ bodies.”"}
+			]
+		},
+		"BCA": {"lines": [["kevius", "Ok…"]], "trim": ["BC"]},
+		"BCB": {
+			"lines": [["kevius", "A rotting pile of bodies? That’s not funny, man. Stop it."]],
+			"options": [
+				{"id": "BCBA", "text": "“Sorry, bad joke.”"},
+				{"id": "BCBB", "text": "“I’m not joking. The whole school is in ruins, this gym is barely standing.”"}
+			]
+		},
+		"BCBA": {"lines": [["kevius", "Whatever, man."]], "trim": ["BC", "C"]},
+		"BCBB": {
+			"lines": [["kevius", "No, everything is fine…"], ["kevius", "Everything is normal, you just…"]],
+			"event": "kevius_freak"
+		}
+	}
+}

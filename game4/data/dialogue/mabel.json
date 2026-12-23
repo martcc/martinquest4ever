@@ -1,0 +1,53 @@
+{
+	"_about": "Mabel at the volleyball bin, after Coach's tutorial. Martín's tree, same rules as kevius.json. \"suspense\" on a node: the music stops and its first line types out slowly while a riser builds.",
+	"speaker": "mabel",
+	"nodes": {
+		"root": {
+			"lines": [["mabel", "Hey guys!"]],
+			"options": [
+				{"id": "A", "text": "“Why were you freaking out earlier?”"},
+				{"id": "B", "text": "“How can we get out of the gym?”"},
+				{"id": "C", "text": "“What do you know about the SAC?”"},
+				{"id": "X", "text": "“Nevermind.”", "to": "_exit"}
+			]
+		},
+		"_exit": {},
+		"A": {
+			"lines": [
+				["mabel", "OMG! I’m so sorry, I was being such a spaz."],
+				["mabel", "Honestly, I don’t even remember what we were talking about…"],
+				["mabel", "I just remember this bad feeling, and then when the whistle blew it’s like it was just plucked out from my head."],
+				["mabel", "So whatever it was— I’m sorry!"]
+			],
+			"trim": ["A"]
+		},
+		"B": {
+			"lines": [
+				["mabel", "Through the door, silly!"],
+				["mabel", "But I think Coach keeps it locked… so you’ll have to ask him to unlock it."]
+			],
+			"options": [
+				{"id": "BA", "text": "“Why did he lock it?”"},
+				{"id": "BB", "text": "“Got it, thanks!”"}
+			]
+		},
+		"BA": {
+			"suspense": true,
+			"lines": [
+				["mabel", "…"],
+				["mabel", "Honestly, I don’t remember!"],
+				["mabel", "I think people kept trying to interrupt practice?"],
+				["mabel", "I just remember he was trying to [b]keep someone out[/b]."]
+			],
+			"trim": ["B"]
+		},
+		"BB": {"lines": [["mabel", "No problem!"]], "trim": ["B"]},
+		"C": {
+			"lines": [
+				["mabel", "The SAC?"],
+				["mabel", "I haven’t been up there in a while."]
+			],
+			"trim": ["C"]
+		}
+	}
+}
