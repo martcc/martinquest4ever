@@ -506,12 +506,11 @@ func _menu_party(ci: Control) -> void:
 		UI.text(ci, T, x, y + 30, classes.get(c["id"], ""), T["small_fs"], lc)
 		UI.text(ci, T, x + 300, y + 2, "LV", T["small_fs"], lc)
 		UI.head(ci, T, x + 326, y + (4 if T["head_font"] == "press" else 0), str(lv.get(c["id"], 1)), nc)
-		var gy := y + 62
+		var gy := y + 74
 		var gw := 300.0
 		_gauge_on(ci, x, gy, gw, "HP", c["hp"], c["max"], T["hp"], sel)
 		_gauge_on(ci, x, gy + 24, gw, "STA", c["stamina"], c["sta_max"], T["sta"], sel)
 		_gauge_on(ci, x, gy + 48, gw, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"], sel)
-		_gauge_on(ci, x, gy + 72, gw, "XP", [18, 18, 6][i], 25, T["xp"], sel)
 		# stat block, two columns
 		var sx := x + 330
 		var stats := [["ATK", c["atk"]], ["DEF", c["def"]], ["INT", c["int"]], ["STA", c["spd"]]]
@@ -521,7 +520,7 @@ func _menu_party(ci: Control) -> void:
 			UI.text(ci, T, sx + col * 100, gy + row * 28, stats[k][0], T["small_fs"], lc)
 			UI.text(ci, T, sx + col * 100 + 40, gy + row * 28 - 2, str(stats[k][1]), 0, nc if sel else T["text"])
 		if i == 0:
-			UI.text(ci, T, sx, gy + 72, "+3 POINTS TO SPEND", T["small_fs"], T["sel_text"] if T["cursor"] == "invert" else T["good"])
+			UI.text(ci, T, sx, gy + 58, "+3 POINTS TO SPEND", T["small_fs"], T["sel_text"] if T["cursor"] == "invert" else T["good"])
 		i += 1
 	_side(ci, 0)
 
@@ -631,7 +630,7 @@ func _points(id: String) -> Dictionary:
 	return out
 
 
-func _header(ci: Control, c: Dictionary, r: Rect2, lv: int, cls: String, xp := 6, xp_note := "19 XP TO LEVEL 4") -> void:
+func _header(ci: Control, c: Dictionary, r: Rect2, lv: int, cls: String, note := "") -> void:
 	UI.panel(ci, T, r)
 	UI.portrait(ci, T, c["id"], Rect2(r.position.x + 16, r.position.y + 16, r.size.y - 32, r.size.y - 32))
 	var x := r.position.x + r.size.y
@@ -644,8 +643,9 @@ func _header(ci: Control, c: Dictionary, r: Rect2, lv: int, cls: String, xp := 6
 	UI.gauge(ci, T, gx, y + 6, 260, "HP", c["hp"], c["max"], T["hp"])
 	UI.gauge(ci, T, gx, y + 30, 260, "STA", c["stamina"], c["sta_max"], T["sta"])
 	UI.gauge(ci, T, gx, y + 54, 260, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"])
-	UI.gauge(ci, T, x, y + 66, 300, "XP", xp, 25, T["xp"])
-	UI.text(ci, T, x, y + 88, xp_note, T["small_fs"], T["good"] if xp >= 25 else T["dim"])
+	# no XP: levels come from story moments
+	if note != "":
+		UI.text(ci, T, x, y + 88, note, T["small_fs"], T["good"])
 
 
 func _pips(ci: Control, x: float, y: float, pts: int, add := 0, on := Color(), maxp := 20) -> void:
@@ -662,7 +662,7 @@ func _pips(ci: Control, x: float, y: float, pts: int, add := 0, on := Color(), m
 func _menu_member(ci: Control, levelup := false) -> void:
 	_veil(ci)
 	var jo := _active()
-	_header(ci, jo, Rect2(14, 16, 752, 150), 3, "WARLOCK, THE RIZZ GOD", 25 if levelup else 6, "READY TO LEVEL UP" if levelup else "19 XP TO LEVEL 4")
+	_header(ci, jo, Rect2(14, 16, 752, 150), 3, "WARLOCK, THE RIZZ GOD", "")
 	# stats
 	var sr := Rect2(14, 174, 432, 410)
 	UI.panel(ci, T, sr)
@@ -741,39 +741,82 @@ func _levelup_side(ci: Control, c: Dictionary) -> void:
 	_side(ci, 0)
 
 
-## After the fight: XP that fills, who levelled, what dropped.
+## After the fight: no XP (levels come from story moments). The party celebrates in a little square
+## with fireworks over them; what dropped sits beside it.
+const DANCERS := {
+	"sanjeev": ["res://assets/party/sanjeev_anims.png", 96, 100, 8],
+	"joseph": ["res://assets/party/joseph_anims.png", 96, 120, 4],
+	"ben": ["res://assets/party/ben_anims.png", 96, 100, 6],
+}
+
+
 func _victory(ci: Control) -> void:
 	ci.draw_rect(Rect2(0, 0, 1024, 600), Color(0.0, 0.0, 0.02, 0.55))
-	var r := Rect2(212, 84, 600, 412)
+	var r := Rect2(132, 60, 760, 480)
 	UI.panel(ci, T, r)
 	var inner: float = T["inner"]
 	UI.head(ci, T, r.position.x, r.position.y + inner + 10, "VICTORY", T["accent"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	UI.text(ci, T, r.position.x, r.position.y + 50, "COACH O'CONNOR, MABEL AND KEVIUS ARE DOWN", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var y := r.position.y + 86
-	var xp_now := {"joseph": [6, 25, 9], "sanjeev": [18, 25, 9], "ben": [18, 25, 9]}
-	var lv := {"joseph": 3, "sanjeev": 3, "ben": 2}
-	for c in bt.party:
-		var row := Rect2(r.position.x + 16, y, r.size.x - 32, 70)
-		UI.inset(ci, T, row)
-		UI.portrait(ci, T, c["id"], Rect2(row.position.x + 10, row.position.y + 9, 52, 52))
-		UI.text(ci, T, row.position.x + 76, row.position.y + 8, c["name"], 0, T["text"])
-		UI.text(ci, T, row.position.x + 76, row.position.y + 34, "LV %d" % lv[c["id"]], T["small_fs"], T["label"])
-		var v: Array = xp_now[c["id"]]
-		var up: bool = v[0] + v[2] >= v[1]
-		UI.bar(ci, T, Rect2(row.position.x + 150, row.position.y + 40, 230, 12), mini(v[0] + v[2], v[1]), v[1], T["xp"], mini(v[0] + v[2], v[1]) - v[0])
-		UI.text(ci, T, row.position.x + 150, row.position.y + 10, "+%d XP" % v[2], T["small_fs"], T["good"])
-		if up:
-			var t := "LEVEL UP!"
-			var tw := UI.width(T, t) + 24
-			var tr := Rect2(row.end.x - tw - 12, row.position.y + 20, tw, 30)
-			ci.draw_rect(tr.grow(-2), Color(T["accent"].r, T["accent"].g, T["accent"].b, 0.18))
-			UI.ring(ci, tr, T["accent"])
-			UI.text(ci, T, tr.position.x + 12, tr.position.y + 6, t, 0, T["accent"])
-		y += 80
-	UI.text(ci, T, r.position.x + 22, y + 6, "FOUND", T["small_fs"], T["dim"])
-	var lx := r.position.x + 22
+	var sq := Rect2(r.position.x + 18, r.position.y + 80, 380, 380)
+	_dance_square(ci, sq)
+	var lr := Rect2(sq.end.x + 14, sq.position.y, r.end.x - sq.end.x - 32, sq.size.y)
+	UI.inset(ci, T, lr)
+	UI.text(ci, T, lr.position.x + 16, lr.position.y + 14, "FOUND", T["small_fs"], T["dim"])
+	var y := lr.position.y + 44
 	for it in [["silver", "SILVER", "x2"], ["banana", "BANANA", "x1"], ["whistle", "SHINY SILVER WHISTLE", "x1"]]:
-		UI.icon(ci, it[0], lx, y + 32, 16, 2.0)
-		var w := UI.text(ci, T, lx + 40, y + 36, "%s %s" % [it[1], it[2]], 0, T["text"])
-		lx += w + 64
+		UI.icon(ci, it[0], lr.position.x + 16, y, 16, 2.0)
+		UI.text(ci, T, lr.position.x + 58, y + 6, it[1], 0, T["text"])
+		UI.text(ci, T, lr.position.x, y + 8, it[2], T["small_fs"], T["label"], HORIZONTAL_ALIGNMENT_RIGHT, lr.size.x - 16)
+		y += 46
 	UI.tri(ci, r.end.x - 26, r.end.y - 18, 7, T["text"])
+
+
+func _dance_square(ci: Control, sq: Rect2) -> void:
+	var steps := 24
+	for i in steps:
+		var t := float(i) / steps
+		ci.draw_rect(Rect2(sq.position.x, sq.position.y + sq.size.y * t, sq.size.x, ceilf(sq.size.y / steps) + 1),
+			Color("0b0a1a").lerp(Color("231a35"), t))
+	var floor_y := sq.position.y + sq.size.y * 0.88
+	ci.draw_rect(Rect2(sq.position.x, floor_y, sq.size.x, sq.end.y - floor_y), Color("17121f"))
+	ci.draw_rect(Rect2(sq.position.x, floor_y, sq.size.x, 2), Color("3a2e4c"))
+	# fireworks: bursts of square sparks with short fading trails, two more still rising
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var bursts := [[0.22, 0.20, 46.0, Color("f2c15a")], [0.70, 0.15, 56.0, Color("e0627a")], [0.50, 0.34, 34.0, Color("7fb0f4")], [0.86, 0.40, 26.0, Color("a7e07a")]]
+	for b in bursts:
+		var cx: float = sq.position.x + sq.size.x * b[0]
+		var cy: float = sq.position.y + sq.size.y * b[1]
+		var rad: float = b[2]
+		var col: Color = b[3]
+		for k in 18:
+			var ang := TAU * k / 18.0 + rng.randf_range(-0.08, 0.08)
+			var d := rad * rng.randf_range(0.82, 1.0)
+			for tr in 4:
+				var f := 1.0 - tr * 0.2
+				var tx := cx + cos(ang) * d * (1.0 - tr * 0.13)
+				var ty := cy + sin(ang) * d * (1.0 - tr * 0.13) + d * 0.12 * f
+				ci.draw_rect(Rect2(floorf(tx / 2) * 2, floorf(ty / 2) * 2, 2, 2), Color(col.r, col.g, col.b, 0.85 * f * f))
+			var px := cx + cos(ang) * d
+			var py := cy + sin(ang) * d + d * 0.12
+			ci.draw_rect(Rect2(floorf(px / 2) * 2 - 1, floorf(py / 2) * 2 - 1, 4, 4), col.lightened(0.35))
+		ci.draw_rect(Rect2(cx - 3, cy - 3, 6, 6), Color(1, 1, 1, 0.9))
+	for rx in [0.34, 0.62]:
+		var x0: float = sq.position.x + sq.size.x * rx
+		for k in 7:
+			ci.draw_rect(Rect2(x0, floor_y - 120 - k * 12, 2, 6), Color(1, 0.85, 0.5, 0.9 - k * 0.12))
+	# spotlights, and the dancers (their idle frame until the dance strips land)
+	var order := ["sanjeev", "joseph", "ben"]
+	for i in order.size():
+		var fx := sq.position.x + sq.size.x * (0.2 + 0.3 * i)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(fx - 10, sq.position.y + 150), Vector2(fx + 10, sq.position.y + 150),
+			Vector2(fx + 52, floor_y + 6), Vector2(fx - 52, floor_y + 6)]), Color(1, 0.95, 0.8, 0.07))
+		ci.draw_rect(Rect2(fx - 46, floor_y + 2, 92, 8), Color(1, 0.95, 0.8, 0.10))
+		var d: Array = DANCERS[order[i]]
+		var tex := UI.tex(d[0])
+		var sc := 1.9
+		var fw: float = d[1]
+		var fh: float = d[2]
+		ci.draw_texture_rect_region(tex, Rect2(fx - fw * sc / 2, floor_y + 8 - fh * sc + 2 * sc, fw * sc, fh * sc), Rect2(fw * d[3], 0, fw, fh))
+	UI.ring(ci, sq, Color("050409"))
+	UI.ring(ci, sq.grow(-2), Color("2c2539"))
