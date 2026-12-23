@@ -263,7 +263,7 @@ func refresh_decals() -> void:
 		sp.texture = load(String(d["tex"]))
 		sp.centered = false
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sp.scale = Vector2.ONE * SCALE
+		sp.scale = Vector2.ONE * float(d.get("scale", SCALE))   # world px per texture px
 		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
 		_decals.add_child(sp)
 	_apply_block()
@@ -360,17 +360,11 @@ func build_npcs() -> void:
 
 
 func _pass_ball(a: Node2D, b: Node2D, half: float, start: float) -> void:
-	var ball := Polygon2D.new()
-	var pts := PackedVector2Array()
-	for i in 12:
-		pts.append(Vector2.from_angle(i * TAU / 12.0) * 9.0)
-	ball.polygon = pts
-	ball.color = Color(0.96, 0.95, 0.88)
-	var seam := Line2D.new()
-	seam.points = PackedVector2Array([Vector2(-8, -3), Vector2(0, 2), Vector2(8, -3)])
-	seam.width = 2.0
-	seam.default_color = Color(0.2, 0.3, 0.7)
-	ball.add_child(seam)
+	var ball := Sprite2D.new()   # tools/build_volleyball.py: 8 frames of a spin
+	ball.texture = load("res://assets/gssm/volleyball.png")
+	ball.hframes = 8
+	ball.scale = Vector2(2, 2)
+	ball.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_party.add_child(ball)
 	npcs["_ball_%d" % npcs.size()] = ball   # cleared with them
 	var ha := a.position + Vector2(55, -150)    # her forearms
@@ -378,8 +372,12 @@ func _pass_ball(a: Node2D, b: Node2D, half: float, start: float) -> void:
 	ball.position = ha
 	var tw := ball.create_tween().set_loops()
 	tw.tween_interval(start)
-	tw.tween_method(func(k: float) -> void: ball.position = ha.lerp(hb, k) + Vector2(0, -130.0 * sin(PI * k)), 0.0, 1.0, half)
-	tw.tween_method(func(k: float) -> void: ball.position = hb.lerp(ha, k) + Vector2(0, -110.0 * sin(PI * k)), 0.0, 1.0, half)
+	tw.tween_method(func(k: float) -> void:
+		ball.position = ha.lerp(hb, k) + Vector2(0, -130.0 * sin(PI * k))
+		ball.frame = int(k * 12.0) % 8, 0.0, 1.0, half)
+	tw.tween_method(func(k: float) -> void:
+		ball.position = hb.lerp(ha, k) + Vector2(0, -110.0 * sin(PI * k))
+		ball.frame = 7 - int(k * 12.0) % 8, 0.0, 1.0, half)
 	tw.tween_interval(half - start)
 
 
