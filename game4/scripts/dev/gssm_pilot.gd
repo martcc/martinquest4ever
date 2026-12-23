@@ -34,6 +34,9 @@ func _run() -> void:
 	if plan == "gssm_spar":
 		await _run_spar()
 		return
+	if plan == "gssm_punch":
+		await _run_punch()
+		return
 	RPG.reset()
 	Game.set_prologue_outcome("protect_yes")
 	Game.set_player_character("sanjeev")
@@ -203,6 +206,88 @@ func _run_star() -> void:
 	for e: Dictionary in b.enemies:
 		print("[pilot] %s hp %d/%d down %s" % [e["name"], e["hp"], e["max"], e["down"]])
 	print("[pilot] star test done, saw ", seen.keys())
+	get_tree().quit()
+
+
+## --autopilot=gssm_punch [--sanjeev_down]: the gym fight up to STAR PLAYER eating Coach and her punch
+## on Sanjeev. With --sanjeev_down he is knocked out first, so he gets up for his line and drops again.
+## Shots every half second from the eat on.
+func _run_punch() -> void:
+	var knock := OS.get_cmdline_user_args().has("--sanjeev_down")
+	RPG.reset()
+	Game.set_prologue_outcome("protect_yes")
+	Game.set_player_character("sanjeev")
+	RPG.set_place("gym", 1500.0)
+	for f in ["gym/mabel_met", "gym/spar", "gym/spar_xp", "gym/levelup_tut", "gym/group_talk"]:
+		RPG.set_flag(f)   # skip the story scenes before the fight
+	Game.set_chapter("gssm")
+	Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.1, -1.0)
+	await _wait(1.0)
+	lvl = get_tree().current_scene
+	await _settle()
+	lvl.start_battle_thing("fight")
+	var b: Node = null
+	while b == null:
+		await _wait(0.1)
+		for c in lvl.get_children():
+			if c.get_script() == lvl.BATTLE:
+				b = c
+	while b.enemies.is_empty():
+		await _wait(0.1)
+	for e: Dictionary in b.enemies:
+		e["hp"] = 1
+	for p: Dictionary in b.party:
+		p["hp"] = 40
+		p["max"] = 40
+		p["atk"] = 4
+	var knocked := false
+	var t := 0.0
+	var since := -1.0
+	var next_shot := 0.0
+	var open_for := 0.0
+	while t < 400.0 and is_instance_valid(b) and b.visible:
+		for e: Dictionary in b.enemies:
+			if e["id"] == b._boss_id() and not b._eaten and not e["down"]:
+				var at := int(ceil(int(e["max"]) * float(b.data["boss"].get("heal_at", 0.4)))) + 1
+				e["hp"] = mini(int(e["hp"]), at)
+				if knock and not knocked and b._boss_done:
+					for p: Dictionary in b.party:
+						if p["id"] == "sanjeev":
+							p["hp"] = 0
+							p["down"] = true
+							(p["node"] as PartyMember).knock_down()
+							b._refresh()
+							knocked = true
+							print("[pilot] Sanjeev knocked out before the eat")
+		if b._eaten and since < 0.0:
+			since = t
+		if since >= 0.0:
+			if t >= next_shot:
+				next_shot = t + 0.5
+				var sj := ""
+				for p: Dictionary in b.party:
+					if p["id"] == "sanjeev":
+						var sp := (p["node"] as PartyMember).sprite
+						sj = "%s%d_hp%d" % [sp.animation, sp.frame, p["hp"]]
+				await _shot("punch_%s_%s" % ["down" if knock else "up", sj])
+			if t - since > 22.0:
+				break
+			await _wait(0.1)
+			t += 0.1
+			if lvl._talk_box.is_open:
+				open_for += 0.1
+				if open_for > 1.6:
+					open_for = 0.0
+					await _tap(KEY_U)
+			else:
+				open_for = 0.0
+			continue
+		await _tap(KEY_U)
+		await _wait(0.05)
+		t += 0.13
+	for p: Dictionary in b.party:
+		print("[pilot] %s hp %d down %s" % [p["name"], p["hp"], p["down"]])
+	print("[pilot] punch test done")
 	get_tree().quit()
 
 

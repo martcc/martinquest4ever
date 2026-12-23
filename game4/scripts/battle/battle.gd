@@ -2243,12 +2243,24 @@ func _coach_eats() -> void:
 
 ## After eating Coach, STAR PLAYER walks up to someone and punches them down to 1 HP. They fall
 ## all the way, then get back up (just for drama). boss["punch"] = {"who": id, "after": [lines]}.
+## If they're already knocked out, there's no punch: they get up (still on 0 HP) just to say the
+## line, then drop again.
 func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	var t: Dictionary = {}
 	for p in party:
-		if p["id"] == String(punch["who"]) and not p["down"]:
+		if p["id"] == String(punch["who"]):
 			t = p
 	if t.is_empty():
+		return
+	if t["down"]:
+		var dpm := t["node"] as PartyMember
+		await _wait(0.6)
+		await dpm.get_up(0.7)
+		await _wait(0.3)
+		await level.say_lines(punch.get("after", []))
+		dpm.knock_down()
+		await dpm.sprite.animation_finished
+		await _wait(0.4)
 		return
 	var sn := star["node"] as AnimatedSprite2D
 	var home := sn.position
