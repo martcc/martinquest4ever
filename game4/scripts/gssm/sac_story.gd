@@ -134,6 +134,10 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _group_talk()
 		"kevius_talk":
 			await _kevius_talk()
+		"mabel_after":
+			await _bin_talk("", "mabel_bin2", -1, true, [["mabel", "I hope Sanjeev’s old room has what you need to undo the spell keeping our memories locked."]])
+		"kevius_after":
+			await _bin_talk("", "kevius_bin2", 1, true, [["kevius", "Let me know when you find something that might help with our locked memories."]])
 		"mabel_talk":
 			await _bin_talk("mabel", "mabel_bin", -1)
 		"freed":
@@ -593,7 +597,7 @@ func _kevius_talk() -> void:
 ## A talk at the volleyball bin: they stop passing and turn to the group, who line up on one
 ## side of them (side -1 left, 1 right: Mabel's left keeps them off Kevius), then the tree plays
 ## (data/dialogue/<tree>.json). Afterwards they go back to passing, unless it ended in an event.
-func _bin_talk(tree: String, npc_id: String, side: int, at_bin := true) -> String:
+func _bin_talk(tree: String, npc_id: String, side: int, at_bin := true, lines: Array = []) -> String:
 	var npc: AnimatedSprite2D = level.npcs.get(npc_id)
 	_hold(true)
 	var balls: Array = []
@@ -602,10 +606,13 @@ func _bin_talk(tree: String, npc_id: String, side: int, at_bin := true) -> Strin
 			balls.append(level.npcs[k])
 			level.npcs[k].visible = false
 	var bin_npcs: Array = []
-	for id in (["mabel_bin", "kevius_bin"] if at_bin else []):
+	for id in (["mabel_bin", "kevius_bin", "mabel_bin2", "kevius_bin2"] if at_bin else []):
 		if level.npcs.has(id):
-			bin_npcs.append(level.npcs[id])
-			level.npcs[id].play(&"idle")   # ready stance, facing right
+			var n: AnimatedSprite2D = level.npcs[id]
+			bin_npcs.append(n)
+			# just standing there, looking straight ahead (the ready stance if there's no such art)
+			n.play(&"stand" if n.sprite_frames.has_animation(&"stand") else &"idle")
+			n.flip_h = false
 	if npc:
 		npc.flip_h = side < 0               # face the group
 		var order: Array = [level.player] + level.followers
@@ -618,11 +625,15 @@ func _bin_talk(tree: String, npc_id: String, side: int, at_bin := true) -> Strin
 			await get_tree().process_frame
 		for m: PartyMember in order:
 			m.face_towards(npc.position.x)
-	var talk := DIALOGUE.new()
-	talk.level = level
-	add_child(talk)
-	var ev: String = await talk.run(tree)
-	talk.queue_free()
+	var ev := ""
+	if lines.is_empty():
+		var talk := DIALOGUE.new()
+		talk.level = level
+		add_child(talk)
+		ev = await talk.run(tree)
+		talk.queue_free()
+	else:
+		await level.say_lines(lines)
 	if ev == "":
 		for b in balls:
 			if is_instance_valid(b):

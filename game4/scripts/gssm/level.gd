@@ -97,6 +97,14 @@ var _trigger_x := {}
 var _story: Node
 
 
+## Autosave on the way out: closing the game keeps the room and where you stood, so CONTINUE boots
+## right back here. (Mid-scene or mid-fight it keeps the last save instead: the room you came into.)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(player) and not busy:
+		RPG.area_x = player.position.x
+		RPG.save()
+
+
 func _ready() -> void:
 	Game.set_chapter("gssm")
 	_bg = Sprite2D.new()
@@ -370,6 +378,7 @@ func _pass_ball(a: Node2D, b: Node2D, half: float, start: float) -> void:
 	ball.scale = Vector2(2, 2)
 	ball.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_party.add_child(ball)
+	_party.move_child(ball, maxi(a.get_index(), b.get_index()) + 1)   # in front of the two, behind the party
 	npcs["_ball_%d" % npcs.size()] = ball   # cleared with them
 	var ha := a.position + Vector2(55, -150)    # her forearms
 	var hb := b.position + Vector2(-14, -215)   # his hands, overhead

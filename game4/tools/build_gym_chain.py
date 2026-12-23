@@ -1,11 +1,13 @@
 """The chain and padlock on the gym's exit doors (to Vishnu hallway), locked until the gym fight.
 
 A decal at 2 world px per pixel, laid over the doors in bg_gym.png (bg x 16-54, y 66-114):
-heavy steel chain crossed over both doors and wrapped through the handles, and a big brass
-padlock (the same look as the one on Dr. Parshall's back door) hanging in the middle.
+heavy steel chain crossed over both doors and wrapped through the handles. The lock hanging
+on it is the game's one lock sprite, cut straight out of Dr. Parshall's back door (office_dark.png,
+drawn by build_office.py), so every locked thing shows the same lock.
 Hard edges only.
 
   assets/gssm/gym_door_chain.png   76x96, placed at bg (16, 66) with "scale": 2
+  assets/gssm/lock.png             8x12, the lock sprite, a decal at the default scale
 """
 import math
 from pathlib import Path
@@ -72,31 +74,11 @@ chain([(67, 12), (9, 84)])
 chain(sag((4, 48), (72, 48), 5))
 chain(sag((6, 55), (70, 55), 7))
 
-# the padlock: shackle through the wrap, big brass body below it
-cx, top = 38, 50
-for t in np.linspace(math.pi, 2 * math.pi, 60):      # shackle, 3 px thick
-    for r in (6.0, 7.0, 8.0):
-        put(cx + r * math.cos(t), top + 8 + r * math.sin(t), HI if r == 6.0 else (STEEL if r == 7.0 else LO))
-for y in range(top + 8, top + 12):
-    for x in (cx - 8, cx - 7, cx - 6, cx + 6, cx + 7, cx + 8):
-        put(x, y, STEEL)
-bx0, bx1, by0, by1 = cx - 11, cx + 11, top + 11, top + 32
-for y in range(by0, by1):
-    for x in range(bx0, bx1):
-        edge = x in (bx0, bx1 - 1) or y in (by0, by1 - 1)
-        f = (x - bx0) / (bx1 - bx0)
-        c = DARK if edge else (GOLD_HI if f < 0.25 else (GOLD if f < 0.75 else GOLD_LO))
-        put(x, y, c)
-for y in (by0 + 3, by1 - 4):                           # rivets
-    for x in (bx0 + 3, bx1 - 4):
-        put(x, y, GOLD_LO)
-for y in range(by0 + 6, by0 + 10):                     # keyhole
-    for x in range(cx - 1, cx + 1):
-        put(x, y, DARK)
-for y in range(by0 + 10, by0 + 15):
-    put(cx - 1 + (y - by0 - 10) // 3, y, DARK)
-    put(cx, y, DARK)
-
 im = vb.outline(im, (14, 12, 16))
 Image.fromarray(im, "RGBA").save(ROOT / "assets" / "gssm" / "gym_door_chain.png")
 print("wrote gym_door_chain.png")
+
+# the lock sprite, exactly as on Dr. Parshall's door
+office = Image.open(ROOT / "assets" / "gssm" / "office_dark.png")
+office.crop((258, 87, 266, 99)).save(ROOT / "assets" / "gssm" / "lock.png")
+print("wrote lock.png")

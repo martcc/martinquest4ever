@@ -9,6 +9,7 @@ const TEXT := Color(0.9, 0.88, 0.8)
 const DIM := Color(0.6, 0.58, 0.54)
 
 var _labels: Array[Label] = []
+var _cursors: Array[Label] = []   # the ">" sits in its own column, so wrapped lines keep the text's margin
 var _index := 0
 var _age := 0.0
 var _font: Font = preload("res://assets/fonts/PressStart2P-Regular.ttf")
@@ -32,11 +33,18 @@ func choose(options: Array) -> int:
 		l.add_theme_font_size_override("font_size", 13)
 		l.add_theme_constant_override("line_spacing", 6)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.position = Vector2(46, y)
+		l.position = Vector2(48, y)
 		l.size = Vector2(880, 0)
 		l.text = String(options[i])
 		panel.add_child(l)
 		_labels.append(l)
+		var c := Label.new()
+		c.add_theme_font_override("font", _font)
+		c.add_theme_font_size_override("font_size", 13)
+		c.position = Vector2(22, y)
+		c.text = ">"
+		panel.add_child(c)
+		_cursors.append(c)
 		var lines := ceilf(float(l.text.length()) / 66.0)
 		y += 13.0 * lines + 6.0 * (lines - 1) + 16.0
 	var hint := Label.new()
@@ -59,9 +67,8 @@ func _draw() -> void:
 	for i in _labels.size():
 		var on := i == _index
 		_labels[i].add_theme_color_override("font_color", GOLD if on else TEXT)
-		var t := _labels[i].text.trim_prefix("> ").trim_prefix("  ")
-		_labels[i].text = ("> " if on else "  ") + t
-		_labels[i].position.x = 22.0
+		_cursors[i].add_theme_color_override("font_color", GOLD)
+		_cursors[i].visible = on
 
 
 func _process(delta: float) -> void:
