@@ -224,15 +224,24 @@ func _party_band(ci: Control, now_id: String) -> void:
 func _command_box(ci: Control, pick: int) -> void:
 	var r := Rect2(774, BAND_Y + slide_out, 236, CARD_H)
 	UI.panel(ci, T, r)
-	var rows := [["ACTIONS", "punch"], ["ITEMS", "banana"], ["GUARD", "guard"]]
+	var rows := [["ACTIONS", "punch"], ["ITEMS", "items"], ["GUARD", "guard"]]
 	for i in rows.size():
 		var rr := Rect2(r.position.x + 12, r.position.y + 14 + i * 44, r.size.x - 24, 40)
 		var selected := i == pick
 		if selected:
 			UI.select(ci, T, rr)
-		UI.icon(ci, rows[i][1], rr.position.x + 10, rr.position.y + 4, 16, 2.0)
+		_cmd_icon(ci, rows[i][1], rr.position.x + 10, rr.position.y + 4)
 		var col: Color = T["sel_text"] if selected else T["text"]
 		UI.head(ci, T, rr.position.x + 54, rr.position.y + (10 if T["head_font"] == "press" else 4), rows[i][0], col)
+
+
+## A command's icon. ITEMS is a little pile, a potion tucked behind the banana, so it reads as "your stuff".
+func _cmd_icon(ci: Control, name: String, x: float, y: float) -> void:
+	if name == "items":
+		UI.icon(ci, "potion", x + 12, y - 4, 16, 2.0)
+		UI.icon(ci, "banana", x - 6, y + 5, 16, 2.0)
+	else:
+		UI.icon(ci, name, x, y, 16, 2.0)
 
 
 ## The enemy tag that sits over a fighter: name and a slim HP bar, optional ghost = the damage you'd do.
@@ -291,12 +300,12 @@ func _ff_rows(ci: Control, now_id: String, pick: int) -> void:
 		_row_gauge(ci, cols[3], y + 6, 150, c["mana"], maxi(1, c["mana_max"]), T["mana"])
 		i += 1
 	UI.panel(ci, T, cr)
-	var rows := [["ACTIONS", "punch"], ["ITEMS", "banana"], ["GUARD", "guard"]]
+	var rows := [["ACTIONS", "punch"], ["ITEMS", "items"], ["GUARD", "guard"]]
 	for k in rows.size():
 		var r2 := Rect2(cr.position.x + 46, cr.position.y + 16 + k * 44, cr.size.x - 58, 40)
 		if k == pick:
 			UI.select(ci, T, r2)
-		UI.icon(ci, rows[k][1], r2.position.x + 6, r2.position.y + 4, 16, 2.0)
+		_cmd_icon(ci, rows[k][1], r2.position.x + 6, r2.position.y + 4)
 		UI.head(ci, T, r2.position.x + 48, r2.position.y + 4, rows[k][0], T["text"])
 
 
