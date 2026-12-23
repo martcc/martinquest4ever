@@ -107,6 +107,8 @@ const ENEMY_ART := {
 			"idle": ["res://assets/enemies/kevius_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			# relaxed, facing the camera, breathing; used while Joseph talks to him
+			"stand": ["res://assets/enemies/kevius_stand.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 300.0, true],
 			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# warming up with Mabel at the volleyball bin: overhead set, faces LEFT (no ball drawn)
 			"warmup": ["res://assets/enemies/kevius_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
