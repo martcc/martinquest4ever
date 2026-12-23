@@ -765,6 +765,7 @@ func _charge(coach: AnimatedSprite2D, team: Array) -> void:
 func _freed() -> void:
 	if RPG.has_flag("gym/freed"):
 		return
+	level._begin()   # the fight just ended and handed control back: take it again for the scene
 	_hold(true)
 	var party: Array = [level.player] + level.followers
 	var right := -INF
