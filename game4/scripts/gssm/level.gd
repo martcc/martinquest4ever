@@ -910,8 +910,15 @@ func _check_hidden(t: Dictionary, d: float) -> void:
 		return
 	if d <= NOTICE_DISTANCE:
 		_reveal(t)
-		toast("SOMETHING CATCHES YOUR EYE")
 		Game.log_beat("gssm: spotted %s" % t["id"])
+		_notice_line()
+
+
+## The leader says what caught their eye (instead of a pop-up).
+func _notice_line() -> void:
+	_begin()
+	await say_lines([["player", "What is that?"]])
+	_end()
 
 
 ## A plain d20 (no bonuses) that decides how much you find: "tiers" in the level file is a list of
