@@ -1,6 +1,5 @@
 extends CanvasLayer
-## Speech box for talking to the party in chapter 1, styled like Mary's dialogue box:
-## framed portrait, name tag and typewriter text.
+## Speech box for talking to the party in chapter 1: framed portrait, name tag and typewriter text.
 ##   await talk_box.say("SANJEEV", Color(0.0, 0.325, 0.608), "Where are we? What's going on?", 1.0, "sanjeev")
 ## E (interact) or confirm finishes the typing, then closes the box.
 ## Lines can use [b]bold[/b] (a thicker version of the game font).
@@ -23,78 +22,65 @@ var _visible_f := 0.0
 var _text_home := Vector2.ZERO
 
 var _box: Control
-var _panel: Panel
-var _name_tag: Label
+var _panel: Control
+var _face: Control
 var _text: RichTextLabel
-var _next: Label
-var _backdrop: TextureRect
-var _portrait: TextureRect
-var _frame: TextureRect
 var _blip: AudioStreamPlayer
+var _speaker := ""
+var _who := ""
+var _next_on := false
 
+const UI := preload("res://scripts/ui/night_ui.gd")
 const PORTRAIT_DIR := "res://assets/party/portraits/"
+const PANEL := Rect2(36, 18, 952, 158)
+const PORTRAIT := Rect2(22, 2, 240, 240)
 
 
-## Same layout as Mary's dialogue box: dark glass panel along the top, framed portrait on the left.
+## The layout we've always had (box along the top, a big portrait hanging off its left edge, name tag
+## and text 250 in), in the NIGHT SHIFT look: violet glass, a gold frame round the portrait, a gold
+## name tag, the menu font; [b]words[/b] light up gold.
 func _ready() -> void:
 	layer = 10
 	_box = Control.new()
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)
 
-	_panel = Panel.new()
-	_panel.position = Vector2(36, 18)
-	_panel.size = Vector2(952, 158)
+	_panel = Control.new()
+	_panel.position = PANEL.position
+	_panel.size = PANEL.size
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.09, 0.06, 0.14, 0.94)
-	style.set_border_width_all(4)
-	style.border_color = Color.WHITE
-	_panel.add_theme_stylebox_override("panel", style)
+	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_panel.draw.connect(_paint_panel)
 	_box.add_child(_panel)
 
-	_name_tag = Label.new()
-	_name_tag.position = Vector2(250, 16)
-	_name_tag.size = Vector2(110, 22)
-	_name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_name_tag.add_theme_font_size_override("font_size", 14)
-	_name_tag.add_theme_color_override("font_color", Color(0.1, 0.03, 0.08))
-	var tag := StyleBoxFlat.new()
-	tag.bg_color = Color.WHITE
-	_name_tag.add_theme_stylebox_override("normal", tag)
-	_panel.add_child(_name_tag)
-
+	var T: Dictionary = UI.PAL
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.scroll_active = false
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_text.position = Vector2(250, 50)
-	_text.size = Vector2(680, 96)
+	_text.size = Vector2(680, 100)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var font: Font = load("res://assets/fonts/PressStart2P-Regular.ttf")
-	var bold := FontVariation.new()
-	bold.base_font = font
-	bold.variation_embolden = 1.2
+	var font: Font = UI.font(String(T["font"]))
 	_text.add_theme_font_override("normal_font", font)
-	_text.add_theme_font_override("bold_font", bold)
-	_text.add_theme_font_size_override("normal_font_size", 15)
-	_text.add_theme_font_size_override("bold_font_size", 15)
-	_text.add_theme_constant_override("line_separation", 10)
+	_text.add_theme_font_override("bold_font", font)
+	_text.add_theme_font_size_override("normal_font_size", int(T["fs"]) + 2)
+	_text.add_theme_font_size_override("bold_font_size", int(T["fs"]) + 2)
+	_text.add_theme_color_override("default_color", T["text"])
+	_text.add_theme_color_override("font_shadow_color", T["shadow"])
+	_text.add_theme_constant_override("shadow_offset_x", 2)
+	_text.add_theme_constant_override("shadow_offset_y", 2)
+	_text.add_theme_constant_override("line_separation", 6)
 	_panel.add_child(_text)
 
-	_next = Label.new()
-	_next.text = "E"
-	_next.position = Vector2(912, 128)
-	_next.add_theme_font_size_override("font_size", 14)
-	_panel.add_child(_next)
-
-	_backdrop = _portrait_rect()
-	_portrait = _portrait_rect()
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_frame = _portrait_rect()
+	_face = Control.new()
+	_face.position = PORTRAIT.position
+	_face.size = PORTRAIT.size
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_face.draw.connect(_paint_face)
+	_box.add_child(_face)
 
 	_blip = AudioStreamPlayer.new()
 	_blip.stream = load("res://assets/sfx/voice/e.wav")
@@ -103,28 +89,37 @@ func _ready() -> void:
 	_box.visible = false
 
 
-func _portrait_rect() -> TextureRect:
-	var r := TextureRect.new()
-	r.position = Vector2(22, 2)
-	r.size = Vector2(240, 240)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.add_child(r)
-	return r
+func _paint_panel() -> void:
+	var T: Dictionary = UI.PAL
+	var r := Rect2(Vector2.ZERO, PANEL.size)
+	UI.panel(_panel, T, r)
+	if _speaker != "":
+		var nr := Rect2(250, 16, maxf(110.0, UI.width(T, _speaker) + 22), 26)
+		_panel.draw_rect(nr, T["accent"])
+		UI.text(_panel, {"font": T["font"], "fs": T["fs"], "text": T["text"], "shadow": Color(0, 0, 0, 0)}, nr.position.x + 11, nr.position.y + 2, _speaker, 0, Color("0b0a12"))
+	if _next_on:
+		UI.tri(_panel, r.end.x - 26, r.end.y - 18, 7, T["text"])
+
+
+func _paint_face() -> void:
+	if _who == "" or _load(_who) == null:
+		return
+	var T: Dictionary = UI.PAL
+	var pr := Rect2(Vector2.ZERO, PORTRAIT.size)
+	UI.portrait(_face, T, _who, pr.grow(-6))
+	_face.draw_rect(pr.grow(-3), T["accent"], false, 6.0)
+	_face.draw_rect(pr, Color("0b0a12"), false, 1.0)
 
 
 ## who: the party member's id ("ben", "sanjeev", "joseph") for the portrait; empty shows none.
 ## Every line has a speaker (there is no narrator box).
 func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -> void:
-	_name_tag.text = speaker
-	(_name_tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = color
-	# dark tag colours (Duke blue) get white text, light ones dark text
-	_name_tag.add_theme_color_override("font_color", Color.WHITE if color.get_luminance() < 0.45 else Color(0.1, 0.03, 0.08))
-	(_panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color = color
-	_next.add_theme_color_override("font_color", color)
-	_backdrop.texture = _load(who + "_backdrop")
-	_portrait.texture = _load(who)
-	_frame.texture = _load(who + "_frame")
-	_text.text = line
+	_speaker = speaker
+	_who = who
+	_next_on = false
+	_text.text = line.replace("[b]", "[color=#%s]" % (UI.PAL["accent"] as Color).to_html(false)).replace("[/b]", "[/color]")
+	_panel.queue_redraw()
+	_face.queue_redraw()
 	_text_home = _text.position
 	_text.visible_characters = 0
 	_visible_f = 0.0
@@ -172,7 +167,10 @@ func _process(delta: float) -> void:
 		if _text.visible_characters != before and _text.visible_characters % 2 == 0 \
 				and _text.get_parsed_text()[_text.visible_characters - 1] != " ":
 			_blip.play()
-	_next.visible = not _typing() and fmod(_age, 0.8) < 0.5 and not locked
+	var nxt := not _typing() and fmod(_age, 0.8) < 0.5 and not locked
+	if nxt != _next_on:
+		_next_on = nxt
+		_panel.queue_redraw()
 	if shake > 0.0:
 		_text.position = _text_home + Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
 
