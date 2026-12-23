@@ -136,6 +136,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _kevius_talk()
 		"mabel_talk":
 			await _bin_talk("mabel", "mabel_bin", -1)
+		"freed":
+			await _freed()
 		"coach_talk":
 			var ev := await _bin_talk("coach", "coach_gym", 1, false)
 			if ev == "coach_confront":
@@ -743,6 +745,62 @@ func _charge(coach: AnimatedSprite2D, team: Array) -> void:
 	Game.fade_to(0.0, 0.3)
 	await level.start_battle_thing("fight")
 	level.refresh_decals()   # the chain comes off the exit doors
+	if RPG.has_flag("gym/fight"):
+		await _freed()
+
+
+## After the gym fight: Mabel and Kevius, out from under Coach's whistle, come running back in from
+## the right with no idea where they are. Then the busted exit doors light up: the way on.
+func _freed() -> void:
+	if RPG.has_flag("gym/freed"):
+		return
+	_hold(true)
+	var party: Array = [level.player] + level.followers
+	var right := -INF
+	for m: PartyMember in party:
+		right = maxf(right, m.position.x)
+		m.face(1)
+	var cam: Camera2D = level._camera
+	var mabel: AnimatedSprite2D = level.make_actor("mabel")
+	var kev: AnimatedSprite2D = level.make_actor("kevius")
+	mabel.position = Vector2(cam.position.x + 640.0, level.GROUND_Y)
+	kev.position = Vector2(cam.position.x + 740.0, level.GROUND_Y)
+	for a in [mabel, kev]:
+		level._party.add_child(a)
+	await get_tree().create_timer(0.6).timeout
+	_actor_walk(kev, right + 230.0, 260.0, &"run" if kev.sprite_frames.has_animation(&"run") else &"walk")
+	await _actor_walk(mabel, right + 140.0, 260.0, &"run" if mabel.sprite_frames.has_animation(&"run") else &"walk")
+	while kev.animation != &"idle":
+		await get_tree().process_frame
+	await level.say_lines([
+		["mabel", "Guys! What happened, where are we?"],
+		["kevius", "TEST TEXT"],
+	])
+	# The busted doors on the left light up: the way into the rest of the school.
+	var focus := Node2D.new()
+	focus.position.x = cam.position.x
+	level.add_child(focus)
+	level.cam_focus = focus
+	var pan := create_tween()
+	pan.tween_property(focus, "position:x", 140.0, 1.4).set_trans(Tween.TRANS_SINE)
+	await pan.finished
+	RPG.set_flag("gym/freed")
+	_sfx(REVEAL, -6.0)
+	level.glow_show = "hall_door"
+	level._build_marks()
+	for t: Dictionary in level.area["things"]:   # they stay in the gym, right where they stopped
+		if t["id"] == "mabel_freed":
+			t["x"] = mabel.position.x
+		elif t["id"] == "kevius_freed":
+			t["x"] = kev.position.x
+	level.build_npcs()
+	mabel.queue_free()
+	kev.queue_free()
+	await get_tree().create_timer(1.8).timeout
+	level.cam_focus = null
+	level.glow_show = ""
+	focus.queue_free()
+	_hold(false)
 
 
 ## Coach's whistle: the "whistle" animation if he has it, and the blast.

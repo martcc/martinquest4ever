@@ -34,6 +34,9 @@
 				{"id": "mabel_spots", "kind": "trigger", "x": 1570, "dir": "left", "story": "mabel", "unless": "gym/mabel_met"},
 				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym", "reward": [["Office Key", 1]], "unless": "gym/mabel_met"},
 				{"id": "fight", "kind": "battle", "x": -100000, "battle": "gym", "reward": [["Office Key", 1]], "if": "gym/spar", "_note": "started by Coach (coach.json AAA) or Kevius (kevius.json BCBB), never by walking"},
+				{"id": "mabel_freed", "kind": "npc", "x": 1180, "actor": "mabel", "face": -1, "anim": "idle", "if": "gym/freed"},
+				{"id": "kevius_freed", "kind": "npc", "x": 1270, "actor": "kevius", "face": -1, "anim": "idle", "if": "gym/freed"},
+				{"id": "freed", "kind": "trigger", "x": 0, "away": 1, "story": "freed", "if": "gym/fight", "unless": "gym/freed"},
 				{"id": "exit_locked", "kind": "inspect", "x": 140, "label": "EXIT DOORS", "story": "gym_door", "unless": "gym/fight"},
 				{"id": "coach_talk", "kind": "inspect", "x": 1340, "label": "COACH O'CONNOR", "verb": "TALK TO", "story": "coach_talk", "if": "gym/group_talk", "unless": "gym/fight"},
 				{"id": "rubble", "kind": "inspect", "x": 2368, "label": "RUBBLE", "story": "rubble"},
@@ -43,7 +46,7 @@
 					"lines": [["player", "These banners cut off at 2022…"]]},
 				{"id": "racks", "kind": "inspect", "x": 360, "label": "WEIGHT RACKS",
 					"lines": [["player", "The squat rack is bent in half..."]]},
-				{"id": "hall_door", "kind": "door", "x": 140, "edge": "left", "at_door": true, "after": "gym/fight", "if": "gym/fight", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door"}
+				{"id": "hall_door", "kind": "door", "x": 140, "edge": "left", "at_door": true, "after": "gym/freed", "if": "gym/freed", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door"}
 			]
 		},
 		"tunnel": {

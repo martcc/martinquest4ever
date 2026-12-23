@@ -87,6 +87,8 @@ var _solo := ""
 var _keys_hint: Label
 ## While set, the camera follows this instead of the player (story scenes).
 var cam_focus: Node2D
+## While set to an exit's id, that exit glows at full strength (story scenes pointing the way on).
+var glow_show := ""
 ## People standing around in the area ("npc" things), by id: AnimatedSprite2D using their battle art.
 var npcs := {}
 ## This visit's spot for each trigger that has an "x_range".
@@ -470,6 +472,8 @@ func _update_edges(delta: float) -> bool:
 			d = absf(px - float(e["thing"]["x"]))
 		# The closer you are, the brighter it gets; it fades out as you walk away.
 		var near := 1.0 - smoothstep(80.0, EDGE_GLOW_DISTANCE, d)
+		if e["thing"]["id"] == glow_show:
+			near = 1.0   # a story scene is showing this way off, wherever the party stands
 		e["glow"].modulate.a = near * (0.35 + 0.65 * pulse)
 		var target := 1.0 if d <= EDGE_TITLE_DISTANCE and not busy else 0.0
 		e["box"].modulate.a = move_toward(e["box"].modulate.a, target, delta * 2.0)
