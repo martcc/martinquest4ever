@@ -133,6 +133,8 @@ const ENEMY_ART := {
 			"walk": ["res://assets/enemies/star_walk.png", 128, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 120.0, true],
 			# crouch, jump, cock the arm, SPIKE (frame 3), land, stand
 			"spike": ["res://assets/enemies/star_spike.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 130.0, false],
+			# fists up, wind up, step in, big right hook (frame 3), follow through, back to stance; no ball
+			"punch": ["res://assets/enemies/star_punch.png", 128, [0, 1, 2, 3, 3, 4, 5], 1000.0 / 110.0, false],
 			"down": ["res://assets/enemies/star_down.png", 128, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			# grabs Coach, lifts him, swallows him, pats her stomach (Coach is drawn in, on her left)
 			"eat": ["res://assets/enemies/star_eat.png", 220, [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5], 1000.0 / 300.0, false],
