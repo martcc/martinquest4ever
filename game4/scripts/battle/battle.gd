@@ -163,6 +163,9 @@ const TURN_COLOR := Color(0.35, 1.0, 0.45)
 ## The NIGHT SHIFT look (menu option A): battle_hud.gd draws the whole battle UI from this script's
 ## state; the old blue windows, stage HP bars and turn triangles stay built but are never shown.
 const NIGHT := true
+## Plays under the victory screen (once, no loop). Lower is quieter.
+const VICTORY_SONG := preload("res://assets/audio/victory_song.ogg")
+const VICTORY_SONG_DB := -14.0
 
 var battle_id := "gym"
 ## The GSSM level that started the battle (for its dialogue).
@@ -188,6 +191,11 @@ var _bonus_xp := 0
 var _arrows_shot: Dictionary = {}
 
 var _bg: TextureRect
+## The drawn floor, and how far (screen px) the camera has slid it with the wall during a pan.
+var _floor: Node2D
+var _floor_dx := 0.0
+## The level's battle music (set by the level): paused while STAR PLAYER makes her entrance.
+var music: AudioStreamPlayer = null
 var _dark_rect: ColorRect
 var _stage: Node2D
 var _log: Label
@@ -301,6 +309,7 @@ func _build() -> void:
 	var floor_node := Node2D.new()
 	floor_node.draw.connect(_draw_floor.bind(floor_node))
 	add_child(floor_node)
+	_floor = floor_node
 	_dark_rect = ColorRect.new()
 	_dark_rect.color = Color(0.0, 0.0, 0.04, 0.6)
 	_dark_rect.size = Vector2(1024, 600)
@@ -752,10 +761,15 @@ func _draw_floor(n: Node2D) -> void:
 		y = y0
 		h = maxf(4.0, h * 0.8)
 		k += 1
-	for i in range(-12, 13):
-		var bx := 512.0 + i * 110.0
+	# The boards slide with the wall when the camera pans (_floor_dx), so the floor stays put in
+	# the room instead of the wall sliding over a floor that doesn't move.
+	var vx := VANISH.x + _floor_dx
+	var i0 := floori((-_floor_dx - 512.0) / 110.0) - 13
+	var i1 := ceili((1024.0 - 512.0 - _floor_dx) / 110.0) + 13
+	for i in range(i0, i1 + 1):
+		var bx := 512.0 + _floor_dx + i * 110.0
 		var t := (HORIZON_Y - VANISH.y) / (bottom - VANISH.y)
-		var top_x := VANISH.x + (bx - VANISH.x) * t
+		var top_x := vx + (bx - vx) * t
 		n.draw_line(Vector2(top_x, HORIZON_Y), Vector2(bx, bottom), Color(0.3, 0.2, 0.12), 2.0)
 	# Court line and the wall's skirting.
 	n.draw_rect(Rect2(0, HORIZON_Y - 4, 1024, 6), Color(0.24, 0.22, 0.2))
@@ -1837,6 +1851,8 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 			if source.get("id", "") == "joseph":
 				source["shield"] = maxi(source["shield"], 2)
 				_say("%s goes down!  RIZZ ABSORPTION: Joseph gets a 2 HP shield." % t["name"])
+			if _alive(enemies).is_empty() and (not data.has("boss") or _boss_done):
+				_music_stop()   # the last enemy just dropped: the music cuts right here
 		Game.log_beat("battle: %s down" % t["name"])
 		_event_check("down", t, source, dmg)
 		_refresh()
@@ -1978,12 +1994,14 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		if is_instance_valid(h):
 			(h as Sprite2D).position = Vector2((float(door["open_x"]) - rx) * 4.0, float(door["open_y"]) * 4.0 + wall_y)
 		_stage.position.x = (from_x - rx) * 4.0
+		_floor_dx = (from_x - rx) * 4.0
+		_floor.queue_redraw()
 	var to_x := clampf(float(door["x"]) - 20.0, 0.0, from_x)
 	place.call(from_x)
 	var pan := create_tween()
 	pan.tween_method(place, from_x, to_x, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await pan.finished
-	await _wait(0.4)
+	await _wait(0.2)
 	await level.say_lines(boss.get("door_lines", []))
 	# Coach heads for his corner now (off screen while we look at the door)
 	if not _coach.is_empty():
@@ -1993,7 +2011,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		cn.position = Vector2(COACH_CORNER[0], COACH_CORNER[1])
 		cn.scale = Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * COACH_CORNER[2] / ENEMY_TO_PARTY
 		cn.play(&"idle")
-	# the door rattles: short hard shakes, a few bursts
+	# the door rattles: short hard shakes, three quick bursts (about a second in all)
 	var sfx := AudioStreamPlayer.new()
 	add_child(sfx)
 	var home := chain.position
@@ -2003,7 +2021,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		sfx.stream = load("res://assets/sfx/chain_rattle%s.wav" % ["", "_2", "_3"][burst])
 		sfx.pitch_scale = randf_range(0.94, 1.04)
 		sfx.play()
-		for i in 12:
+		for i in 5:
 			var jig := Vector2(randf_range(-5, 5), randf_range(-2, 2))
 			chain.position = home + jig
 			if lock:
@@ -2012,7 +2030,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		chain.position = home
 		if lock:
 			lock.position = lock_home
-		await _wait(0.5 - burst * 0.1)
+		await _wait(0.12)
 	# it bursts open: the chain flies off, the doorway is dark
 	sfx.stream = load("res://assets/sfx/door_bust.wav")
 	sfx.pitch_scale = 1.0
@@ -2033,7 +2051,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	if lock:
 		lock.queue_free()
 		parts["lock"] = null
-	await _wait(0.6)
+	await _wait(0.3)
 	# Anne Hacket, still herself, walks out of the dark and down onto the floor, fading in
 	var art: Dictionary = ENEMY_ART[id]
 	var t := _enemy_sprite(art)
@@ -2047,6 +2065,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	t.flip_h = false   # art faces right: she walks out toward the fight
 	t.z_index = int(door_y) - 300
 	_stage.add_child(t)
+	_follow_shadow(_shadow(spot, 1.0 / 3.0), t, scale_at.call(float(spot[1])))
 	t.play(&"walk_in")
 	var down_y := float(spot[1])
 	var step := create_tween().set_parallel()
@@ -2065,6 +2084,8 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	get_tree().create_timer(time * 0.72).timeout.connect(func() -> void: _lackeys_run_off(true))
 	await walk.finished
 	place.call(from_x)
+	# at her post she turns around to face the party (she walked over facing Coach's corner)
+	t.flip_h = true
 	t.play(&"stand")
 	await _wait(1.4)
 	var arrive: Array = []
@@ -2147,12 +2168,16 @@ func _star_player_arrives() -> void:
 	_turn_label.text = ""
 	_say("")
 	Game.log_beat("battle: STAR PLAYER phase")
+	_music_hold(true)   # the music stops for her entrance and picks back up when the fight does
 	for e in enemies:
 		if e["id"] == "coach":
 			_coach = e
 	if not _coach.is_empty():
 		enemies.erase(_coach)
 		order.erase(_coach)
+		if _coach.has("shadow"):   # his shadow goes where he goes now (his corner, then her)
+			var cnode := _coach["node"] as Node2D
+			_follow_shadow(_coach["shadow"], cnode, absf(cnode.scale.y))
 		_bonus_xp += int(RPG.stats["enemies"]["coach"].get("xp", 0))
 		_hide_fighter_ui(_coach)
 		var cn := _coach["node"] as AnimatedSprite2D
@@ -2165,8 +2190,8 @@ func _star_player_arrives() -> void:
 	var spot: Array = STAR_SPOT
 	var t: AnimatedSprite2D
 	if boss.has("door"):
-		# She comes through the chained exit door and takes Coach's spot.
-		spot = ENEMY_SPOTS[0]
+		# She comes through the chained exit door and takes the middle enemy spot.
+		spot = ENEMY_SPOTS[1]
 		await level.say_lines(boss.get("whistle", []))
 		t = await _door_entrance(boss, id, spot)
 	else:
@@ -2185,6 +2210,7 @@ func _star_player_arrives() -> void:
 		t.position = STAR_ENTRY
 		t.z_index = int(spot[1]) - 300
 		_stage.add_child(t)
+		_follow_shadow(_shadow(spot, 1.0 / 3.0), t, absf(t.scale.y))
 		t.play(&"walk_in")
 		var walk := create_tween()
 		walk.tween_property(t, "position", Vector2(spot[0], spot[1]), 3.2)
@@ -2237,6 +2263,71 @@ func _star_player_arrives() -> void:
 			order[i]["badge"]["num"].text = str(i + 1)
 	c["badge"] = _badge(c)
 	_refresh()
+	_music_hold(false)
+
+
+## Pauses the battle music (a quick fade, then paused where it was) or resumes it from there.
+var _music_tw: Tween
+var _music_db := 0.0
+func _music_hold(on: bool) -> void:
+	if not is_instance_valid(music):
+		return
+	if _music_tw:
+		_music_tw.kill()
+	_music_tw = create_tween()
+	if on:
+		if music.stream_paused:
+			return
+		_music_db = music.volume_db
+		_music_tw.tween_property(music, "volume_db", _music_db - 30.0, 0.6)
+		_music_tw.tween_callback(func() -> void: music.stream_paused = true)
+	else:
+		if not music.stream_paused:
+			return
+		music.volume_db = _music_db - 40.0
+		music.stream_paused = false
+		# fades back in from nothing as the fight starts
+		_music_tw.tween_property(music, "volume_db", _music_db, 2.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+
+
+## Floor shadows that stay under someone who walks around (Coach and STAR PLAYER in her scenes):
+## [shadow, node, node scale the shadow was made for]. The shadow follows the feet, shrinks with
+## depth, fades with the sprite and goes when it does.
+var _follow_shadows: Array = []
+func _follow_shadow(sh: Polygon2D, node: Node2D, base_scale: float) -> void:
+	_follow_shadows.append([sh, node, base_scale])
+	_sync_shadows()
+
+
+func _sync_shadows() -> void:
+	for f: Array in _follow_shadows.duplicate():
+		var sh: Variant = f[0]
+		var n: Variant = f[1]
+		if not is_instance_valid(sh):
+			_follow_shadows.erase(f)
+			continue
+		if not is_instance_valid(n):
+			(sh as Node).queue_free()
+			_follow_shadows.erase(f)
+			continue
+		var node := n as Node2D
+		var shadow := sh as Polygon2D
+		shadow.position = node.position
+		shadow.scale = Vector2.ONE * absf(node.scale.y) / float(f[2])
+		shadow.visible = node.visible
+		shadow.modulate.a = node.modulate.a
+		shadow.z_index = node.z_index - 1
+
+
+## Cuts the battle music (a very short fade so it doesn't click). For the end of a won fight.
+func _music_stop() -> void:
+	if not is_instance_valid(music) or not music.playing or music.stream_paused:
+		return
+	if _music_tw:
+		_music_tw.kill()
+	_music_tw = create_tween()
+	_music_tw.tween_property(music, "volume_db", music.volume_db - 30.0, 0.25)
+	_music_tw.tween_callback(music.stop)
 
 
 ## STAR PLAYER is low: Coach O'Connor comes over to check on her, she eats him and gets all her
@@ -2998,6 +3089,9 @@ func _frame_highlight(what: String) -> void:
 
 func _victory() -> void:
 	_turn_label.text = ""
+	# The last enemy is down: the battle music is already cut (_music_stop), and the quiet
+	# lingers a moment before the victory screen.
+	_music_stop()
 	var xp := 0
 	for e in enemies:
 		xp += int(RPG.stats["enemies"][e["id"]].get("xp", 0))
@@ -3020,7 +3114,7 @@ func _victory() -> void:
 		RPG.set_mana(p["id"], int(p["mana"]))
 	_say("VICTORY!" if NIGHT else "VICTORY!   +%d XP" % xp)
 	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s, loot %s" % [round_no, 0 if NIGHT else xp, ups, found])
-	await _wait(0.8 if NIGHT else 1.4)
+	await _wait(2.4 if NIGHT else 1.4)
 	if NIGHT:
 		_hide_menu()
 		await _victory_screen(found)
@@ -3065,7 +3159,22 @@ func _victory_screen(found: Array) -> void:
 	add_child(v)
 	_say("")
 	_hud_hidden = true
+	# Martín's victory song, from the "bout to go back to the way things were" line (89 s into the
+	# track; the cut is assets/audio/victory_song.ogg). It plays once: if it ends, silence until
+	# they confirm.
+	var song := AudioStreamPlayer.new()
+	song.stream = VICTORY_SONG
+	song.volume_db = -40.0
+	add_child(song)
+	song.play()
+	# it fades in from nothing so it eases in instead of starting cold
+	var fade_in := create_tween()
+	fade_in.tween_property(song, "volume_db", VICTORY_SONG_DB, 2.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	await v.closed
+	fade_in.kill()
+	var out := create_tween()
+	out.tween_property(song, "volume_db", -60.0, 0.6)
+	out.tween_callback(song.queue_free)
 	v.queue_free()
 	_hud_hidden = false
 
@@ -3377,6 +3486,7 @@ func _place_arrow() -> void:
 
 
 func _process(_delta: float) -> void:
+	_sync_shadows()
 	if _turn_tab and _turn_label.text != _turn_tab_text:
 		_turn_tab_text = _turn_label.text
 		_fit_tab(_turn_tab, _turn_label)

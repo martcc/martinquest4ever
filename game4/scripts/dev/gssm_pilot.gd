@@ -145,15 +145,14 @@ func _run_star() -> void:
 	Game.set_prologue_outcome("protect_yes")
 	Game.set_player_character("sanjeev")
 	RPG.set_place("gym", 1500.0)
+	for f in ["gym/mabel_met", "gym/spar", "gym/spar_xp", "gym/levelup_tut", "gym/group_talk"]:
+		RPG.set_flag(f)   # skip the story scenes before the fight
 	Game.set_chapter("gssm")
 	Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.1, -1.0)
 	await _wait(1.0)
 	lvl = get_tree().current_scene
 	await _settle()
-	_press(KEY_A)
-	while not lvl.busy:
-		await _wait(0.05)
-	_release(KEY_A)
+	lvl.start_battle_thing("fight")
 	var b: Node = null
 	while b == null:
 		await _wait(0.1)

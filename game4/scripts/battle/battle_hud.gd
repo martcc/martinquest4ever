@@ -152,7 +152,7 @@ func _turn_order() -> void:
 ## enemy is aiming at them. Returns the tag's rect.
 func _enemy_tag(e: Dictionary, ghost := 0.0, target := false, party := false) -> Rect2:
 	var node: Node2D = e["node"]
-	var cx := node.position.x
+	var cx: float = node.position.x + bt._stage.position.x   # follows the camera pans (the stage slides)
 	var top: float = e["top"] + (node.position.y - float(e["y"]))
 	var w := 124.0
 	var r := Rect2(cx - w / 2, top - 30, w, 40)

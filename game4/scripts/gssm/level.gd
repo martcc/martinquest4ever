@@ -1097,6 +1097,7 @@ func _start_battle(t: Dictionary, opts := {}) -> void:
 	music.volume_db = BATTLE_MUSIC_DB
 	add_child(music)
 	music.play()   # keeps going through a TRY AGAIN
+	b.music = music   # the battle pauses it for STAR PLAYER's entrance
 	await b.finished
 	b.queue_free()
 	var out := create_tween()
