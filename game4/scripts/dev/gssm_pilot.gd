@@ -401,6 +401,9 @@ func _run_moves() -> void:
 	var talk_n := 0
 	var star_shots := 0
 	var eat_shots := 0
+	var cheated := false
+	var loot_shot := false
+	var lose_shot := false
 	while t < 300.0 and is_instance_valid(b) and b.visible:
 		if b._boss_done and star_shots < 60 and not b._eaten and not lvl._talk_box.is_open and b._choosing == "":
 			# the STAR PLAYER entrance, frame by frame-ish
@@ -413,6 +416,27 @@ func _run_moves() -> void:
 			await _shot("eat_%02d" % eat_shots)
 			await _wait(0.2)
 			continue
+		if eat_shots >= 40 and not cheated and (OS.get_cmdline_user_args().has("--quick_win") or OS.get_cmdline_user_args().has("--quick_lose")):
+			# skip the long rest of the fight: the star player (or the party) is one hit from done
+			cheated = true
+			var lose := OS.get_cmdline_user_args().has("--quick_lose")
+			for c: Dictionary in (b.party if lose else b.enemies):
+				c["hp"] = 1
+			if lose:
+				for e: Dictionary in b.enemies:
+					e["hp"] = 99
+					e["max_hp"] = 99
+			print("[pilot] cheat: ", "party" if lose else "star player", " at 1 HP")
+		if b._log.text.begins_with("VICTORY") and not loot_shot:
+			loot_shot = true
+			for i in 6:
+				await _wait(1.0)
+				await _shot("win_%02d" % i)
+		if b._log.text.contains("knocked out") and b._alive(b.party).is_empty() and not lose_shot:
+			lose_shot = true
+			for i in 6:
+				await _wait(0.8)
+				await _shot("lose_%02d" % i)
 		if lvl._talk_box.is_open and lvl._talk_box._text.text != last_talk:
 			# a story line mid-fight: let it type out, then a shot
 			last_talk = lvl._talk_box._text.text

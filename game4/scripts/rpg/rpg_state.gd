@@ -237,6 +237,7 @@ func set_place(area_id: String, x: float) -> void:
 	area = area_id
 	area_x = x
 	save()
+	Game.write_checkpoint()   # entering a room is where CONTINUE puts you after a game over
 
 
 ## Fresh chapter: empty bag, nothing found, back at the start.
