@@ -160,6 +160,9 @@ const BOX_H := 128.0
 const PARTY_COLOR := Color(0.35, 0.6, 1.0)
 const ENEMY_COLOR := Color(0.95, 0.35, 0.3)
 const TURN_COLOR := Color(0.35, 1.0, 0.45)
+## The NIGHT SHIFT look (menu option A): battle_hud.gd draws the whole battle UI from this script's
+## state; the old blue windows, stage HP bars and turn triangles stay built but are never shown.
+const NIGHT := true
 
 var battle_id := "gym"
 ## The GSSM level that started the battle (for its dialogue).
@@ -260,6 +263,14 @@ var _events_done: Dictionary = {}
 ## The gym's chained exit door (shown when the camera pans to it).
 var _door: Sprite2D = null
 var _pray_glow: Node2D = null
+## NIGHT: the HUD, what an enemy is about to do ({"atk", "t", "dmg"}), which ACTIONS tab a lesson
+## preview is on, whether the party band shows, and the lesson frames the HUD pulses.
+var _hud: Control = null
+var _enemy_aim: Dictionary = {}
+var _preview_kind := ""
+var _show_band := true
+var _hud_frames: Array = []
+var _hud_hidden := false
 
 
 func _ready() -> void:
@@ -329,6 +340,15 @@ func _build() -> void:
 	_heavy_sfx.stream = load("res://assets/sfx/heavy_impact.wav")
 	_heavy_sfx.volume_db = -2.0
 	add_child(_heavy_sfx)
+	if NIGHT:
+		for n: CanvasItem in [_log_win, _turn_tab, _status_win, _arrow, _turn_box]:
+			n.modulate.a = 0.0
+		for sl in _slots:
+			(sl["panel"] as CanvasItem).modulate.a = 0.0
+			(sl["tab"] as CanvasItem).modulate.a = 0.0
+		_hud = preload("res://scripts/battle/battle_hud.gd").new()
+		_hud.bt = self
+		add_child(_hud)
 
 
 ## A stat gauge in the blue style: the tag, "6/8" and a framed bar. Returns the dict _set_bar fills.
@@ -707,6 +727,9 @@ func _badge(c: Dictionary) -> Dictionary:
 	var n := _label(at + Vector2(-12, -14), Vector2(24, 16), 11, _stage)
 	n.z_index = 504
 	n.text = str(c["num"])
+	if NIGHT:
+		for k: CanvasItem in [tri, edge, n]:
+			k.visible = false
 	return {"tri": tri, "edge": edge, "num": n}
 
 
@@ -767,6 +790,9 @@ func _hp_bar(center: Vector2) -> Dictionary:
 	fill.z_index = 501
 	_stage.add_child(fill)
 	var num := _label(center + Vector2(-60, -4), Vector2(120, 16), 10, _stage)
+	if NIGHT:
+		for n: CanvasItem in [name_l, back, fill, num]:
+			n.visible = false
 	return {"name": name_l, "back": back, "fill": fill, "num": num}
 
 
@@ -1611,13 +1637,14 @@ func _enemy_turn(e: Dictionary) -> void:
 	for t in targets:
 		if t["down"]:
 			continue
-		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
-		_face(node, -1)
 		var dmg := _damage(int(atk.get("power", 0)), int(e["atk"]), t, false, 0, e)
 		if e["weak"]:
 			dmg = maxi(0, dmg - 1)
 		if t["guard"]:
 			dmg = int(ceil(dmg * _guard_mult(t)))
+		_enemy_aim = {"atk": atk, "t": t, "dmg": dmg}
+		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
+		_face(node, -1)
 		if not move.is_empty() and node is AnimatedSprite2D:
 			var spr := node as AnimatedSprite2D
 			spr.play(StringName(move[0]))
@@ -1635,6 +1662,7 @@ func _enemy_turn(e: Dictionary) -> void:
 			await _wait(0.15)
 			await _hurt(t, dmg, e)
 	e["weak"] = false
+	_enemy_aim = {}
 	await _walk(node, Vector2(e["x"], e["y"]), int(e["y"]) - 300)
 	_face(node, -1)
 	for p in pointers:
@@ -2377,6 +2405,7 @@ func _effect_sum(c: Dictionary, key: String) -> float:
 func _add_effect(c: Dictionary, kind: String, icon: String, turns: int, extra := {}) -> Dictionary:
 	var holder := Node2D.new()
 	holder.z_index = 505
+	holder.visible = not NIGHT   # NIGHT: the HUD shows effects on the cards and enemy tags
 	_stage.add_child(holder)
 	var spr := Sprite2D.new()
 	spr.texture = load("res://assets/fx/icon_%s.png" % icon)
@@ -2847,6 +2876,7 @@ func _set_highlight_one(what: String, add := false) -> void:
 
 
 func _clear_highlights() -> void:
+	_hud_frames.clear()
 	for h in _highlights:
 		if is_instance_valid(h):
 			(h as Node).queue_free()
@@ -2859,6 +2889,9 @@ func _clear_highlights() -> void:
 func _frame_highlight(what: String) -> void:
 	var rects: Array = []
 	var stat := ""
+	if NIGHT and what != "" and not (what.get_slice(":", 0) in ["red", "green", "blue", "physical", "magic"]):
+		_hud_frames.append(what)
+		return
 	if what.contains(":"):
 		stat = what.get_slice(":", 1)
 		what = what.get_slice(":", 0)
@@ -2870,6 +2903,12 @@ func _frame_highlight(what: String) -> void:
 		"hp_bar":
 			var slot: Panel = _slots[0]["panel"]
 			rects.append(Rect2(slot.global_position + Vector2(122, 28), Vector2(118, 30)))
+		"physical", "magic" when NIGHT:
+			if _choosing == "":
+				_preview_on = true
+				_preview_kind = what
+			_hud_frames.append(what)
+			return
 		"physical", "magic":
 			# show the ACTIONS tabs as they'll look, and frame the one Coach is talking about
 			if _choosing == "":
@@ -2943,7 +2982,8 @@ func _victory() -> void:
 	for e in enemies:
 		xp += int(RPG.stats["enemies"][e["id"]].get("xp", 0))
 	xp += _bonus_xp
-	var ups := RPG.give_xp(xp)
+	# NIGHT: no XP. Levels come from story moments.
+	var ups: Array = [] if NIGHT else RPG.give_xp(xp)
 	# Loot: what the fight's "loot" lists, then the arrows found again.
 	var found: Array = []
 	for pair: Array in data.get("loot", []):
@@ -2958,9 +2998,15 @@ func _victory() -> void:
 	# MANA carries over to the next fight (only a long rest or a potion refills it).
 	for p in party:
 		RPG.set_mana(p["id"], int(p["mana"]))
-	_say("VICTORY!   +%d XP" % xp)
-	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s, loot %s" % [round_no, xp, ups, found])
-	await _wait(1.4)
+	_say("VICTORY!" if NIGHT else "VICTORY!   +%d XP" % xp)
+	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s, loot %s" % [round_no, 0 if NIGHT else xp, ups, found])
+	await _wait(0.8 if NIGHT else 1.4)
+	if NIGHT:
+		_hide_menu()
+		await _victory_screen(found)
+		if not found.is_empty():
+			await level.say_lines(_story_lines(data.get("after_loot", [])))
+		found = []
 	if not ups.is_empty():
 		var names: Array = ups.map(func(id: String) -> String: return RPG.member(id)["name"])
 		_say("LEVEL UP: %s!   TAB TO SPEND POINTS" % ", ".join(names))
@@ -2975,6 +3021,33 @@ func _victory() -> void:
 	visible = false
 	finished.emit()
 	Game.fade_to(0.0, 0.5)
+
+
+## NIGHT: the party dances under fireworks, what dropped is listed beside them.
+func _victory_screen(found: Array) -> void:
+	var v: Control = preload("res://scripts/battle/victory_screen.gd").new()
+	v.party = party.map(func(p: Dictionary) -> String: return String(p["id"]))
+	var names: Array = []
+	for e in enemies:
+		if (e["node"] as CanvasItem).visible:
+			names.append(String(e["name"]).to_upper())
+	if names.size() > 1:
+		v.beaten = "%s AND %s ARE DOWN" % [", ".join(names.slice(0, names.size() - 1)), names[-1]]
+	elif names.size() == 1:
+		v.beaten = "%s IS DOWN" % names[0]
+	for f: Array in found:
+		var item := String(f[0])
+		var n := int(f[1])
+		var info: Dictionary = RPG.stats["items"].get(item, {})
+		var icon := "silver" if item == "Silver" else String(info.get("icon", ""))
+		var shown := item.to_upper() + (" (FOUND AGAIN)" if String(f[2]) != "" else "")
+		v.found.append([icon, shown, "x%d" % n])
+	add_child(v)
+	_say("")
+	_hud_hidden = true
+	await v.closed
+	v.queue_free()
+	_hud_hidden = false
 
 
 ## Lines from the data, ready for say_lines: "{leader}" becomes whoever the player is, and a line

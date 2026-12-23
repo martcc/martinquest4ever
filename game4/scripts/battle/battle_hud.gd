@@ -1,0 +1,527 @@
+extends Control
+## The battle's screen furniture in the NIGHT SHIFT look (menu option A), drawn every frame from the
+## battle's own state (battle.gd), so the fight logic doesn't know it exists:
+##  - top left: what's happening (the log line); top right: everyone's face in turn order
+##  - over each enemy: a small tag with name and HP (a ghost chunk shows the damage you're aiming)
+##  - bottom: the party's cards (room for four) and, on your turn, the command box; while an enemy
+##    acts, that box shows what it's doing and the damage it expects to do
+##  - inside ACTIONS / ITEMS: the band collapses to the acting member's card, the list of moves and
+##    a panel with what the pick does: base power, what pushes it up or down, the total, the number.
+
+const UI := preload("res://scripts/ui/night_ui.gd")
+const BAND_Y := 430.0
+const CARD_W := 172.0
+const CARD_H := 160.0
+const CMD := Rect2(774, BAND_Y, 236, CARD_H)
+const LIST := Rect2(194, BAND_Y - 12, 300, CARD_H + 12)
+const DETAIL := Rect2(502, BAND_Y - 12, 508, CARD_H + 12)
+const ROWS := 4
+## Icons in move lists: only the signature moves and every spell (plain moves stay text).
+const MOVE_ICONS := {"PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle"}
+const CMD_ICONS := {"ACTIONS": "punch", "ITEMS": "items", "GUARD": "guard"}
+
+var bt: Node
+var T: Dictionary = UI.PAL
+## Lesson frames ask where things are: filled in while drawing. name -> Array[Rect2]
+var spots: Dictionary = {}
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = Vector2(1024, 600)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	z_index = 900
+
+
+func _process(_d: float) -> void:
+	queue_redraw()
+
+
+# ---------------------------------------------------------------- what's on screen
+
+func _mode() -> String:
+	if bt._choosing == "target":
+		return "target"
+	if bt._choosing == "menu":
+		return "sub" if bt._can_back else "root"
+	if bt._preview_on:
+		return "preview"
+	var cur: Dictionary = bt._current
+	if not cur.is_empty() and cur.get("side", "") == "enemy":
+		return "enemy"
+	return "idle"
+
+
+func _draw() -> void:
+	spots.clear()
+	if bt == null or not bt.visible or bt.get("_hud_hidden"):
+		return
+	var mode := _mode()
+	_log_line()
+	_turn_order()
+	for e: Dictionary in bt.enemies:
+		if not e["down"] and (e["node"] as Node2D).visible:
+			_enemy_tag(e)
+	var cur: Dictionary = bt._current
+	var now_id: String = cur.get("id", "") if cur.get("side", "") == "party" else ""
+	match mode:
+		"root":
+			_band(now_id)
+			_commands()
+		"sub", "target", "preview":
+			_collapsed(mode)
+		"enemy":
+			_band("")
+			_enemy_box(cur)
+		_:
+			if bt._show_band:
+				_band(now_id)
+	if mode == "target":
+		var a: Node2D = bt._arrow
+		UI.hand(self, a.position.x, a.position.y)
+	_frames()
+
+
+## The lesson frames: a pulsing gold box around whatever Coach is talking about.
+func _frames() -> void:
+	var a := 0.65 + 0.35 * sin(Time.get_ticks_msec() / 143.0)
+	for name: String in bt._hud_frames:
+		for r: Rect2 in spots.get(name, []):
+			draw_rect(r.grow(3), Color(1, 0.85, 0.3, 0.08 * a))
+			UI.ring(self, r.grow(4), Color(1, 0.85, 0.3, a), 3.0)
+
+
+# ---------------------------------------------------------------- top
+
+func _log_line() -> void:
+	var s := String(bt._log.text)
+	if s == "":
+		return
+	var fs: int = int(T["fs"]) + 2
+	while fs > 16 and UI.width(T, s, fs) > 600.0:
+		fs -= 2
+	UI.text(self, T, 24, 20, s, fs)
+	if bt.dark:
+		var r := Rect2(24, 50, UI.width(T, "LIGHTS OUT", T["small_fs"]) + 20, 24)
+		draw_rect(r, Color(0.05, 0.06, 0.16, 0.85))
+		UI.ring(self, r, T["label"])
+		UI.text(self, T, r.position.x + 10, r.position.y + 1, "LIGHTS OUT", T["small_fs"], T["label"])
+
+
+## Faces in turn order, top right. The one acting is bigger and ringed in gold; who already went
+## this round is greyed, the downed are crossed out.
+func _turn_order() -> void:
+	var order: Array = bt.order
+	if order.size() < 2 or (bt.party.size() == 1 and bt.enemies.size() == 1):
+		return
+	var now: int = order.find(bt._current)
+	var x := 1010.0
+	var y := 16.0
+	var right := x
+	for k in range(order.size() - 1, -1, -1):
+		var c: Dictionary = order[k]
+		var big: bool = k == now
+		var s := 44.0 if big else 32.0
+		x -= s + 6
+		var r := Rect2(x, y + (0.0 if big else 6.0), s, s)
+		draw_rect(r.grow(2), Color("000000"))
+		UI.portrait(self, T, c["id"], r, c["down"] or (now >= 0 and k < now))
+		var col: Color = T["accent"] if big else (T["label"] if c["side"] == "party" else T["bad"])
+		UI.ring(self, r.grow(2), col)
+		if c["down"]:
+			draw_line(r.position + Vector2(4, 4), r.end - Vector2(4, 4), T["bad"], 2.0)
+			draw_line(Vector2(r.end.x - 4, r.position.y + 4), Vector2(r.position.x + 4, r.end.y - 4), T["bad"], 2.0)
+		if big:
+			UI.tri(self, r.get_center().x, r.end.y + 10, 6, T["accent"], false)
+	var lw := UI.width(T, "TURN ORDER", T["small_fs"])
+	UI.text(self, T, x - lw - 10, y + 12, "TURN ORDER", T["small_fs"], T["dim"])
+	spots["badges"] = [Rect2(x - lw - 18, y - 6, right + 6 - (x - lw - 18), 66)]
+
+
+# ---------------------------------------------------------------- enemies
+
+func _enemy_tag(e: Dictionary, ghost := 0.0, target := false) -> void:
+	var node: Node2D = e["node"]
+	var cx := node.position.x
+	var top: float = e["top"] + (node.position.y - float(e["y"]))
+	var w := 124.0
+	var r := Rect2(cx - w / 2, top - 30, w, 40)
+	var aim := _aim_target()
+	if is_same(aim, e):
+		target = true
+		ghost = float(_forecast(bt._aiming, e).get("dmg", 0)) if not bt._aiming.is_empty() else 0.0
+	UI.panel(self, T, r, 0.92)
+	if target:
+		UI.ring(self, r.grow(-2), T["accent"])
+	UI.text(self, T, r.position.x + 10, r.position.y + 4, e["name"], T["small_fs"], T["accent"] if target else T["bad"])
+	UI.bar(self, T, Rect2(r.position.x + 10, r.position.y + 24, w - 20, 10), e["hp"], e["max"], T["hp"], ghost, true)
+	var fx := _effect_icons(e)
+	var ix := r.end.x - 4
+	for f in fx:
+		ix -= 22
+		UI.icon(self, f, ix, r.position.y - 20, 16, 1.125)
+
+
+# ---------------------------------------------------------------- the party band
+
+func _band(now_id: String) -> void:
+	var x := 14.0
+	for i in 4:
+		if i < bt.party.size():
+			var c: Dictionary = bt.party[i]
+			var now: bool = c["id"] == now_id
+			_card(c, x, now, c["down"])
+			if i == 0:
+				spots["hp_bar"] = [Rect2(x + 10, BAND_Y + 8 + 66 + 20, CARD_W - 20, 22)]
+		else:
+			_empty_card(x)
+		x += CARD_W + 8
+
+
+func _card(c: Dictionary, x: float, now: bool, dim: bool) -> void:
+	var y := BAND_Y - (12.0 if now else 0.0)
+	var r := Rect2(x, y, CARD_W, CARD_H + (12.0 if now else 0.0))
+	UI.panel(self, T, r)
+	if now:
+		UI.ring(self, r.grow(-2), T["accent"])
+	var aim := _aim_target()
+	if not aim.is_empty() and is_same(aim, c):
+		UI.ring(self, r.grow(4), T["accent"])
+	var ea: Dictionary = bt._enemy_aim
+	if not ea.is_empty() and is_same(ea.get("t"), c):
+		UI.ring(self, r.grow(4), T["bad"])
+		UI.tri(self, r.get_center().x, r.position.y - 10, 7, T["bad"])
+	var inner: float = T["inner"]
+	UI.portrait(self, T, c["id"], Rect2(x + inner + 2, y + inner + 2, CARD_W - 2 * inner - 4, 62), dim, true)
+	var ex := x + CARD_W - inner - 4 - 20
+	for e in _effect_icons(c):
+		draw_rect(Rect2(ex - 2, y + inner + 4, 22, 22), Color(0, 0, 0, 0.75))
+		UI.icon(self, e, ex, y + inner + 6, 16, 1.125)
+		ex -= 24
+	var tx := x + inner + 6
+	var ty := y + inner + 66
+	UI.text(self, T, tx, ty, c["name"], 0, T["accent"] if now else (T["dim"] if dim else T["text"]))
+	var tag := "NOW" if now else ("DOWN" if c["down"] else "")
+	if tag != "":
+		UI.text(self, T, tx, ty, tag, T["small_fs"], T["accent"] if now else T["bad"], HORIZONTAL_ALIGNMENT_RIGHT, CARD_W - 2 * inner - 12)
+	var gw := CARD_W - 2 * inner - 12
+	UI.gauge(self, T, tx, ty + 26, gw, "HP", c["hp"], c["max"], T["hp"])
+	UI.gauge(self, T, tx, ty + 44, gw, "STA", c["stamina"], c["sta_max"], T["sta"])
+	UI.gauge(self, T, tx, ty + 62, gw, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"])
+
+
+func _empty_card(x: float) -> void:
+	var r := Rect2(x, BAND_Y, CARD_W, CARD_H)
+	UI.panel(self, T, r, 0.55)
+	UI.text(self, T, r.position.x, r.get_center().y - 10, "- EMPTY -", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+
+## Little icons for what's on someone: guarding, a shield, blessed, rizzed, zapping, monkey mode.
+func _effect_icons(c: Dictionary) -> Array:
+	var out := []
+	if c.get("guard", false):
+		out.append("guard")
+	if int(c.get("shield", 0)) > 0:
+		out.append("helmet")
+	for e: Dictionary in c.get("effects", []):
+		var k := String(e.get("kind", ""))
+		if k == "prayer" and not out.has("halo"):
+			out.append("halo")
+		elif k == "rizz" and not out.has("rizz"):
+			out.append("rizz")
+	var z: Variant = c.get("zap")
+	if z != null and z is Dictionary and not (z as Dictionary).get("down", true):
+		out.append("crackle")
+	return out
+
+
+# ---------------------------------------------------------------- your turn
+
+func _commands() -> void:
+	UI.panel(self, T, CMD)
+	var opts: Array = bt._options
+	var rects: Array = []
+	for i in mini(opts.size(), 3):
+		var o: Dictionary = opts[i]
+		var rr := Rect2(CMD.position.x + 12, CMD.position.y + 14 + i * 44, CMD.size.x - 24, 40)
+		var selected: bool = i == bt._index
+		if selected:
+			UI.select(self, T, rr)
+		var name := String(o["name"])
+		_cmd_icon(String(CMD_ICONS.get(name, "")), rr.position.x + 10, rr.position.y + 4, o.has("blocked"))
+		var col: Color = T["sel_text"] if selected else (T["dim"] if o.has("blocked") else T["text"])
+		UI.head(self, T, rr.position.x + 54, rr.position.y + 4, name, col)
+		spots["option:" + name] = [rr]
+		rects.append(rr)
+	# the hint under the box: what the hovered command does
+	var cur: Dictionary = opts[bt._index] if bt._index < opts.size() else {}
+	var hint := String(cur.get("blocked", ""))
+	if hint != "":
+		UI.text(self, T, CMD.position.x, CMD.position.y - 24, hint, T["small_fs"], T["bad"], HORIZONTAL_ALIGNMENT_RIGHT, CMD.size.x - 4)
+
+
+## ITEMS is a little pile, a potion behind the banana, so it reads as "your stuff".
+func _cmd_icon(name: String, x: float, y: float, dim := false) -> void:
+	var m := Color(1, 1, 1, 0.45) if dim else Color.WHITE
+	if name == "items":
+		UI.icon(self, "potion", x + 12, y - 4, 16, 2.0, m)
+		UI.icon(self, "banana", x - 6, y + 5, 16, 2.0, m)
+	elif name != "":
+		UI.icon(self, name, x, y, 16, 2.0, m)
+
+
+## Inside a submenu (or picking a target): the acting member's card, the list, what the pick does.
+func _collapsed(mode: String) -> void:
+	var cur: Dictionary = bt._current
+	if cur.get("side", "") == "party":
+		_card(cur, 14, true, false)
+	elif mode == "preview":
+		var jo: Variant = bt._member("joseph")
+		if jo != null:
+			_card(jo, 14, true, false)
+	var title := ""
+	var opts: Array = []
+	var index := 0
+	var trail: Array = bt._menu_trail
+	if mode == "target" and not trail.is_empty():
+		var last: Dictionary = trail[-1]
+		title = String(last["title"])
+		opts = last["opts"]
+		index = int(last["index"])
+		trail = trail.slice(0, trail.size() - 1)
+	elif mode == "preview":
+		title = "ACTIONS"
+		opts = [{"name": "PHYSICAL", "desc": "Hits, pokes, arrows. They cost STAMINA."},
+			{"name": "MAGIC", "desc": "Spells. They cost MANA."}]
+		index = 0 if bt._preview_kind == "physical" else 1
+		trail = []
+	else:
+		title = String(bt._menu_title.text)
+		opts = bt._options
+		index = bt._index
+	_list(trail, title, opts, index, mode)
+	var o: Dictionary = opts[index] if index < opts.size() else {}
+	_detail(o, mode)
+
+
+func _list(trail: Array, title: String, opts: Array, index: int, mode: String) -> void:
+	UI.panel(self, T, LIST)
+	var inner: float = T["inner"]
+	# the crumb: the menus that led here (the root, named after the member, is left out)
+	var crumb := []
+	for t: Dictionary in trail:
+		if bool(t.get("root", false)) or String(t["title"]) == String(bt._current.get("name", "")):
+			continue
+		crumb.append(String(t["title"]))
+	var x := LIST.position.x + inner + 8
+	var y := LIST.position.y + inner + 2
+	for t in crumb:
+		x += UI.text(self, T, x, y, t + "  /  ", T["small_fs"], T["dim"])
+	UI.text(self, T, x, y, title, T["small_fs"], T["label"])
+	var first := clampi(index - (ROWS - 1), 0, maxi(0, opts.size() - ROWS))
+	for i in range(first, mini(opts.size(), first + ROWS)):
+		var o: Dictionary = opts[i]
+		var rr := Rect2(LIST.position.x + 12, LIST.position.y + 34 + (i - first) * 33, LIST.size.x - 24, 31)
+		var selected := i == index and mode != "preview"
+		if selected:
+			UI.select(self, T, rr)
+		var blocked := o.has("blocked")
+		var col: Color = T["sel_text"] if selected else (T["dim"] if blocked or mode == "target" else T["text"])
+		var ic := _row_icon(o)
+		if ic != "":
+			UI.icon(self, ic, rr.position.x + 6, rr.position.y + 0, 16, 1.875, Color(1, 1, 1, 0.45) if blocked else Color.WHITE)
+		UI.text(self, T, rr.position.x + 46, rr.position.y + 3, _short_name(String(o["name"])), 0, col)
+		var cost := _cost(o)
+		if cost != "":
+			var cc: Color = T["sel_text"] if selected else (T["good"] if cost == "FREE" else T["label"])
+			UI.text(self, T, rr.position.x, rr.position.y + 5, cost, T["small_fs"], cc, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 8)
+		spots["option:" + String(o["name"])] = [rr]
+		if mode == "preview":
+			spots[String(o["name"]).to_lower()] = [rr]
+	if first > 0:
+		UI.tri(self, LIST.end.x - 20, LIST.position.y + 22, 5, T["dim"], false)
+	if first + ROWS < opts.size():
+		UI.tri(self, LIST.end.x - 20, LIST.end.y - 10, 5, T["dim"])
+	if bt._can_back or mode == "target":
+		var bw := UI.width(T, "I  BACK", T["small_fs"])
+		var bx := LIST.end.x - inner - 10 - bw
+		UI.text(self, T, bx, LIST.position.y + inner + 2, "I  BACK", T["small_fs"], T["dim"])
+		spots["back"] = [Rect2(bx - 6, LIST.position.y + inner, bw + 12, 24)]
+
+
+## "SMALL HEALTH POTION  x3" -> the name; the count goes on the right.
+func _short_name(n: String) -> String:
+	var k := n.find("  x")
+	return n.left(k) if k > 0 else n
+
+
+func _row_icon(o: Dictionary) -> String:
+	if o.has("item"):
+		return String(RPG.stats["items"].get(o["item"], {}).get("icon", ""))
+	var n := String(o.get("name", ""))
+	if n.begins_with("PRAY FOR"):
+		return "pray"
+	return String(MOVE_ICONS.get(n, ""))
+
+
+func _cost(o: Dictionary) -> String:
+	var n := String(o.get("name", ""))
+	var k := n.find("  x")
+	if k > 0:
+		return n.substr(k + 2).strip_edges()
+	return bt._short_cost(o)
+
+
+func _detail(o: Dictionary, mode: String) -> void:
+	UI.panel(self, T, DETAIL)
+	if o.is_empty():
+		return
+	var inner: float = T["inner"]
+	var x := DETAIL.position.x + inner + 10
+	var y := DETAIL.position.y + inner + 4
+	var t := _aim_target()
+	UI.head(self, T, x, y, _short_name(String(o["name"])))
+	var sub := String(o.get("blocked", ""))
+	var sub_col: Color = T["bad"]
+	if sub == "":
+		sub_col = T["label"]
+		sub = _subtitle(o)
+	if mode == "target" and not t.is_empty():
+		sub = "ON " + String(t["name"])
+		sub_col = T["accent"]
+	UI.text(self, T, x, y + 28, sub, T["small_fs"], sub_col)
+	spots["move_info"] = [Rect2(x - 6, y + 24, UI.width(T, sub, T["small_fs"]) + 12, 26)]
+	var act: Dictionary = o.get("preview", {})
+	if o.has("prayer") or (mode == "target" and bt._aiming.is_empty() and not act.has("power")):
+		act = {}
+	if mode == "target" and not bt._aiming.is_empty():
+		act = bt._aiming
+	var desc := String(o.get("desc", ""))
+	if act.has("power") and bt._current.get("side", "") == "party":
+		var pw := int(act["power"])
+		desc = desc.replace(" %d BASE POWER." % pw, "").replace(" Power %d." % pw, "")
+		UI.para(self, T, x + 250, y + 2, desc, DETAIL.end.x - x - 262, T["small_fs"], T["text"], 20)
+		_forecast_box(act, t if (not t.is_empty() and t["side"] == "enemy") else {})
+	else:
+		UI.para(self, T, x, y + 58, desc, DETAIL.size.x - 2 * inner - 24, 0, T["text"], 24)
+
+
+func _subtitle(o: Dictionary) -> String:
+	var parts := []
+	var kind := String(o.get("kind", ""))
+	if kind in ["physical", "magic"]:
+		parts.append(kind.to_upper())
+		var c := bt._short_cost(o) as String
+		if c != "":
+			parts.append(c)
+	elif o.has("item"):
+		var b := String(RPG.stats["items"].get(o["item"], {}).get("battle", ""))
+		parts.append("SUPPORT" if b == "support" else ("DAMAGE" if b == "damage" else "ITEM"))
+	elif o.has("cost"):
+		parts.append(String(o["cost"]))
+	return "  -  ".join(parts)
+
+
+## The forecast: base power, what pushes it up or down, everything multiplied, the number.
+func _forecast_box(act: Dictionary, t: Dictionary) -> void:
+	var inner: float = T["inner"]
+	var x := DETAIL.position.x + inner + 6
+	var ir := Rect2(x, DETAIL.position.y + 72, DETAIL.size.x - 2 * inner - 12, 92)
+	UI.inset(self, T, ir)
+	spots["move_info"] = spots.get("move_info", []) + [ir]
+	var f := _forecast(act, t)
+	var cx := ir.position.x + 12
+	var row1 := ir.position.y + 8
+	cx += UI.text(self, T, cx, row1, str(int(act.get("power", 0))), 0, T["text"]) + 6
+	cx += UI.text(self, T, cx, row1 + 2, "BASE", T["small_fs"], T["dim"]) + 14
+	for ch: Array in f["chips"]:
+		var w := _chip_w(String(ch[0]))
+		if cx + w > ir.end.x - 8:
+			break
+		cx += _chip(cx, row1, String(ch[0]), T["good"] if ch[1] else T["bad"]) + 8
+	var row2 := ir.position.y + 48
+	UI.text(self, T, ir.position.x + 12, row2 + 6, "TOTAL", T["small_fs"], T["dim"])
+	var tw := UI.width(T, "TOTAL ", T["small_fs"]) + 6
+	var m := float(f["mult"])
+	UI.head(self, T, ir.position.x + 12 + tw, row2 + 2, "x%.2f" % m, T["good"] if m >= 1.0 else T["bad"])
+	UI.head(self, T, ir.position.x, row2 + 2, "%d DMG" % int(f["dmg"]), T["accent"], HORIZONTAL_ALIGNMENT_RIGHT, ir.size.x - 14)
+
+
+## What the move would do: the chips, the total multiplier and the damage (on t, or before DEFENSE).
+func _forecast(act: Dictionary, t: Dictionary) -> Dictionary:
+	var c: Dictionary = bt._current
+	if c.is_empty() or c.get("side", "") != "party" or not act.has("power"):
+		return {}
+	var n: Dictionary = bt._attack_numbers(c, act, t)
+	var chips := []
+	for line: String in n["lines"]:
+		var l := line.strip_edges()
+		if l.begins_with("+") or l.begins_with("-"):
+			var sp := l.find(" ")
+			var num := l.left(sp)
+			var what := l.substr(sp + 1)
+			what = what.get_slice(" (", 0)
+			if what == "THEIR DEFENSE":
+				what = "DEF"
+			if what == "ATTACK" or what == "INTELLECT":
+				chips.append(["%s x%.1f" % [what, 1.0 + float(num.trim_suffix("%").to_int()) / 100.0], true])
+			else:
+				chips.append(["%s %s" % [what, num], l.begins_with("+")])
+		else:
+			chips.append([l, true])
+	var dmg := int(n["dmg"])
+	if not t.is_empty() and t.get("guard", false):
+		chips.append(["GUARD x0.5", false])
+		dmg = int(ceil(dmg * bt._guard_mult(t)))
+	var power := maxf(1.0, float(act.get("power", 1)))
+	return {"chips": chips, "dmg": dmg, "mult": dmg / power}
+
+
+func _chip_w(s: String) -> float:
+	return UI.width(T, s, T["small_fs"]) + 28
+
+
+func _chip(x: float, y: float, s: String, c: Color) -> float:
+	var w := UI.width(T, s, T["small_fs"]) + 26
+	var r := Rect2(x, y + 2, w, 26)
+	draw_rect(r.grow(-2), Color(c.r, c.g, c.b, 0.16))
+	UI.ring(self, r, Color(c.r, c.g, c.b, 0.7))
+	UI.tri(self, x + 9, y + 15, 4, c, s.contains("-") or s.contains("x0."))
+	UI.text(self, T, x + 17, y + 4, s, T["small_fs"], c)
+	return w + 2
+
+
+## Who the hand is on while picking a target, or {}.
+func _aim_target() -> Dictionary:
+	if bt._choosing != "target" or bt._targets.is_empty():
+		return {}
+	return bt._targets[clampi(bt._index, 0, bt._targets.size() - 1)]
+
+
+# ---------------------------------------------------------------- enemy turn
+
+## Where the command box sits on your turn: who's acting, the move, and what it should do.
+func _enemy_box(e: Dictionary) -> void:
+	UI.panel(self, T, CMD)
+	var r := CMD
+	UI.portrait(self, T, e["id"], Rect2(r.position.x + 14, r.position.y + 14, 64, 64))
+	var words := String(e["name"]).split(" ", false, 1)
+	UI.text(self, T, r.position.x + 90, r.position.y + 16, words[0], 0, T["bad"])
+	if words.size() > 1:
+		UI.text(self, T, r.position.x + 90, r.position.y + 40, words[1], 0, T["bad"])
+	var ea: Dictionary = bt._enemy_aim
+	if ea.is_empty():
+		return
+	var atk: Dictionary = ea["atk"]
+	UI.text(self, T, r.position.x + 90, r.position.y + 62, String(atk["name"]), T["small_fs"], T["label"])
+	var t: Dictionary = ea["t"]
+	var ir := Rect2(r.position.x + 10, r.position.y + 88, r.size.x - 20, 60)
+	UI.inset(self, T, ir)
+	var power := maxf(1.0, float(atk.get("power", 1)))
+	var m := float(ea["dmg"]) / power
+	UI.text(self, T, ir.position.x + 10, ir.position.y + 8, "BASE", T["small_fs"], T["dim"])
+	UI.text(self, T, ir.position.x + 10, ir.position.y + 26, str(int(atk.get("power", 0))), 0, T["text"])
+	UI.text(self, T, ir.position.x + 64, ir.position.y + 8, "TOTAL", T["small_fs"], T["dim"])
+	UI.text(self, T, ir.position.x + 64, ir.position.y + 26, "x%.2f" % m, 0, T["good"] if m >= 1.0 else T["bad"])
+	UI.text(self, T, ir.position.x, ir.position.y + 8, "ON " + String(t["name"]), T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_RIGHT, ir.size.x - 10)
+	UI.head(self, T, ir.position.x, ir.position.y + 22, "%d DMG" % int(ea["dmg"]), T["accent"], HORIZONTAL_ALIGNMENT_RIGHT, ir.size.x - 10)
