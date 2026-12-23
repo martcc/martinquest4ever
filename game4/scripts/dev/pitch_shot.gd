@@ -501,41 +501,87 @@ func _menu_party(ci: Control) -> void:
 	_veil(ci)
 	var r := Rect2(14, 16, 752, 568)
 	UI.panel(ci, T, r)
-	var inner: float = T["inner"]
 	var classes := {"joseph": "WARLOCK, THE RIZZ GOD", "sanjeev": "WIZARD", "ben": "RANGER"}
 	var lv := {"joseph": 3, "sanjeev": 3, "ben": 2}
-	var i := 0
-	for c in bt.party:
-		var rr := Rect2(r.position.x + 12, r.position.y + 14 + i * 182, r.size.x - 24, 172)
-		if i == 0:
-			UI.select(ci, T, rr)
+	var rh := 132.0
+	# four rows: a full party is four, an empty slot shows where the fourth one goes
+	for i in 4:
+		var rr := Rect2(r.position.x + 12, r.position.y + 12 + i * (rh + 6), r.size.x - 24, rh)
+		if i >= bt.party.size():
+			UI.inset(ci, T, rr)
+			UI.text(ci, T, rr.position.x, rr.position.y + rh / 2 - 8, "- EMPTY -", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
+			continue
+		var c: Dictionary = bt.party[i]
 		var sel := i == 0
-		UI.portrait(ci, T, c["id"], Rect2(rr.position.x + 12, rr.position.y + 12, 148, 148))
-		var x := rr.position.x + 180
-		var y := rr.position.y + 14
+		if sel:
+			UI.select(ci, T, rr)
+		UI.portrait(ci, T, c["id"], Rect2(rr.position.x + 10, rr.position.y + 10, rh - 20, rh - 20))
+		var x := rr.position.x + rh + 8
+		var y := rr.position.y + 10
 		var nc: Color = T["sel_text"] if sel and T["cursor"] == "invert" else (T["accent"] if sel else T["text"])
-		UI.head(ci, T, x, y + (4 if T["head_font"] == "press" else 0), c["name"], nc)
 		var lc: Color = T["sel_text"] if sel and T["cursor"] == "invert" else T["label"]
-		UI.text(ci, T, x, y + 30, classes.get(c["id"], ""), T["small_fs"], lc)
-		UI.text(ci, T, x + 300, y + 2, "LV", T["small_fs"], lc)
-		UI.head(ci, T, x + 326, y + (4 if T["head_font"] == "press" else 0), str(lv.get(c["id"], 1)), nc)
-		var gy := y + 74
-		var gw := 300.0
-		_gauge_on(ci, x, gy, gw, "HP", c["hp"], c["max"], T["hp"], sel)
-		_gauge_on(ci, x, gy + 24, gw, "STA", c["stamina"], c["sta_max"], T["sta"], sel)
-		_gauge_on(ci, x, gy + 48, gw, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"], sel)
-		# stat block, two columns
-		var sx := x + 330
-		var stats := [["ATK", c["atk"]], ["DEF", c["def"]], ["INT", c["int"]], ["STA", c["spd"]]]
-		for k in stats.size():
-			var col := k % 2
-			var row := k / 2
-			UI.text(ci, T, sx + col * 100, gy + row * 28, stats[k][0], T["small_fs"], lc)
-			UI.text(ci, T, sx + col * 100 + 40, gy + row * 28 - 2, str(stats[k][1]), 0, nc if sel else T["text"])
-		if i == 0:
-			UI.text(ci, T, sx, gy + 58, "+3 POINTS TO SPEND", T["small_fs"], T["sel_text"] if T["cursor"] == "invert" else T["good"])
-		i += 1
+		UI.head(ci, T, x, y + (4 if T["head_font"] == "press" else 0), c["name"], nc)
+		UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], lc)
+		UI.head(ci, T, x + 276, y + (4 if T["head_font"] == "press" else 0), str(lv.get(c["id"], 1)), nc)
+		UI.text(ci, T, x, y + 28, classes.get(c["id"], ""), T["small_fs"], lc)
+		var gy := y + 52
+		_gauge_on(ci, x, gy, 300, "HP", c["hp"], c["max"], T["hp"], sel)
+		_gauge_on(ci, x, gy + 22, 300, "STA", c["stamina"], c["sta_max"], T["sta"], sel)
+		_gauge_on(ci, x, gy + 44, 300, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"], sel)
+		if sel:
+			UI.text(ci, T, x + 250, y + 28, "+3 POINTS", T["small_fs"], T["sel_text"] if T["cursor"] == "invert" else T["good"])
+		_mini_chart(ci, Vector2(rr.end.x - 96, rr.position.y + rh / 2 + 2), 46.0, c["id"], sel)
 	_side(ci, 0)
+
+
+## The game's stat shape (same six spokes and three coloured wedges as StatChart), small.
+const CHART_AXES := [["hp", "HP"], ["def", "DEF"], ["atk", "ATK"], ["stamina", "STA"], ["int", "INT"], ["mana", "MANA"]]
+const CHART_GROUPS := [Color(1.0, 0.3, 0.3), Color(0.35, 0.95, 0.4), Color(0.35, 0.55, 1.0)]
+const PC := {"joseph": Color(0.93, 0.33, 0.27), "sanjeev": Color(0.36, 0.56, 1.0), "ben": Color(0.5, 0.76, 0.28)}
+
+
+func _mini_chart(ci: Control, o: Vector2, rad: float, id: String, sel: bool) -> void:
+	var rpg: Node = root.get_node("RPG")
+	var edge: Dictionary = rpg.stats["leveling"]["chart_max"]
+	var n := CHART_AXES.size()
+	var pt := func(i: int, rr: float) -> Vector2:
+		var a := -PI / 2.0 + TAU * i / n
+		return o + Vector2(cos(a), sin(a)) * rr
+	var step := TAU / n
+	for g in 3:
+		var a0 := -PI / 2.0 + step * (2 * g) - step / 2.0
+		var wedge := PackedVector2Array([o])
+		for j in 13:
+			var a := a0 + 2.0 * step * j / 12.0
+			wedge.append(o + Vector2(cos(a), sin(a)) * rad)
+		ci.draw_colored_polygon(wedge, Color(CHART_GROUPS[g], 0.12))
+	var guide := Color(0, 0, 0, 0.55) if sel and T["cursor"] == "invert" else Color(0.85, 0.82, 0.72, 0.18)
+	for g in [2, 4]:
+		var ring := PackedVector2Array()
+		for i in n + 1:
+			ring.append(pt.call(i % n, rad * g / 4.0))
+		ci.draw_polyline(ring, Color(guide, guide.a * (2.2 if g == 4 else 1.0)), 1.0)
+	for i in n:
+		ci.draw_line(o, pt.call(i, rad), guide, 1.0)
+	var shape := PackedVector2Array()
+	for i in n:
+		var v := float(rpg.stat(id, CHART_AXES[i][0]))
+		shape.append(pt.call(i, rad * clampf(v / maxf(1.0, float(edge[CHART_AXES[i][0]])), 0.06, 1.0)))
+	var col: Color = PC.get(id, Color.WHITE)
+	ci.draw_colored_polygon(shape, Color(col, 0.5))
+	var outline := shape.duplicate()
+	outline.append(shape[0])
+	ci.draw_polyline(outline, col.lightened(0.35), 2.0)
+	var lc: Color = T["sel_text"] if sel and T["cursor"] == "invert" else T["label"]
+	var f := UI.font("press")
+	for i in n:
+		var txt: String = CHART_AXES[i][1]
+		var p: Vector2 = pt.call(i, rad + 9.0)
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		var at := Vector2(p.x - w / 2.0, p.y + 4)
+		if absf(p.x - o.x) > 4.0:
+			at.x = p.x - (w + 1.0 if p.x < o.x else -1.0)
+		ci.draw_string(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, lc)
 
 
 func _gauge_on(ci: Control, x: float, y: float, w: float, tag: String, v: float, m: float, pair: Array, sel: bool) -> void:
