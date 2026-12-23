@@ -356,15 +356,14 @@ func _run_moves() -> void:
 	Game.set_prologue_outcome("protect_yes")
 	Game.set_player_character("sanjeev")
 	RPG.set_place("gym", 1500.0)
+	for f in ["gym/mabel_met", "gym/spar", "gym/spar_xp", "gym/levelup_tut", "gym/group_talk"]:
+		RPG.set_flag(f)   # skip the story scenes before the fight
 	Game.set_chapter("gssm")
 	Game.change_scene(Game.CHAPTER_SCENES["gssm"], 0.1, -1.0)
 	await _wait(1.0)
 	lvl = get_tree().current_scene
 	await _settle()
-	_press(KEY_A)
-	while not lvl.busy:
-		await _wait(0.05)
-	_release(KEY_A)
+	lvl.start_battle_thing("fight")
 	var b: Node = null
 	while b == null:
 		await _wait(0.1)
@@ -373,6 +372,17 @@ func _run_moves() -> void:
 				b = c
 	while b.enemies.is_empty():
 		await _wait(0.1)
+	# the opening lines (Coach's turn-order lesson): a shot of each
+	var opened := 0
+	while b.round_no == 0:
+		if lvl._talk_box.is_open:
+			await _wait(1.4)
+			opened += 1
+			await _shot("gym_open_%d" % opened)
+			await _tap(KEY_U)
+			await _wait(0.3)
+		else:
+			await _wait(0.1)
 	RPG.add_item("Banana", 1)
 	for e: Dictionary in b.enemies:
 		e["hp"] = 12
@@ -387,7 +397,30 @@ func _run_moves() -> void:
 	var item_tried := false
 	var last_log := ""
 	var t := 0.0
+	var last_talk := ""
+	var talk_n := 0
+	var star_shots := 0
+	var eat_shots := 0
 	while t < 300.0 and is_instance_valid(b) and b.visible:
+		if b._boss_done and star_shots < 60 and not b._eaten and not lvl._talk_box.is_open and b._choosing == "":
+			# the STAR PLAYER entrance, frame by frame-ish
+			star_shots += 1
+			await _shot("star_%02d" % star_shots)
+			await _wait(0.25)
+			continue
+		if b._eaten and eat_shots < 40 and not lvl._talk_box.is_open and b._choosing == "":
+			eat_shots += 1
+			await _shot("eat_%02d" % eat_shots)
+			await _wait(0.2)
+			continue
+		if lvl._talk_box.is_open and lvl._talk_box._text.text != last_talk:
+			# a story line mid-fight: let it type out, then a shot
+			last_talk = lvl._talk_box._text.text
+			await _wait(1.6)
+			talk_n += 1
+			print("[pilot] talk: ", last_talk)
+			await _shot("talk_%02d" % talk_n)
+			continue
 		for c: Dictionary in b.party + b.enemies:
 			var k: String = c["name"]
 			if hp.has(k) and int(hp[k]) != int(c["hp"]):
