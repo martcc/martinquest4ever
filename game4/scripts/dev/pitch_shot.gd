@@ -73,6 +73,9 @@ func _go() -> void:
 		await _screen("menu_1_party", _menu_party, true, "35_locker_room.png")
 		await _screen("menu_2_items", _menu_items, true, "35_locker_room.png")
 		await _screen("talk_1_dialogue", _talk, true, "34_west_hall.png")
+		await _screen("menu_3_member", _menu_member, true, "35_locker_room.png")
+		await _screen("menu_4_levelup", _menu_levelup, true, "35_locker_room.png")
+		await _screen("fight_5_victory", _victory, false)
 		for f in 13:
 			anim = f / 12.0
 			await _screen("anim_%02d" % f, _fight_collapse, false)
@@ -585,3 +588,176 @@ func _talk(ci: Control) -> void:
 		if i == 0:
 			UI.select(ci, T, rr)
 		UI.text(ci, T, rr.position.x + 14, rr.position.y + 5, opts[i], 0, T["sel_text"] if i == 0 else T["text"])
+
+
+# ================================================================ member, level up, victory
+
+## LO's skill screen, grown into a character sheet: a header card, the stats with what they do, the moves.
+const STAT_ROWS := [["hp", "HP", "heart"], ["atk", "ATTACK", "sword"], ["def", "DEFENSE", "helmet"],
+	["stamina", "STAMINA", "sneaker"], ["mana", "MANA", "crystal"], ["int", "INTELLECT", "brain"]]
+
+
+func _stat_effect(key: String, pts: int) -> String:
+	match key:
+		"hp", "stamina", "mana":
+			return "%d MAX" % (2 + 2 * pts)
+		"atk", "int":
+			return "x%.1f DMG" % (1.0 + 0.1 * pts)
+		"def":
+			return "-%d%% DMG" % (2 + 2 * pts)
+	return ""
+
+
+func _points(id: String) -> Dictionary:
+	var rpg: Node = root.get_node("RPG")
+	var out := {}
+	for row in STAT_ROWS:
+		out[row[0]] = int(rpg.stat(id, row[0]))
+	return out
+
+
+func _header(ci: Control, c: Dictionary, r: Rect2, lv: int, cls: String, xp := 6, xp_note := "19 XP TO LEVEL 4") -> void:
+	UI.panel(ci, T, r)
+	UI.portrait(ci, T, c["id"], Rect2(r.position.x + 16, r.position.y + 16, r.size.y - 32, r.size.y - 32))
+	var x := r.position.x + r.size.y
+	var y := r.position.y + 16
+	UI.head(ci, T, x, y + (4 if T["head_font"] == "press" else 0), c["name"], T["accent"])
+	UI.text(ci, T, x, y + 30, cls, T["small_fs"], T["label"])
+	UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
+	UI.head(ci, T, x + 276, y + (4 if T["head_font"] == "press" else 0), str(lv))
+	var gx := x + 330
+	UI.gauge(ci, T, gx, y + 6, 260, "HP", c["hp"], c["max"], T["hp"])
+	UI.gauge(ci, T, gx, y + 30, 260, "STA", c["stamina"], c["sta_max"], T["sta"])
+	UI.gauge(ci, T, gx, y + 54, 260, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"])
+	UI.gauge(ci, T, x, y + 66, 300, "XP", xp, 25, T["xp"])
+	UI.text(ci, T, x, y + 88, xp_note, T["small_fs"], T["good"] if xp >= 25 else T["dim"])
+
+
+func _pips(ci: Control, x: float, y: float, pts: int, add := 0, on := Color(), maxp := 20) -> void:
+	for i in maxp:
+		var c: Color = T["track"]
+		if i < pts:
+			c = T["text"] if on.a == 0.0 else on
+		elif i < pts + add:
+			c = T["good"]
+		ci.draw_rect(Rect2(x + i * 9, y, 7, 12), Color("000000"))
+		ci.draw_rect(Rect2(x + i * 9 + 1, y + 1, 5, 10), c)
+
+
+func _menu_member(ci: Control, levelup := false) -> void:
+	_veil(ci)
+	var jo := _active()
+	_header(ci, jo, Rect2(14, 16, 752, 150), 3, "WARLOCK, THE RIZZ GOD", 25 if levelup else 6, "READY TO LEVEL UP" if levelup else "19 XP TO LEVEL 4")
+	# stats
+	var sr := Rect2(14, 174, 432, 410)
+	UI.panel(ci, T, sr)
+	var inner: float = T["inner"]
+	UI.head(ci, T, sr.position.x + inner + 10, sr.position.y + inner + 6, "STATS", T["label"])
+	var right_txt := "3 POINTS TO SPEND" if not levelup else "1 POINT LEFT"
+	UI.text(ci, T, sr.position.x, sr.position.y + inner + 8, right_txt, T["small_fs"], T["good"], HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - inner - 12)
+	var pts := _points("joseph")
+	var adds := {"atk": 1, "def": 1} if levelup else {}
+	for i in STAT_ROWS.size():
+		var row: Array = STAT_ROWS[i]
+		var y := sr.position.y + 54 + i * 58
+		var rr := Rect2(sr.position.x + 12, y - 4, sr.size.x - 24, 52)
+		var sel := i == (1 if levelup else 0)
+		if sel:
+			UI.select(ci, T, rr)
+		var tc: Color = T["sel_text"] if sel else T["text"]
+		var lc: Color = Color("000000") if sel and T["cursor"] == "invert" else T["label"]
+		UI.icon(ci, row[2], rr.position.x + 8, y + 4, 16, 2.0)
+		UI.text(ci, T, rr.position.x + 50, y, row[1], 0, tc)
+		var p: int = pts.get(row[0], 0)
+		var a: int = adds.get(row[0], 0)
+		var eff := _stat_effect(row[0], p + a)
+		UI.text(ci, T, rr.position.x, y, eff, T["small_fs"], T["good"] if a > 0 else lc, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+		_pips(ci, rr.position.x + 50, y + 26, p, a, Color("000000") if sel and T["cursor"] == "invert" else Color(0, 0, 0, 0))
+		UI.text(ci, T, rr.position.x + 50 + 20 * 9 + 8, y + 20, "%d" % (p + a) if a == 0 else "%d +%d" % [p, a], T["small_fs"], T["good"] if a > 0 else tc)
+		if levelup and sel:
+			UI.tri(ci, rr.position.x + 30 + 0, y + 0, 0, tc)
+	if levelup:
+		_levelup_side(ci, jo)
+		return
+	# moves, LO style: two columns with costs, the description underneath
+	var mr := Rect2(454, 174, 312, 300)
+	UI.panel(ci, T, mr)
+	UI.head(ci, T, mr.position.x + inner + 10, mr.position.y + inner + 6, "MOVES", T["label"])
+	var moves := [["PRAY", "pray", "FREE"], ["GLIZZY BASH", "bash", "2 STA"], ["PUNCH", "punch", "1 STA"], ["RIZZ", "rizz", "3 MANA"]]
+	for i in moves.size():
+		var rr := Rect2(mr.position.x + 12, mr.position.y + 50 + i * 44, mr.size.x - 24, 40)
+		var sel := i == 3
+		if sel:
+			UI.select(ci, T, rr)
+		UI.icon(ci, moves[i][1], rr.position.x + 8, rr.position.y + 4, 16, 2.0)
+		var col: Color = T["sel_text"] if sel else T["text"]
+		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, moves[i][0], 0, col)
+		var cc: Color = T["sel_text"] if sel else (T["good"] if moves[i][2] == "FREE" else (T["mana"][1] if moves[i][2].ends_with("MANA") else T["label"]))
+		UI.text(ci, T, rr.position.x, rr.position.y + 10, moves[i][2], T["small_fs"], cc, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+	var dr := Rect2(454, 482, 312, 102)
+	UI.panel(ci, T, dr)
+	UI.para(ci, T, dr.position.x + 18, dr.position.y + 14, "Walks up and rizzes an enemy: it can't attack Joseph for its next 3 turns.", dr.size.x - 36, T["small_fs"], T["text"], 22)
+	_side(ci, 0)
+
+
+func _menu_levelup(ci: Control) -> void:
+	_menu_member(ci, true)
+
+
+func _levelup_side(ci: Control, c: Dictionary) -> void:
+	var r := Rect2(454, 174, 312, 410)
+	UI.panel(ci, T, r)
+	var inner: float = T["inner"]
+	UI.head(ci, T, r.position.x + inner + 10, r.position.y + inner + 6, "LEVEL UP!", T["accent"])
+	UI.text(ci, T, r.position.x + inner + 10, r.position.y + 48, "LV 3  >  LV 4", 0, T["text"])
+	var y := r.position.y + 90
+	UI.text(ci, T, r.position.x + 20, y, "WHAT CHANGES", T["small_fs"], T["dim"])
+	y += 28
+	for line in [["ATTACK", "x1.2  >  x1.3"], ["DEFENSE", "8%  >  10%"], ["DAMAGE TAKEN", "-8%  >  -10%"]]:
+		UI.text(ci, T, r.position.x + 20, y, line[0], 0, T["label"])
+		UI.text(ci, T, r.position.x, y, line[1], 0, T["good"], HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 22)
+		y += 30
+	var ir := Rect2(r.position.x + 14, r.end.y - 120, r.size.x - 28, 104)
+	UI.inset(ci, T, ir)
+	UI.text(ci, T, ir.position.x + 14, ir.position.y + 12, "LEFT / RIGHT  ADD OR TAKE A POINT", T["small_fs"], T["dim"])
+	UI.text(ci, T, ir.position.x + 14, ir.position.y + 40, "E  CONFIRM", T["small_fs"], T["dim"])
+	UI.text(ci, T, ir.position.x + 14, ir.position.y + 68, "I  UNDO ALL", T["small_fs"], T["dim"])
+	_side(ci, 0)
+
+
+## After the fight: XP that fills, who levelled, what dropped.
+func _victory(ci: Control) -> void:
+	ci.draw_rect(Rect2(0, 0, 1024, 600), Color(0.0, 0.0, 0.02, 0.55))
+	var r := Rect2(212, 84, 600, 412)
+	UI.panel(ci, T, r)
+	var inner: float = T["inner"]
+	UI.head(ci, T, r.position.x, r.position.y + inner + 10, "VICTORY", T["accent"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	UI.text(ci, T, r.position.x, r.position.y + 50, "COACH O'CONNOR, MABEL AND KEVIUS ARE DOWN", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var y := r.position.y + 86
+	var xp_now := {"joseph": [6, 25, 9], "sanjeev": [18, 25, 9], "ben": [18, 25, 9]}
+	var lv := {"joseph": 3, "sanjeev": 3, "ben": 2}
+	for c in bt.party:
+		var row := Rect2(r.position.x + 16, y, r.size.x - 32, 70)
+		UI.inset(ci, T, row)
+		UI.portrait(ci, T, c["id"], Rect2(row.position.x + 10, row.position.y + 9, 52, 52))
+		UI.text(ci, T, row.position.x + 76, row.position.y + 8, c["name"], 0, T["text"])
+		UI.text(ci, T, row.position.x + 76, row.position.y + 34, "LV %d" % lv[c["id"]], T["small_fs"], T["label"])
+		var v: Array = xp_now[c["id"]]
+		var up: bool = v[0] + v[2] >= v[1]
+		UI.bar(ci, T, Rect2(row.position.x + 150, row.position.y + 40, 230, 12), mini(v[0] + v[2], v[1]), v[1], T["xp"], mini(v[0] + v[2], v[1]) - v[0])
+		UI.text(ci, T, row.position.x + 150, row.position.y + 10, "+%d XP" % v[2], T["small_fs"], T["good"])
+		if up:
+			var t := "LEVEL UP!"
+			var tw := UI.width(T, t) + 24
+			var tr := Rect2(row.end.x - tw - 12, row.position.y + 20, tw, 30)
+			ci.draw_rect(tr.grow(-2), Color(T["accent"].r, T["accent"].g, T["accent"].b, 0.18))
+			UI.ring(ci, tr, T["accent"])
+			UI.text(ci, T, tr.position.x + 12, tr.position.y + 6, t, 0, T["accent"])
+		y += 80
+	UI.text(ci, T, r.position.x + 22, y + 6, "FOUND", T["small_fs"], T["dim"])
+	var lx := r.position.x + 22
+	for it in [["silver", "SILVER", "x2"], ["banana", "BANANA", "x1"], ["whistle", "SHINY SILVER WHISTLE", "x1"]]:
+		UI.icon(ci, it[0], lx, y + 32, 16, 2.0)
+		var w := UI.text(ci, T, lx + 40, y + 36, "%s %s" % [it[1], it[2]], 0, T["text"])
+		lx += w + 64
+	UI.tri(ci, r.end.x - 26, r.end.y - 18, 7, T["text"])
