@@ -40,7 +40,7 @@ const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mab
 const BATTLE_MUSIC := preload("res://assets/audio/infinite_darkness.ogg")
 const BATTLE_MUSIC_DB := -20.0
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
-const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65, "DM": 0.55}
+const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65}
 
 var area_id := ""
 var area: Dictionary = {}
@@ -925,7 +925,7 @@ func _tier_roll(t: Dictionary) -> void:
 			if n <= int(tier[0]):
 				return tier
 		return tiers[-1]
-	# Just "ROLLED n" under the die: what it gets you comes out in the narration after.
+	# Just "ROLLED n" under the die: what it gets you comes out in the character's lines after.
 	var n: int = await dice.raw(String(t.get("roll_title", "PERCEPTION")))
 	var tier: Array = pick.call(n)
 	Game.log_beat("gssm: rolled %d for %s" % [n, t["id"]])
@@ -979,7 +979,8 @@ func _talk_to(f: Follower) -> void:
 	_end()
 
 
-## Lines are [speaker, text]: DM (the narrator), player (whoever you play) or a party member id.
+## Lines are [speaker, text]: player (whoever you play), a party member id or an npc id.
+## There is no narrator: every line is said by a character.
 func say_lines(lines: Array) -> void:
 	for l in lines:
 		var who: String = l[0]
@@ -988,10 +989,7 @@ func say_lines(lines: Array) -> void:
 		who = NPC_ALIASES.get(who, who)
 		# optional third entry: a different portrait for this one line
 		var face: String = String(l[2]) if l.size() > 2 else ""
-		if who == "DM":
-			# narration: no name, no portrait, plain text in a black-edged box
-			await _talk_box.say("", Color.BLACK, l[1], VOICE_PITCH["DM"], "")
-		elif NPC_INFO.has(who):
+		if NPC_INFO.has(who):
 			var npc: Dictionary = NPC_INFO[who]
 			await _talk_box.say(npc["name"], npc["color"], l[1], npc["pitch"], face if face != "" else who)
 		elif not Game.PARTY_INFO.has(who):

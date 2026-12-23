@@ -1,5 +1,5 @@
 {
-	"_about": "Chapter 1 level: the ruined GSSM, laid out after Martin's D&D map (session 0-1). The school is a U around the courtyard: gym and west hall on the left, the rotunda (main office) at the top, the east and south halls on the right, stairs up to Dr. Monkey at the end. x positions are screen pixels (backgrounds are drawn at 1/4 size). Things: door (E to go through, to = 'area:door_id'), blocked, inspect (lines, optional check), loot (items once), hidden (passive perception reveals it, crouch to search), body (inspect), battle (walk past x to start), stairs. Speakers: DM, player, joseph, sanjeev, ben.",
+	"_about": "Chapter 1 level: the ruined GSSM, laid out after Martin's D&D map (session 0-1). The school is a U around the courtyard: gym and west hall on the left, the rotunda (main office) at the top, the east and south halls on the right, stairs up to Dr. Monkey at the end. x positions are screen pixels (backgrounds are drawn at 1/4 size). Things: door (E to go through, to = 'area:door_id'), blocked, inspect (lines, optional check), loot (items once), hidden (passive perception reveals it, crouch to search), body (inspect), battle (walk past x to start), stairs. Speakers: player, joseph, sanjeev, ben (or an npc id). No narrator: every line is said by a character.",
 	"start": {"area": "courtyard", "x": 992},
 	"areas": {
 		"courtyard": {
@@ -136,7 +136,7 @@
 				{"id": "ra_door", "kind": "door", "x": 600, "label": "RA OFFICE", "to": "ra_office:door"},
 				{"id": "music_door", "kind": "door", "x": 1150, "label": "MUSIC ROOM", "to": "music_room:door"},
 				{"id": "stairs", "kind": "stairs", "x": 1820, "label": "STAIRS UP",
-					"lines": [["player", "The stairs go up into the dark. Something up there smells like bananas."], ["DM", "DR. MONKEY'S FLOOR. [Boss fight coming next]"]]}
+					"lines": [["player", "The stairs go up into the dark. Something up there smells like bananas."], ["player", "[PLACEHOLDER: Dr. Monkey's floor. Boss fight coming next.]"]]}
 			]
 		},
 		"locker_room": {

@@ -113,18 +113,14 @@ func _portrait_rect() -> TextureRect:
 
 
 ## who: the party member's id ("ben", "sanjeev", "joseph") for the portrait; empty shows none.
-## An empty speaker is narration: no name tag, and the text takes the whole box.
+## Every line has a speaker (there is no narrator box).
 func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -> void:
-	var narration := speaker == ""
-	_name_tag.visible = not narration
-	_text.position = Vector2(40, 34) if narration else Vector2(250, 50)
-	_text.size = Vector2(870, 110) if narration else Vector2(680, 96)
 	_name_tag.text = speaker
 	(_name_tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = color
 	# dark tag colours (Duke blue) get white text, light ones dark text
 	_name_tag.add_theme_color_override("font_color", Color.WHITE if color.get_luminance() < 0.45 else Color(0.1, 0.03, 0.08))
 	(_panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color = color
-	_next.add_theme_color_override("font_color", Color.WHITE if narration else color)
+	_next.add_theme_color_override("font_color", color)
 	_backdrop.texture = _load(who + "_backdrop")
 	_portrait.texture = _load(who)
 	_frame.texture = _load(who + "_frame")
