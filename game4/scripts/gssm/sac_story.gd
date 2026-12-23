@@ -324,7 +324,7 @@ func _gym_return() -> void:
 		[who, "I don’t know. It looked like there were more pages past the door to the robotics room, but it was locked."],
 	]
 	# Already carrying the Office Key: skip "keep an eye out for that key" (it wouldn't make sense).
-	if int(RPG.items.get("Office Key", 0)) <= 0:
+	if not _has_office_key():
 		lines.append([lead, "Let’s keep an eye out for that key. This is the closest thing we have to a lead."])
 	lines.append(["sanjeev", "There must be more to this. If this really is just a prison, why is it so quiet?"])
 	await level.say_lines(lines)
@@ -773,9 +773,56 @@ func _freed() -> void:
 	while kev.animation != &"idle":
 		await get_tree().process_frame
 	await level.say_lines([
-		["mabel", "Guys! What happened, where are we?"],
-		["kevius", "TEST TEXT"],
+		["mabel", "Guys? What happened??"],
+		["ben", "Oh shit."],
+		["ben", "Are you guys feeling alright?"],
+		["ben", "Sorry about that ass whooping we just gave you."],
+		["kevius", "What’s going on here, the school is, like, in ruins."],
+		["joseph", "I think that mind binding spell was broken when Anne-Hacket gored Coach O’Connor!"],
+		["sanjeev", "Don’t get any ideas, fat ass."],
+		["ben", "Guys— honestly we’re not really too sure how long you’ve been here or what’s going on."],
+		["ben", "You guys thought you were still in high school."],
+		["kevius", "I think it’s starting to come back to me…"],
+		["kevius", "[b]The Warden[/b]…"],
+		["kevius", "…"],
+		["kevius", "FUCK!"],
+		["kevius", "I’m sorry. I can’t remember anything."],
+		["mabel", "Same here, I’m sorry guys."],
+		["mabel", "But the part about us being in high school wasn’t part of the spell, we really are juniors. Or, well, we were. Before…"],
+		["mabel", "… All of this."],
+		["kevius", "I’m sorry, I wish we could tell you more…"],
+		["kevius", "But it feels like my memories are hidden in a locked folder inside my head."],
+		["sanjeev", "I don’t know how I know this, but I recognize the presence of the same stuff I feel when I cast those spells earlier."],
+		["sanjeev", "I think Coach O’Connor put a mind lock spell on their memories of what happened at this school."],
+		["joseph", "Sweet!"],
+		["joseph", "If it’s just a spell, then you can reverse it, right?"],
+		["sanjeev", "Dude, I have no idea what the fuck is going on here."],
+		["sanjeev", "I woke up at the same time as you, Joseph."],
+		["sanjeev", "I don’t even know where I would start."],
+		["ben", "If you can’t fix this mind spell, why do you even have that blue robe and tiny wizard hat? Flip through your little spell book."],
+		["sanjeev", "I ALREADY DID. I WAS READING FROM IT TO CHANNEL FIRE AND LIGHTNING."],
+		["sanjeev", "THERE’S NOTHING ELSE!"],
+		["mabel", "Wait… If you’re looking for spells…"],
+		["mabel", "You might be able to find some in your old room upstairs?"],
+		["joseph", "How do you know that there are spells in there?"],
+		["mabel", "I’m not sure… It’s blurry…"],
+		["mabel", "But I think you told me once that if I let you crack during interviz you would let me see Sanjeev’s spell collections?"],
+		["joseph", "…"],
+		["joseph", "I don’t think that was me."],
+		["mabel", "No, actually, that memory is clear now that I think about it."],
+		["mabel", "You definitely said that."],
+		["joseph", "…"],
+		["ben", "Well, we might not know what’s happening here, but at least we know we can count on Joseph being pathetic."],
+		["mabel", "If you can find a way to undo the mind lock spell, let me know."],
+		["mabel", "I want to remember what’s going on."],
+		["kevius", "Same goes for me."],
+		["kevius", "And if we can remember what’s going on, we can fill you guys in."],
+		["kevius", "It’s a win-win."],
+		["kevius", "We’ll be here if you find anything."],
 	])
+	# Back to the volleyballs, while the camera finds the doors.
+	_actor_walk(mabel, 520.0, 170.0)
+	_actor_walk(kev, 660.0, 170.0)
 	# The busted doors on the left light up: the way into the rest of the school.
 	var focus := Node2D.new()
 	focus.position.x = cam.position.x
@@ -788,15 +835,12 @@ func _freed() -> void:
 	_sfx(REVEAL, -6.0)
 	level.glow_show = "hall_door"
 	level._build_marks()
-	for t: Dictionary in level.area["things"]:   # they stay in the gym, right where they stopped
-		if t["id"] == "mabel_freed":
-			t["x"] = mabel.position.x
-		elif t["id"] == "kevius_freed":
-			t["x"] = kev.position.x
-	level.build_npcs()
+	await get_tree().create_timer(1.8).timeout
+	while mabel.animation != &"idle" or kev.animation != &"idle":
+		await get_tree().process_frame
+	level.build_npcs()   # passing the ball at the bin again
 	mabel.queue_free()
 	kev.queue_free()
-	await get_tree().create_timer(1.8).timeout
 	level.cam_focus = null
 	level.glow_show = ""
 	focus.queue_free()
@@ -1041,11 +1085,22 @@ func _rumble() -> void:
 	await get_tree().create_timer(0.3).timeout
 
 
+const KEY_RING := "Coach O'Connor's Key Ring"
+
+
+## The Office Key (old saves) or Coach O'Connor's Key Ring from the gym fight: both open the back room.
+func _has_office_key() -> bool:
+	return int(RPG.items.get("Office Key", 0)) > 0 or int(RPG.items.get(KEY_RING, 0)) > 0
+
+
 func _office_door() -> void:
-	if RPG.items.get("Office Key", 0) > 0:
-		RPG.use_item("Office Key")
+	if _has_office_key():
+		if int(RPG.items.get("Office Key", 0)) > 0:
+			RPG.use_item("Office Key")
+			level.toast("USED THE OFFICE KEY")
+		else:
+			level.toast("USED COACH O'CONNOR'S KEY RING")   # it stays on the ring
 		RPG.set_flag("office/door_open")
-		level.toast("USED THE OFFICE KEY")
 		Game.log_beat("gssm: opened Dr. Parshall's back room")
 		level.refresh_decals()
 		level._refresh_bag()

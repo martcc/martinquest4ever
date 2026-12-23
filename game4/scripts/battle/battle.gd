@@ -88,8 +88,6 @@ const ENEMY_ART := {
 			"idle": ["res://assets/enemies/mabel_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/mabel_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/mabel_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
-			# worried, scared sprint off screen when STAR PLAYER shows up
-			"run_scared": ["res://assets/enemies/mabel_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 80.0, true],
 			"serve": ["res://assets/enemies/mabel_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# gym encounter: chilling with hands behind her back (faces the camera), freaking out (loop),
 			# snapping back upright at the whistle (plays once, ends standing), and a sprint (faces right)
@@ -111,8 +109,6 @@ const ENEMY_ART := {
 			"idle": ["res://assets/enemies/kevius_idle.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 250.0, true],
 			"down": ["res://assets/enemies/kevius_down.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 220.0, true],
 			"walk": ["res://assets/enemies/kevius_walk.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
-			# worried, scared sprint off screen when STAR PLAYER shows up
-			"run_scared": ["res://assets/enemies/kevius_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 80.0, true],
 			"serve": ["res://assets/enemies/kevius_serve.png", 96, [0, 1, 2, 3, 4, 5], 1000.0 / 120.0, false, true],
 			# warming up with Mabel at the volleyball bin: overhead set, faces LEFT (no ball drawn)
 			"warmup": ["res://assets/enemies/kevius_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
