@@ -676,6 +676,7 @@ func _fight() -> void:
 			shot_at.pop_front()
 			await _shot("battle")
 		if b and is_instance_valid(b):
+			_quick_win_tick(b)
 			await _unstick(b)
 		if b == null and lvl.busy:
 			# Coach's menu walkthrough after the spar: TAB opens the menu, U picks / upgrades,
@@ -784,3 +785,20 @@ func _office_tour() -> void:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s, true, false, true).timeout
+
+
+## --quick_win: keeps every enemy one hit from done so a full run reaches the end of a fight. The
+## STAR PLAYER is kept just above the point where she eats Coach, so the eat and punch scenes still
+## play; after that she is at 1 HP too.
+func _quick_win_tick(b: Node) -> void:
+	if not OS.get_cmdline_user_args().has("--quick_win"):
+		return
+	for e: Dictionary in b.enemies:
+		if e["down"] or int(e["hp"]) <= 1 or String(e["id"]) == "coach":
+			continue
+		if e["id"] == b._boss_id() and not b._eaten:
+			var at := int(ceil(int(e["max"]) * float(b.data["boss"].get("heal_at", 0.4)))) + 1
+			e["hp"] = mini(int(e["hp"]), at)
+		elif not b._eat_pending:
+			e["hp"] = 1
+
