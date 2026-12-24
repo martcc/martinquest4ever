@@ -1604,6 +1604,9 @@ func _nurse_fireball() -> void:
 	_shake(0.5)
 	for m: PartyMember in members:
 		m.knock_down()
+		# blown flat on the spot: straight to the last (lying) frame, no fall (Martin)
+		if m.sprite.animation == &"down":
+			m.sprite.frame = m.sprite.sprite_frames.get_frame_count(&"down") - 1
 	# HP bars over everyone: 4 damage each.
 	var bars: Array = []
 	var row := members.duplicate()

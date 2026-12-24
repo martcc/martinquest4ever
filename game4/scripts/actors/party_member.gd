@@ -216,7 +216,8 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 ## Sanjeev carries the lit torch (tools/build_sanjeev_torch.py): his walk, idle and crouch frames come
 ## from sanjeev_torch_anims.png, a flame flickers on the torch head, and in dark rooms (light true) a
 ## ring of firelight goes with him, lighting up what's around him.
-const TORCH_SHEET := {"sanjeev": "res://assets/party/sanjeev_torch_anims.png"}
+## The flame is baked into the frames (tools/bake_torch_flame.py), so it can never lag behind the torch.
+const TORCH_SHEET := {"sanjeev": "res://assets/party/sanjeev_torch_lit_anims.png"}
 const TORCH_ANIMS := [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk"]
 
 func set_torch(on: bool, light: bool) -> void:
@@ -289,7 +290,7 @@ func _place_flame() -> void:
 		return
 	var entry: Variant = ART[id].get(String(sprite.animation))
 	var shown: bool = sprite.animation in TORCH_ANIMS and entry is Array and entry.size() <= 3
-	_flame.visible = shown
+	_flame.visible = false   # the flame is drawn in the frames now; this node only places the light
 	if not shown:
 		return
 	var list: Array = entry[0]

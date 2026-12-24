@@ -216,9 +216,10 @@ func _gauge(x: float, y: float, w: float, tag: String, v: float, m: float, pair:
 	UI.gauge(_cv, T, x, y, w, tag, v, maxf(1.0, m), pair)
 
 
-## HP, STAMINA and MANA (MANA as it is now: it only comes back with a rest).
+## HP, STAMINA and MANA. HP and MANA as they are now (they only come back with a rest or an item);
+## STAMINA is a fight's own energy, full again at the start of every fight, so out of a fight it's full.
 func _pools(x: float, y: float, w: float, id: String, lh := 22.0) -> void:
-	_gauge(x, y, w, "HP", RPG.pool_of(id, "hp"), RPG.pool_of(id, "hp"), T["hp"], RPG.locked(id, "hp"))
+	_gauge(x, y, w, "HP", RPG.hp_now(id), RPG.pool_of(id, "hp"), T["hp"], RPG.locked(id, "hp"))
 	_gauge(x, y + lh, w, "STA", RPG.pool_of(id, "stamina"), RPG.pool_of(id, "stamina"), T["sta"], RPG.locked(id, "stamina"))
 	_gauge(x, y + 2 * lh, w, "MANA", RPG.mana_now(id), RPG.pool_of(id, "mana"), T["mana"], RPG.locked(id, "mana"))
 
