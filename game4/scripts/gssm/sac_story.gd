@@ -289,17 +289,26 @@ func _crawl_in(who: String, rx: float, after: Array = []) -> void:
 
 
 ## Back out in the gym after the office: the one who went in tells the other two (p1/p2 = the two
-## who stayed, in party order). Plays once. Two versions:
-##   - the usual one: desk pages read, the robotics room still locked;
-##   - the whole journal: the first trip in came after the key, so they opened the back room and
-##     read Vishnu's pages too (see _gym_return_full).
+## who stayed, in party order). Martín's versions:
+##   - first time out, pages read: "what did you find?" and the Warden talk ("gym/return_talk");
+##   - first time out, pages NOT read: "Did you read the pages?" ... "Bro." ("gym/debrief_bro"),
+##     then the next time out after reading them: "Ok, was there anything useful in the pages?"
+##     and the Warden talk;
+##   - out again after Vishnu's pages, the Warden talk already done: "Did you find any more pages?"
+##     ("gym/debrief_vishnu");
+##   - both sets read before the first Warden talk: the Warden talk runs straight into Vishnu's.
 func _gym_return() -> void:
-	if RPG.has_flag("gym/return_talk"):
+	var read_a := RPG.has_flag("office/papers_a")
+	var read_b := RPG.has_flag("office/papers_b")
+	var told_a := RPG.has_flag("gym/return_talk")
+	var told_b := RPG.has_flag("gym/debrief_vishnu")
+	var bro := RPG.has_flag("gym/debrief_bro")
+	var read_any := read_a or read_b
+	# nothing new to tell
+	if told_a and (told_b or not read_b):
 		return
-	var full := RPG.has_flag("office/papers_b")
-	if not full and (not RPG.has_flag("office/papers_a") or RPG.has_flag("office/door_open")):
+	if not told_a and not read_any and bro:
 		return
-	RPG.set_flag("gym/return_talk")
 	var who := tunnel_who()
 	var stayed: Array[String] = []
 	for id: String in Game.PARTY:
@@ -319,67 +328,69 @@ func _gym_return() -> void:
 	if w:
 		w.face_towards(_member(p1).position.x)
 	var found := RPG.has_flag("parshall_office/stash")
-	if full:
-		await level.say_lines(_gym_return_full(who, p1, p2, lead, found))
-		_hold(false)
-		return
-	var lines: Array = [
-		[p1, "So, what did you find?"],
-		[who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")],
-		[who, "There’s references to a guy they call [b]“the Warden.”[/b] I think he imprisoned everyone in the school and began torturing them."],
-		[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously demented."],
-		[p2, "Why would someone do that?"],
-		[p1, "There’s lots of sick freaks out there, it could just be some psychopath."],
-		[who, "I’m not sure about that. The author said that the day he arrived, he rounded up the people he felt “wronged him.”"],
-		[who, "This might be personal."],
-		[p1, "…"],
-		[p1, "If he has something against this school, could he have something against us?"],
-		[p1, "Is he the one who brought us here?"],
-		[who, "I don’t know. It looked like there were more pages past the door to the robotics room, but it was locked."],
-	]
-	# Already carrying the Office Key: skip "keep an eye out for that key" (it wouldn't make sense).
-	if not _has_office_key():
-		lines.append([lead, "Let’s keep an eye out for that key. This is the closest thing we have to a lead."])
-	lines.append(["sanjeev", "There must be more to this. If this really is just a prison, why is it so quiet?"])
+	var lines: Array = []
+	if told_a:
+		# the Warden talk already happened: just Vishnu's pages
+		lines.append([p1, "Did you find any more pages?"])
+		lines.append([who, "The rest of it was locked in the robotics room, a key on the key ring got me in."])
+		lines.append_array(_vishnu_lines(who, p1, p2))
+		lines.append([p1, "If we can figure out what happened at this school, maybe we can figure out why we’re here…"])
+		RPG.set_flag("gym/debrief_vishnu")
+	else:
+		if bro:
+			lines.append([p1, "Ok, was there anything useful in the pages?"])
+		else:
+			lines.append([p1, "So, what did you find?"])
+			lines.append([who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")])
+		if not read_any:
+			lines.append_array([
+				[p1, "Did you read the pages?"],
+				[who, "…"],
+				[p1, "Bro."],
+			])
+			RPG.set_flag("gym/debrief_bro")
+		else:
+			lines.append_array([
+				[who, "There’s references to a guy they call [b]“the Warden.”[/b] I think he imprisoned everyone in the school and began torturing them."],
+				[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously demented."],
+				[p2, "Why would someone do that?"],
+				[p1, "There’s lots of sick freaks out there, it could just be some psychopath."],
+				[who, "I’m not sure about that. The author said that the day he arrived, he rounded up the people he felt “wronged him.”"],
+				[who, "This might be personal."],
+				[p1, "…"],
+				[p1, "If he has something against this school, could he have something against us?"],
+				[p1, "Is he the one who brought us here?"],
+			])
+			if read_b:
+				# both sets read before this talk: straight on into Vishnu's journal
+				lines.append_array([
+					[who, "I don’t know. But there was a second set of pages on the other side of a locked door."],
+					[who, "I was able to use a key on the key ring to open it."],
+				])
+				lines.append_array(_vishnu_lines(who, p1, p2))
+				lines.append([p1, "If we know what happened at this school, maybe we can find out why we’re here…"])
+				RPG.set_flag("gym/debrief_vishnu")
+			else:
+				lines.append([who, "I don’t know. It looked like there were more pages past the door to the robotics room, but it was locked."])
+				# Already carrying the key: skip "keep an eye out for that key" (it wouldn't make sense).
+				if not _has_office_key():
+					lines.append([lead, "Let’s keep an eye out for that key. This is the closest thing we have to a lead."])
+				lines.append(["sanjeev", "There must be more to this. If this really is just a prison, why is it so quiet?"])
+			RPG.set_flag("gym/return_talk")
 	await level.say_lines(lines)
 	_hold(false)
 
 
-## DRAFT (Claude, waiting on Martín's OK or rewrite): the debrief when the one who went in also read
-## Vishnu's pages in the back room. Same opening as the usual one; instead of "it was locked" and
-## "keep an eye out for that key", it's Vishnu's name, the escape and where they went.
-## The Warden's cuts and "wronged him" come from the desk pages: skipped if those weren't read.
-func _gym_return_full(who: String, p1: String, p2: String, lead: String, found: bool) -> Array:
-	var lines: Array = [
-		[p1, "So, what did you find?"],
-		[who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")],
-		[who, "The rest of it was locked in the robotics room, but the key got me in."],
+## Vishnu's journal, shared by both debriefs that cover the back room.
+func _vishnu_lines(who: String, p1: String, p2: String) -> Array:
+	return [
 		[who, "It was Vishnu’s journal."],
 		[p2, "Vishnu? He was here?"],
-		[who, "He talks about a guy they call [b]“the Warden.”[/b] I think he imprisoned everyone in the school and began torturing them."],
+		[who, "Yeah. It seems that the people here ultimately decided to escape."],
+		["joseph", "That could be the reason the school is deserted!"],
+		[p1, "If they got out, maybe we can figure out where they went."],
 	]
-	if RPG.has_flag("office/papers_a"):
-		lines.append_array([
-			[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously demented."],
-			[p2, "Why would someone do that?"],
-			[p1, "There’s lots of sick freaks out there, it could just be some psychopath."],
-			[who, "I’m not sure about that. Vishnu said that the day he arrived, he rounded up the people he felt “wronged him.”"],
-			[who, "This might be personal."],
-			[p1, "…"],
-			[p1, "If he has something against this school, could he have something against us?"],
-			[p1, "Is he the one who brought us here?"],
-			[who, "I don’t know. But the last page was about an escape."],
-		])
-	else:
-		lines.append([who, "The last page was about an escape."])
-	lines.append_array([
-		[who, "They were going to sneak out at night, carrying the women."],
-		[who, "He said if anyone was reading it, it meant they made it out… and that we should leave while we still can."],
-		[p2, "Then where did they go?"],
-		[lead, "If they got away from the Warden, they’d know more about this place than anyone. We have to find them."],
-		["sanjeev", "That would explain why it’s so quiet. But if everyone got out, why are we still here?"],
-	])
-	return lines
+
 
 ## The gym: Mabel, standing around with her hands behind her back, spots the party: "!" over her
 ## head, a little hop, and she runs over to the leader. Martin is still writing the rest; the scene
