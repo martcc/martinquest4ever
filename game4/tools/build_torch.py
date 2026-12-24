@@ -2,6 +2,8 @@
 untouched high-res takes are in MartinQuest4Ever_work/nurse_torch on Martin's PC, see SOURCES.md there):
 
   assets/gssm/nurse_office/torch.png   lying on the floor in the slit's light, at the party's scale (shown 4x)
+  assets/gssm/nurse_office/torch_glow.png  a glowing outline round it (Martin: the torch wasn't obvious), drawn
+                                       in front of the dark at screen resolution, pulsing (level file "pulse")
   assets/icons/torch_{16,24,32,64}.png the item icon, on the diagonal like the other icons
 
 Shrunk with premultiplied alpha, then the alpha snapped hard so no half-see-through edge pixel is left.
@@ -70,6 +72,29 @@ spr = Image.fromarray(outp, "RGBA")
 dest = ROOT / "assets" / "gssm" / "nurse_office" / "torch.png"
 spr.save(dest)
 check(spr, "floor torch")
+
+# the glow outline, at screen resolution (4x): a bright warm line hugging the torch, a soft halo outside it
+GP = 10                                                               # padding round it, screen px
+m = np.asarray(spr)[..., 3] == 255
+m4 = np.kron(m, np.ones((4, 4), bool))
+m4 = np.pad(m4, GP)
+def dilate(b, r):
+    out = b.copy()
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dx * dx + dy * dy <= r * r:
+                out |= np.roll(np.roll(b, dy, 0), dx, 1)
+    return out
+core = dilate(m4, 2) & ~m4
+halo = np.zeros(m4.shape, np.float32)
+for r, a_ in ((4, 0.7), (6, 0.42), (9, 0.2)):
+    halo = np.maximum(halo, (dilate(m4, r) & ~m4) * a_)
+g = np.zeros(m4.shape + (4,), np.uint8)
+g[..., :3] = (255, 214, 130)
+g[..., 3] = (np.maximum(halo, core * 1.0) * 255).astype(np.uint8)
+g[core, :3] = (255, 240, 200)
+Image.fromarray(g, "RGBA").save(ROOT / "assets" / "gssm" / "nurse_office" / "torch_glow.png")
+print("glow", g.shape[1], "x", g.shape[0], "screen px, padding", GP)
 
 # the item icons: on the diagonal, head up and right like the key
 diag = tight(SRC.rotate(-140, resample=Image.BICUBIC, expand=True))
