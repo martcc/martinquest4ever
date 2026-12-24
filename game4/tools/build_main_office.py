@@ -652,7 +652,8 @@ for _ in range(260):
 drnd = random.Random(404)
 
 
-_CRACKS = False                                                         # Martin: no cracked glass (the calls stay so the rest lays out the same)
+_CRACKS = True
+_HOLES = False                                                           # Martin: cracks yes, but no punched-through holes
 def _crack(cx, cy, x0, y0, x1, y1, n=8, reach=16, hole=False):
     """A spider crack in a pane: rays out from the impact, a broken ring round it, kept inside the pane."""
     def ok(x, y):
@@ -678,7 +679,7 @@ def _crack(cx, cy, x0, y0, x1, y1, n=8, reach=16, hole=False):
         for y in range(cy - 3, cy + 4):
             for x in range(cx - 3, cx + 4):
                 if (x - cx) ** 2 + (y - cy) ** 2 <= 9 + drnd.randint(-2, 2) and ok(x, y):
-                    if _CRACKS: img[y, x] = (36, 38, 42)
+                    if _HOLES: img[y, x] = (36, 38, 42)
 
 
 def _stain(x, y0, w, ln):
