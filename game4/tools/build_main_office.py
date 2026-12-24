@@ -459,8 +459,17 @@ _dd.rectangle([WX0 + 22, WY1 - 6, WX0 + 27, WY1 - 2], fill=(40, 40, 44))
 _dd.rectangle([WX1 - 10, WY1 - 5, WX1 - 8, WY1 - 1], fill=(60, 60, 64))
 _dd.line([(WX0 + 30, WY0 + 1), (WX0 + 34, WY1 - 2)], fill=(214, 216, 210))  # glass sheen
 img[:] = np.array(_l, dtype=np.int16)
+def front_pillar(x, w):
+    """A brick pillar standing flush with the office blocks' fronts: same top, same foot."""
+    pilaster(x, w, OT)
+    hh = OB_BOT - (FLOOR_Y - 4)
+    img[FLOOR_Y - 4:OB_BOT, x:x + w] = img[FLOOR_Y - 4 - hh:FLOOR_Y - 4, x:x + w]
+    rect(x, OB_BOT - 4, x + w, OB_BOT, (60, 64, 76))
+
+
+front_pillar(0, 10)                                                    # the pillar shared with the hallway
 img[:, GIRLS0 - 0:GIRLS1 + 6] = img[:, BOYS0 - 6:BOYS1][:, ::-1]                   # the girls' side: the boys' side mirrored
-pilaster(598, 6)
+front_pillar(598, 10)
 rect(488, CEIL + 4, 496, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
 px(492, CEIL + 7, (30, 30, 34)); px(492, CEIL + 6, (30, 30, 34)); px(493, CEIL + 8, (30, 30, 34))
 
