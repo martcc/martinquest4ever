@@ -2269,18 +2269,28 @@ func _goblin_guards() -> void:
 	_hold(false)
 
 
-## The blue room, until they get the leader back: the leader sits tied up on the floor
-## (tools/build_tied.py). Kept with the area's npcs, so it goes when you leave or after a fight.
+## The blue room, until they get the leader back: the leader sits tied up on the floor, struggling
+## against the ropes (tools/build_tied.py: 4 frames, 96 wide). Kept with the area's npcs, so it goes
+## when you leave or after a fight.
 func _tie_up() -> void:
 	var who := away_who()
 	if who == "" or level.npcs.has("tied"):
 		return
-	var tied := Sprite2D.new()
-	tied.texture = load("res://assets/party/%s_tied.png" % who)
+	var tex: Texture2D = load("res://assets/party/%s_tied.png" % who)
+	var frames := SpriteFrames.new()
+	frames.set_animation_speed(&"default", 2.6)
+	for i in tex.get_width() / 96:
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(i * 96, 0, 96, tex.get_height())
+		frames.add_frame(&"default", at)
+	var tied := AnimatedSprite2D.new()
+	tied.sprite_frames = frames
 	tied.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tied.scale = Vector2.ONE * PartyMember.pixel_scale(who)
-	tied.offset = Vector2(0, -tied.texture.get_height() / 2.0 + 2.0)
+	tied.offset = Vector2(0, -tex.get_height() / 2.0 + 2.0)
 	tied.position = Vector2(TIED_X, level.GROUND_Y)
+	tied.play()
 	level._party.add_child(tied)
 	level._party.move_child(tied, 0)
 	level.npcs["tied"] = tied
