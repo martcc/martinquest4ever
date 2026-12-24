@@ -643,11 +643,12 @@
 			"enemies": [
 				"goblin",
 				"goblin",
+				"goblin",
 				"goblin"
 			],
 			"bg": "res://assets/gssm/bg_blue_room.png",
 			"bg_x": 1000,
-			"_about": "The ambush in the blue room: the leader is tied up, the two left fight the three that dropped down behind them.",
+			"_about": "The ambush in the blue room: the leader is tied up, the two left fight four of the six goblins (a side holds 4 at most).",
 			"floor": [
 				0.6,
 				0.61,

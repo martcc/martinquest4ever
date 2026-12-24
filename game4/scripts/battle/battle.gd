@@ -39,10 +39,11 @@ signal _picked(index: int)
 
 ## 2.5D stage, like Paper Mario: party on the left, enemies on the right, each side staggered in
 ## depth (further back = higher up and smaller). [x, feet y, scale]
-const PARTY_SPOTS := [[100.0, 372.0, 0.70], [255.0, 410.0, 0.78], [410.0, 452.0, 0.86]]
+## Up to 4 a side (a party can be 4). Filled from the front: three use the front three spots.
+const PARTY_SPOTS := [[62.0, 340.0, 0.636], [180.0, 377.0, 0.71], [298.0, 414.0, 0.784], [416.0, 452.0, 0.86]]
 ## Where watchers stand (a tutorial's "watchers"): the far left corner, in front of the bleachers.
 const WATCH_SPOTS := [[46.0, 318.0, 0.59], [104.0, 330.0, 0.61]]
-const ENEMY_SPOTS := [[650.0, 452.0, 2.7], [790.0, 410.0, 2.45], [915.0, 372.0, 2.2]]
+const ENEMY_SPOTS := [[640.0, 452.0, 2.7], [752.0, 418.0, 2.49], [858.0, 385.0, 2.28], [958.0, 352.0, 2.07]]
 ## Where the spot scales would reach zero: every spot's scale is proportional to (y - DEPTH_Y0).
 const DEPTH_Y0 := 22.0
 ## Enemies with finished animation strips instead of a token. Strips are rows of frames, facing

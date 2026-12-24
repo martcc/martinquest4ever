@@ -2286,6 +2286,7 @@ func _tie_up() -> void:
 	level.npcs["tied"] = tied
 
 const TIED_X := 1000.0
+const AMBUSH_X := 1300.0   # where the leader stops when the ambush starts
 
 
 ## Walking up to the tied leader: they back away (still facing them), three more goblins drop down
@@ -2295,6 +2296,9 @@ func _goblin_ambush() -> void:
 	if who == "" or RPG.has_flag("blue_room/ambush"):
 		return
 	_tie_up()
+	# fires the moment they step in: they walk on in by themselves to where it plays out
+	await _walk_to(level.player, AMBUSH_X)
+	await get_tree().create_timer(0.3).timeout
 	_hold(true)
 	var party: Array = [level.player] + level.followers
 	for m in party:

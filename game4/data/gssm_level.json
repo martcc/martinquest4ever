@@ -141,7 +141,7 @@
 				{"id": "guard_2", "kind": "npc", "x": 2790, "actor": "goblin", "face": -1, "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
 				{"id": "guard_3", "kind": "npc", "x": 2880, "actor": "goblin", "face": -1, "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
 				{"id": "guards_seen", "kind": "trigger", "x": 2440, "story": "goblin_guards", "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
-				{"id": "hall_end", "kind": "door", "x": 3100, "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
+				{"id": "hall_end", "kind": "door", "x": 3100, "edge": "right", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
 			]
 		},
 		"main_hall": {
@@ -166,7 +166,7 @@
 				{"id": "captor_1", "kind": "npc", "x": 880, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
 				{"id": "captor_2", "kind": "npc", "x": 1110, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
 				{"id": "captor_3", "kind": "npc", "x": 1190, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
-				{"id": "ambush", "kind": "trigger", "x": 1300, "dir": "left", "story": "goblin_ambush", "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"}
+				{"id": "ambush", "kind": "trigger", "x": 1975, "dir": "left", "story": "goblin_ambush", "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"}
 			]
 		},
 		"east_hall": {
