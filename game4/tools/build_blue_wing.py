@@ -1196,7 +1196,7 @@ def blue_room_west():
                 c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (110, 106, 100), k * (0.9 + 0.15 * n)))
 
     # ---- the stairs, far side: going up to the left against the wall, 15 steps
-    SX, RUN, RISE, N = 70, 4, 6, 15                   # bottom step's front edge, each step's run and rise
+    SX, RUN, RISE, N = 70, 4, 6, 11                   # bottom step's front edge, each step's run and rise
     STEEL, STEEL_D = (150, 156, 162), (92, 96, 104)
     def tread_y(i):
         return FLOOR_Y - RISE * (i + 1)
@@ -1243,16 +1243,35 @@ def blue_room_west():
         if i % 2 == 0:
             slab(c, x0 + 1, tread_y(i) - RISE + 1, r.randint(6, 10), r.randint(3, 5), r.uniform(-0.6, 0.6),
                  r.choice(["tile", "concrete", "wall", "band"]), 0.92, lambda x, y: True, jag=0.5)
-    for x in range(0, 30):                             # the stairwell's top: the ceiling came down into it
-        bottom = min(FLOOR_Y, stair_top(x) + 2) if x < 26 else int(tread_y(N - 1) + (x - 26) * 4)
+    # ---- the door to the offices, at the far left end, and the whole left end buried
+    O0, O1, OT = 3, 23, 46
+    c.rect(O0 - 2, OT - 2, O1 + 2, FLOOR_Y, (110, 76, 46))                          # frame, wood
+    c.rect(O0, OT, O1, FLOOR_Y, (150, 108, 64))                                      # the door
+    c.rect(O0 + 4, OT + 5, O0 + 10, OT + 20, (40, 44, 52))                           # its narrow window
+    c.line(O0 + 4, OT + 5, O0 + 10, OT + 19, (190, 200, 206))
+    c.rect(O0 + 12, OT + 3, O1 - 2, OT + 7, (200, 196, 180))                         # blank name plate
+    c.shade(O0, OT, O1, FLOOR_Y, 0.9)
+    # the ceiling came down over the whole left end: a mass hanging from the top, into the stairwell
+    ceil_line = lambda x: int(30 - x * 0.35 + 3 * np.sin(x * 0.5))
+    for x in range(0, 44):
+        bottom = ceil_line(x)
+        if N * RUN < SX - x < N * RUN + 10:                                          # over the stairs' top
+            bottom = max(bottom, tread_y(N - 1) + 2)
         for y in range(0, max(0, bottom)):
             n = (((x // 3) * 92821) ^ ((y // 2) * 68917)) % 97 / 97.0
             c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (104, 100, 96), 0.72 * (0.9 + 0.15 * n)))
-    pieces(16, 0, 30, lambda x: 0, 40, ["tile", "tile", "concrete", "wall", "band"], 0.8)
-    for i in range(4):                                 # ceiling grid and wires hanging into the stairwell
-        c.line(18 + i * 4, CEIL + 4, 28 + i * 6, CEIL + 16 + i * 3, (150, 152, 152))
-    c.line(34, CEIL + 4, 36, 40, (30, 30, 30))
-    c.line(36, 40, 33, 46, (30, 30, 30))
+    pieces(16, 0, 44, lambda x: 0, 30, ["tile", "tile", "concrete", "wall", "band"], 0.8)
+    for i in range(4):                                 # ceiling grid and wires hanging down
+        c.line(30 + i * 4, CEIL + 4, 40 + i * 6, CEIL + 16 + i * 3, (150, 152, 152))
+    c.line(46, CEIL + 4, 48, 34, (30, 30, 30))
+    c.line(48, 34, 45, 40, (30, 30, 30))
+    # and a heap up the left: over the office door to its top rail, under and against the stairs
+    lheap = lambda x: int(FLOOR_Y + 1 - 66 * np.clip(1 - x / 50, 0, 1) ** 0.55 + 2 * np.sin(x * 0.7))
+    dirt_fill(0, 50, lheap, FLOOR_Y + 5, 0.78)
+    pieces(26, 0, 50, lheap, FLOOR_Y + 5, ["tile", "concrete", "wall", "wall", "band", "brick", "desk"], 0.88)
+    for t in range(0, 30):                                                            # a fallen joist across it
+        x, y = 2 + t, 58 + int(t * 0.55)
+        c.rect(x, y, x + 1, y + 3, (110, 80, 50) if t % 7 else (70, 50, 30))
     foot = lambda x: int(FLOOR_Y + 1 - 16 * np.clip(1 - abs(x - (SX + 2)) / 14, 0, 1) ** 0.8)
     dirt_fill(SX - 12, SX + 16, foot, FLOOR_Y + 4)
     pieces(8, SX - 12, SX + 16, foot, FLOOR_Y + 4, ["concrete", "tile", "wall", "brick"])
