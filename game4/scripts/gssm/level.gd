@@ -872,7 +872,7 @@ func _show_area_card(text: String) -> void:
 
 
 ## Short names for the pick-up box only ("3x Arrows"); the bag and fights keep the items' own names.
-const LOOT_NAMES := {"Arrow": "Arrows", "Small Health Potion": "Small HP Potion"}
+const LOOT_NAMES := {"Arrow": "Arrows", "Small Health Potion": "Small HP Potion", "Medium Health Potion": "Medium HP Potion"}
 
 
 ## A little box in the middle of the screen listing what was just picked up, one line each.

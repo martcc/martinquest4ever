@@ -1260,8 +1260,22 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		var info: Dictionary = RPG.stats["items"][item]
 		RPG.use_item(item)
 		if info["battle"] == "support":
-			_say("%s gives %s a %s." % [c["name"], target["name"], item.to_lower()])
-			await _heal(target, int(info.get("heal", 0)))
+			_say("%s gives %s %s." % [c["name"], target["name"], item.to_lower()])
+			if int(info.get("heal", 0)) > 0:
+				await _heal(target, int(info["heal"]))
+			# "stamina": gets STAMINA back (Adderall); "cure": ends an effect of that kind (Nausea Tablets: SICK)
+			if int(info.get("stamina", 0)) > 0:
+				target["stamina"] = mini(target["sta_max"], target["stamina"] + int(info["stamina"]))
+				_float_number(target, "+%d STAMINA" % int(info["stamina"]), Color(0.5, 1, 0.55))
+			if info.has("cure"):
+				var cured := false
+				for e: Dictionary in _effects(target).duplicate():
+					if e["kind"] == String(info["cure"]):
+						_remove_effect(target, e)
+						cured = true
+				_float_number(target, "CURED" if cured else "FINE", Color(0.6, 0.9, 1))
+				_say("%s isn't %s anymore." % [target["name"], String(info["cure"])] if cured else "%s wasn't %s." % [target["name"], String(info["cure"])])
+			_refresh()
 			await _wait(0.6)
 		else:
 			_say("%s throws a %s at %s!" % [c["name"], item.to_lower(), target["name"]])
