@@ -18,6 +18,7 @@ Things in data/gssm_level.json line up with it (bg x = level x / 4): gym edge 17
 ceiling tile 250, nurse's office 400, Vishnu's spot 530 (his own sprite), caf opening 586, main office 670.
 Run from game4/:  python tools/build_hallway.py
 """
+import os
 from pathlib import Path
 import random
 import numpy as np
@@ -456,7 +457,9 @@ for x in range(PF0 - 8, PF0):                                          # its sid
 # ------------------------------------------------------------------ light: daylight from the courtyard windows behind the camera
 # Ambient is dark (no power). Each window bay casts one clean slanted patch of light onto the floor and
 # up the wall and the rubble (no frame bars in it, Martin's call), with dark gaps between the bays.
-light = np.full((H, W), 0.36)
+AMBIENT = float(os.environ.get("HALL_AMBIENT", 0.36))   # how dark the hall is outside the window light
+SUN = float(os.environ.get("HALL_SUN", 1.0))            # how bright the window light is
+light = np.full((H, W), AMBIENT)
 yy, xx = np.mgrid[0:H, 0:W]
 SLANT = 0.32                                  # the patches lean right as they climb
 WIN_TOP = 46                                  # how far up the wall the light reaches
@@ -471,13 +474,13 @@ for bx in range(LAST_BAY - 6 * BAY, LAST_BAY + 1, BAY):
         if y < FLOOR_Y:                       # up on the wall the patch jumps where the plane turns
             sh += 6
         a, b = int(bx + sh), int(bx + width + sh)
-        light[y, max(0, a):max(0, min(LOBBY_X, b))] = 1.0
+        light[y, max(0, a):max(0, min(LOBBY_X, b))] = SUN
 soft = light.copy()
 soft[:, 1:-1] = (light[:, :-2] + 2 * light[:, 1:-1] + light[:, 2:]) / 4
 light = soft
 light *= 0.86 + 0.14 * np.clip((yy - WIN_TOP) / 60, 0, 1)           # dimmer up high
 light[:WIN_TOP] *= 0.85
-light[:, LOBBY_X:] = 0.36 * 0.9                                     # the office end: no windows, dark
+light[:, LOBBY_X:] = AMBIENT * 0.9                                     # the office end: no windows, dark
 light[_OT:_OBB, PF0:LOBBY_X + 10] = 1.0                                # the shared pillar, lit as in the office
 for x in range(PF0 - 8, PF0):
     f = (PF0 - x) / 8
@@ -485,6 +488,7 @@ for x in range(PF0 - 8, PF0):
 out = np.clip(img * light[..., None] * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)
 
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-dest = ROOT / "assets" / "gssm" / "bg_west_hall.png"
+dest = Path(os.environ.get("HALL_DEST", ROOT / "assets" / "gssm" / "bg_west_hall.png"))
+np.save(os.environ.get("HALL_LIGHT_OUT", "/tmp/hall_light.npy"), light) if os.environ.get("HALL_LIGHT_OUT") else None
 im.save(dest)
 print("wrote", dest)
