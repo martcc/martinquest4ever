@@ -7,6 +7,9 @@ extends Node2D
 ## in the level file; then it's a plain d20 with no bonuses. The gym fight is a turn-based battle (scripts/battle/battle.gd).
 
 const SCALE := 4.0
+const DARK_MASK := preload("res://shaders/dark_mask.gdshader")
+## How far firelight reaches through a pitch-black room's darkness (world px).
+const TORCH_REACH := 380.0
 const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 ## Top of the black hint bar along the bottom of the screen.
 const HINT_BAR_Y := 556.0
@@ -53,6 +56,15 @@ var _fg: Sprite2D
 var _marks: Node2D
 var _decals: Node2D
 var _front_decals: Node2D
+## Drawn over everything in the room, darkness included: fire, the mana bar, HP bars (story scenes).
+var fx_layer: Node2D
+## The darkness of a pitch-black room (decals with "dark_mask"): torches and fire light holes in it.
+var _dark_mat: ShaderMaterial
+## Story fire that lights the dark for a while: {"node": Node2D, "r": reach in px}.
+var extra_lights: Array = []
+## 0..1: an explosion lighting the whole dark room for a moment.
+var dark_flash := 0.0
+var _floor_flame: Node2D
 var _party: Node2D
 var _camera: Camera2D
 var _ui: CanvasLayer
@@ -129,6 +141,10 @@ func _ready() -> void:
 	add_child(_fg)
 	_front_decals = Node2D.new()
 	add_child(_front_decals)
+	fx_layer = Node2D.new()
+	add_child(fx_layer)
+	_dark_mat = ShaderMaterial.new()
+	_dark_mat.shader = DARK_MASK
 	_camera = Camera2D.new()
 	_camera.limit_left = 0
 	_camera.limit_top = 0
@@ -267,6 +283,73 @@ func _apply_block() -> void:
 		player.max_x = float(b["x"])
 
 
+## Sanjeev's torch, once he's lit it in the nurse's office (nurse/lit): he carries it everywhere, and in
+## rooms marked "dark" its ring of light goes with him.
+func refresh_torch() -> void:
+	var lit := RPG.has_flag("nurse/lit")
+	for m in [player] + followers:
+		if is_instance_valid(m) and m.sprite:
+			m.set_torch(lit, bool(area.get("dark", false)))
+	# A torch burning on the floor (lit by the fireball, not picked up yet): "floor_torch" in the area.
+	if is_instance_valid(_floor_flame):
+		_floor_flame.queue_free()
+	_floor_flame = null
+	var ft: Dictionary = area.get("floor_torch", {})
+	if not ft.is_empty() and _present(ft):
+		_floor_flame = Node2D.new()
+		_floor_flame.position = Vector2(float(ft["x"]), float(ft["y"]))
+		var fl := Sprite2D.new()
+		fl.texture = load("res://assets/party/torch_flame.png")
+		fl.hframes = 6
+		fl.offset = Vector2(0, -9)
+		fl.scale = Vector2.ONE * 3.0
+		fl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_floor_flame.add_child(fl)
+		var tw := fl.create_tween().set_loops()
+		tw.tween_property(fl, "frame", 5, 0.6).from(0)
+		_floor_flame.add_child(fire_light(1.35 * 2.75))
+		_decals.add_child(_floor_flame)
+
+
+## A warm PointLight2D (additive): it lights up what's baked dark in the room art around it.
+func fire_light(size: float) -> PointLight2D:
+	var l := PointLight2D.new()
+	var g := GradientTexture2D.new()
+	g.width = 256
+	g.height = 256
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	grad.add_point(0.45, Color(1, 1, 1, 0.55))
+	g.gradient = grad
+	l.texture = g
+	l.texture_scale = size
+	l.color = Color(1.0, 0.72, 0.42)
+	l.energy = 2.4
+	l.position = Vector2(0, -24)
+	return l
+
+
+## Feeds the dark rooms' darkness where the fire is this frame.
+func _update_dark() -> void:
+	var ls: Array = []
+	for m in [player] + followers:
+		if is_instance_valid(m) and m._flame and m._flame.visible:
+			ls.append(Vector4(m._flame.global_position.x, m._flame.global_position.y - 20.0, TORCH_REACH, 0))
+	if is_instance_valid(_floor_flame):
+		ls.append(Vector4(_floor_flame.position.x, _floor_flame.position.y - 20.0, TORCH_REACH, 0))
+	for e: Dictionary in extra_lights:
+		if is_instance_valid(e["node"]):
+			ls.append(Vector4(e["node"].global_position.x, e["node"].global_position.y, float(e["r"]), 0))
+	while ls.size() < 6:
+		ls.append(Vector4.ZERO)
+	_dark_mat.set_shader_parameter("lights", ls.slice(0, 6))
+	_dark_mat.set_shader_parameter("flash", dark_flash)
+
+
 ## Runs an area's "enter_scene" the first time you come in (after the fade in).
 func _enter_scene() -> void:
 	var sc := String(area.get("enter_scene", ""))
@@ -303,10 +386,13 @@ func refresh_decals() -> void:
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp.scale = Vector2.ONE * float(d.get("scale", SCALE))   # world px per texture px
 		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
+		if d.get("dark_mask", false):
+			sp.material = _dark_mat
 		if d.get("front", false):
 			_front_decals.add_child(sp)
 		else:
 			_decals.add_child(sp)
+	refresh_torch()
 	_apply_block()
 
 
@@ -816,6 +902,7 @@ func toast(text: String) -> void:
 # ------------------------------------------------------------------ the frame
 
 func _process(delta: float) -> void:
+	_update_dark()
 	if _lv_badge:
 		_lv_badge.visible = _keys_hint.visible and RPG.any_level_up()
 		if _lv_badge.visible:

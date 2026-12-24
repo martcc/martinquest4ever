@@ -669,12 +669,12 @@ func _setup() -> void:
 	_refresh()
 
 
-## A party member's fighting numbers, fresh (full HP and STAMINA, MANA as it was left).
+## A party member's fighting numbers: full STAMINA, HP and MANA as they were left.
 func _member_stats(id: String) -> Dictionary:
 	var hp := RPG.pool(RPG.stat(id, "hp"))
 	var sta := RPG.pool(RPG.stat(id, "stamina"))
 	# "spd" is the turn-order value: STAMINA points.
-	return {"id": id, "name": RPG.member(id)["name"], "hp": hp, "max": hp,
+	return {"id": id, "name": RPG.member(id)["name"], "hp": RPG.hp_now(id), "max": hp,
 		"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
 		"spd": RPG.stat(id, "stamina"),
 		"mana": RPG.mana_now(id), "mana_max": RPG.pool_of(id, "mana"), "stamina": sta, "sta_max": sta,
@@ -3107,6 +3107,7 @@ func _victory() -> void:
 	# MANA carries over to the next fight (only a long rest or a potion refills it).
 	for p in party:
 		RPG.set_mana(p["id"], int(p["mana"]))
+		RPG.set_hp(p["id"], int(p["hp"]))   # HP carries over too (a knocked-out member comes to with 1)
 	_say("VICTORY!" if NIGHT else "VICTORY!   +%d XP" % xp)
 	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s, loot %s" % [round_no, 0 if NIGHT else xp, ups, found])
 	var song: AudioStreamPlayer = null

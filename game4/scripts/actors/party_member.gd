@@ -109,6 +109,11 @@ var _rising := false
 var force_crouch := false
 ## True once use_side_idle() has swapped the idle for a side-on pose (it then mirrors with facing).
 var side_idle := false
+## Sanjeev's lit torch from the nurse's office (set_torch): its flame, and the ring of light in dark rooms.
+var _flame: Sprite2D
+var _torch_light: PointLight2D
+var _torch_anchors: Dictionary = {}
+var _flame_t := 0.0
 
 
 func _ready() -> void:
@@ -206,6 +211,93 @@ static func _art_frames(art: Dictionary) -> SpriteFrames:
 			at.region = Rect2(i * st[1], 0, st[1], art["h"])
 			frames.add_frame(anim, at)
 	return frames
+
+
+## Sanjeev carries the lit torch (tools/build_sanjeev_torch.py): his walk, idle and crouch frames come
+## from sanjeev_torch_anims.png, a flame flickers on the torch head, and in dark rooms (light true) a
+## ring of firelight goes with him, lighting up what's around him.
+const TORCH_SHEET := {"sanjeev": "res://assets/party/sanjeev_torch_anims.png"}
+const TORCH_ANIMS := [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk"]
+
+func set_torch(on: bool, light: bool) -> void:
+	if not TORCH_SHEET.has(id) or not ART.has(id):
+		return
+	var art: Dictionary = ART[id]
+	var tex: Texture2D = load(TORCH_SHEET[id] if on else art["tex"])
+	for anim: StringName in TORCH_ANIMS:
+		if not art.has(String(anim)) or side_idle:
+			continue
+		var frames := sprite.sprite_frames
+		var list: Array = art[String(anim)][0]
+		for k in list.size():
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(int(list[k]) * int(art["w"]), 0, art["w"], art["h"])
+			frames.set_frame(anim, k, at)
+	if not on:
+		if _flame:
+			_flame.queue_free()
+			_flame = null
+			_torch_light = null
+		return
+	if _flame == null:
+		_torch_anchors = JSON.parse_string(FileAccess.get_file_as_string("res://assets/party/%s_torch_anchors.json" % id))
+		_flame = Sprite2D.new()
+		_flame.texture = load("res://assets/party/torch_flame.png")
+		_flame.hframes = 6
+		_flame.offset = Vector2(0, -9)            # base of the flame on the anchor
+		_flame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.add_child(_flame)
+		_torch_light = PointLight2D.new()
+		var g := GradientTexture2D.new()
+		g.width = 256
+		g.height = 256
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1, 1, 1, 1))
+		grad.set_color(1, Color(1, 1, 1, 0))
+		grad.add_point(0.45, Color(1, 1, 1, 0.55))
+		g.gradient = grad
+		_torch_light.texture = g
+		_torch_light.texture_scale = 1.35          # with Sanjeev's 2.75 scale: about 950 px across
+		_torch_light.color = Color(1.0, 0.72, 0.42)
+		_torch_light.blend_mode = Light2D.BLEND_MODE_ADD
+		sprite.add_child(_torch_light)
+		sprite.frame_changed.connect(_place_flame)
+		sprite.animation_changed.connect(_place_flame)
+		# the flame's own flicker, on its own clock (a follower's _process doesn't call ours)
+		var tw := _flame.create_tween().set_loops()
+		tw.tween_method(_flicker, 0.0, 1.0, 0.6)
+	_torch_light.enabled = light
+	_place_flame()
+
+
+func _flicker(t: float) -> void:
+	if _flame == null:
+		return
+	_flame.frame = int(t * 6.0) % 6
+	_flame_t += 0.016
+	_torch_light.energy = 2.4 + 0.25 * sin(_flame_t * 13.0) + 0.15 * sin(_flame_t * 31.0)
+
+
+## Puts the flame (and the light) on the torch head of the frame showing now.
+func _place_flame() -> void:
+	if _flame == null:
+		return
+	var entry: Variant = ART[id].get(String(sprite.animation))
+	var shown := sprite.animation in TORCH_ANIMS and entry is Array and entry.size() <= 3
+	_flame.visible = shown
+	if not shown:
+		return
+	var list: Array = entry[0]
+	var a: Array = _torch_anchors.get(str(int(list[clampi(sprite.frame, 0, list.size() - 1)])), [48, 40])
+	var x: float = float(a[0]) - float(ART[id]["w"]) / 2.0
+	if sprite.flip_h:
+		x = -x
+	_flame.position = Vector2(x, float(a[1]) - float(ART[id]["h"]) / 2.0) + sprite.offset
+	_torch_light.position = _flame.position + Vector2(0, -6)
 
 
 func face(dir: int) -> void:

@@ -100,7 +100,7 @@
 			]
 		},
 		"west_hall": {
-			"name": "VISHNU HALLWAY", "width": 2816, "map": [0.22, 0.38],
+			"name": "VISHNU HALLWAY", "width": 2816, "dark": true, "map": [0.22, 0.38],
 			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "x": 514.2, "y": 94.3, "scale": 2.75}],
 			"things": [
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
@@ -220,12 +220,12 @@
 			]
 		},
 		"nurse_office": {
-			"name": "NURSE'S OFFICE", "width": 1024, "bounds": [112, 912], "map": [0.24, 0.32],
+			"name": "NURSE'S OFFICE", "width": 1024, "dark": true, "enter_scene": "nurse_enter", "bounds": [112, 912], "map": [0.24, 0.32],
 			"decals": [
 				{"tex": "res://assets/gssm/nurse_office/torch.png", "x": 176, "y": 126, "unless": "nurse_office/torch"},
-				{"tex": "res://assets/gssm/nurse_dark.png", "front": true, "unless": "nurse/lit"},
-				{"tex": "res://assets/gssm/nurse_lit.png", "front": true, "if": "nurse/lit"}
+				{"tex": "res://assets/gssm/nurse_dark.png", "front": true, "dark_mask": true, "_note": "stays dark; Sanjeev's torch (and any fire) lights a ring through it (shaders/dark_mask.gdshader)"}
 			],
+			"floor_torch": {"x": 720, "y": 528, "if": "nurse/floor_lit", "unless": "nurse_office/torch", "_note": "the torch on the floor, set alight by the fireball"},
 			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party) but for the hallway light through the door's window slit, which falls on the torch on the floor. Picking it up runs the story hook nurse_torch (sets nurse/torch); lighting it sets nurse/lit, which swaps the dark for firelight (nurse_lit.png). Out is the open door in the right wall: the glowing right edge, as in the side office (an at_door glow would spill into the black bar). Every line here is a placeholder for the story thread.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 960, "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
