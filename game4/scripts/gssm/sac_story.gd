@@ -2329,15 +2329,15 @@ func _goblin_ambush() -> void:
 	for m: PartyMember in party:
 		m.sprite.speed_scale = 1.0
 		m.sprite.play(&"idle")
-	# three more drop down from above, behind them
 	var rear := 0.0
 	for m: PartyMember in party:
 		rear = maxf(rear, m.position.x)
+	# one more drops down from above, behind them (four in all: a full line-up for the fight)
 	var drops: Array = []
-	for i in 3:
+	for i in 1:
 		var g: AnimatedSprite2D = level.make_actor("goblin")
 		g.flip_h = true   # facing the party
-		g.position = Vector2(minf(rear + 110.0 + 80.0 * i, 1950.0), level.GROUND_Y - 560.0)
+		g.position = Vector2(minf(rear + 130.0, 1800.0), level.GROUND_Y - 560.0)
 		level._party.add_child(g)
 		drops.append(g)
 		var fall := create_tween()
@@ -2405,12 +2405,187 @@ func _goblin_ambush() -> void:
 	fade.tween_callback(layer.queue_free)
 	await level.start_battle_spec({"id": "ambush", "battle": "blue_room_goblins"})
 	level._begin()   # the fight's end handed control back; the scene isn't over yet
-	# Won: they untie the leader, who leads again from where they sat. [PLACEHOLDER: Martin's lines.]
+	await _after_ambush(who)
+
+
+## Martin's titles for them (the character select's), for the leader's victory yell.
+const TITLES := {"joseph": "Glizzy Rabi", "ben": "Shadow Born", "sanjeev": "Duke Wizard"}
+const SACK_TEX := "res://assets/gssm/goblin_sack.png"   # tools/build_goblin_tunnel.py
+const MOTHER_FROM := 360.0   # she comes out of the rubble on the left
+
+## After the ambush: the four goblins lie where they fell, the stolen sack beside them. The other one
+## unties the leader (the rifling-through-stuff animation), the leader gets up, grabs the sack and
+## everything comes back item by item. Then a swarm of goblins runs in from the left, takes one look
+## and flees into the rubble... and their mother comes out of it. Fight.
+func _after_ambush(who: String) -> void:
+	_tie_up()   # the fight cleared the room's npcs
+	_hold(true)
+	var second: PartyMember = level.player
+	var second_id := second.id
+	# the fallen goblins and the sack
+	var bodies := [[1070.0, false], [1150.0, true], [1250.0, false], [1720.0, true]]
+	for i in bodies.size():
+		var g: AnimatedSprite2D = level.make_actor("goblin")
+		g.play(&"down")
+		g.flip_h = bodies[i][1]
+		g.position = Vector2(bodies[i][0], level.GROUND_Y)
+		level._party.add_child(g)
+		level._party.move_child(g, 0)
+		level.npcs["body_%d" % i] = g
+	var sack := Sprite2D.new()
+	sack.texture = load(SACK_TEX)
+	sack.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sack.scale = Vector2.ONE * 2.75
+	sack.offset = Vector2(0, -sack.texture.get_height() / 2.0 + 1.0)
+	sack.position = Vector2(1195.0, level.GROUND_Y)
+	level._party.add_child(sack)
+	level._party.move_child(sack, 0)
+	level.npcs["sack"] = sack
+	for m in [level.player] + level.followers:
+		m.face(-1)
+	await get_tree().create_timer(0.5).timeout
+	await level.say_lines([[who, "That was an awesome fight guys, but can you untie me?"]])
+	# untying: walks up and works at the knots
+	await _walk_to(second, TIED_X + 75.0)
+	second.face(-1)
+	second.scripted = true
+	_dig(second)
+	await get_tree().create_timer(2.4).timeout
+	second.sprite.play(&"idle")
+	# the ropes come off; the leader gets up and leads again
 	RPG.set_flag("goblins/rescued")
 	if level.npcs.has("tied"):
 		(level.npcs["tied"] as Node).queue_free()
 		level.npcs.erase("tied")
 	level.rebuild_party(Vector2(TIED_X, level.GROUND_Y))
 	_hold(true)
-	await level.say_lines([[who, "[PLACEHOLDER: Martin's lines once they untie the leader.]"]])
+	var lead: PartyMember = level.player
+	lead.face(1)
+	for f in level.followers:
+		if f.id == second_id:
+			f.position.x = TIED_X + 75.0
+		f.face(-1)
+	lead.sprite.play(&"wake")
+	lead.sprite.stop()
+	lead.sprite.frame = 1
+	await get_tree().create_timer(0.4).timeout
+	await lead.get_up()
+	# the sack: everything they took, back
+	await _walk_to(lead, sack.position.x + 30.0)
+	lead.face(-1)
+	await get_tree().create_timer(0.3).timeout
+	sack.queue_free()
+	level.npcs.erase("sack")
+	var back: Dictionary = RPG.stolen.duplicate()
+	RPG.return_stolen()
+	for item: String in back:
+		var n := int(back[item])
+		level.toast("+ %s%s" % [item.to_upper(), "" if n == 1 else "  x%d" % n])
+		_sfx(REVEAL, -14.0)
+		await get_tree().create_timer(1.1).timeout
+	level._refresh_bag()
+	var title := String(TITLES.get(who, ""))
+	await level.say_lines([
+		[who, "YEAH!"],
+		[who, "THAT’S WHY YOU DON’T FUCK WITH THE %s!" % title.to_upper()],
+	])
+	# a swarm, from the left
+	var focus := Node2D.new()
+	focus.position = Vector2(lead.position.x - 170.0, level.GROUND_Y)
+	level.add_child(focus)
+	level.cam_focus = focus
+	var swarm: Array = []
+	var run_in := create_tween().set_parallel()
+	for i in 14:
+		var g: AnimatedSprite2D = level.make_actor("goblin")
+		g.play(&"walk")
+		g.speed_scale = randf_range(0.9, 1.2)
+		var to := lead.position.x - 170.0 - 34.0 * i + randf_range(-10.0, 10.0)
+		g.position = Vector2(to - 760.0, level.GROUND_Y + float(i % 3) * 3.0)
+		level._party.add_child(g)
+		swarm.append(g)
+		run_in.tween_property(g, "position:x", to, 760.0 / 430.0).set_delay(i * 0.07)
+		run_in.tween_callback(g.play.bind(&"idle")).set_delay(i * 0.07 + 760.0 / 430.0)
+	await run_in.finished
+	await get_tree().create_timer(0.5).timeout
+	await level.say_lines([
+		[who, "..."],
+		[who, "Ok maybe the %s bit off a bit more than he can chew this time." % title],
+	])
+	# they all jump: "!", and run off scared into the rubble
+	_sfx(ALERT_EXCLAIM, -4.0)
+	var marks: Array = []
+	var hop := create_tween().set_parallel()
+	for g: AnimatedSprite2D in swarm:
+		marks.append(_mark(g, "!", GOBLIN_ABOVE))
+		var y0 := g.position.y
+		hop.tween_property(g, "position:y", y0 - 18.0, 0.1).set_ease(Tween.EASE_OUT)
+		hop.tween_property(g, "position:y", y0, 0.1).set_ease(Tween.EASE_IN).set_delay(0.1)
+		g.play(&"hurt")
+	await hop.finished
+	await get_tree().create_timer(0.5).timeout
+	for l: Node in marks:
+		l.queue_free()
+	var flee := create_tween().set_parallel()
+	for g: AnimatedSprite2D in swarm:
+		g.flip_h = true
+		g.play(&"walk")
+		g.speed_scale = 1.4
+		var d := g.position.x - MOTHER_FROM + 60.0
+		flee.tween_property(g, "position:x", MOTHER_FROM - 60.0, d / 620.0).set_delay(randf_range(0.0, 0.3))
+		flee.tween_property(g, "modulate:a", 0.0, 0.3).set_delay(maxf(0.0, d / 620.0 - 0.05))
+	await flee.finished
+	for g: AnimatedSprite2D in swarm:
+		g.queue_free()
+	await level.say_lines([
+		[who, "Oh.."],
+		[who, "YEAH! And STAY out!"],
+	])
+	await _rumble()
+	# out of the rubble: their mother [PLACEHOLDER art until Martin's reference]
+	var mom: AnimatedSprite2D = level.make_actor("mother_goblin")
+	mom.position = Vector2(MOTHER_FROM - 80.0, level.GROUND_Y)
+	mom.play(&"walk")
+	level._party.add_child(mom)
+	level.npcs["mother"] = mom
+	var stop_x := lead.position.x - 150.0
+	var walk := create_tween()
+	walk.tween_property(mom, "position:x", stop_x, (stop_x - mom.position.x) / 150.0)
+	await walk.finished
+	mom.play(&"idle")
+	level.shake(0.25, 4.0)
+	await get_tree().create_timer(0.6).timeout
+	var lead_name := String(Game.PARTY_INFO[who]["name"]).capitalize()
+	await level.say_lines([
+		[who, "She’s… RIGHT behind me… isn’t she?"],
+		[second_id, "…"],
+		[second_id, "She’s right in front of you %s…" % lead_name],
+	])
+	# she charges
+	mom.play(&"stab")
+	var charge := create_tween()
+	charge.tween_property(mom, "position:x", lead.position.x - 60.0, 0.25).set_ease(Tween.EASE_IN)
+	_sfx(ALERT_EXCLAIM, -2.0)
+	level.shake(0.4, 8.0)
+	await charge.finished
+	level.cam_focus = null
+	focus.queue_free()
+	await level.start_battle_spec({"id": "mother", "battle": "mother_goblin"})
+	level._begin()
+	_hold(true)
+	await level.say_lines([[who, "[PLACEHOLDER: Martin's lines after the fight with the mother goblin.]"]])
 	_hold(false)
+
+
+## A "!" or "?" over someone, left up until it's freed (for a crowd all at once).
+func _mark(who: Node2D, mark: String, above: float) -> Label:
+	var l := Label.new()
+	l.text = mark
+	l.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
+	l.add_theme_font_size_override("font_size", 32)
+	l.add_theme_color_override("font_color", Color(1, 0.92, 0.3))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 8)
+	l.position = Vector2(who.position.x - 14.0, who.position.y - above)
+	level.add_child(l)
+	return l
