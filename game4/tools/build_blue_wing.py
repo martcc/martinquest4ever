@@ -1247,15 +1247,15 @@ def blue_room_west():
     # (ray-cast through the block): the flight climbs away from the doorway toward the end wall, risers
     # facing you, and rubble fills it, banked up high at the doorway, thinner up the steps, the top dark.
     SA, SB, SH = 1.02, 1.34, 54.0                                  # depths, height (back-plane px)
-    STEP, RISE = 0.045, 6.0                                          # the flight climbs toward the back wall
+    RUN, RISE = 6.0, 8.5                                            # the flight climbs from the doorway to the end wall
     def stair_top(px, s):
-        k = int((SB - 0.02 - s) / STEP) + 1
-        return BF if s > SB - 0.02 else BF - RISE * k
+        k = int((SX1 - 5 - px) / RUN) + 1
+        return BF if px > SX1 - 5 else max(BC + 4, BF - RISE * k)
     def smooth(a, b):                                             # cheap smooth noise in (px, s)
         return 0.5 + 0.25 * np.sin(a * 0.9 + b * 37.0) + 0.25 * np.sin(a * 0.43 - b * 61.0 + 1.3)
     def rubble_top(px, s):
-        mound = 16.0 * np.exp(-((s - (SB - 0.02)) / 0.05) ** 2)  # banked at the foot of the flight
-        cover = max(0.0, 12.0 * smooth(px * 0.4, s * 0.6) - 5.5)   # and lying in heaps on the treads
+        mound = 16.0 * np.exp(-((SX1 - px) / 8.0) ** 2)            # banked at the foot of the flight
+        cover = 3.0 + 9.0 * (0.5 + 0.3 * np.sin(px * 0.31 + 0.7) + 0.2 * np.sin(px * 0.83))   # heaped on the steps
         return min(stair_top(px, s) - cover, BF - mound)
     stair_hits = {}
     for x in range(int(XF1), int(SX1) + 1):
@@ -1310,6 +1310,61 @@ def blue_room_west():
             if (int(X), int(Y)) in stair_hits:
                 slab(c, X, Y, r.randint(4, 9), r.randint(2, 4), r.uniform(-0.7, 0.7),
                      r.choice(["tile", "concrete", "wall", "band", "brick"]), 0.8, mk_in)
+    # the stairwell's front wall has rotted and broken open: through the hole you see the flight side-on,
+    # climbing from the doorway up to the end wall, every step buried in rubble (house style)
+    HU, HV, HRU, HRV = (EX + SX1) / 2 + 2, 70.0, 20.0, 26.0     # hole centre and radii, back-plane units
+    def in_hole(px, py):
+        a = np.arctan2(py - HV, px - HU)
+        rr = 1.0 + 0.08 * np.sin(a * 5 + 1.0) + 0.05 * np.sin(a * 11 + 2.0) + 0.03 * np.sin(a * 23)
+        return ((px - HU) / HRU) ** 2 + ((py - HV) / HRV) ** 2 < rr * rr
+    def prof_cover(px):                                           # rubble lying on each step, in profile
+        u = ((SX1 - 5 - px) % RUN) / RUN                          # 0 at a nosing .. 1 against the next riser
+        return RISE * 0.7 * u ** 1.5 + 1.5 * (0.5 + 0.5 * np.sin(px * 1.7)) + 0.5   # a wedge in every step
+    hole_hits = {}
+    for x in range(int(XF0) + 1, int(XF1)):
+        for y in range(0, H):
+            px, py = VX + (x - VX) / S1, VY + (y - VY) / S1
+            if not in_hole(px, py):
+                if in_hole(px + 1.3, py) or in_hole(px - 1.3, py) or in_hole(px, py + 1.3) or in_hole(px, py - 1.3):
+                    c.px(x, y, (222, 220, 212))                   # the broken drywall edge
+                continue
+            st = stair_top(px, 0)
+            rt = st - prof_cover(px)
+            if py >= rt and py < st + 2:
+                nn = noise(x * 2, y)
+                c.px(x, y, _shade((132, 128, 120) if nn > 0.4 else (110, 106, 100), 0.78 * (0.9 + 0.15 * nn)))
+                hole_hits[(x, y)] = 1
+            elif py >= st:
+                col = (196, 196, 190)                             # the flight's concrete side
+                if py < st + 1.6:
+                    col = (226, 226, 218)                         # tread edge
+                if stair_top(px + 1.2, 0) != st and py < stair_top(px + 1.2, 0) + 1:
+                    col = (88, 92, 100)                           # riser edge
+                if py > st + 14:
+                    col = (140, 140, 136)                         # the stringer's underside, in shadow
+                c.px(x, y, _shade(col, 0.75 + 0.1 * noise(x, y)))
+            else:
+                dark = np.clip((HV + HRV - py) / (2 * HRV), 0, 1)
+                c.px(x, y, _shade((84, 100, 120), 0.8 - 0.3 * dark))     # inside, the stairwell's far wall
+                rail = BF - RISE * ((SX1 - 5 - px) / RUN + 1) - 13 + 2.5 * np.exp(-((px - HU) / 5) ** 2)
+                if abs(py - rail) < 0.9:
+                    c.px(x, y, (160, 166, 172))                   # the handrail, bent where it got hit
+    hmk = lambda x, y: (int(x), int(y)) in hole_hits
+    for _ in range(24):                                          # broken slabs lying on the steps
+        px = r.uniform(EX, SX1)
+        st = stair_top(px, 0)
+        X, Y = P(px, st - prof_cover(px) * r.uniform(0.2, 0.9), S1)
+        slab(c, X, Y, r.randint(4, 8), r.randint(2, 4), r.uniform(-0.6, 0.6),
+             r.choice(["tile", "concrete", "wall", "wall", "band", "brick", "desk"]), 0.85, hmk)
+    for sx in (HU - 9, HU + 7):                                  # snapped studs across the hole
+        top = HV + HRV * r.uniform(0.2, 0.5)
+        for py in np.arange(HV + HRV * 0.95, top, -0.5):
+            X, Y = P(sx, py, S1)
+            if in_hole(sx, py):
+                c.rect(X, Y, X + 2, Y + 1, (140, 106, 66))
+        X, Y = P(sx, top, S1)
+        c.px(X, Y - 1, (176, 140, 92))
+
     # 4. the offices: wooden double doors on the end wall, nearer than the stairwell
     OA, OB, OH = 1.48, 1.8, 46.0
     for x in range(0, int(XF0) + 1):
@@ -1467,7 +1522,10 @@ def blue_room_west():
     # the back wall between the stairwell and the blue doors: cracked, stained
     x, y = int(XF0) + 8, int(P(0, BC, S1)[1]) + 10
     while y < FLOOR_Y - 10:
-        c.px(x, y, (100, 120, 140)); y += 1; x += r.choice([0, 1, 1, -1])
+        hp, hq = VX + (x - VX) / S1, VY + (y - VY) / S1
+        if not in_hole(hp, hq) and not in_hole(hp + 2, hq) and not in_hole(hp - 2, hq):
+            c.px(x, y, (100, 120, 140))                           # (the crack runs into the hole's edge)
+        y += 1; x += r.choice([0, 1, 1, -1])
 
     # bits all over the floor
     for _ in range(140):
