@@ -224,7 +224,7 @@
 				{"tex": "res://assets/gssm/nurse_office/torch.png", "x": 124, "y": 127, "front": true, "unless": "nurse_office/torch", "_note": "in front of the dark, so it shows in the slit's light"},
 				{"tex": "res://assets/gssm/nurse_office/torch_glow.png", "x": 121.5, "y": 124.5, "scale": 1, "front": true, "add": true, "pulse": true, "unless": "nurse_office/torch"}
 			],
-			"floor_torch": {"x": 512, "y": 552, "if": "nurse/floor_lit", "unless": "nurse_office/torch", "_note": "the torch on the floor, set alight by the fireball"},
+			"floor_torch": {"x": 512, "y": 532, "if": "nurse/floor_lit", "unless": "nurse_office/torch", "_note": "the torch on the floor, set alight by the fireball"},
 			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party, holes cut for firelight) but for the hallway light through the door's window slit, which falls on the torch on the floor (with a pulsing glow round it). Coming in, the party stands a step in, clear of the torch (arrive_x), until the torch has been picked up; after that, at the door as usual. Out is the shut door in the right wall: the glowing right edge.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 960, "arrive_x": 700, "arrive_until": "nurse_office/torch", "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
