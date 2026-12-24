@@ -486,7 +486,7 @@ for x in range(DA, DB_):
     light[int(wy(x, BY1)) - 1, mx(x)] = 0.6
     light[int(wy(x, BY1)), mx(x)] = 0.25
 # the patch on the floor: a long thin streak running from near the door down-left across the tile
-PATCH = [(206, 125), (199, 125), (160, 139), (171, 139)]               # (x, y) corners, near the door first
+PATCH = [(207, 124), (198, 124), (158, 139), (172, 139)]               # (x, y) corners, near the door first
 def inside(poly, x, y):
     n, c = len(poly), np.zeros_like(x, bool)
     for i in range(n):
@@ -510,6 +510,11 @@ beam |= inside([(sx0, sy0), (sx0, sy1), (199, 125), (160, 139)], xx, yy)
 drng = np.random.default_rng(3)
 dust = (drng.random((H, W)) < 0.03) * 0.06
 light = np.maximum(light, beam * (0.05 + dust))
+# the torch lies in the streak (the decal at TORCH_AT in the level file): the beam catches all of it
+TORCH_AT = (176, 126)
+_t = np.asarray(Image.open(ROOT / "assets" / "gssm" / "nurse_office" / "torch.png").convert("RGBA"))
+_ty, _tx = np.nonzero(_t[..., 3] == 255)
+light[_ty + TORCH_AT[1], _tx + TORCH_AT[0]] = np.maximum(light[_ty + TORCH_AT[1], _tx + TORCH_AT[0]], 0.92)
 light = np.maximum(light, 0.035)                                       # pitch black, but not a flat void
 dark = np.zeros((H, W, 4), np.uint8)
 dark[..., :3] = (4, 4, 7)
