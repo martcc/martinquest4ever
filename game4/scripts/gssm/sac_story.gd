@@ -1259,7 +1259,8 @@ func _office_door() -> void:
 			RPG.use_item("Office Key")
 			level.toast("USED THE OFFICE KEY")
 		else:
-			level.toast("USED COACH O'CONNOR'S KEY RING")   # it stays on the ring
+			RPG.use_item(KEY_RING)   # its job is done once the back room is open
+			level.toast("USED COACH O'CONNOR'S KEY RING")
 		RPG.set_flag("office/door_open")
 		Game.log_beat("gssm: opened Dr. Parshall's back room")
 		level.refresh_decals()
