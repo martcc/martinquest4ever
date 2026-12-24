@@ -1255,7 +1255,7 @@ def blue_room_west():
         return 0.5 + 0.25 * np.sin(a * 0.9 + b * 37.0) + 0.25 * np.sin(a * 0.43 - b * 61.0 + 1.3)
     def rubble_top(px, s):
         mound = 16.0 * np.exp(-((SX1 - px) / 8.0) ** 2)            # banked at the foot of the flight
-        cover = 3.0 + 9.0 * (0.5 + 0.3 * np.sin(px * 0.31 + 0.7) + 0.2 * np.sin(px * 0.83))   # heaped on the steps
+        cover = 18.0 + 4.0 * np.sin(px * 0.45 + 0.6) + 2.5 * np.sin(px * 1.3)   # the flight buried
         return min(stair_top(px, s) - cover, BF - mound)
     stair_hits = {}
     for x in range(int(XF1), int(SX1) + 1):
@@ -1318,8 +1318,8 @@ def blue_room_west():
         rr = 1.0 + 0.08 * np.sin(a * 5 + 1.0) + 0.05 * np.sin(a * 11 + 2.0) + 0.03 * np.sin(a * 23)
         return ((px - HU) / HRU) ** 2 + ((py - HV) / HRV) ** 2 < rr * rr
     def prof_cover(px):                                           # rubble lying on each step, in profile
-        u = ((SX1 - 5 - px) % RUN) / RUN                          # 0 at a nosing .. 1 against the next riser
-        return RISE * 0.7 * u ** 1.5 + 1.5 * (0.5 + 0.5 * np.sin(px * 1.7)) + 0.5   # a wedge in every step
+        # the whole flight buried: rubble piled up the steps to about rail height, lumpy on top
+        return 18.0 + 4.0 * np.sin(px * 0.45 + 0.6) + 2.5 * np.sin(px * 1.3) + 2.0 * np.sin(px * 2.9)
     hole_hits = {}
     for x in range(int(XF0) + 1, int(XF1)):
         for y in range(0, H):
@@ -1330,7 +1330,7 @@ def blue_room_west():
                 continue
             st = stair_top(px, 0)
             rt = st - prof_cover(px)
-            if py >= rt and py < st + 2:
+            if py >= rt and py < st + 3:
                 nn = noise(x * 2, y)
                 c.px(x, y, _shade((132, 128, 120) if nn > 0.4 else (110, 106, 100), 0.78 * (0.9 + 0.15 * nn)))
                 hole_hits[(x, y)] = 1
@@ -1350,11 +1350,11 @@ def blue_room_west():
                 if abs(py - rail) < 0.9:
                     c.px(x, y, (160, 166, 172))                   # the handrail, bent where it got hit
     hmk = lambda x, y: (int(x), int(y)) in hole_hits
-    for _ in range(24):                                          # broken slabs lying on the steps
+    for _ in range(60):                                          # broken slabs in the rubble
         px = r.uniform(EX, SX1)
         st = stair_top(px, 0)
-        X, Y = P(px, st - prof_cover(px) * r.uniform(0.2, 0.9), S1)
-        slab(c, X, Y, r.randint(4, 8), r.randint(2, 4), r.uniform(-0.6, 0.6),
+        X, Y = P(px, st - prof_cover(px) * r.uniform(0.05, 0.95), S1)
+        slab(c, X, Y, r.randint(5, 11), r.randint(3, 6), r.uniform(-0.6, 0.6),
              r.choice(["tile", "concrete", "wall", "wall", "band", "brick", "desk"]), 0.85, hmk)
     for sx in (HU - 9, HU + 7):                                  # snapped studs across the hole
         top = HV + HRV * r.uniform(0.2, 0.5)
