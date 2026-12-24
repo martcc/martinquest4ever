@@ -869,6 +869,67 @@ for c0 in (381, 415, 449, 483):
 img[CY1:FLOOR_Y, 381:486] = _keep[CY1:FLOOR_Y, 381:486]                 # and the sill
 _debris(430, FLOOR_Y + 4, 16, 40)                                       # what spilled out under the window
 
+# the boys' elevator room has caved in too (Martin), but only over the stairs: the elevator stays clear. The
+# rubble has come down through a hole in the ceiling and heaped up into a ramp you could climb to the 2nd floor.
+BX0, BX1, BY0, BY1 = WIN0 + 3, 188, WTOP + 3, FLOOR_Y - 7              # over the stair door (buried), stopping at the elevator's frame
+_bkeep = img.copy()
+brnd = random.Random(91)
+def _btop(x):                                                           # the ramp: up at the ceiling hole on the left, down to the floor at the right
+    if x < 176:                                                         # over the stairs: buried nearly to the ceiling
+        return int(BY0 + 4 + 16 * (x - BX0) / (176 - BX0))
+    return int(BY0 + 20 + (BY1 - BY0 - 20) * (x - 176) / (BX1 - 176))    # its face, dropping to the floor beside the elevator
+for x in range(BX0, BX1):                                               # the dark mass under the chunks
+    rect(x, _btop(x) + 2, x + 1, BY1, (56, 54, 52))
+_bc = []
+for _ in range(220):
+    x = brnd.randrange(BX0 - 2, BX1 - 2)
+    y = brnd.randint(_btop(max(BX0, min(BX1 - 1, x))), BY1)
+    _bc.append((y, x))
+_bc.sort()
+_bl = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)); _bd = _ID.Draw(_bl)
+for (y, x) in _bc:
+    w, h = brnd.randint(4, 10), brnd.randint(3, 5)
+    base = brnd.choice([(150, 146, 138), (138, 134, 126), (118, 114, 108), (190, 188, 180), (166, 160, 150), (128, 70, 52)])
+    sk = brnd.randint(-1, 1)
+    _bd.polygon([(x, y), (x + w, y + sk), (x + w + 1, y + h), (x - 1, y + h + 1)], fill=tuple(int(c * 0.72) for c in base))
+    _bd.polygon([(x, y), (x + w, y + sk), (x + w - 1, y + sk + 2), (x + 1, y + 2)], fill=base)
+    _bd.line([(x - 1, y + h + 1), (x + w + 1, y + h)], fill=(44, 42, 40))
+for k in range(6):                                                      # broken slabs lying flat up the slope: footholds, a way up
+    sx = BX1 - 2 - k * 4 if k < 3 else BX1 - 14 - (k - 3) * 14
+    sy = _btop(sx) - 1
+    _bd.rectangle([sx - 7, sy, sx + 3, sy + 1], fill=(176, 172, 164))
+    _bd.rectangle([sx - 7, sy + 2, sx + 3, sy + 3], fill=(96, 92, 86))
+img[:] = np.array(_bl, dtype=np.int16)
+img[:, :BX0] = _bkeep[:, :BX0]; img[:, BX1 + 2:] = _bkeep[:, BX1 + 2:]; img[BY1 + 1:] = _bkeep[BY1 + 1:]
+for x in range(BX0, BX1 + 2):                                           # keep it inside its profile
+    t = _btop(min(x, BX1 - 1)) - 2
+    if t > BY0:
+        img[BY0:t, x] = _bkeep[BY0:t, x]
+# the hole it fell through, at the top of the room: dark, ragged, a hanging ceiling panel, cables, bent rebar
+for x in range(BX0, BX0 + 44):
+    d = 5 + int(3 * np.sin(x * 0.7)) + brnd.randint(0, 2) - max(0, x - BX0 - 32) // 2
+    if d > 0:
+        rect(x, BY0, x + 1, BY0 + d, (30, 28, 26))
+        px(x, BY0 + d, (150, 148, 140))
+for i in range(9):                                                      # a panel hanging down from the hole's edge
+    rect(BX0 + 30 + i, BY0 + 3 + i // 2, BX0 + 31 + i, BY0 + 6 + i, (190, 188, 180))
+for c in range(3):                                                      # cables
+    x0c = BX0 + 6 + c * 9
+    for i in range(6 + c * 3):
+        px(x0c + int(1.5 * np.sin(i / 3.0 + c)), BY0 + 5 + i, (34, 34, 38))
+for _ in range(6):
+    x, y = brnd.randrange(BX0 + 4, BX1 - 14), brnd.randrange(BY0 + 10, BY1 - 6)
+    if y >= _btop(x) + 3:
+        for k in range(brnd.randint(4, 8)):
+            px(x + k // 2, y - k, (70, 52, 40))
+for _ in range(24):                                                     # dust in the air
+    x, y = brnd.randrange(BX0, BX1), brnd.randrange(BY0, BY1)
+    img[y, x] = (img[y, x] * 0.6 + np.array([160, 156, 148]) * 0.4).astype(np.int16)
+for c0 in (WIN0, WIN0 + 34, WIN0 + 68):                                 # the window's steel posts stay in front
+    img[WTOP:FLOOR_Y, c0:c0 + 3] = _bkeep[WTOP:FLOOR_Y, c0:c0 + 3]
+img[WTOP:BY0, BX0:BX1] = _bkeep[WTOP:BY0, BX0:BX1]                      # and its head rail
+_debris(150, FLOOR_Y + 4, 12, 26)                                       # what spilled out under the window
+
 out = np.clip(img * 0.92 * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)   # "normal for now"
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 # the dead, scattered round the desk: realistic renders pixelated like the pile (sources and steps in
