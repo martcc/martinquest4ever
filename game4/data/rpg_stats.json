@@ -254,8 +254,7 @@
 			"icon": "whistle",
 			"desc": "Coach O'Connor's shiny silver whistle. He said he cast a mind binding spell through it."
 		},
-		"Pistol": {"icon": "pistol", "battle": "damage", "power": 8, "desc": "Greyson's pistol. It's EMPTY, but it's heavy. Throw it at someone for 8 DMG."},
-		"Pistol Ammo": {"icon": "pistol_ammo", "desc": "Pistol rounds from the campus security office's gun safe. [PLACEHOLDER: what they're for]"},
+		"Pistol": {"icon": "pistol", "battle": "damage", "power": 8, "desc": "Greyson's pistol. It's EMPTY, but it's heavy. Throw it at someone for 8 DMG.", "desc_loaded": "Greyson's pistol, with {n} rounds from the security office's gun safe. [PLACEHOLDER: shooting it.] For now it's still thrown for 8 DMG."},
 		"Staff Key": {"icon": "key", "desc": "A staff key. It should open the locked box in Greyson's office. [PLACEHOLDER: from Dr. Monkey.]"},
 		"RA Keycard": {"icon": "key", "desc": "An RA's keycard. It opens the doors to the boys' dorm. [PLACEHOLDER: Martin to write.]"},
 		"Torch": {

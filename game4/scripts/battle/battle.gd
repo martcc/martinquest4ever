@@ -1169,8 +1169,8 @@ func _items_menu(c: Dictionary) -> Variant:
 			var info: Dictionary = RPG.stats["items"].get(item, {})
 			if not info.has("battle"):
 				continue
-			opts.append({"name": "%s  x%d" % [item.to_upper(), int(RPG.items[item])], "item": item,
-				"desc": info.get("desc", ""), "kind": "item",
+			opts.append({"name": "%s  x%d" % [RPG.item_label(item), int(RPG.items[item])], "item": item,
+				"desc": RPG.item_desc(item), "kind": "item",
 				"cost": "SUPPORT: starts on your side" if info["battle"] == "support" else "DAMAGE: starts on the enemies"})
 		if opts.is_empty():
 			opts.append({"name": "(EMPTY)", "blocked": "Nothing in the bag you can use in a fight.", "desc": "Nothing in the bag you can use in a fight."})
