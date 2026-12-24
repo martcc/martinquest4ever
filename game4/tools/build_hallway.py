@@ -421,25 +421,20 @@ def body(x, who, head_left=True):
 # sprite, made separately, so the floor there is left clear. body() stays for stand-ins.
 
 # ------------------------------------------------------------------ light: daylight from the courtyard windows behind the camera
-# Ambient is dark (no power). Each window bay casts its frame onto the floor and up the wall and the
-# rubble: three panes per bay split by mullions and a transom, slanted by the sun.
+# Ambient is dark (no power). Each window bay casts one clean slanted patch of light onto the floor and
+# up the wall and the rubble (no frame bars in it, Martin's call), with dark gaps between the bays.
 light = np.full((H, W), 0.36)
 yy, xx = np.mgrid[0:H, 0:W]
-SLANT = 0.32                                  # the panes lean right as they climb
+SLANT = 0.32                                  # the patches lean right as they climb
 WIN_TOP = 46                                  # how far up the wall the light reaches
-BAY, PANE, MULL = 104, 26, 3                  # bay spacing; two big panes per bay
+BAY, PATCH = 104, 55                          # bay spacing; width of each window's light
 for bx in range(-30, LOBBY_X, BAY):
-    for pane in range(2):
-        p0 = bx + pane * (PANE + MULL)
-        p1 = p0 + PANE
-        for y in range(WIN_TOP, H):
-            if 92 <= y < 95 or 128 <= y < 130:   # the transom on the wall, the sill shadow on the floor
-                continue
-            sh = (H - y) * SLANT
-            if y < FLOOR_Y:                   # up on the wall the patch jumps where the plane turns
-                sh += 6
-            a, b = int(p0 + sh), int(p1 + sh)
-            light[y, max(0, a):max(0, min(W, b))] = 1.0
+    for y in range(WIN_TOP, H):
+        sh = (H - y) * SLANT
+        if y < FLOOR_Y:                       # up on the wall the patch jumps where the plane turns
+            sh += 6
+        a, b = int(bx + sh), int(bx + PATCH + sh)
+        light[y, max(0, a):max(0, min(W, b))] = 1.0
 soft = light.copy()
 soft[:, 1:-1] = (light[:, :-2] + 2 * light[:, 1:-1] + light[:, 2:]) / 4
 light = soft
