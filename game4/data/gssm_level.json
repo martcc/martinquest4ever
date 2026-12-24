@@ -111,7 +111,7 @@
 						[20, 1, [["player", "There's a [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]]]},
 				{"id": "nurse_door", "kind": "door", "x": 1600, "title": "NURSE'S OFFICE", "label": "NURSE'S OFFICE", "to": "nurse_office:door"},
 				{"id": "vishnu_find", "kind": "trigger", "x": 2020, "story": "vishnu_find", "unless": "west_hall/vishnu_seen", "_note": "100 px before Vishnu, before his E prompt shows (USE_DISTANCE 80): the finding talk and sad music (sac_story.gd)"},
-				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "story": "vishnu_body"},
+				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "flies_quiet_until": "west_hall/vishnu_done", "story": "vishnu_body"},
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
 				{"id": "rotunda_door", "kind": "door", "x": 2760, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:west_door",
 					"holds": [{"until": "nurse_office/torch", "lines": [["player", "It's too dark in there. I need a way to light it up..."]]}]}

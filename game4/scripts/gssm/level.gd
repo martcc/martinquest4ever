@@ -615,6 +615,7 @@ func _build_marks() -> void:
 		if t.get("flies", false):
 			var fl := FLIES.new()
 			fl.position = Vector2(float(t["x"]) + 40.0, GROUND_Y - 90)
+			fl.quiet_until = String(t.get("flies_quiet_until", ""))
 			_marks.add_child(fl)
 
 

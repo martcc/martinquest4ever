@@ -147,7 +147,7 @@ const LINES := {
 		["sanjeev", "What is this?"],
 		["sanjeev", "Why are we here?"],
 		["sanjeev", "Oh god, Vishnu…"],
-		["ben", "His body had started metabolizing himself long before that injury."],
+		["ben", "His body had started metabolizing itself long before that injury."],
 		["ben", "If someone wanted to kill him, they wouldn’t have had to go this far."],
 		["ben", "Whoever did this, they bashed in his face to rub salt in the wound."],
 		["ben", "I would say it was to send a message- but there’s no one else here."],
@@ -1371,6 +1371,7 @@ func _vishnu_body() -> void:
 	if not RPG.has_flag("west_hall/vishnu_seen"):
 		await _vishnu_find()
 		return
+	RPG.set_flag("west_hall/vishnu_done")   # (saves from before the flies went quiet)
 	await level.say_lines(LINES["vishnu_body"])   # just the line, no close-up
 
 
@@ -1388,6 +1389,7 @@ func _vishnu_find() -> void:
 	music.play()
 	await level.say_lines(LINES["vishnu_find"])
 	await _closeup(VISHNU_CLOSEUP, LINES["vishnu_closeup"])
+	RPG.set_flag("west_hall/vishnu_done")   # his flies get loud now (flies.gd)
 	_hold(false)
 	var fade := create_tween()
 	fade.tween_property(music, "volume_db", -60.0, 3.0)
