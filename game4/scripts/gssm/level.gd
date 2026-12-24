@@ -1167,6 +1167,8 @@ func _use(t: Dictionary) -> void:
 			if t.has("story"):   # something happens once it's picked up (the nurse's office torch)
 				await _run_story(String(t["story"]), t)
 		_:
+			if t.has("story"):   # a talk instead of plain lines (the caf's back doors)
+				await _run_story(String(t["story"]), t)
 			await say_lines(t.get("lines", []))
 	_end()
 

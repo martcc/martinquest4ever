@@ -89,6 +89,16 @@ const LINES := {
 		["ben", "I think the gym was being powered by a generator."],
 		["sanjeev", "We’re lucky this part of the building was designed with giant windows. But we definitely don’t want to be here when the sun sets."],
 	],
+	# The caf's back doors. "second" is Joseph, or Sanjeev when Joseph is leading.
+	"caf_back_doors": [
+		["player", "This door…"],
+		["second", "Yeah, it’s covered by rubble."],
+		["ben", "But, why is the rubble on the outside?"],
+		["ben", "There’s material in here that could fall and block the door from opening, but out there?"],
+		["ben", "There’s nothing…"],
+		["sanjeev", "The boys’ dorm is right above the cafeteria, [b]the rubble must have come from up there![/b]"],
+		["sanjeev", "But what could have caused it?"],
+	],
 	"nurse_enter": [
 		["joseph", "It’s so dark in here…"],
 		["ben", "Yeah… Sanjeev, why don’t you cast a fireball or something?"],
@@ -212,6 +222,12 @@ func run(scene: String, thing: Dictionary) -> void:
 		"nurse_torch":
 			# Picking the torch up by hand (only if the scene on the way in didn't already): Sanjeev lights it.
 			await _light_torch()
+		"caf_back_doors":
+			var second := "sanjeev" if level.player.id == "joseph" else "joseph"
+			var lines: Array = []
+			for l: Array in LINES["caf_back_doors"]:
+				lines.append([second if l[0] == "second" else l[0], l[1]])
+			await level.say_lines(lines)
 		"hall_dark":
 			RPG.set_flag("west_hall/dark_talk")
 			await level.say_lines(LINES["hall_dark"])

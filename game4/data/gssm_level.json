@@ -213,11 +213,21 @@
 			"name": "THE CAF", "width": 1536, "room": "caf", "map": [0.22, 0.22],
 			"things": [
 				{"id": "door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:caf_door"},
-				{"id": "bennett", "kind": "body", "x": 640, "label": "BENNETT", "lines": [["player", "Bennett, slumped across a table. Dead."]]},
-				{"id": "tray", "kind": "loot", "x": 828, "label": "LUNCH TRAY", "items": [["Banana", 2]],
+				{"id": "tray", "kind": "loot", "x": 296, "label": "LUNCH TRAY", "items": [["Banana", 2]],
 					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]},
-				{"id": "back_doors", "kind": "blocked", "x": 1080, "label": "BACK DOORS",
-					"lines": [["player", "[PLACEHOLDER: the caf's back doors, chained shut. Martin to write.]"]]}
+				{"id": "tables_1", "kind": "hidden", "x": 600, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "tables_2", "kind": "hidden", "x": 880, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "tables_3", "kind": "hidden", "x": 1300, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "back_doors", "kind": "blocked", "x": 1080, "label": "BACK DOORS", "story": "caf_back_doors"}
 			]
 		},
 		"nurse_office": {
