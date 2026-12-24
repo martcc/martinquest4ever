@@ -774,6 +774,10 @@ func _update_edges(delta: float) -> bool:
 
 
 func _add_glint(t: Dictionary) -> void:
+	# "no_glint": tucked away (in a drawer, under a bed), so no star: only things out in the open
+	# twinkle (Martin). The E prompt still comes up when you're close.
+	if t.get("no_glint", false):
+		return
 	var g := Label.new()
 	g.text = "*"
 	g.add_theme_font_size_override("font_size", 28)

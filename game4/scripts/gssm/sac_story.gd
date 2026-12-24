@@ -1580,6 +1580,8 @@ func _closeup(tex: Texture2D, lines: Array) -> void:
 	pic.size = size
 	pic.pivot_offset = size * 0.5
 	layer.add_child(pic)
+	if _torch_lit():   # someone's holding the lit torch: its warm light flickers over the close-up
+		_torchlight(layer, pic, size)
 	add_child(layer)
 	create_tween().tween_property(pic, "scale", Vector2(1.08, 1.08), 10.0)
 	await get_tree().create_timer(2.2).timeout
@@ -1588,6 +1590,44 @@ func _closeup(tex: Texture2D, lines: Array) -> void:
 
 
 # ------------------------------------------------------------------ helpers
+
+func _torch_lit() -> bool:
+	for m in [level.player] + level.followers:
+		if is_instance_valid(m) and m._flame and m._flame.visible:
+			return true
+	return false
+
+
+## Torchlight on a close-up: the picture is lit warmer and brighter toward the lower left
+## (where the torch is held), scaling its own colours so the shadows stay black, and it flickers.
+const TORCHLIGHT_SHADER := """
+shader_type canvas_item;
+uniform vec2 from = vec2(0.12, 1.0);
+uniform float strength = 1.2;
+uniform float flick = 1.0;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float d = distance(UV * vec2(1.78, 1.0), from * vec2(1.78, 1.0));
+	float l = clamp(1.0 - d / 1.6, 0.0, 1.0);
+	l = l * l * strength * flick;
+	c.rgb *= vec3(1.0) + l * vec3(1.25, 0.72, 0.3);
+	c.rgb += l * vec3(0.05, 0.022, 0.0);
+	COLOR = c;
+}
+"""
+
+
+func _torchlight(_layer: CanvasLayer, pic: TextureRect, _size: Vector2) -> void:
+	var sh := Shader.new()
+	sh.code = TORCHLIGHT_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	pic.material = mat
+	var flick := create_tween().set_loops()
+	flick.bind_node(pic)
+	for i in 6:
+		flick.tween_property(mat, "shader_parameter/flick", randf_range(0.78, 1.0), randf_range(0.08, 0.18))
+
 
 func _hold(on: bool) -> void:
 	for f in level.followers:
@@ -1613,11 +1653,18 @@ func _walk_to(m: PartyMember, x: float) -> void:
 	if d < 4.0:
 		return
 	m.face(1 if x > m.position.x else -1)
+	# scripted while walking: otherwise a leader taken over by a talk is set back to idle every
+	# frame and slides along on the spot (the walk to the pile of bodies)
+	var was_scripted := m.scripted
+	m.scripted = true
 	m.sprite.play(&"walk")
-	var tw := create_tween()
+	# stepped with physics, like the followers: a tween on the frame clock left physics ticks where
+	# the leader hadn't moved, the followers thought he'd stopped and flicked to their idle
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tw.tween_property(m, "position:x", x, d / walk_speed)
 	await tw.finished
 	m.sprite.play(&"idle")
+	m.scripted = was_scripted
 
 
 func _dig(m: PartyMember) -> void:
