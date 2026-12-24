@@ -49,6 +49,7 @@ var followers: Array[Follower] = []
 var busy := true
 
 var _bg: Sprite2D
+var _fg: Sprite2D
 var _marks: Node2D
 var _decals: Node2D
 var _party: Node2D
@@ -119,6 +120,12 @@ func _ready() -> void:
 	add_child(_marks)
 	_party = Node2D.new()
 	add_child(_party)
+	# fg_<area>.png, if there is one: a layer drawn in front of the party (the main office's front desk)
+	_fg = Sprite2D.new()
+	_fg.centered = false
+	_fg.scale = Vector2.ONE * SCALE
+	_fg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_fg)
 	_camera = Camera2D.new()
 	_camera.limit_left = 0
 	_camera.limit_top = 0
@@ -195,6 +202,8 @@ func _enter_area(id: String, x: float) -> void:
 		player.controllable = not busy
 	var width := float(area["width"])
 	_bg.texture = load("res://assets/gssm/bg_%s.png" % id)
+	var fg_path := "res://assets/gssm/fg_%s.png" % id
+	_fg.texture = load(fg_path) if ResourceLoader.exists(fg_path) else null
 	_camera.limit_right = int(width)
 	player.min_x = 50.0
 	player.max_x = width - 50.0
