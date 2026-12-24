@@ -183,10 +183,14 @@ rect(670, CEIL + 13, 698, CEIL + 24, (24, 128, 140))                  # the teal
 rect(670, CEIL + 13, 698, CEIL + 14, (60, 170, 180))
 for k in range(6):
     px(696 - k % 2, CEIL + 24 + k, (24, 128, 140))
-rect(634, 56, 656, 96, (100, 72, 46))                                 # display case, wood
-rect(636, 58, 654, 80, (120, 146, 160))                               # glass
-for gy in (66, 73):
-    rect(636, gy, 654, gy + 1, (180, 190, 196))
+# the office doorway (0:20 in the tour): a glass-panelled door standing open on a yellow room
+rect(632, 48, 658, FLOOR_Y, (84, 84, 88))                             # frame
+rect(634, 50, 656, FLOOR_Y, (214, 196, 96))                           # the yellow office inside
+rect(634, 50, 640, FLOOR_Y, (150, 160, 150))                          # the door, swung open, edge on
+rect(635, 56, 639, 80, (170, 190, 196))
+rect(646, 96, 656, 104, (60, 60, 66))                                 # a chair in there
+rect(646, 104, 647, FLOOR_Y, (40, 40, 44))
+rect(655, 104, 656, FLOOR_Y, (40, 40, 44))
 rect(680, 84, 704, FLOOR_Y, (92, 64, 40))                             # front desk
 rect(680, 82, 704, 85, (36, 44, 70))
 for x in range(684, 704, 8):
