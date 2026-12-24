@@ -486,7 +486,11 @@ for x in range(DA, DB_):
     light[int(wy(x, BY1)) - 1, mx(x)] = 0.6
     light[int(wy(x, BY1)), mx(x)] = 0.25
 # the patch on the floor: a long thin streak running from near the door down-left across the tile
-PATCH = [(207, 123), (198, 123), (112, 140), (128, 140)]               # (x, y) corners, near the door first
+# laid along the torch's own axis (worked out from its sprite at TORCH_AT: through (134.6, 137.7) at 15.2 degrees),
+# so the torch lies right in it (Martin); narrow at the door, wider by the time it reaches the torch
+_ly = lambda x: 137.7 - 0.2725 * (x - 134.6)
+NEAR, FAR = 204, 117
+PATCH = [(NEAR, _ly(NEAR) - 2.5), (FAR, _ly(FAR) - 5.5), (FAR, _ly(FAR) + 5.5), (NEAR, _ly(NEAR) + 2.5)]
 def inside(poly, x, y):
     n, c = len(poly), np.zeros_like(x, bool)
     for i in range(n):
@@ -499,14 +503,14 @@ patch = inside(PATCH, xx, yy).astype(np.float32)
 for _ in range(2):
     pp = np.pad(patch, 1, mode="edge")
     patch = sum(pp[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
-t_along = np.clip((206 - xx) / 90.0, 0, 1)                             # dimmer the further it falls
+t_along = np.clip((NEAR - xx) / 100.0, 0, 1)                             # dimmer the further it falls
 light = np.maximum(light, patch * (0.78 - 0.28 * t_along))
 # the beam through the air, slit to streak: faint, a little dust in it
 sx0, sx1 = mx(SLIT[1] - 1), mx(SLIT[0])
 sy0, sy1 = wy(SLIT[0], SLIT[2]), wy(SLIT[0], SLIT[3])
-beam = inside([(sx0, sy0), (sx1 + 1, sy0), (128, 140), (112, 140)], xx, yy) & (yy < 140)   # the slit's top edge falls furthest
-beam |= inside([(sx0, sy1), (sx1 + 1, sy1), (207, 123), (198, 123)], xx, yy)
-beam |= inside([(sx0, sy0), (sx0, sy1), (198, 123), (112, 140)], xx, yy)
+beam = inside([(sx0, sy0), (sx1 + 1, sy0), PATCH[2], PATCH[1]], xx, yy)   # the slit's top edge falls furthest
+beam |= inside([(sx0, sy1), (sx1 + 1, sy1), PATCH[3], PATCH[0]], xx, yy)
+beam |= inside([(sx0, sy0), (sx0, sy1), PATCH[0], PATCH[1]], xx, yy)
 drng = np.random.default_rng(3)
 dust = (drng.random((H, W)) < 0.03) * 0.06
 light = np.maximum(light, beam * (0.05 + dust))
