@@ -221,7 +221,7 @@
 		},
 		"nurse_office": {
 			"name": "NURSE'S OFFICE", "width": 1024, "bounds": [112, 912], "map": [0.24, 0.32],
-			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Out is the glowing right edge, where the wall is cut off. Every line here is a placeholder for the story thread.",
+			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Out is the open door in the right wall: the glowing right edge, as in the side office (an at_door glow would spill into the black bar). Every line here is a placeholder for the story thread.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 960, "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
 				{"id": "desk", "kind": "inspect", "x": 724, "label": "DESK",

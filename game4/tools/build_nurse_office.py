@@ -1,5 +1,5 @@
 """Draws assets/gssm/bg_nurse_office.png: the nurse's office off the Vishnu hallway, 256 x 150 pixel art
-(shown 4x, 1024 wide). The way back out to the hallway is off its right edge, where the wall is cut off (the game's glowing blue exit).
+(shown 4x, 1024 wide). The way back out to the hallway is the open door in its right wall (the game's glowing blue exit).
 
 Martin: a small room with nurse stuff. A bed, a little curtain, the desk, a jar with peppermints in it, and a
 metal drawer next to the bed. Nurse theme, but a SCHOOL nurse's room, not too professional like a hospital.
@@ -81,9 +81,7 @@ def wy(x, y):
 
 
 def side(x):
-    """Only one side wall: the other side (left here, the right once mirrored) is cut off, the way in and out
-    (Martin), so the back wall runs right off that edge, where the game's glowing exit is."""
-    return x >= BX1
+    return x < BX0 or x >= BX1
 
 
 # ------------------------------------------------------------------ ceiling: drop-ceiling panels running back
@@ -364,6 +362,36 @@ for x in range(CU0, CU1):
         if img[y, x, 2] > 120:
             img[y, x] = (img[y, x] * (0.78 + 0.02 * (CUB - y))).astype(np.int16)
 
+# ------------------------------------------------------------------ the door: the way in and out, in the side wall (Martin), open,
+# the dark hallway beyond. Drawn on the left wall here, so it ends up on the right once mirrored. The door
+# itself, the same wooden door as from the hallway side (narrow window, cross), stands open against the wall.
+DA, DB_, DTOP = 31, 47, 50                                             # opening columns, top height (back-wall units)
+HALL = (58, 56, 52)
+for x in range(DA, DB_):
+    top, bot = int(wy(x, DTOP)), int(wy(x, BY1))
+    rect(x, top, x + 1, bot, HALL)                                      # the hallway across, in the dark
+    rect(x, int(wy(x, BY1 - 14)), x + 1, bot, (78, 74, 66))            # its floor
+    rect(x, int(wy(x, 64)), x + 1, int(wy(x, 66)), (70, 66, 60))       # far wall trim
+for x in range(DB_ - 2, DB_):                                          # the inside of the jamb, on the far side
+    rect(x, int(wy(x, DTOP)), x + 1, int(wy(x, BY1)), (126, 112, 88))
+for x in range(DA - 2, DB_ + 1):                                       # the frame, along the top
+    rect(x, int(wy(x, DTOP - 2)), x + 1, int(wy(x, DTOP)), (110, 96, 74))
+rect(DA - 2, int(wy(DA - 2, DTOP - 2)), DA, int(wy(DA - 2, BY1)), (110, 96, 74))   # near side of the frame
+for x in range(DB_ + 1, DB_ + 12):                                     # the door, swung open flat against the wall
+    top, bot = int(wy(x, DTOP + 1)), int(wy(x, BY1 - 1))
+    rect(x, top, x + 1, bot, (142, 84, 50))
+    if x % 3 == 0:
+        rect(x, int(wy(x, 92)), x + 1, bot, (120, 70, 42))             # the grooves low on it
+for x in range(DB_ + 3, DB_ + 5):                                      # its narrow window
+    rect(x, int(wy(x, 56)), x + 1, int(wy(x, 76)), (30, 34, 36))
+for x in range(DB_ + 7, DB_ + 10):                                     # the cross on it, as on the hallway side
+    rect(x, int(wy(x, 60)), x + 1, int(wy(x, 61)), (96, 54, 36))
+rect(DB_ + 8, int(wy(DB_ + 8, 58)), DB_ + 9, int(wy(DB_ + 8, 63)), (96, 54, 36))
+rect(DB_ + 11, int(wy(DB_ + 11, DTOP + 1)), DB_ + 12, int(wy(DB_ + 11, BY1 - 1)), (96, 58, 36))   # its edge
+for x in range(DA, DB_):                                               # a little light falling in on the tile
+    for y in range(int(wy(x, BY1)), min(H, int(wy(x, BY1)) + 6)):
+        img[y, x] = np.clip(img[y, x] * 1.06, 0, 255)
+
 # ------------------------------------------------------------------ the light: only the window, falling down-right across the floor
 lk = np.ones((H, W), np.float32) * 0.78
 yy, xx = np.mgrid[0:H, 0:W]
@@ -399,7 +427,6 @@ def stain(x, y0, w, ln):
 
 stain(140, BY0, 4, 36)                                                 # leaks down the back wall
 stain(186, BY0, 3, 26)
-stain(46, BY0, 3, 22)
 # a hole in the ceiling over the middle, wires hanging, and the tile that fell lies on the floor
 for x in range(120, 138):
     top_ = drnd.randint(1, 3); bot_ = 16 - drnd.randint(0, 3)
