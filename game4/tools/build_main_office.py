@@ -520,6 +520,100 @@ _dd.rectangle([WX1 - 12, WY0 + 14, WX1 - 4, WY0 + 22], fill=(170, 160, 120))  # 
 _dd.line([(WX0 + 30, WY0 + 1), (WX0 + 38, WY1 - 2)], fill=(214, 216, 210))  # glass sheen
 _dd.line([(WX1 - 30, WY0 + 1), (WX1 - 24, WY1 - 2)], fill=(214, 216, 210))
 img[:] = np.array(_l, dtype=np.int16)
+# the girls'-side block is the security guards' office: all glass in a steel frame, a hard steel door on its
+# side wall (facing in) with a 3D keypad beside it; inside, a badge on the wall and a gun safe behind the desk.
+# Drawn here in the boys' side coordinates on a copy, then mirrored across onto the girls' side.
+_sec = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+_sd = _ID.Draw(_sec)
+STEEL, STEEL_D, STEEL_L = (150, 156, 164), (92, 96, 104), (196, 202, 208)
+# inside the glass: the guards' room
+_in = Image.new("RGB", (W, H), (132, 138, 142))
+_id = _ID.Draw(_in)
+_id.rectangle([0, FLOOR_Y + 2, W, H], fill=(104, 106, 108))           # its floor
+_id.rectangle([0, FLOOR_Y - 1, W, FLOOR_Y + 1], fill=(90, 92, 96))    # skirting
+for yy in range(FLOOR_Y + 5, H, 4):
+    _id.line([(0, yy), (W, yy)], fill=(96, 98, 100))
+# CCTV monitors on the back wall, all dead
+for i, mx in enumerate((OB0 + 10, OB0 + 26)):
+    _id.rectangle([mx, 34, mx + 13, 44], fill=(34, 36, 40)); _id.rectangle([mx + 1, 35, mx + 12, 43], fill=(48, 54, 60))
+    _id.line([(mx + 2, 36), (mx + 5, 36)], fill=(70, 78, 86))
+_id.rectangle([OB0 + 8, 46, OB0 + 41, 47], fill=(80, 82, 86))         # their shelf
+# the badge: a gold shield on a dark wood plaque
+bxp = OB0 + 52
+_id.rectangle([bxp - 2, 28, bxp + 17, 52], fill=(70, 46, 30)); _id.rectangle([bxp - 2, 28, bxp + 17, 28], fill=(104, 72, 48))
+_id.polygon([(bxp + 2, 32), (bxp + 13, 32), (bxp + 15, 38), (bxp + 13, 44), (bxp + 8, 49), (bxp + 7, 49), (bxp + 2, 44), (bxp, 38)], fill=(236, 190, 56))
+_id.polygon([(bxp + 7, 35), (bxp + 9, 39), (bxp + 13, 39), (bxp + 10, 42), (bxp + 11, 46), (bxp + 7, 43), (bxp + 4, 46), (bxp + 5, 42), (bxp + 2, 39), (bxp + 6, 39)], fill=(255, 228, 120))
+_id.point([(bxp + 7, 40), (bxp + 8, 40)], fill=(176, 130, 30))
+_id.line([(bxp + 2, 32), (bxp + 13, 32)], fill=(255, 236, 150))# the gun safe: a tall dark steel box against the back wall, dial and handle on its door
+gx0, gx1, gtop = OB0 + 66, OB0 + 86, 40
+_id.polygon([(gx1, gtop), (gx1 + 4, gtop - 3), (gx1 + 4, FLOOR_Y - 2), (gx1, FLOOR_Y + 1)], fill=(42, 44, 50))   # side
+_id.polygon([(gx0, gtop), (gx0 + 4, gtop - 3), (gx1 + 4, gtop - 3), (gx1, gtop)], fill=(84, 88, 96))             # top
+_id.rectangle([gx0, gtop, gx1, FLOOR_Y + 1], fill=(58, 62, 70))
+_id.rectangle([gx0 + 2, gtop + 2, gx1 - 2, FLOOR_Y - 1], fill=(66, 70, 78))
+_id.ellipse([gx0 + 7, gtop + 14, gx0 + 13, gtop + 20], fill=(170, 172, 176)); _id.point([(gx0 + 10, gtop + 15)], fill=(40, 40, 44))
+for k in range(3):                                                     # its spoked handle
+    _id.line([(gx0 + 10, gtop + 26), (gx0 + 10 + (k - 1) * 4, gtop + 30 - abs(k - 1) * 4)], fill=(176, 178, 182))
+_id.line([(gx0 + 4, gtop + 10), (gx0 + 4, FLOOR_Y - 8)], fill=(48, 50, 56))   # hinge edge
+# the desk in front of it: a steel desk, its top and front, a radio and a logbook on it
+dx0, dx1, dtop = OB0 + 46, OB0 + 96, FLOOR_Y - 10
+_id.polygon([(dx0, dtop), (dx0 + 4, dtop - 4), (dx1 + 4, dtop - 4), (dx1, dtop)], fill=(150, 154, 160))
+_id.polygon([(dx1, dtop), (dx1 + 4, dtop - 4), (dx1 + 4, FLOOR_Y + 6), (dx1, FLOOR_Y + 10)], fill=(70, 74, 82))
+_id.rectangle([dx0, dtop, dx1, FLOOR_Y + 10], fill=(96, 102, 112))
+_id.rectangle([dx0 + 3, dtop + 3, dx1 - 3, dtop + 6], fill=(84, 90, 100))
+_id.rectangle([dx0 + 8, dtop - 8, dx0 + 12, dtop - 3], fill=(30, 30, 34)); _id.line([(dx0 + 11, dtop - 13), (dx0 + 11, dtop - 8)], fill=(30, 30, 34))
+_id.rectangle([dx0 + 20, dtop - 4, dx0 + 30, dtop - 3], fill=(40, 60, 110))
+_id.rectangle([dx0 + 34, dtop - 6, dx0 + 40, dtop - 3], fill=(200, 196, 186))   # a coffee cup... and papers
+# the guard's chair, pushed back, in front of the desk
+_id.rectangle([OB0 + 22, FLOOR_Y - 18, OB0 + 30, FLOOR_Y], fill=(34, 34, 40))
+_id.rectangle([OB0 + 20, FLOOR_Y, OB0 + 32, FLOOR_Y + 3], fill=(40, 40, 46))
+_id.line([(OB0 + 26, FLOOR_Y + 3), (OB0 + 26, FLOOR_Y + 8)], fill=(28, 28, 32))
+# the glass: everything inside seen through a faint blue-grey tint
+_ia = np.array(_in, dtype=np.float32) * 0.86 + np.array([170, 196, 212], np.float32) * 0.14
+_in = Image.fromarray(np.clip(_ia, 0, 255).astype(np.uint8))
+_gm = Image.new("L", (W, H), 0)
+GT, GB = OT + 8, OB_BOT - 8                                            # glass between the top rail and the kick plate
+_ID.Draw(_gm).rectangle([OB0, GT, OB1 - 1, GB - 1], fill=255)
+_sec.paste(_in, (0, 0), _gm)
+# the steel frame: head, sill, posts and mullions
+_sd.rectangle([OB0, OT, OB1 - 1, GT - 1], fill=STEEL); _sd.line([(OB0, OT), (OB1 - 1, OT)], fill=STEEL_L)
+_sd.line([(OB0, GT - 1), (OB1 - 1, GT - 1)], fill=STEEL_D)
+_sd.rectangle([OB0, GB, OB1 - 1, OB_BOT - 1], fill=STEEL_D); _sd.line([(OB0, GB), (OB1 - 1, GB)], fill=STEEL_L)
+for mx in [OB0, OB0 + 32, OB0 + 64, OB1 - 3]:
+    _sd.rectangle([mx, OT, mx + 2, OB_BOT - 1], fill=STEEL)
+    _sd.line([(mx, GT), (mx, GB)], fill=STEEL_L); _sd.line([(mx + 2, GT), (mx + 2, GB)], fill=STEEL_D)
+_sd.rectangle([OB0, 66, OB1 - 1, 67], fill=STEEL)                      # a transom bar at desk height
+for sx in (OB0 + 12, OB0 + 44, OB0 + 76):                              # sheen on each pane
+    _sd.line([(sx, GT + 4), (sx + 8, GT + 26)], fill=(214, 224, 230))
+    _sd.line([(sx + 4, GT + 4), (sx + 10, GT + 16)], fill=(200, 212, 220))
+# the side wall facing in: steel, with the hard steel door and the keypad
+_sd.polygon([(OB1, OT), (WIN0, CEIL), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(128, 134, 142))
+_sd.polygon([(OB1, OB_BOT - 3), (WIN0, FLOOR_Y - 2), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(60, 64, 76))
+_sd.line([(OB1, OT), (OB1, OB_BOT - 1)], fill=STEEL_L)
+_sd.polygon([_sw(0.3, 0), _sw(0.94, 0), _sw(0.94, 0.78), _sw(0.3, 0.78)], fill=(70, 74, 82))     # heavy frame
+_sd.polygon([_sw(0.36, 0), _sw(0.9, 0), _sw(0.9, 0.74), _sw(0.36, 0.74)], fill=(112, 118, 126))  # the steel leaf
+_sd.polygon([_sw(0.36, 0.62), _sw(0.9, 0.62), _sw(0.9, 0.74), _sw(0.36, 0.74)], fill=(102, 108, 116))
+_sd.polygon([_sw(0.36, 0), _sw(0.9, 0), _sw(0.9, 0.12), _sw(0.36, 0.12)], fill=(92, 98, 106))   # kick plate
+for v in (0.16, 0.6, 0.7):                                             # rivets along its edges
+    for f in (0.42, 0.84):
+        x, y = _sw(f, v); _sd.point([(int(x), int(y))], fill=STEEL_L)
+_sd.polygon([_sw(0.4, 0.36), _sw(0.5, 0.36), _sw(0.5, 0.39), _sw(0.4, 0.39)], fill=(186, 190, 196))  # push bar
+_sd.polygon([_sw(0.4, 0.33), _sw(0.44, 0.33), _sw(0.44, 0.42), _sw(0.4, 0.42)], fill=(60, 62, 70))    # lock
+# the keypad: a solid box standing off the wall at the door's front side, buttons on its face
+kx, ky = _sw(0.14, 0.46)
+kx, ky = int(kx), int(ky)
+_sd.polygon([(kx - 1, ky - 12), (kx + 2, ky - 13), (kx + 2, ky), (kx - 1, ky + 1)], fill=(40, 42, 48))   # its edge, toward the front
+_sd.polygon([(kx - 1, ky - 12), (kx + 6, ky - 12), (kx + 8, ky - 13), (kx + 2, ky - 13)], fill=(96, 100, 108))  # its top
+_sd.rectangle([kx + 2, ky - 12, kx + 8, ky], fill=(58, 62, 70))       # its face
+_sd.rectangle([kx + 3, ky - 11, kx + 7, ky - 9], fill=(60, 110, 90))  # a little screen
+for r in range(4):
+    for cc in range(3):
+        _sd.point([(kx + 3 + cc * 2, ky - 7 + r * 2)], fill=(186, 190, 196))
+_sd.point([(kx + 7, ky - 12)], fill=(220, 50, 40))                     # red light: locked
+_sd.line([(kx + 9, ky - 12), (kx + 9, ky)], fill=(30, 32, 36))         # its shadow on the wall
+# mirror the whole block across onto the girls' side
+_sa = np.array(_sec, dtype=np.int16)
+for bx in range(OB0, WIN0):
+    img[:, GIRLS0 + BOYS1 - 1 - bx] = _sa[:, bx]
 front_pillar(598, 10)
 rect(488, CEIL + 4, 496, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
 px(492, CEIL + 7, (30, 30, 34)); px(492, CEIL + 6, (30, 30, 34)); px(493, CEIL + 8, (30, 30, 34))
