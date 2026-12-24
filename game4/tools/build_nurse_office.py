@@ -1,5 +1,5 @@
 """Draws assets/gssm/bg_nurse_office.png: the nurse's office off the Vishnu hallway, 256 x 150 pixel art
-(shown 4x, 1024 wide). The way back out to the hallway is off its left edge (the game's glowing blue exit).
+(shown 4x, 1024 wide). The way back out to the hallway is off its right edge, where the wall is cut off (the game's glowing blue exit).
 
 Martin: a small room with nurse stuff. A bed, a little curtain, the desk, a jar with peppermints in it, and a
 metal drawer next to the bed. Nurse theme, but a SCHOOL nurse's room, not too professional like a hospital.
@@ -81,7 +81,9 @@ def wy(x, y):
 
 
 def side(x):
-    return x < BX0 or x >= BX1
+    """Only one side wall: the other side (left here, the right once mirrored) is cut off, the way in and out
+    (Martin), so the back wall runs right off that edge, where the game's glowing exit is."""
+    return x >= BX1
 
 
 # ------------------------------------------------------------------ ceiling: drop-ceiling panels running back
@@ -143,7 +145,6 @@ for x in range(W):
     sk0 = wy(x, BY1 - 3) if side(x) else BY1 - 3
     for y in range(max(0, int(sk0)), min(H, int(bot))):
         img[y, x] = [int(c * k) for c in (66, 70, 70)]
-rect(BX0, BY0, BX0 + 1, BY1, (130, 140, 122))                          # the back corners
 rect(BX1 - 1, BY0, BX1, BY1, (120, 130, 114))
 for _ in range(700):                                                   # old paint, uneven
     x, y = rnd.randrange(W), rnd.randrange(0, H)
@@ -198,17 +199,18 @@ px(127, 64, (240, 240, 240)); px(126, 66, (240, 240, 240))
 # a corner of the handwashing poster has come off and curled
 rect(131, 66, 133, 68, (96, 120, 116)); px(132, 66, (190, 196, 200)); px(131, 67, (190, 196, 200))
 
-# the eye chart, on the left side wall: rows of letters too small to read, smaller down the chart
-side_quad(36, 52, 54, 84, (220, 218, 206))
-for x in range(36, 52):
-    t = (x - 36) / 16
+# the eye chart, on the side wall by the bed (drawn on the right here, so it ends up on the left wall, Martin):
+# rows of letters too small to read, smaller down the chart
+EX0, EX1 = 199, 214
+side_quad(EX0, EX1, 54, 84, (220, 218, 206))
+for x in range(EX0, EX1):
     for r_, (ya, step) in enumerate(((57, 4), (62, 3), (66, 2), (70, 2), (73, 2), (76, 2), (79, 2))):
-        if (x - 37) % step == 0 and 38 <= x <= 50 - r_ // 2:
+        if (x - EX0 - 1) % step == 0 and EX0 + 2 <= x <= EX1 - 2 - r_ // 2:
             y = wy(x, ya)
             px(x, y, (40, 40, 44))
             if r_ < 2:
                 px(x, y + 1, (40, 40, 44))
-    if x in (36, 51):
+    if x in (EX0, EX1 - 1):
         rect(x, wy(x, 54), x + 1, wy(x, 84), (160, 160, 150))
 
 # a wall clock, stopped
@@ -338,7 +340,7 @@ TRACK_Y = 38
 rect(150, TRACK_Y, RX1, TRACK_Y + 1, (176, 178, 180)); rect(150, TRACK_Y + 1, RX1, TRACK_Y + 2, (120, 122, 126))
 for hx in range(152, RX1, 4):                                          # empty hooks along the open part
     px(hx, TRACK_Y + 2, (150, 152, 156))
-CU0, CU1, CUB = 210, RX1, 117                                          # the drawn part
+CU0, CU1, CUB = 216, RX1, 117                                          # the drawn part
 STRIPE = [(150, 186, 196), (198, 214, 206), (150, 186, 196), (226, 220, 170)]
 for x in range(CU0, CU1):
     fold = 0.82 + 0.18 * np.sin((x - CU0) * 1.1)                       # gathered folds catch the light
@@ -354,8 +356,8 @@ for x in range(CU0, CU1, 2):
 # a tear and a hanging flap
 for y in range(76, 94):
     w = 1 + (y - 76) // 6
-    rect(218, y, 218 + w, y + 1, (62, 72, 74))
-line(220, 93, 223, 104, (170, 196, 200))
+    rect(221, y, 221 + w, y + 1, (62, 72, 74))
+line(222, 93, 224, 104, (170, 196, 200))
 # stained and dirty along the hem
 for x in range(CU0, CU1):
     for y in range(CUB - 10, CUB + 2):
@@ -367,7 +369,6 @@ lk = np.ones((H, W), np.float32) * 0.78
 yy, xx = np.mgrid[0:H, 0:W]
 d_mid = np.hypot((xx - 128) / 120.0, (yy - 96) / 80.0)
 lk += 0.2 * np.clip(1 - d_mid, 0, 1)
-lk[:, :RX0 + 20] *= np.linspace(0.84, 1.0, RX0 + 20)[None, :]
 lk[:, RX1 - 30:RX1] *= np.linspace(1.0, 0.84, 30)[None, :]
 
 # ------------------------------------------------------------------ decay
@@ -398,7 +399,7 @@ def stain(x, y0, w, ln):
 
 stain(140, BY0, 4, 36)                                                 # leaks down the back wall
 stain(186, BY0, 3, 26)
-stain(46, int(wy(46, BY0)), 3, 22)
+stain(46, BY0, 3, 22)
 # a hole in the ceiling over the middle, wires hanging, and the tile that fell lies on the floor
 for x in range(120, 138):
     top_ = drnd.randint(1, 3); bot_ = 16 - drnd.randint(0, 3)
