@@ -275,13 +275,16 @@
 			]
 		},
 		"godwin_class": {
-			"name": "GODWIN'S CLASSROOM", "width": 1024, "room": "classroom", "map": [0.68, 0.6],
+			"name": "DR. GODWIN'S SHOP", "width": 1024, "room": "classroom", "map": [0.68, 0.6], "bounds": [112, 912],
+			"_about": "Dr. Godwin's physics classroom, turned into his shop (tools/build_godwin_shop.py). A black lab bench is the counter, steel shelves of goods either side, the whiteboards behind with a giant I <3 Physics! sticker over them (Martin's photo), the desks heaped in the front-right corner. Lit by a camping lantern on the counter. Out is the door in the left wall.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:godwin_door"},
-				{"id": "chalk", "kind": "inspect", "x": 600, "label": "CHALKBOARD",
-					"lines": [["player", "Godwin's chalkboard. Half the board is burnt away."]]},
-				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "GODWIN'S DESK", "items": [["Silver", 6]],
-					"lines": [["player", "A drawer in Godwin's desk is still locked... Got it open. [b]6 Silver Coins[/b]!"]]}
+				{"id": "counter", "kind": "inspect", "x": 470, "label": "COUNTER",
+					"lines": [["player", "[PLACEHOLDER: Godwin's shop. Buying isn't built yet.]"]]},
+				{"id": "whiteboard", "kind": "inspect", "x": 600, "label": "WHITEBOARD",
+					"lines": [["player", "[PLACEHOLDER: Martin's line. Godwin's notes are still up, under that giant sticker.]"]]},
+				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "STUDENT DESKS", "items": [["Silver", 6]],
+					"lines": [["player", "Something's wedged in one of these desks... Got it out. [b]6 Silver Coins[/b]!"]]}
 			]
 		},
 		"greyson_room": {
