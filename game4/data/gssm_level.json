@@ -192,7 +192,7 @@
 		"side_office": {
 			"name": "OFFICE", "width": 1024, "min_x": 300, "map": [0.45, 0.2],
 			"things": [
-				{"id": "door", "kind": "door", "x": 948, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:office_door"}
+				{"id": "door", "kind": "door", "x": 900, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:office_door"}
 			]
 		},
 		"volley_shop": {

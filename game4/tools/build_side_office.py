@@ -1,5 +1,5 @@
 """Draws assets/gssm/bg_side_office.png: the small office on the boys' side of the main office lobby,
-256 x 150 pixel art (shown 4x, 1024 wide). You walk in through the doorway in its right-hand wall.
+256 x 150 pixel art (shown 4x, 1024 wide). The way out is off its right edge (the game's glowing blue exit).
 
 Martin: it follows the lobby outside (pale blue walls, the royal-blue band, white ceiling panels, glossy white
 tile, the same grime and decay), it's small, and it holds only a desk and a chair. Someone shot themself here:
@@ -18,7 +18,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 256, 150
 VX, VY = 128, 70                       # vanishing point
-BX0, BX1, BY0, BY1 = 40, 216, 44, 112   # (Martin: a lower ceiling)  # the back wall
+BX0, BX1, BY0, BY1 = 40, W, 44, 112    # (Martin: a lower ceiling)  # the back wall
 rnd = random.Random(61)
 nrng = np.random.default_rng(61)
 img = np.zeros((H, W, 3), np.int16)
@@ -110,7 +110,7 @@ for x in range(W):
     sk0 = wy(x, BY1 - 3) if side(x) else BY1 - 3
     for y in range(max(0, int(sk0)), min(H, int(bot))):
         img[y, x] = [int(c * k) for c in (60, 64, 80)]
-for x, c in ((BX0, (120, 140, 160)), (BX1 - 1, (170, 190, 210))):     # the back corners
+for x, c in ((BX0, (120, 140, 160)),):                                 # the back corner (no right wall)
     rect(x, BY0, x + 1, BY1, c)
 for _ in range(600):
     x, y = rnd.randrange(W), rnd.randrange(0, H)
@@ -217,27 +217,7 @@ for i in range(60):
 rect(24, 134, 31, 136, (34, 34, 38)); rect(24, 136, 26, 138, (34, 34, 38)); px(30, 134, (70, 70, 74))
 
 _blood = np.any(img != _pre_blood, axis=2)                             # kept out of the palette squeeze
-# ------------------------------------------------------------------ the way out: a short wall standing in at the party's depth on the right,
-# its doorway onto the lobby the party's own size, its sill on their floor line (Martin)
-NW0, NWT, NWB = 220, int(VY + (BY0 - VY) * 1.43), 132                  # the wall's left edge, its top (the ceiling there), its foot
-DO0, DO1, DOT = 228, 246, 80                                           # the doorway
-rect(NW0, NWT, W, NWB, (148, 174, 198))
-rect(NW0, NWT, W, NWT + 20, ROYAL)
-rect(NW0, NWT + 20, W, NWT + 21, (60, 80, 170))
-rect(NW0, NWB - 4, W, NWB, (60, 64, 80))
-rect(NW0, NWT, NW0 + 2, NWB, (108, 128, 148))                          # its edge, the wall's thickness
-rect(NW0 + 2, NWT, NW0 + 3, NWB, (128, 150, 172))
-rect(NW0, NWT - 1, W, NWT, (176, 176, 170))
-rect(DO0 - 2, DOT - 2, DO1 + 2, NWB, (112, 116, 122))                  # the steel frame
-rect(DO0, DOT, DO1, NWB, (176, 196, 214))                              # the lobby, lit, beyond
-rect(DO0, DOT + 4, DO1, DOT + 10, (40, 62, 166))                       # its royal band, across the way
-rect(DO0, NWB - 10, DO1, NWB, (214, 214, 210))                         # its floor
-rect(DO0, DOT, DO1, DOT + 1, (90, 94, 100))
-rect(DO0 - 3, NWB, DO1 + 3, NWB + 2, (150, 150, 146))                  # the sill's shadow on the tile
-for _ in range(80):
-    x, y = rnd.randrange(NW0, W), rnd.randrange(NWT, NWB)
-    if not (DO0 - 2 <= x < DO1 + 2 and y >= DOT - 2):
-        shade(x, y, x + 1, y + rnd.randrange(2, 6), rnd.uniform(0.93, 1.02))
+# the way out is off the right edge of the screen: the game's glowing blue exit there (Martin), so no right wall
 
 # ------------------------------------------------------------------ decay, as in the lobby
 drnd = random.Random(404)
@@ -266,7 +246,7 @@ def stain(x, y0, w, ln):
 
 
 stain(180, BY0, 4, 40)                                                 # a leak down the back wall
-stain(238, NWT, 4, 30)
+stain(236, BY0, 4, 36)
 for x in range(160, 182):                                              # a hole in the ceiling, cables hanging out
     top_ = drnd.randint(2, 4); bot_ = 14 - drnd.randint(0, 3)
     rect(x, top_, x + 1, bot_, (40, 38, 36))
@@ -278,7 +258,7 @@ for c, (x0c, ln) in enumerate(((164, 14), (176, 22))):
         px(x0c + int(2 * np.sin(i / 4.0 + c)), 12 + i, (34, 34, 38))
 for _ in range(70):                                                    # bits of ceiling and plaster on the floor
     x = int(drnd.gauss(172, 18)); y = int(drnd.gauss(BY1 + 10, 4))
-    if BY1 + 1 <= y < H - 10 and x < NW0 - 2 and not (DX0 - 2 <= x < DX1 + 2 and y < DB + 3):
+    if BY1 + 1 <= y < H - 10 and not (DX0 - 2 <= x < DX1 + 2 and y < DB + 3):
         w, h = drnd.randint(1, 3), 1
         rect(x, y, x + w, y + h, drnd.choice([(204, 202, 194), (184, 182, 174), (150, 146, 140), (110, 108, 104)]))
         rect(x, y + h, x + w, y + h + 1, (96, 94, 90))
