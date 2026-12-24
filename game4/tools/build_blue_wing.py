@@ -1243,6 +1243,50 @@ def blue_room_west():
         if i % 2 == 0:
             slab(c, x0 + 1, tread_y(i) - RISE + 1, r.randint(6, 10), r.randint(3, 5), r.uniform(-0.6, 0.6),
                  r.choice(["tile", "concrete", "wall", "band"]), 0.92, lambda x, y: True, jag=0.5)
+    # ---- the stairwell wall: it stands forward of the back wall and hides the flight, except through its
+    # open doorway (the way you'd normally go up); you see its right side in perspective. Rubble on it.
+    WL, WR, WB, WT = 24, 76, FLOOR_Y + 6, CEIL + 5       # face, left to right; its foot sits nearer us
+    DL, DR, DTOP = 40, 62, 52                            # the doorway in it
+    FACE, SIDE = (162, 190, 214), (112, 136, 162)
+    for x in range(WL, WR):
+        for y in range(WT, WB):
+            if DL <= x < DR and y >= DTOP:
+                continue                                 # through the doorway: the stairs
+            c.px(x, y, FACE)
+    for _ in range(260):
+        x, y = r.randrange(WL, WR), r.randrange(WT, WB)
+        if not (DL <= x < DR and y >= DTOP):
+            c.shade(x, y, x + 1, y + r.randrange(2, 5), r.uniform(0.94, 1.04))
+    for i in range(6):                                   # its right side, going back to the back wall
+        c.line(WR + i, WT + i // 2, WR + i, WB - i, SIDE if i < 5 else (90, 110, 132))
+    c.rect(WL, WB - 4, WR, WB, (32, 40, 86))              # baseboard
+    for i in range(6):
+        c.line(WR + i, WB - 4 - i, WR + i, WB - i, (24, 30, 66))
+    c.rect(WL, WT, WR + 6, WT + 1, (120, 144, 166))       # under the bulkhead
+    c.rect(DL - 2, DTOP - 2, DR + 2, DTOP, (200, 204, 206))   # the opening's casing
+    c.rect(DL - 2, DTOP, DL, WB, (200, 204, 206))
+    c.rect(DR, DTOP, DR + 2, WB, (176, 180, 184))
+    c.rect(DL, DTOP, DL + 3, WB, (96, 118, 144))           # inside of the jamb: the wall's thickness
+    c.rect(DL, DTOP, DR, DTOP + 2, (80, 100, 124))         # and the head
+    # damage: cracks, a hole punched through to the studs, the corner broken off
+    x, y = WL + 4, WT + 6
+    while y < DTOP + 10:
+        c.px(x, y, (90, 104, 120)); y += 1; x += r.choice([0, 1, 1, -1])
+    c.rect(WR - 14, 30, WR - 4, 42, (54, 52, 50))
+    for sx_ in (WR - 12, WR - 7):
+        c.rect(sx_, 30, sx_ + 2, 42, (150, 120, 80))
+    for k in range(6):
+        c.px(WR - 15 + k % 2, 30 + k * 2, GYPSUM); c.px(WR - 4 - k % 2, 31 + k * 2, GYPSUM)
+    # rubble: heaped in the doorway and banked against the wall's foot, drifts on the casing
+    dheap = lambda x: int(WB + 1 - 22 * np.clip(1 - abs(x - (DL + DR) / 2) / 20, 0, 1) ** 0.7)
+    dirt_fill(DL - 10, DR + 12, dheap, WB + 3, 0.8)
+    pieces(12, DL - 10, DR + 12, dheap, WB + 3, ["tile", "concrete", "wall", "band", "brick"], 0.9)
+    wfoot = lambda x: int(WB + 1 - 7 * np.clip(1 - abs(x - 50) / 30, 0, 1))
+    dirt_fill(WL - 2, WR + 6, wfoot, WB + 2, 0.78)
+    for _ in range(30):
+        x = r.randint(DL - 3, DR + 2)
+        c.px(x, DTOP - 3, r.choice([(150, 146, 136), (128, 124, 116)]))
+
     # ---- the door to the offices, at the far left end, and the whole left end buried
     O0, O1, OT = 3, 23, 46
     c.rect(O0 - 2, OT - 2, O1 + 2, FLOOR_Y, (110, 76, 46))                          # frame, wood
