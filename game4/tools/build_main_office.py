@@ -472,12 +472,12 @@ def frect(x0, y0, x1, y1, col):
 import sys as _sys
 _sys.path.insert(0, str(ROOT / "tools"))
 import build_gssm_courtyard_painted as _court
-_court.PILE_W = 116
+_court.PILE_W = 104
 _pile = _court.pixel_pile()
 
-TOP, FACE = 116, 122                                                   # its top surface, then the front (cut off)
+TOP, FACE = 118, 124                                                   # its top surface, then the front (cut off)
 HALF, SIDE = 46, 14                                                    # front half-width, angled end width
-PB = FACE + 5                                                          # where the pile's base sits, behind the front
+PB = 142                                                                # the heap sinks behind the front so heads show over it
 _pa = np.array(_pile, np.int16)
 py0, px0 = PB - _pile.height, MIDC - _pile.width // 2
 for y in range(_pile.height):
