@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H = 560, 150                                                        # wide enough that the two dorm sides mirror each other
+W, H = 608, 150                                                        # wide enough that the two dorm sides mirror each other
 CEIL, FLOOR_Y = 16, 112
 rnd = random.Random(20)
 nrng = np.random.default_rng(20)
@@ -81,10 +81,10 @@ GLASS = (226, 234, 232)
 # with the front doors in it (centre), the window onto the GIRLS' elevator lobby (right). The front desk
 # stands in the middle of the floor in front of the big window: it's drawn on its own layer
 # (fg_rotunda.png) in front of the party, so they walk behind it.
-BOYS0, BOYS1 = 16, 203                                # runs right up to the back hallway's cage
-WIN0 = 98                                                              # the elevator window starts here; a small office before it
-MID0, MID1 = 200, 360
-GIRLS0, GIRLS1 = 357, 544
+BOYS0, BOYS1 = 16, 227                                # runs right up to the back hallway's cage
+WIN0 = 122                                                             # the elevator window starts here; a small office before it
+MID0, MID1 = 224, 384
+GIRLS0, GIRLS1 = 381, 592
 MIDC = (MID0 + MID1) // 2
 
 # ------------------------------------------------------------------ ceiling: white panels, a raised coffer over the middle
@@ -460,9 +460,9 @@ _dd.rectangle([WX1 - 10, WY1 - 5, WX1 - 8, WY1 - 1], fill=(60, 60, 64))
 _dd.line([(WX0 + 30, WY0 + 1), (WX0 + 34, WY1 - 2)], fill=(214, 216, 210))  # glass sheen
 img[:] = np.array(_l, dtype=np.int16)
 img[:, GIRLS0 - 0:GIRLS1 + 6] = img[:, BOYS0 - 6:BOYS1][:, ::-1]                   # the girls' side: the boys' side mirrored
-pilaster(550, 6)
-rect(464, CEIL + 4, 472, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
-px(468, CEIL + 7, (30, 30, 34)); px(468, CEIL + 6, (30, 30, 34)); px(469, CEIL + 8, (30, 30, 34))
+pilaster(598, 6)
+rect(488, CEIL + 4, 496, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
+px(492, CEIL + 7, (30, 30, 34)); px(492, CEIL + 6, (30, 30, 34)); px(493, CEIL + 8, (30, 30, 34))
 
 # ------------------------------------------------------------------ the pile, in the middle of the office
 PX = MIDC                                                              # drawn here only to be lifted into the desk

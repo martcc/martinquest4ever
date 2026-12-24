@@ -114,17 +114,17 @@
 			]
 		},
 		"rotunda": {
-			"name": "MAIN OFFICE", "width": 2240, "map": [0.5, 0.2],
+			"name": "MAIN OFFICE", "width": 2432, "map": [0.5, 0.2],
 			"things": [
 				{"id": "west_door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
-				{"id": "pile", "kind": "inspect", "x": 1080, "label": "ANOTHER PILE",
+				{"id": "pile", "kind": "inspect", "x": 1176, "label": "ANOTHER PILE",
 					"lines": [["player", "Another pile of bodies, right in the middle of the main office."]],
 					"check": {"skill": "investigation", "dc": 13,
 						"pass": [["player", "Something white is caught in the pile. A torn piece of a lab coat."], ["player", "[PLACEHOLDER hint that Martin did this. Still open in the story outline.]"]],
 						"fail": [["player", "Just bodies. I don't want to dig through that."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 1180, "label": "FRONT DOORS",
+				{"id": "front_doors", "kind": "blocked", "x": 1276, "label": "FRONT DOORS",
 					"lines": [["player", "The courtyard doors. The pile outside is holding them shut."]]},
-				{"id": "east_door", "kind": "door", "x": 2140, "edge": "right", "title": "EAST HALL", "label": "EAST HALL", "to": "east_hall:rotunda_door"}
+				{"id": "east_door", "kind": "door", "x": 2332, "edge": "right", "title": "EAST HALL", "label": "EAST HALL", "to": "east_hall:rotunda_door"}
 			]
 		},
 		"east_hall": {
