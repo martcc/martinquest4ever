@@ -1462,7 +1462,7 @@ func _nurse_fireball() -> void:
 		m.scripted = true
 		if m is Follower:
 			m.hold = true
-	var torch_x := 720.0
+	var torch_x := 552.0   # the torch decal's middle (gssm_level.json, nurse_office)
 	var dir := 1 if torch_x > san.position.x else -1
 	san.face(dir)
 	# The MANA bar over his head, draining while he charges.

@@ -474,7 +474,7 @@ print("wrote", dest)
 # ------------------------------------------------------------------ the dark (Martin): the room is pitch black but for the hallway's weak
 # daylight through the door's window slit, a thin beam slanting down onto the floor where the torch lies.
 # A black layer in front of the party ("front" decal), its alpha = how dark each pixel is, so the party is
-# dark too and lights up when they step into the beam. Gone once the torch is lit ("nurse/lit").
+# dark too and lights up when they step into the beam. It stays up: firelight cuts holes in it (dark_mask).
 # Worked out in the mirrored picture (door on the right).
 mx = lambda x: W - 1 - x                                               # pre-mirror column -> picture column
 light = np.zeros((H, W), np.float32)
@@ -486,7 +486,7 @@ for x in range(DA, DB_):
     light[int(wy(x, BY1)) - 1, mx(x)] = 0.6
     light[int(wy(x, BY1)), mx(x)] = 0.25
 # the patch on the floor: a long thin streak running from near the door down-left across the tile
-PATCH = [(207, 124), (198, 124), (158, 139), (172, 139)]               # (x, y) corners, near the door first
+PATCH = [(207, 123), (198, 123), (112, 140), (128, 140)]               # (x, y) corners, near the door first
 def inside(poly, x, y):
     n, c = len(poly), np.zeros_like(x, bool)
     for i in range(n):
@@ -499,35 +499,31 @@ patch = inside(PATCH, xx, yy).astype(np.float32)
 for _ in range(2):
     pp = np.pad(patch, 1, mode="edge")
     patch = sum(pp[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
-t_along = np.clip((206 - xx) / 46.0, 0, 1)                             # dimmer the further it falls
+t_along = np.clip((206 - xx) / 90.0, 0, 1)                             # dimmer the further it falls
 light = np.maximum(light, patch * (0.78 - 0.28 * t_along))
 # the beam through the air, slit to streak: faint, a little dust in it
 sx0, sx1 = mx(SLIT[1] - 1), mx(SLIT[0])
 sy0, sy1 = wy(SLIT[0], SLIT[2]), wy(SLIT[0], SLIT[3])
-beam = inside([(sx0, sy0), (sx1 + 1, sy0), (171, 139), (160, 139)], xx, yy) & (yy < 139)   # the slit's top edge falls furthest
-beam |= inside([(sx0, sy1), (sx1 + 1, sy1), (206, 125), (199, 125)], xx, yy)
-beam |= inside([(sx0, sy0), (sx0, sy1), (199, 125), (160, 139)], xx, yy)
+beam = inside([(sx0, sy0), (sx1 + 1, sy0), (128, 140), (112, 140)], xx, yy) & (yy < 140)   # the slit's top edge falls furthest
+beam |= inside([(sx0, sy1), (sx1 + 1, sy1), (207, 123), (198, 123)], xx, yy)
+beam |= inside([(sx0, sy0), (sx0, sy1), (198, 123), (112, 140)], xx, yy)
 drng = np.random.default_rng(3)
 dust = (drng.random((H, W)) < 0.03) * 0.06
 light = np.maximum(light, beam * (0.05 + dust))
-# the torch lies in the streak (the decal at TORCH_AT in the level file): the beam catches all of it
-TORCH_AT = (176, 126)
-_t = np.asarray(Image.open(ROOT / "assets" / "gssm" / "nurse_office" / "torch.png").convert("RGBA"))
-_ty, _tx = np.nonzero(_t[..., 3] == 255)
-light[_ty + TORCH_AT[1], _tx + TORCH_AT[0]] = np.maximum(light[_ty + TORCH_AT[1], _tx + TORCH_AT[0]], 0.92)
+# (the torch itself is drawn in front of this layer, so it shows in the beam; the hole stays torch-free once it's taken)
 light = np.maximum(light, 0.035)                                       # pitch black, but not a flat void
 dark = np.zeros((H, W, 4), np.uint8)
 dark[..., :3] = (4, 4, 7)
 dark[..., 3] = np.clip((1 - light) * 255, 0, 255).astype(np.uint8)
-dark[:, :RX0, 3] = 0                                                   # the black bars are black anyway
-dark[:, RX1:, 3] = 0
+dark[:, :RX0] = (0, 0, 0, 255)                                         # the black bars stay black, even over
+dark[:, RX1:] = (0, 0, 0, 255)                                         # someone standing half out of the room
 Image.fromarray(dark, "RGBA").save(ROOT / "assets" / "gssm" / "nurse_dark.png")
 # once Sanjeev lights the torch: firelight, still dim at the edges
 lit = np.zeros((H, W, 4), np.uint8)
 lit[..., :3] = (10, 6, 4)
 d_c = np.hypot((xx - 128) / 120.0, (yy - 110) / 90.0)
 lit[..., 3] = np.clip((0.25 + 0.45 * np.clip(d_c, 0, 1)) * 255, 0, 255).astype(np.uint8)
-lit[:, :RX0, 3] = 0
-lit[:, RX1:, 3] = 0
+lit[:, :RX0] = (0, 0, 0, 255)
+lit[:, RX1:] = (0, 0, 0, 255)
 Image.fromarray(lit, "RGBA").save(ROOT / "assets" / "gssm" / "nurse_lit.png")
 print("wrote nurse_dark.png, nurse_lit.png")

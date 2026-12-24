@@ -229,7 +229,8 @@ func _enter_area(id: String, x: float) -> void:
 		f.min_x = player.min_x
 	player.max_x = width - 50.0
 	_apply_block()
-	player.position = Vector2(clampf(x, player.min_x + 10.0, width - 60.0), GROUND_Y)
+	# (inside a small room's bounds too: an edge door's x is out in the black bar)
+	player.position = Vector2(clampf(x, player.min_x + 10.0, minf(width - 60.0, _room_right() - 50.0)), GROUND_Y)
 	# "crouch" areas (the tunnel): the ceiling is too low to stand, so it's crouched the whole way
 	player.force_crouch = area.get("crouch", false)
 	if _keys_hint:
@@ -240,7 +241,7 @@ func _enter_area(id: String, x: float) -> void:
 		f.hold = false
 		f.snap()
 		f.position.y = GROUND_Y
-		f.position.x = clampf(f.position.x, 40.0, width - 40.0)
+		f.position.x = clampf(f.position.x, _room_left() + 60.0, _room_right() - 60.0)   # never in a small room's black bars
 	_camera.position = Vector2(player.position.x, 300.0)
 	_camera.reset_smoothing()
 	_searched.clear()
@@ -278,6 +279,8 @@ func _room_right() -> float:
 ## locked door).
 func _apply_block() -> void:
 	player.max_x = _room_right() - 50.0
+	for f in followers:
+		f.max_x = _room_right() - 50.0   # followers stay in a small room too (not out in its black bars)
 	var b: Dictionary = area.get("block", {})
 	if not b.is_empty() and not RPG.has_flag(String(b.get("unless", ""))):
 		player.max_x = float(b["x"])
@@ -429,7 +432,11 @@ func _arrive(target_area: String, target_door: String) -> void:
 	var x := 200.0
 	for other: Dictionary in RPG.level["areas"][target_area]["things"]:
 		if other["id"] == target_door:
+			# "arrive_x": where you stand coming in, if not on the door itself, until the flag
+			# "arrive_until" is set (the nurse's office: a step in, clear of the torch, until it's lit)
 			x = other["x"]
+			if other.has("arrive_x") and not RPG.has_flag(String(other.get("arrive_until", ""))):
+				x = other["arrive_x"]
 	var w := float(RPG.level["areas"][target_area]["width"])
 	player.face(1 if x < w / 2.0 else -1)
 	_enter_area(target_area, x)

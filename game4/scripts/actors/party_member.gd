@@ -287,7 +287,7 @@ func _place_flame() -> void:
 	if _flame == null:
 		return
 	var entry: Variant = ART[id].get(String(sprite.animation))
-	var shown := sprite.animation in TORCH_ANIMS and entry is Array and entry.size() <= 3
+	var shown: bool = sprite.animation in TORCH_ANIMS and entry is Array and entry.size() <= 3
 	_flame.visible = shown
 	if not shown:
 		return

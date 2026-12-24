@@ -220,15 +220,15 @@
 		"nurse_office": {
 			"name": "NURSE'S OFFICE", "width": 1024, "dark": true, "enter_scene": "nurse_enter", "bounds": [112, 912], "map": [0.24, 0.32],
 			"decals": [
-				{"tex": "res://assets/gssm/nurse_office/torch.png", "x": 176, "y": 126, "unless": "nurse_office/torch"},
 				{"tex": "res://assets/gssm/nurse_dark.png", "front": true, "dark_mask": true, "_note": "stays dark; Sanjeev's torch (and any fire) lights a ring through it (shaders/dark_mask.gdshader)"},
-				{"tex": "res://assets/gssm/nurse_office/torch_glow.png", "x": 173.5, "y": 123.5, "scale": 1, "front": true, "add": true, "pulse": true, "unless": "nurse_office/torch"}
+				{"tex": "res://assets/gssm/nurse_office/torch.png", "x": 124, "y": 127, "front": true, "unless": "nurse_office/torch", "_note": "in front of the dark, so it shows in the slit's light"},
+				{"tex": "res://assets/gssm/nurse_office/torch_glow.png", "x": 121.5, "y": 124.5, "scale": 1, "front": true, "add": true, "pulse": true, "unless": "nurse_office/torch"}
 			],
-			"floor_torch": {"x": 720, "y": 528, "if": "nurse/floor_lit", "unless": "nurse_office/torch", "_note": "the torch on the floor, set alight by the fireball"},
-			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party) but for the hallway light through the door's window slit, which falls on the torch on the floor. Picking it up runs the story hook nurse_torch (sets nurse/torch); lighting it sets nurse/lit, which swaps the dark for firelight (nurse_lit.png). Out is the open door in the right wall: the glowing right edge, as in the side office (an at_door glow would spill into the black bar). Every line here is a placeholder for the story thread.",
+			"floor_torch": {"x": 512, "y": 532, "if": "nurse/floor_lit", "unless": "nurse_office/torch", "_note": "the torch on the floor, set alight by the fireball"},
+			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party, holes cut for firelight) but for the hallway light through the door's window slit, which falls on the torch on the floor (with a pulsing glow round it). Coming in, the party stands a step in, clear of the torch (arrive_x), until the torch has been picked up; after that, at the door as usual. Out is the shut door in the right wall: the glowing right edge.",
 			"things": [
-				{"id": "door", "kind": "door", "x": 960, "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
-				{"id": "torch", "kind": "loot", "x": 760, "label": "TORCH", "verb": "PICK UP", "items": [["Torch", 1]], "story": "nurse_torch"},
+				{"id": "door", "kind": "door", "x": 960, "arrive_x": 700, "arrive_until": "nurse_office/torch", "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
+				{"id": "torch", "kind": "loot", "x": 552, "label": "TORCH", "verb": "PICK UP", "items": [["Torch", 1]], "story": "nurse_torch"},
 				{"id": "desk", "kind": "inspect", "x": 724, "label": "DESK",
 					"lines": [["player", "[PLACEHOLDER: the nurse's desk. Martin to write.]"]]},
 				{"id": "peppermints", "kind": "inspect", "x": 640, "label": "PEPPERMINT JAR",
