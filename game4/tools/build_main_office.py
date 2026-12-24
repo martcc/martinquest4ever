@@ -129,7 +129,7 @@ def pilaster(x, w=9, y_top=CEIL):
     rect(x + w, y_top, x + w + 1, FLOOR_Y, (90, 42, 30))
 
 
-WTOP = 44                                                              # top of the elevator windows
+WTOP = CEIL + 25                                                       # top of the elevator windows: just under the royal band, level with the office blocks (Martin)
 BLOND = (168, 172, 176)                                                # brushed steel frames (Martin: not wood)
 BLOND_D = (122, 126, 132)
 
@@ -430,15 +430,16 @@ for x, y in ((40, FLOOR_Y + 8), (190, FLOOR_Y + 24), (380, FLOOR_Y + 10)):   # r
 from PIL import ImageDraw as _ID
 OB0, OB1 = BOYS0 - 6, WIN0 - 16                                        # its front face
 OB_BOT = FLOOR_Y + 10                                                  # it stands nearer us, so its foot is lower
-OT = OB_BOT - 66                                                       # its top: a room scaled to the party (Martin), door ~1.1x them
-BACK_T = FLOOR_Y - 57                                                  # the top of its side wall where it meets the glass
+OT = CEIL + 23                                                         # its top tucks right under the royal band: one line, no second stripe (Martin)
+BACK_T = WTOP                                                          # its side wall meets the glass at the window's top
+VK = 66 / (OB_BOT - OT)                                                # doors keep the party's size on the taller wall
 _l = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 _dd = _ID.Draw(_l)
 _dd.polygon([(OB1, OT), (WIN0, BACK_T), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(80, 84, 92))   # its shadow side... base
 _dd.polygon([(OB1, OT), (WIN0, BACK_T), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(150, 168, 188))  # side wall, facing in
 _dd.polygon([(OB1, OB_BOT - 3), (WIN0, FLOOR_Y - 2), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(60, 64, 76))  # its base
 _dd.rectangle([OB0, OT, OB1 - 1, OB_BOT - 1], fill=(176, 196, 214))   # the front, pale
-_dd.rectangle([OB0, OT, OB1 - 1, OT + 5], fill=ROYAL)               # royal blue band, as over the glass
+_dd.line([(OB0, OT), (OB1 - 1, OT)], fill=(120, 140, 160))            # a thin trim where it meets the band
 _dd.rectangle([OB0, OB_BOT - 4, OB1 - 1, OB_BOT - 1], fill=(60, 64, 76)) # base
 _dd.line([(OB1 - 1, OT), (OB1 - 1, OB_BOT - 1)], fill=(206, 220, 232))   # the lit corner
 # the wood door on the side wall, in perspective
@@ -446,7 +447,7 @@ def _sw(f, v):                                                         # f: 0 fr
     x = OB1 + (WIN0 - OB1) * f
     top = OT + (BACK_T - OT) * f
     bot = OB_BOT + (FLOOR_Y - OB_BOT) * f
-    return (x, bot - (bot - top) * v)
+    return (x, bot - (bot - top) * v * VK)
 _dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.85), _sw(0.1, 0.85)], fill=(84, 86, 94))    # frame   # a little higher (Martin)
 _dd.polygon([_sw(0.18, 0), _sw(0.85, 0), _sw(0.85, 0.82), _sw(0.18, 0.82)], fill=(128, 88, 54))  # wood leaf
 for g in (0.36, 0.52, 0.68):
