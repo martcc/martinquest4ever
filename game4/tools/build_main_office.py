@@ -758,7 +758,9 @@ _CRACKS = False                                                         # Martin
 _crack(530, 60, 503, 20, 595, 112, n=10, reach=22, hole=True)
 _CRACKS = True
 _crack(580, 96, 503, 20, 595, 112, n=6, reach=10)
+_CRACKS = False                                                         # Martin: not on the boys' office window either
 _crack(70, 52, 16, 38, 100, 74, n=7, reach=14)
+_CRACKS = True
 
 # a smeared bloody handprint dragged down the security glass, and a dried trail across the floor toward the desk
 for i in range(18):
