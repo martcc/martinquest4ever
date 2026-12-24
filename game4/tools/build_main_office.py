@@ -168,39 +168,95 @@ def elevator_window(x0, x1):
 pilaster(4, 6)
 elevator_window(BOYS0, BOYS1)                                          # the boys' side
 pilaster(156)
-# the big window to the outside, the front doors in its middle; the pile is pressed against the doors
-GY0 = 26
-rect(MID0, GY0 - 2, MID1, FLOOR_Y, (96, 98, 102))
-rect(MID0 + 2, GY0, MID1 - 2, FLOOR_Y, GLASS)
-for _ in range(700):                                                   # the courtyard through the glass
-    x, y = rnd.randrange(MID0 + 2, MID1 - 2), rnd.randrange(GY0 + 34, FLOOR_Y)
+# the middle: a long hallway going back from the lobby (Martin's note), the front doors small at its far end.
+# One-point perspective: the opening in the back wall (O) narrows to the far end wall (I).
+OX0, OX1, OY0 = MID0 + 6, MID1 - 6, 30                                 # the opening
+IX0, IX1, IY0, IY1 = MIDC - 18, MIDC + 18, 54, 90                      # the far end
+rect(OX0 - 3, OY0 - 3, OX1 + 3, FLOOR_Y, (84, 84, 88))                 # its frame
+for y in range(OY0, FLOOR_Y):
+    for x in range(OX0, OX1):
+        # where this pixel sits between the opening (t=0) and the far end (t=1), per surface
+        if y < IY0:                                                    # ceiling?
+            t = (y - OY0) / (IY0 - OY0)
+            lx = OX0 + (IX0 - OX0) * t
+            rx = OX1 + (IX1 - OX1) * t
+            if lx <= x < rx:
+                v = 214 - 40 * t
+                col = (v, v, v - 4)
+                if int(t * 30) % 6 == 0 and abs(x - MIDC) < (rx - lx) * 0.18:
+                    col = (186, 190, 194)                              # panel lights down the middle, dead
+                img[y, x] = col
+                continue
+        if y >= IY1:                                                   # floor?
+            t = (FLOOR_Y - y) / (FLOOR_Y - IY1)
+            lx = OX0 + (IX0 - OX0) * t
+            rx = OX1 + (IX1 - OX1) * t
+            if lx <= x < rx:
+                v = 206 - 50 * t
+                col = (v, v, v - 4)
+                if abs(t - 0.45) < 0.05:                               # the dark band running across
+                    col = (70, 74, 82)
+                img[y, x] = col
+                continue
+        # side walls: how far back along the wall is this column?
+        if x < MIDC:
+            t = (x - OX0) / (IX0 - OX0)
+        else:
+            t = (OX1 - 1 - x) / (OX1 - 1 - IX1)
+        t = min(max(t, 0.0), 1.0)
+        top = OY0 + (IY0 - OY0) * t
+        bot = FLOOR_Y + (IY1 - FLOOR_Y) * t
+        if top <= y < bot:
+            base = (150, 178, 202) if x < MIDC else (136, 162, 186)    # the far wall's lit side a touch lighter
+            k = 1.0 - 0.35 * t
+            col = tuple(int(c * k) for c in base)
+            if y < top + 8 * (1 - t) + 2:                              # royal blue band along the top
+                col = tuple(int(c * k) for c in (30, 52, 160))
+            if y > bot - 2 * (1 - t) - 1:
+                col = (50, 54, 66)
+            img[y, x] = col
+# doors along the hallway walls, getting smaller as they go
+for t0 in (0.18, 0.5, 0.74):
+    for side in (-1, 1):
+        def at(t):
+            if side < 0:
+                x = OX0 + (IX0 - OX0) * t
+            else:
+                x = OX1 - 1 + (IX1 - (OX1 - 1)) * t
+            top = OY0 + (IY0 - OY0) * t
+            bot = FLOOR_Y + (IY1 - FLOOR_Y) * t
+            return x, top, bot
+        xa, ta, ba = at(t0)
+        xb, tb, bb = at(t0 + 0.08)
+        for k in range(int(abs(xb - xa)) + 1):
+            f = k / max(1, abs(xb - xa))
+            x = int(xa + (xb - xa) * f)
+            top = ta + (tb - ta) * f
+            bot = ba + (bb - ba) * f
+            dt = top + (bot - top) * 0.25
+            rect(x, dt, x + 1, bot, (120, 84, 50) if side < 0 else (104, 72, 44))
+# the far end: the front doors, glass, daylight, the bodies pressed against them outside
+rect(IX0, IY0, IX1, IY1, (96, 98, 102))
+rect(IX0 + 1, IY0 + 1, IX1 - 1, IY1, GLASS)
+for _ in range(90):
+    x, y = rnd.randrange(IX0 + 1, IX1 - 1), rnd.randrange(IY0 + 12, IY1)
     px(x, y, rnd.choice([(170, 180, 150), (190, 196, 180), (150, 160, 140)]))
-for x in range(MID0, MID1 + 1, 16):
-    rect(x - 1, GY0, x + 1, FLOOR_Y, (96, 98, 102))
-rect(MID0, GY0 + 26, MID1, GY0 + 28, (96, 98, 102))
-DX0, DX1 = MIDC - 16, MIDC + 16
-rect(DX0 - 1, GY0 + 28, DX1 + 1, FLOOR_Y, (80, 82, 86))
-rect(DX0 + 1, GY0 + 30, DX1 - 1, FLOOR_Y, GLASS)
-rect(MIDC - 1, GY0 + 28, MIDC + 1, FLOOR_Y, (80, 82, 86))
-rect(DX0 + 2, 80, DX1 - 2, 82, (150, 152, 156))
-for _ in range(30):                                                    # the bodies outside, pressed to the glass
-    x = rnd.randrange(DX0 - 16, DX1 + 16)
-    y = rnd.randrange(82, FLOOR_Y + 2)
-    if y > 78 + abs(x - MIDC) * 0.5:
-        body_lump(x, y, 1.0, 0.75)
-for x in range(MID0, MID1 + 1, 16):
-    rect(x - 1, 78, x + 1, FLOOR_Y, (96, 98, 102))
-rect(DX0 - 1, GY0 + 28, DX0 + 1, FLOOR_Y, (80, 82, 86))
-rect(DX1 - 1, GY0 + 28, DX1 + 1, FLOOR_Y, (80, 82, 86))
-rect(MIDC - 1, GY0 + 28, MIDC + 1, FLOOR_Y, (80, 82, 86))
-line(DX0 + 4, GY0 + 32, DX0 + 10, GY0 + 48, (150, 156, 150))
-line(DX0 + 10, GY0 + 48, DX0 + 6, GY0 + 54, (150, 156, 150))
-# the blank banner hanging in front of the big window, the exit sign over the doors
-rect(MIDC - 34, CEIL + 8, MIDC + 34, CEIL + 21, (24, 128, 140))
-rect(MIDC - 34, CEIL + 8, MIDC + 34, CEIL + 9, (60, 170, 180))
-line(MIDC - 30, 4, MIDC - 30, CEIL + 8, (70, 70, 74))
-line(MIDC + 30, 4, MIDC + 30, CEIL + 8, (70, 70, 74))
-rect(MIDC - 4, GY0 + 22, MIDC + 4, GY0 + 26, (200, 60, 60))
+for _ in range(16):
+    x = rnd.randrange(IX0 + 2, IX1 - 2)
+    y = rnd.randrange(IY0 + 22, IY1)
+    if y > IY0 + 18 + abs(x - MIDC) * 0.4:
+        body_lump(x, y, 0.5, 0.7)
+for x in (IX0 + 1, MIDC - 9, MIDC, MIDC + 9, IX1 - 2):
+    rect(x, IY0, x + 1, IY1, (96, 98, 102))
+rect(IX0, IY0 + 10, IX1, IY0 + 11, (96, 98, 102))
+rect(MIDC - 7, IY0 + 22, MIDC + 7, IY0 + 23, (150, 152, 156))        # push bars
+rect(MIDC - 2, IY0 + 6, MIDC + 2, IY0 + 8, (200, 60, 60))            # the exit sign over them
+DX0, DX1 = MIDC - 9, MIDC + 9
+# the blank banner, hung at the mouth of the hallway
+rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 17, (24, 128, 140))
+rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 7, (60, 170, 180))
+line(MIDC - 26, 4, MIDC - 26, CEIL + 6, (70, 70, 74))
+line(MIDC + 26, 4, MIDC + 26, CEIL + 6, (70, 70, 74))
 pilaster(336)
 elevator_window(GIRLS0, GIRLS1)                                        # the girls' side
 pilaster(438, 10)
@@ -222,7 +278,6 @@ for x in range(0, W + 40, 18):
     line(x, FLOOR_Y, x - 12, H, (200, 200, 196))
 rect(0, FLOOR_Y, W, FLOOR_Y + 2, (90, 92, 98))
 rect(DX0 - 10, FLOOR_Y + 3, DX1 + 10, FLOOR_Y + 12, (26, 36, 80))                # navy mat at the front doors
-rect(DX0 - 10, FLOOR_Y + 3, DX1 + 10, FLOOR_Y + 4, (50, 62, 110))
 for x, y in ((40, FLOOR_Y + 8), (190, FLOOR_Y + 24), (380, FLOOR_Y + 10)):   # reflections of the glass
     rect(x, y, x + 10, y + 1, (236, 236, 232))
 
@@ -244,7 +299,7 @@ for _ in range(30):
     cx_, cy_ = rnd.randrange(W), rnd.randrange(CEIL + 10, FLOOR_Y - 8)
     for _ in range(50):
         x, y = int(nrng.normal(cx_, 7)), int(nrng.normal(cy_, 4))
-        if CEIL + 10 <= y < FLOOR_Y and not (MID0 <= x < MID1 and y >= GY0) and not ((BOYS0 <= x < BOYS1 or GIRLS0 <= x < GIRLS1) and y >= CEIL + 26):
+        if CEIL + 10 <= y < FLOOR_Y and not (MID0 <= x < MID1 and y >= 27) and not ((BOYS0 <= x < BOYS1 or GIRLS0 <= x < GIRLS1) and y >= CEIL + 26):
             shade(x, y, x + 1, y + 1, 0.86)
 for _ in range(260):
     x, y = rnd.randrange(W), rnd.randrange(FLOOR_Y + 2, H)
