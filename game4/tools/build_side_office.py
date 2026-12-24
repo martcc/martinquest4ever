@@ -18,7 +18,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 256, 150
 VX, VY = 128, 70                       # vanishing point
-BX0, BX1, BY0, BY1 = 92, W, 44, 112    # (Martin: a lower ceiling)  # the back wall
+BX0, BX1, BY0, BY1 = 72, W, 44, 112    # (Martin: a lower ceiling)  # the back wall
 rnd = random.Random(61)
 nrng = np.random.default_rng(61)
 img = np.zeros((H, W, 3), np.int16)
@@ -78,7 +78,7 @@ for i in range(-14, 26):                                               # the pan
     line(VX + (bx - VX) * (VY - 0) / (VY - BY0), 0, bx, BY0, (196, 196, 190))
 for yb in (BY0 - 1, 20, 10):                                           # and across
     rect(0, yb, W, yb + 1, (196, 196, 190))
-for x0_, y0_ in ((108, 26), (150, 26)):                                 # panel lights, dead
+for x0_, y0_ in ((100, 26), (150, 26)):                                 # panel lights, dead
     rect(x0_, y0_, x0_ + 16, y0_ + 4, (186, 190, 194))
     rect(x0_, y0_ + 4, x0_ + 16, y0_ + 5, (160, 164, 168))
 rect(BX0, BY0 - 2, BX1, BY0, (176, 176, 170))
@@ -118,7 +118,7 @@ for _ in range(600):
         shade(x, y, x + 1, y + rnd.randrange(2, 6), rnd.uniform(0.95, 1.03))
 
 # ------------------------------------------------------------------ the desk: a steel office desk, bare but for some papers (no computer, Martin)
-DX0, DX1, DT, DF, DB = 124, 180, 94, 100, 120                          # front face x, top back/front y, foot y
+DX0, DX1, DT, DF, DB = 132, 192, 94, 100, 120                          # front face x, top back/front y, foot y
 for y in range(DT, DF):                                                # its top, seen from a little above
     t = (y - DT) / (DF - DT)
     rect(DX0 + 4 - 4 * t, y, DX1 - 4 + 4 * t, y + 1, (176, 178, 180))
@@ -134,12 +134,12 @@ rect(DX0, DB - 1, DX1, DB, (84, 86, 90))
 rect(DX0 - 1, DB, DX1 + 1, DB + 2, (150, 150, 146))                    # its shadow on the tile
 for x in range(DX0 - 1, DX1 + 1):
     px(x, DB + 2, (176, 176, 172))
-rect(166, 96, 176, 99, (226, 222, 210))                                # papers, spattered
-for x, y in ((168, 97), (172, 96), (175, 98)):
+rect(176, 96, 186, 99, (226, 222, 210))                                # papers, spattered
+for x, y in ((178, 97), (182, 96), (185, 98)):
     px(x, y, (120, 16, 18))
 
 # ------------------------------------------------------------------ the chair: rolled back from the desk toward the left wall
-CX = 96
+CX = 80
 CY = 18                                                                # chair heights below are +CY
 rect(CX - 2, 98 + CY, CX + 14, 101 + CY, (40, 44, 58))                           # the seat
 rect(CX - 1, 97 + CY, CX + 13, 98 + CY, (56, 60, 76))
@@ -157,7 +157,7 @@ rect(CX - 3, 99 + CY, CX + 2, 100 + CY, (110, 12, 16))                          
 _pre_blood = img.copy()
 BLOOD = [(120, 12, 16), (98, 8, 12), (140, 20, 22), (78, 6, 10)]
 MATTER = [(186, 146, 142), (160, 118, 116), (204, 170, 160), (138, 96, 98)]
-SX, SY = 74, int(wy(74, 76))                                                       # where it hit, about a seated head's height
+SX, SY = 56, int(wy(56, 76))                                                       # where it hit, about a seated head's height
 on_wall = lambda x, y: x < BX0 and wy(x, BY0) <= y < wy(x, BY1 - 3)
 for _ in range(300):                                                   # the spray: dense in the middle, flung out and up
     a = nrng.normal(-0.5, 1.4)
@@ -204,17 +204,17 @@ for _ in range(11):                                                    # running
         px(x, y + ln + 1, (70, 4, 8))
 # the pool under the chair, and a smear where something was dragged out the door
 for y in range(122, 133):
-    for x in range(84, 124):
-        d = ((x - 103) / 19) ** 2 + ((y - 127) / 5.5) ** 2
+    for x in range(66, 108):
+        d = ((x - 87) / 20) ** 2 + ((y - 127) / 5.5) ** 2
         if d < 1 - nrng.uniform(0, 0.25):
             px(x, y, (86, 6, 10) if d > 0.55 else (70, 4, 8))
-for i in range(36):
-    x = 120 + i * 2
+for i in range(50):
+    x = 106 + i * 2
     y = 128 + int(3 * np.sin(i / 7))
     if rnd.random() < 0.7:
         rect(x, y, x + 2, y + 1 + (i % 5 == 0), (96, 14, 16) if i % 3 else (110, 26, 26))
 # the gun, where it fell
-rect(76, 136, 83, 138, (34, 34, 38)); rect(76, 138, 78, 140, (34, 34, 38)); px(82, 136, (70, 70, 74))
+rect(58, 136, 65, 138, (34, 34, 38)); rect(58, 138, 60, 140, (34, 34, 38)); px(64, 136, (70, 70, 74))
 
 _blood = np.any(img != _pre_blood, axis=2)                             # kept out of the palette squeeze
 # the way out is off the right edge of the screen: the game's glowing blue exit there (Martin), so no right wall
@@ -257,7 +257,7 @@ for c, (x0c, ln) in enumerate(((160, 14), (170, 22))):
     for i in range(ln):
         px(x0c + int(2 * np.sin(i / 4.0 + c)), 12 + i, (34, 34, 38))
 for _ in range(70):                                                    # bits of ceiling and plaster on the floor
-    x = int(drnd.gauss(168, 10)); y = int(drnd.gauss(BY1 + 10, 4))
+    x = int(drnd.gauss(180, 14)); y = int(drnd.gauss(BY1 + 10, 4))
     if BY1 + 1 <= y < H - 10 and not (DX0 - 2 <= x < DX1 + 2 and y < DB + 3):
         w, h = drnd.randint(1, 3), 1
         rect(x, y, x + w, y + h, drnd.choice([(204, 202, 194), (184, 182, 174), (150, 146, 140), (110, 108, 104)]))
@@ -272,7 +272,7 @@ _nob = out.copy()                                                      # the pal
 _nob[_blood] = np.clip(_pre_blood[_blood] * 0.92, 0, 255).astype(np.uint8)   # so dark greys never turn red
 q = np.array(Image.fromarray(_nob, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"))
 q[_blood] = out[_blood]
-RX0, RX1 = 64, 192                                                     # the room is only this wide (Martin):
+RX0, RX1 = 43, 213                                                     # the room is only this wide (Martin):
 q[:, :RX0] = 0                                                         # black bars either side of it
 q[:, RX1:] = 0
 im = Image.fromarray(q, "RGB")
