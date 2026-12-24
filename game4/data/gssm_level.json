@@ -106,7 +106,7 @@
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
 				{"id": "ceiling", "kind": "hidden", "x": 1000, "dc": 14, "label": "LOOSE CEILING TILE", "items": [["Power Cell", 1]],
 					"lines": [["player", "There's a [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]},
-				{"id": "nurse_door", "kind": "inspect", "x": 1600, "label": "NURSE'S OFFICE", "door_glow": true,
+				{"id": "nurse_door", "kind": "inspect", "x": 1600, "label": "NURSE'S OFFICE", "door_glow": true, "rim": [1544, 192, 1656, 448],
 					"lines": [["player", "[PLACEHOLDER: the nurse's office. Martin to write.]"]]},
 				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "story": "vishnu_body"},
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},

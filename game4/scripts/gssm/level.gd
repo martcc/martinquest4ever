@@ -475,50 +475,73 @@ func _add_edge_exit(t: Dictionary) -> void:
 	_edges.append({"thing": t, "glow": glow, "box": box, "left": left, "at_door": at_door})
 
 
-## "door_glow": a faint blue light round a door drawn in the room that isn't an exit (the nurse's
-## office). Same look as an "at_door" exit but much weaker, so it's there without taking over the room.
+## "door_glow": a door drawn in the room that isn't an exit but should read as a way somewhere (the
+## nurse's office). The same blue glow the "at_door" exits sit in, toned down ("door_glow_strength",
+## default 0.6), plus a thin glowing outline round the door frame ("rim": [x0, y0, x1, y1] in level px).
 var _door_glows: Array[Dictionary] = []
-const DOOR_GLOW_MAX := 0.85
 
 
 func _add_door_glow(t: Dictionary) -> void:
-	var grad := Gradient.new()
 	var c := Color(0.3, 0.55, 1.0)
 	if t.has("glow"):
 		c = Color(t["glow"][0], t["glow"][1], t["glow"][2])
-	grad.set_color(0, Color(c, 0.8))
+	var grad := Gradient.new()
+	grad.set_color(0, Color(c, 0.9))
 	grad.set_color(1, Color(c, 0.0))
-	grad.add_point(0.4, Color(c, 0.25))
+	grad.add_point(0.45, Color(c, 0.35))
 	var tex := GradientTexture2D.new()
 	tex.gradient = grad
 	tex.fill = GradientTexture2D.FILL_RADIAL
 	tex.width = 128
 	tex.height = 128
-	tex.fill_from = Vector2(0.5, 0.6)
-	tex.fill_to = Vector2(1.0, 0.6)
+	tex.fill_from = Vector2(0.5, 0.62)
+	tex.fill_to = Vector2(1.0, 0.62)
 	var glow := TextureRect.new()
 	glow.texture = tex
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
-	glow.size = Vector2(360, 400)
-	glow.position = Vector2(float(t["x"]) - 180.0, GROUND_Y - 150.0 - 0.6 * 400.0)
+	glow.size = Vector2(520, 460)
+	glow.position = Vector2(float(t["x"]) - 260.0, GROUND_Y - 170.0 - 0.62 * 460.0)
 	glow.material = CanvasItemMaterial.new()
-	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD   # lights the dark hall a little
+	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glow.modulate.a = 0.0
 	_marks.add_child(glow)
-	_door_glows.append({"thing": t, "glow": glow})
-
+	# the outline: left, top and right of the frame, a bright core line and a soft halo outside it
+	var rim := Control.new()
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rim.modulate.a = 0.0
+	if t.has("rim"):
+		var r: Array = t["rim"]
+		var x0 := float(r[0]); var y0 := float(r[1]); var x1 := float(r[2]); var y1 := float(r[3])
+		for layer in [[10.0, 0.22], [5.0, 0.45], [2.0, 1.0]]:
+			var w: float = layer[0]
+			var col := Color(c.lightened(0.15), layer[1])
+			for box in [Rect2(x0 - w, y0 - w, w, y1 - y0 + w), Rect2(x1, y0 - w, w, y1 - y0 + w),
+					Rect2(x0 - w, y0 - w, x1 - x0 + 2.0 * w, w)]:
+				var cr := ColorRect.new()
+				cr.color = col
+				cr.position = box.position
+				cr.size = box.size
+				cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cr.material = CanvasItemMaterial.new()
+				(cr.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+				rim.add_child(cr)
+	_marks.add_child(rim)
+	_door_glows.append({"thing": t, "glow": glow, "rim": rim})
 
 func _update_edges(delta: float) -> bool:
 	var px := player.position.x
 	var width := float(area["width"])
 	var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 350.0)
-	var slow := 0.8 + 0.2 * sin(Time.get_ticks_msec() / 900.0)
 	for g: Dictionary in _door_glows:
 		if not is_instance_valid(g["glow"]):
 			continue
+		# like the exits: brighter as you get close, pulsing; just weaker overall
 		var gd := absf(px - float(g["thing"]["x"]))
-		g["glow"].modulate.a = DOOR_GLOW_MAX * slow * (0.45 + 0.55 * (1.0 - smoothstep(100.0, EDGE_GLOW_DISTANCE, gd)))
+		var gnear := 1.0 - smoothstep(80.0, EDGE_GLOW_DISTANCE, gd)
+		var k: float = float(g["thing"].get("door_glow_strength", 0.6)) * (0.35 + 0.65 * pulse)
+		g["glow"].modulate.a = gnear * k
+		g["rim"].modulate.a = (0.3 + 0.7 * gnear) * k
 	for e: Dictionary in _edges:
 		var d: float = px if e["left"] else width - px
 		if e["at_door"]:

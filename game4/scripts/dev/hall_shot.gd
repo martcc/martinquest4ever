@@ -7,15 +7,18 @@ func _initialize() -> void:
 
 func _go() -> void:
 	var out := "/tmp"
+	var save := "gssm_west_hall"
 	var xs := [160.0, 700.0, 1250.0, 1600.0, 2120.0, 2400.0, 2620.0, 2700.0]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			out = a.get_slice("=", 1)
+		if a.begins_with("--save="):   # another test point, e.g. --save=gssm_free_roam
+			save = a.get_slice("=", 1)
 		if a.begins_with("--xs="):   # e.g. --xs=1300,1450
 			xs = Array(a.get_slice("=", 1).split(",")).map(func(s): return float(s))
 	var game := root.get_node("Game")
 	game.autopilot = true            # never touch the real save
-	game.load_save_file("res://data/test_saves/gssm_west_hall.cfg")
+	game.load_save_file("res://data/test_saves/%s.cfg" % save)
 	game.change_scene(game.chapter_scene(), 0.1, -1.0)
 	await create_timer(2.5).timeout
 	var lvl := current_scene
