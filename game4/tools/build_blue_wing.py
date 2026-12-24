@@ -1192,7 +1192,7 @@ def blue_room_west():
     # double doors to the offices. Both choked with rubble, the ceiling down over the left end.
     VX, VY = 128.0, 56.0
     BF, BC = float(FLOOR_Y), float(CEIL + 5)                       # floor and ceiling on the back-wall plane
-    EX, SX1, S1 = 58.0, 66.0, 1.38                                # end wall plane; stairwell face plane; its front depth
+    EX, SX1, S1 = 58.0, 82.0, 1.38                                # end wall plane; stairwell face plane; its front depth
     P = lambda px, py, s: (VX + (px - VX) * s, VY + (py - VY) * s)
     def on_x_plane(X0, x, y):                                     # pixel -> (depth s, back-plane height)
         s = (x - VX) / (X0 - VX)
@@ -1289,13 +1289,13 @@ def blue_room_west():
             c.px(x, y, _shade(col, 0.92 - 0.1 * (s - 1)))
 
     # 5. the ceiling came down over the left end
-    for x in range(0, int(SX1) + 14):
+    for x in range(0, int(SX1) + 4):
         s = max(1.0, (VX - x) / (VX - EX))
         bottom = int(P(0, BC, s)[1] + 5 + 4 * np.sin(x * 0.5) + max(0, x - 20) * 0.22)
         for y in range(0, max(0, bottom)):
             n = noise(x * 2, y)
             c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (104, 100, 96), 0.72 * (0.9 + 0.15 * n)))
-    pieces(10, 0, int(SX1) + 14, lambda x: 0, 22, ["tile", "tile", "concrete", "wall", "band"], 0.8)
+    pieces(10, 0, int(SX1) + 4, lambda x: 0, 22, ["tile", "tile", "concrete", "wall", "band"], 0.8)
     for i in range(4):
         c.line(60 + i * 4, CEIL + 4, 70 + i * 5, CEIL + 12 + i * 3, (150, 152, 152))
     c.line(76, CEIL + 4, 78, 36, (30, 30, 30))
@@ -1306,9 +1306,9 @@ def blue_room_west():
         fy = foot_y(min(x, SX1))
         if x < XF0:                                               # against the office doors
             s = (VX - x) / (VX - EX)
-            hgt = 30 * s * np.clip(1 - abs(s - 1.66) / 0.3, 0, 1) ** 0.6 + 6
+            hgt = 46 * s * np.clip(1 - abs(s - 1.7) / 0.36, 0, 1) ** 0.5 + 10
         elif x < XF1:
-            hgt = 12
+            hgt = 16 + 10 * np.clip(1 - (x - XF0) / 12, 0, 1)
         elif x <= SX1:                                            # in the stair doorway
             s = (VX - x) / (VX - SX1)
             hgt = 16 * np.clip(1 - abs(s - 1.2) / 0.16, 0, 1) ** 0.7 + 4
@@ -1322,7 +1322,7 @@ def blue_room_west():
             c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (110, 106, 100), 0.8 * (0.9 + 0.15 * n)))
     hk = lambda x, y: heap_top(x) <= y <= foot_y(min(x, SX1)) + 5
     pts = []
-    for _ in range(26):
+    for _ in range(40):
         for _ in range(40):
             x, y = r.uniform(0, SX1 + 8), r.uniform(0, H)
             if hk(int(x), int(y)):
@@ -1332,10 +1332,10 @@ def blue_room_west():
         slab(c, x, y, r.randint(7, 15), r.randint(4, 8), r.uniform(-0.6, 0.6),
              r.choice(["tile", "concrete", "wall", "wall", "band", "brick", "desk"]), 0.85, hk)
     for t in range(0, 22):                                        # a fallen joist across the office doors
-        x, y = 4 + t, 96 + int(t * 0.5)
+        x, y = 4 + t, 88 + int(t * 0.5)
         c.rect(x, y, x + 1, y + 3, (110, 80, 50) if t % 7 else (70, 50, 30))
     # the back wall between the stairwell and the blue doors: cracked, stained
-    x, y = int(SX1) + 6, CEIL + 8
+    x, y = int(XF0) + 8, int(P(0, BC, S1)[1]) + 10
     while y < FLOOR_Y - 10:
         c.px(x, y, (100, 120, 140)); y += 1; x += r.choice([0, 1, 1, -1])
 
