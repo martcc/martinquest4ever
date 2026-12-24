@@ -1196,7 +1196,7 @@ def blue_room_west():
                 c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (110, 106, 100), k * (0.9 + 0.15 * n)))
 
     # ---- the stairs, far side: going up to the left against the wall, 15 steps
-    SX, RUN, RISE, N = 70, 4, 6, 15                   # bottom step's front edge, each step's run and rise
+    SX, RUN, RISE, N = 70, 4, 6, 11                   # bottom step's front edge, each step's run and rise
     STEEL, STEEL_D = (150, 156, 162), (92, 96, 104)
     def tread_y(i):
         return FLOOR_Y - RISE * (i + 1)
@@ -1243,30 +1243,106 @@ def blue_room_west():
         if i % 2 == 0:
             slab(c, x0 + 1, tread_y(i) - RISE + 1, r.randint(6, 10), r.randint(3, 5), r.uniform(-0.6, 0.6),
                  r.choice(["tile", "concrete", "wall", "band"]), 0.92, lambda x, y: True, jag=0.5)
-    for x in range(0, 30):                             # the stairwell's top: the ceiling came down into it
-        bottom = min(FLOOR_Y, stair_top(x) + 2) if x < 26 else int(tread_y(N - 1) + (x - 26) * 4)
+    # ---- the stairwell wall: it stands forward of the back wall and hides the flight, except through its
+    # open doorway (the way you'd normally go up); you see its right side in perspective. Rubble on it.
+    WL, WR, WB, WT = 24, 76, FLOOR_Y + 6, CEIL + 5       # face, left to right; its foot sits nearer us
+    DL, DR, DTOP = 40, 62, 52                            # the doorway in it
+    FACE, SIDE = (162, 190, 214), (112, 136, 162)
+    for x in range(WL, WR):
+        for y in range(WT, WB):
+            if DL <= x < DR and y >= DTOP:
+                continue                                 # through the doorway: the stairs
+            c.px(x, y, FACE)
+    for _ in range(260):
+        x, y = r.randrange(WL, WR), r.randrange(WT, WB)
+        if not (DL <= x < DR and y >= DTOP):
+            c.shade(x, y, x + 1, y + r.randrange(2, 5), r.uniform(0.94, 1.04))
+    for i in range(6):                                   # its right side, going back to the back wall
+        c.line(WR + i, WT + i // 2, WR + i, WB - i, SIDE if i < 5 else (90, 110, 132))
+    c.rect(WL, WB - 4, WR, WB, (32, 40, 86))              # baseboard
+    for i in range(6):
+        c.line(WR + i, WB - 4 - i, WR + i, WB - i, (24, 30, 66))
+    c.rect(WL, WT, WR + 6, WT + 1, (120, 144, 166))       # under the bulkhead
+    c.rect(DL - 2, DTOP - 2, DR + 2, DTOP, (200, 204, 206))   # the opening's casing
+    c.rect(DL - 2, DTOP, DL, WB, (200, 204, 206))
+    c.rect(DR, DTOP, DR + 2, WB, (176, 180, 184))
+    c.rect(DL, DTOP, DL + 3, WB, (96, 118, 144))           # inside of the jamb: the wall's thickness
+    c.rect(DL, DTOP, DR, DTOP + 2, (80, 100, 124))         # and the head
+    # damage: cracks, a hole punched through to the studs, the corner broken off
+    x, y = WL + 4, WT + 6
+    while y < DTOP + 10:
+        c.px(x, y, (90, 104, 120)); y += 1; x += r.choice([0, 1, 1, -1])
+    c.rect(WR - 14, 30, WR - 4, 42, (54, 52, 50))
+    for sx_ in (WR - 12, WR - 7):
+        c.rect(sx_, 30, sx_ + 2, 42, (150, 120, 80))
+    for k in range(6):
+        c.px(WR - 15 + k % 2, 30 + k * 2, GYPSUM); c.px(WR - 4 - k % 2, 31 + k * 2, GYPSUM)
+    # rubble: heaped in the doorway and banked against the wall's foot, drifts on the casing
+    dheap = lambda x: int(WB + 1 - 22 * np.clip(1 - abs(x - (DL + DR) / 2) / 20, 0, 1) ** 0.7)
+    dirt_fill(DL - 10, DR + 12, dheap, WB + 3, 0.8)
+    pieces(12, DL - 10, DR + 12, dheap, WB + 3, ["tile", "concrete", "wall", "band", "brick"], 0.9)
+    wfoot = lambda x: int(WB + 1 - 7 * np.clip(1 - abs(x - 50) / 30, 0, 1))
+    dirt_fill(WL - 2, WR + 6, wfoot, WB + 2, 0.78)
+    for _ in range(30):
+        x = r.randint(DL - 3, DR + 2)
+        c.px(x, DTOP - 3, r.choice([(150, 146, 136), (128, 124, 116)]))
+
+    # ---- the door to the offices, at the far left end, and the whole left end buried
+    O0, O1, OT = 3, 23, 46
+    c.rect(O0 - 2, OT - 2, O1 + 2, FLOOR_Y, (110, 76, 46))                          # frame, wood
+    c.rect(O0, OT, O1, FLOOR_Y, (150, 108, 64))                                      # the door
+    c.rect(O0 + 4, OT + 5, O0 + 10, OT + 20, (40, 44, 52))                           # its narrow window
+    c.line(O0 + 4, OT + 5, O0 + 10, OT + 19, (190, 200, 206))
+    c.rect(O0 + 12, OT + 3, O1 - 2, OT + 7, (200, 196, 180))                         # blank name plate
+    c.shade(O0, OT, O1, FLOOR_Y, 0.9)
+    # the ceiling came down over the whole left end: a mass hanging from the top, into the stairwell
+    ceil_line = lambda x: int(30 - x * 0.35 + 3 * np.sin(x * 0.5))
+    for x in range(0, 44):
+        bottom = ceil_line(x)
+        if N * RUN < SX - x < N * RUN + 10:                                          # over the stairs' top
+            bottom = max(bottom, tread_y(N - 1) + 2)
         for y in range(0, max(0, bottom)):
             n = (((x // 3) * 92821) ^ ((y // 2) * 68917)) % 97 / 97.0
             c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (104, 100, 96), 0.72 * (0.9 + 0.15 * n)))
-    pieces(16, 0, 30, lambda x: 0, 40, ["tile", "tile", "concrete", "wall", "band"], 0.8)
-    for i in range(4):                                 # ceiling grid and wires hanging into the stairwell
-        c.line(18 + i * 4, CEIL + 4, 28 + i * 6, CEIL + 16 + i * 3, (150, 152, 152))
-    c.line(34, CEIL + 4, 36, 40, (30, 30, 30))
-    c.line(36, 40, 33, 46, (30, 30, 30))
+    pieces(16, 0, 44, lambda x: 0, 30, ["tile", "tile", "concrete", "wall", "band"], 0.8)
+    for i in range(4):                                 # ceiling grid and wires hanging down
+        c.line(30 + i * 4, CEIL + 4, 40 + i * 6, CEIL + 16 + i * 3, (150, 152, 152))
+    c.line(46, CEIL + 4, 48, 34, (30, 30, 30))
+    c.line(48, 34, 45, 40, (30, 30, 30))
+    # and a heap up the left: over the office door to its top rail, under and against the stairs
+    lheap = lambda x: int(FLOOR_Y + 1 - 66 * np.clip(1 - x / 50, 0, 1) ** 0.55 + 2 * np.sin(x * 0.7))
+    dirt_fill(0, 50, lheap, FLOOR_Y + 5, 0.78)
+    pieces(26, 0, 50, lheap, FLOOR_Y + 5, ["tile", "concrete", "wall", "wall", "band", "brick", "desk"], 0.88)
+    for t in range(0, 30):                                                            # a fallen joist across it
+        x, y = 2 + t, 58 + int(t * 0.55)
+        c.rect(x, y, x + 1, y + 3, (110, 80, 50) if t % 7 else (70, 50, 30))
     foot = lambda x: int(FLOOR_Y + 1 - 16 * np.clip(1 - abs(x - (SX + 2)) / 14, 0, 1) ** 0.8)
     dirt_fill(SX - 12, SX + 16, foot, FLOOR_Y + 4)
     pieces(8, SX - 12, SX + 16, foot, FLOOR_Y + 4, ["concrete", "tile", "wall", "brick"])
 
-    # ---- the door to the teacher offices, near side, buried
-    D0, D1, DT = 88, 108, 54
-    c.rect(D0 - 2, DT - 2, D1 + 2, FLOOR_Y, (110, 76, 46))                           # frame, wood
-    c.rect(D0, DT, D1, FLOOR_Y, (150, 108, 64))                                       # the door
-    c.rect(D0 + 4, DT + 6, D0 + 10, DT + 22, (60, 70, 80))                            # its narrow window
-    c.line(D0 + 4, DT + 6, D0 + 10, DT + 22, (190, 200, 206))                         # cracked
-    c.rect(D1 - 5, DT + 30, D1 - 2, DT + 32, (180, 170, 130))                         # handle
-    c.rect(D0 + 12, DT + 2, D1 - 2, DT + 6, (200, 196, 180))                          # blank name plate
-    c.line(D0 - 3, DT - 3, D1 + 3, DT + 6, (60, 44, 28))                              # frame twisted, top sprung
-    c.shade(D0, DT, D1, FLOOR_Y, 0.92)
+    # ---- blue double doors on the near side: into the first floor of the teacher rooms, buried
+    D0, D1, DT = 82, 116, 50
+    DM = (D0 + D1) // 2
+    c.rect(D0 - 3, DT - 3, D1 + 3, FLOOR_Y, (150, 154, 160))                         # steel frame
+    c.rect(D0 - 3, DT - 3, D1 + 3, DT - 2, (180, 184, 190))
+    for x0, x1 in ((D0, DM - 1), (DM + 1, D1)):                                       # the two leaves, blue
+        c.rect(x0, DT, x1, FLOOR_Y, (40, 70, 150))
+        c.rect(x0, DT, x0 + 1, FLOOR_Y, (70, 100, 180))                               # lit edge
+        c.rect(x1 - 1, DT, x1, FLOOR_Y, (26, 46, 104))
+        c.rect(x0 + 4, DT + 5, x1 - 4, DT + 22, (150, 154, 160))                      # window frame
+        c.rect(x0 + 5, DT + 6, x1 - 5, DT + 21, (40, 44, 52))                         # dark beyond
+        c.rect(x0 + 2, DT + 30, x1 - 2, DT + 32, (190, 192, 196))                     # push bar
+        c.rect(x0 + 2, DT + 32, x1 - 2, DT + 33, (110, 112, 118))
+    c.rect(DM - 1, DT, DM + 1, FLOOR_Y, (120, 124, 130))                              # centre mullion
+    c.line(D0 + 6, DT + 7, D0 + 11, DT + 19, (190, 200, 206))                         # cracked glass
+    c.line(DM + 6, DT + 18, DM + 11, DT + 8, (190, 200, 206))
+    c.rect(DM + 2, DT + 6, DM + 6, DT + 10, (40, 70, 150))                            # a pane knocked in
+    for _ in range(60):                                                               # chipped paint, rust
+        x, y = r.randint(D0, D1 - 1), r.randint(DT, FLOOR_Y - 1)
+        c.px(x, y, r.choice([(130, 120, 110), (120, 80, 56), (24, 40, 92)]))
+    c.rect(DM, DT + 2, DM + 1, DT + 30, (20, 22, 30))                                 # the leaves sprung apart a crack
+    c.line(D0 - 4, DT - 4, D1 + 4, DT + 4, (90, 94, 100))                             # the header bent down
+    c.shade(D0, DT, D1, FLOOR_Y, 0.9)
     # the heap against it: ceiling tiles, a slab of the bulkhead, lockers on their side, a steel beam
     heap = lambda x: int(FLOOR_Y + 1 - 50 * np.clip(1 - abs(x - 98) / 26, 0, 1) ** 0.7)
     dirt_fill(72, 124, heap, FLOOR_Y + 5)

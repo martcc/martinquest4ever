@@ -149,10 +149,12 @@
 			"name": "THE BLUE ROOM", "width": 1792, "map": [0.72, 0.5],
 			"things": [
 				{"id": "hall_door", "kind": "door", "x": 572, "edge": "left", "at_door": true, "title": "MAIN HALL", "label": "MAIN HALL", "to": "main_hall:blue_door"},
-				{"id": "stairs_up", "kind": "blocked", "x": 190, "label": "STAIRS",
+				{"id": "offices", "kind": "blocked", "x": 70, "label": "OFFICES",
+					"lines": [["player", "[PLACEHOLDER: Martin's line. The door to the offices is buried under the rubble.]"]]},
+				{"id": "stairs_up", "kind": "blocked", "x": 220, "label": "STAIRS",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The stairs are full of rubble, no way up.]"]]},
-				{"id": "teacher_offices", "kind": "blocked", "x": 392, "label": "TEACHER OFFICES",
-					"lines": [["player", "[PLACEHOLDER: Martin's line. The door to the teacher offices is buried.]"]]},
+				{"id": "teacher_offices", "kind": "blocked", "x": 396, "label": "BLUE DOORS",
+					"lines": [["player", "[PLACEHOLDER: Martin's line. The blue doors into the teacher rooms (1st floor) are buried.]"]]},
 				{"id": "glass_doors", "kind": "blocked", "x": 1652, "label": "GLASS DOORS",
 					"lines": [["player", "The courtyard doors. The bodies are piled up against them from the outside."], ["player", "[PLACEHOLDER: Martin's line for seeing the pile from inside.]"]]}
 			]
