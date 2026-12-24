@@ -211,8 +211,9 @@
 		},
 		"caf": {
 			"name": "THE CAF", "width": 1536, "room": "caf", "map": [0.22, 0.22],
+			"decals": [{"tex": "res://assets/gssm/caf_banana_tray.png", "x": 68, "y": 82, "unless": "caf/tray", "_note": "the lunch tray with the 2 bananas on the serving counter, gone once picked up"}],
 			"things": [
-				{"id": "door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:caf_door"},
+				{"id": "door", "kind": "door", "x": 1396, "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:caf_door"},
 				{"id": "tray", "kind": "loot", "x": 296, "label": "LUNCH TRAY", "items": [["Banana", 2]],
 					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]},
 				{"id": "tables_1", "kind": "hidden", "x": 600, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
@@ -223,7 +224,7 @@
 					"tiers": [[10, 0, [["player", "Nothing here."]]],
 						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
 						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
-				{"id": "tables_3", "kind": "hidden", "x": 1300, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
+				{"id": "tables_3", "kind": "hidden", "x": 1220, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
 					"tiers": [[10, 0, [["player", "Nothing here."]]],
 						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
 						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
