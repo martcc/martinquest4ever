@@ -118,7 +118,7 @@ for _ in range(600):
         shade(x, y, x + 1, y + rnd.randrange(2, 6), rnd.uniform(0.95, 1.03))
 
 # ------------------------------------------------------------------ the desk: a steel office desk, bare but for some papers (no computer, Martin)
-DX0, DX1, DT, DF, DB = 132, 192, 94, 100, 120                          # front face x, top back/front y, foot y
+DX0, DX1, DT, DF, DB = 112, 172, 94, 100, 120   # centred on the back wall (Martin)                          # front face x, top back/front y, foot y
 for y in range(DT, DF):                                                # its top, seen from a little above
     t = (y - DT) / (DF - DT)
     rect(DX0 + 4 - 4 * t, y, DX1 - 4 + 4 * t, y + 1, (176, 178, 180))
@@ -134,24 +134,9 @@ rect(DX0, DB - 1, DX1, DB, (84, 86, 90))
 rect(DX0 - 1, DB, DX1 + 1, DB + 2, (150, 150, 146))                    # its shadow on the tile
 for x in range(DX0 - 1, DX1 + 1):
     px(x, DB + 2, (176, 176, 172))
-rect(176, 96, 186, 99, (226, 222, 210))                                # papers, spattered
-for x, y in ((178, 97), (182, 96), (185, 98)):
-    px(x, y, (120, 16, 18))
+# the sheet of paper and the lockbox on it are rendered props, pasted in at the end (PROPS)
 
-# ------------------------------------------------------------------ the chair: rolled back from the desk toward the left wall
-CX = 80
-CY = 18                                                                # chair heights below are +CY
-rect(CX - 2, 98 + CY, CX + 14, 101 + CY, (40, 44, 58))                           # the seat
-rect(CX - 1, 97 + CY, CX + 13, 98 + CY, (56, 60, 76))
-rect(CX + 9, 74 + CY, CX + 15, 98 + CY, (36, 40, 54))                            # its back, turned a little
-rect(CX + 10, 75 + CY, CX + 14, 96 + CY, (48, 52, 68))
-rect(CX + 5, 101 + CY, CX + 7, 108 + CY, (30, 30, 34))                           # the post
-line(CX - 4, 110 + CY, CX + 6, 107 + CY, (30, 30, 34))                           # the star base
-line(CX + 6, 107 + CY, CX + 16, 110 + CY, (30, 30, 34))
-line(CX + 6, 107 + CY, CX + 6, 111 + CY, (30, 30, 34))
-for wx_ in (CX - 4, CX + 6, CX + 16):
-    rect(wx_ - 1, 110 + CY, wx_ + 1, 112 + CY, (22, 22, 24))
-rect(CX - 3, 99 + CY, CX + 2, 100 + CY, (110, 12, 16))                           # blood run off the seat's edge
+# the chair, with him dead in it, is a rendered prop too (PROPS)
 
 # ------------------------------------------------------------------ the brain, up the left wall
 _pre_blood = img.copy()
@@ -202,19 +187,13 @@ for _ in range(11):                                                    # running
     if on_wall(x, y + ln):
         px(x, y + ln, (70, 4, 8))
         px(x, y + ln + 1, (70, 4, 8))
-# the pool under the chair, and a smear where something was dragged out the door
+# the pool under the chair
 for y in range(122, 133):
     for x in range(66, 108):
         d = ((x - 87) / 20) ** 2 + ((y - 127) / 5.5) ** 2
         if d < 1 - nrng.uniform(0, 0.25):
             px(x, y, (86, 6, 10) if d > 0.55 else (70, 4, 8))
-for i in range(50):
-    x = 106 + i * 2
-    y = 128 + int(3 * np.sin(i / 7))
-    if rnd.random() < 0.7:
-        rect(x, y, x + 2, y + 1 + (i % 5 == 0), (96, 14, 16) if i % 3 else (110, 26, 26))
-# the gun, where it fell
-rect(58, 136, 65, 138, (34, 34, 38)); rect(58, 138, 60, 140, (34, 34, 38)); px(64, 136, (70, 70, 74))
+# the gun is a rendered prop (PROPS)
 
 _blood = np.any(img != _pre_blood, axis=2)                             # kept out of the palette squeeze
 # the way out is off the right edge of the screen: the game's glowing blue exit there (Martin), so no right wall
@@ -272,6 +251,15 @@ _nob = out.copy()                                                      # the pal
 _nob[_blood] = np.clip(_pre_blood[_blood] * 0.92, 0, 255).astype(np.uint8)   # so dark greys never turn red
 q = np.array(Image.fromarray(_nob, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"))
 q[_blood] = out[_blood]
+# the rendered props (Diffus, cut and pixelated: MartinQuest4Ever_work/side_office_props/SOURCES.md), pasted after
+# the palette squeeze so they keep their own colours: him dead in his chair under the splatter, the gun where it
+# fell by his hand, the sheet of paper and the locked box on the desk. (name, left x, foot y)
+PROPS = [("body_chair", 70, 130), ("gun", 60, 137), ("lockbox", 120, 98), ("paper", 146, 99)]
+_q = Image.fromarray(q, "RGB").convert("RGBA")
+for name, px0, fy in PROPS:
+    sp = Image.open(ROOT / "assets" / "gssm" / "side_office" / f"{name}.png").convert("RGBA")
+    _q.alpha_composite(sp, (px0, fy - sp.height))
+q = np.array(_q.convert("RGB"))
 RX0, RX1 = 43, 213                                                     # the room is only this wide (Martin):
 q[:, :RX0] = 0                                                         # black bars either side of it
 q[:, RX1:] = 0
