@@ -224,6 +224,7 @@
 			"decals": [
 				{"tex": "res://assets/gssm/nurse_office/torch.png", "x": 176, "y": 126, "unless": "nurse_office/torch"},
 				{"tex": "res://assets/gssm/nurse_dark.png", "front": true, "unless": "nurse/lit"},
+				{"tex": "res://assets/gssm/nurse_office/torch_glow.png", "x": 173.5, "y": 123.5, "scale": 1, "front": true, "add": true, "pulse": true, "unless": "nurse_office/torch"},
 				{"tex": "res://assets/gssm/nurse_lit.png", "front": true, "if": "nurse/lit"}
 			],
 			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party) but for the hallway light through the door's window slit, which falls on the torch on the floor. Picking it up runs the story hook nurse_torch (sets nurse/torch); lighting it sets nurse/lit, which swaps the dark for firelight (nurse_lit.png). Out is the open door in the right wall: the glowing right edge, as in the side office (an at_door glow would spill into the black bar). Every line here is a placeholder for the story thread.",

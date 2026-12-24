@@ -288,6 +288,7 @@ func _run_story(scene: String, t: Dictionary) -> void:
 
 ## Pictures laid over the background ("decals" in the area), each shown "if" a flag is set and/or
 ## "unless" one is. tex is a full-size layer (same size as the background) unless it gives "x"/"y".
+## "add": true draws it as light, "pulse": true fades it in and out.
 ## "front": true draws it in front of the party, like fg_<area>.png (timber posts they walk behind).
 func refresh_decals() -> void:
 	for c in _decals.get_children() + _front_decals.get_children():
@@ -303,6 +304,15 @@ func refresh_decals() -> void:
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp.scale = Vector2.ONE * float(d.get("scale", SCALE))   # world px per texture px
 		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
+		# "add": drawn as light (added on top); "pulse": fades in and out, like a find calling to you
+		# (the glow round the nurse's office torch)
+		if d.get("add", false):
+			sp.material = CanvasItemMaterial.new()
+			(sp.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		if d.get("pulse", false):
+			var tw := sp.create_tween().set_loops()
+			tw.tween_property(sp, "modulate:a", 0.45, 0.9).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(sp, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
 		if d.get("front", false):
 			_front_decals.add_child(sp)
 		else:
