@@ -148,6 +148,22 @@ const ENEMY_ART := {
 		},
 		"moves": {"MEGA SPIKE": ["spike", 3], "SHOCKWAVE SPIKE": ["spike", 3]},
 	},
+	# The tunnel goblins (tools/build_goblin_tunnel.py): a dagger-ready crouch, a lunging STAB (hit on
+	# frame 2), the nurse goblin's run to walk up and back. "dance" and "run_bag" are the thief in the
+	# dirt tunnel, bopping with the stolen sack and getting away with it over his back.
+	"goblin": {
+		"scale": 2.75, "height": 44.0,
+		"anims": {
+			"idle": ["res://assets/enemies/goblin_idle.png", 96, [0, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/goblin_walk.png", 96, [0, 1, 2, 3], 1000.0 / 90.0, true],
+			"stab": ["res://assets/enemies/goblin_stab.png", 96, [0, 1, 2, 3, 4], 1000.0 / 110.0, false],
+			"hurt": ["res://assets/enemies/goblin_hurt.png", 96, [0], 1.0, false],
+			"down": ["res://assets/enemies/goblin_down.png", 96, [0], 1.0, false],
+			"dance": ["res://assets/enemies/goblin_dance.png", 96, [0, 1, 0, 2, 3, 1, 3, 2], 1000.0 / 190.0, true],
+			"run_bag": ["res://assets/enemies/goblin_run_bag.png", 96, [0, 1, 2, 3], 1000.0 / 80.0, true],
+		},
+		"moves": {"STAB": ["stab", 2]},
+	},
 }
 ## Where STAR PLAYER stands (between the front and middle enemy spots), where she walks in from,
 ## and the back corner Coach O'Connor runs to once she's out. [x, feet y, depth scale]
@@ -611,12 +627,16 @@ func _setup() -> void:
 	var ids: Array = Game.PARTY.duplicate()
 	ids.erase(level.player.id)
 	ids.append(level.player.id)
+	# only who's here (the leader who ran after the tunnel goblin isn't)
+	if level.has_method("present_ids"):
+		var here: Array = level.present_ids()
+		ids = ids.filter(func(id: String) -> bool: return here.has(id))
 	var watchers: Array = data.get("watchers", [])
 	if data.has("party"):
 		ids = watchers + data["party"]
 	for i in ids.size():
 		var id: String = ids[i]
-		var spot: Array = PARTY_SPOTS[i]
+		var spot: Array = PARTY_SPOTS[PARTY_SPOTS.size() - ids.size() + i] if ids.size() <= PARTY_SPOTS.size() else PARTY_SPOTS[i]
 		if watchers.has(id):
 			spot = WATCH_SPOTS[watchers.find(id)]   # off the battle area, in the corner
 		elif data.has("party"):
@@ -749,14 +769,26 @@ func _color_of(c: Dictionary) -> Color:
 ## Floor boards in perspective, running back to the wall.
 func _draw_floor(n: Node2D) -> void:
 	var bottom := 600.0
-	n.draw_rect(Rect2(0, HORIZON_Y, 1024, bottom - HORIZON_Y), Color(0.42, 0.29, 0.18))
+	# The gym's boards by default; a battle can give its own "floor" colour [r, g, b] (dirt in the
+	# tunnel, tiles in the blue room), "boards": false for no seams and "court": false for no line.
+	var base := Color(0.42, 0.29, 0.18)
+	var band_a := Color(0.47, 0.33, 0.2)
+	var band_b := Color(0.4, 0.27, 0.17)
+	var seam := Color(0.3, 0.2, 0.12)
+	if data.has("floor"):
+		var f: Array = data["floor"]
+		base = Color(f[0], f[1], f[2])
+		band_a = base.lightened(0.07)
+		band_b = base.darkened(0.06)
+		seam = base.darkened(0.3)
+	n.draw_rect(Rect2(0, HORIZON_Y, 1024, bottom - HORIZON_Y), base)
 	# Bands get thinner towards the back.
 	var y := bottom
 	var h := 56.0
 	var k := 0
 	while y > HORIZON_Y and k < 40:
 		var y0 := maxf(HORIZON_Y, y - h)
-		n.draw_rect(Rect2(0, y0, 1024, y - y0), Color(0.47, 0.33, 0.2) if k % 2 == 0 else Color(0.4, 0.27, 0.17))
+		n.draw_rect(Rect2(0, y0, 1024, y - y0), band_a if k % 2 == 0 else band_b)
 		y = y0
 		h = maxf(4.0, h * 0.8)
 		k += 1
@@ -766,13 +798,16 @@ func _draw_floor(n: Node2D) -> void:
 	var i0 := floori((-_floor_dx - 512.0) / 110.0) - 13
 	var i1 := ceili((1024.0 - 512.0 - _floor_dx) / 110.0) + 13
 	for i in range(i0, i1 + 1):
+		if not data.get("boards", true):
+			break
 		var bx := 512.0 + _floor_dx + i * 110.0
 		var t := (HORIZON_Y - VANISH.y) / (bottom - VANISH.y)
 		var top_x := vx + (bx - vx) * t
-		n.draw_line(Vector2(top_x, HORIZON_Y), Vector2(bx, bottom), Color(0.3, 0.2, 0.12), 2.0)
+		n.draw_line(Vector2(top_x, HORIZON_Y), Vector2(bx, bottom), seam, 2.0)
 	# Court line and the wall's skirting.
 	n.draw_rect(Rect2(0, HORIZON_Y - 4, 1024, 6), Color(0.24, 0.22, 0.2))
-	n.draw_line(Vector2(0, 432), Vector2(1024, 432), Color(0.85, 0.82, 0.75, 0.7), 3.0)
+	if data.get("court", true):
+		n.draw_line(Vector2(0, 432), Vector2(1024, 432), Color(0.85, 0.82, 0.75, 0.7), 3.0)
 
 
 func _shadow(spot: Array, mul := 1.0) -> Polygon2D:

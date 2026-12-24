@@ -344,6 +344,14 @@ func run(scene: String, thing: Dictionary) -> void:
 			for l: Array in LINES["caf_back_doors"]:
 				lines.append([second if l[0] == "second" else l[0], l[1]])
 			await level.say_lines(lines)
+		"goblin_thief":
+			await _goblin_thief()
+		"goblin_guards":
+			await _goblin_guards()
+		"blue_room_tied":
+			_tie_up()
+		"goblin_ambush":
+			await _goblin_ambush()
 		"dug_tunnel":
 			RPG.set_flag("dirt_tunnel/dug_talk")
 			await level.say_lines(LINES["dug_tunnel"])
@@ -414,6 +422,16 @@ func run(scene: String, thing: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ the rubble and the tunnel
+
+## Who ran off after the goblin thief in the dirt tunnel and hasn't been got back yet ("" if no one).
+static func away_who() -> String:
+	if RPG.has_flag("goblins/rescued"):
+		return ""
+	for id in ["joseph", "sanjeev", "ben"]:
+		if RPG.has_flag("goblins/away_" + id):
+			return id
+	return ""
+
 
 static func tunnel_who() -> String:
 	for id in ["joseph", "sanjeev", "ben"]:
@@ -1423,7 +1441,7 @@ func _actor_walk(who: AnimatedSprite2D, x: float, speed: float, anim: StringName
 
 
 ## A "!" or "?" over someone's head with a sound, while they hop twice ("oh, what's that?").
-func _pop(who: Node2D, mark: String, sound: AudioStream) -> void:
+func _pop(who: Node2D, mark: String, sound: AudioStream, above := 300.0) -> void:
 	_sfx(sound, -4.0)
 	var l := Label.new()
 	l.text = mark
@@ -1432,7 +1450,7 @@ func _pop(who: Node2D, mark: String, sound: AudioStream) -> void:
 	l.add_theme_color_override("font_color", Color(1, 0.92, 0.3) if mark == "!" else Color.WHITE)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 10)
-	l.position = Vector2(who.position.x - 18.0, who.position.y - 300.0)
+	l.position = Vector2(who.position.x - 18.0, who.position.y - above)
 	level.add_child(l)
 	var y0 := who.position.y
 	var tw := create_tween()
@@ -2177,3 +2195,208 @@ func _goblin() -> AnimatedSprite2D:
 	g.offset = Vector2(0, -GOBLIN_H / 2.0 + 2.0)   # feet on the floor line
 	g.z_index = 4
 	return g
+
+
+# ------------------------------------------------------------------ the goblins (dirt tunnel, blue room)
+
+const GOBLIN_ABOVE := 190.0   # where a "!" goes over a goblin's head (they're small)
+
+## Halfway down the dirt tunnel: the goblin who robbed them in the nurse's office, bopping away with
+## the sack. The leader yells, it bolts, the leader runs after it off screen, and the next one in
+## line leads the other two on (SAC_STORY.away_who keeps the leader off the party until the blue room).
+func _goblin_thief() -> void:
+	var g: AnimatedSprite2D = level.npcs.get("thief")
+	if g == null or RPG.has_flag("dirt_tunnel/thief") or level.followers.is_empty():
+		return
+	_hold(true)
+	var lead: PartyMember = level.player
+	var second: PartyMember = level.followers[0]
+	for m in [lead] + level.followers:
+		m.face_towards(g.position.x)
+	await level.say_lines([["player", "HEY!"]])
+	# it spins round, sees them, and bolts with the sack
+	g.flip_h = true
+	g.play(&"hurt")
+	await _pop(g, "!", ALERT_EXCLAIM, GOBLIN_ABOVE)
+	await get_tree().create_timer(0.15).timeout
+	g.flip_h = false
+	g.play(&"run_bag")
+	level.npcs.erase("thief")
+	var run := create_tween()
+	run.tween_property(g, "position:x", g.position.x + 1500.0, 1500.0 / 640.0)
+	run.tween_callback(g.queue_free)
+	RPG.set_flag("dirt_tunnel/thief")
+	level.build_npcs()   # the guards further down the tunnel are there from now on
+	# the leader goes after it; the camera stays with the other two
+	await get_tree().create_timer(0.25).timeout
+	level.cam_focus = second
+	lead.scripted = true
+	lead.face(1)
+	lead.sprite.play(&"walk")
+	lead.sprite.speed_scale = 1.9
+	var chase := create_tween()
+	chase.tween_property(lead, "position:x", lead.position.x + 1500.0, 1500.0 / 560.0)
+	await chase.finished
+	lead.sprite.speed_scale = 1.0
+	var away := lead.id
+	RPG.set_flag("goblins/away_" + away)
+	level.rebuild_party(second.position)
+	_hold(true)
+	for m in [level.player] + level.followers:
+		m.face(1)
+	level.cam_focus = null
+	var away_name := String(Game.PARTY_INFO[away]["name"]).to_upper()
+	await level.say_lines([
+		["player", "It’s the goblin that stole all our shit!"],
+		["player", away_name + ", KICK ITS GREEN ASS!"],
+	])
+	_hold(false)
+
+
+## Near the end of the tunnel: three goblins with daggers, guarding the way. Walk up and they jump you.
+func _goblin_guards() -> void:
+	var gs: Array = []
+	for id in ["guard_1", "guard_2", "guard_3"]:
+		if level.npcs.has(id):
+			gs.append(level.npcs[id])
+	if gs.is_empty():
+		return
+	_hold(true)
+	for m in [level.player] + level.followers:
+		m.face(1)
+	await _pop(gs[0], "!", ALERT_EXCLAIM, GOBLIN_ABOVE)
+	await level.start_battle_spec({"id": "guards", "battle": "tunnel_goblins"})
+	_hold(false)
+
+
+## The blue room, until they get the leader back: the leader sits tied up on the floor
+## (tools/build_tied.py). Kept with the area's npcs, so it goes when you leave or after a fight.
+func _tie_up() -> void:
+	var who := away_who()
+	if who == "" or level.npcs.has("tied"):
+		return
+	var tied := Sprite2D.new()
+	tied.texture = load("res://assets/party/%s_tied.png" % who)
+	tied.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tied.scale = Vector2.ONE * PartyMember.pixel_scale(who)
+	tied.offset = Vector2(0, -tied.texture.get_height() / 2.0 + 2.0)
+	tied.position = Vector2(TIED_X, level.GROUND_Y)
+	level._party.add_child(tied)
+	level._party.move_child(tied, 0)
+	level.npcs["tied"] = tied
+
+const TIED_X := 1000.0
+
+
+## Walking up to the tied leader: they back away (still facing them), three more goblins drop down
+## behind them, both groups close in, and all six jump them.
+func _goblin_ambush() -> void:
+	var who := away_who()
+	if who == "" or RPG.has_flag("blue_room/ambush"):
+		return
+	_tie_up()
+	_hold(true)
+	var party: Array = [level.player] + level.followers
+	for m in party:
+		m.face(-1)
+	var focus := Node2D.new()
+	focus.position = Vector2(1250.0, level.GROUND_Y)
+	level.add_child(focus)
+	level.cam_focus = focus
+	await level.say_lines([[who, "Apparently they know how to tie knots."]])
+	# backing up slowly, still facing them
+	var back := create_tween().set_parallel().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	for m: PartyMember in party:
+		m.scripted = true
+		m.sprite.speed_scale = 0.6
+		m.sprite.play_backwards(&"walk")
+		back.tween_property(m, "position:x", m.position.x + 170.0, 2.6)
+	await back.finished
+	for m: PartyMember in party:
+		m.sprite.speed_scale = 1.0
+		m.sprite.play(&"idle")
+	# three more drop down from above, behind them
+	var rear := 0.0
+	for m: PartyMember in party:
+		rear = maxf(rear, m.position.x)
+	var drops: Array = []
+	for i in 3:
+		var g: AnimatedSprite2D = level.make_actor("goblin")
+		g.flip_h = true   # facing the party
+		g.position = Vector2(minf(rear + 110.0 + 80.0 * i, 1950.0), level.GROUND_Y - 560.0)
+		level._party.add_child(g)
+		drops.append(g)
+		var fall := create_tween()
+		fall.tween_property(g, "position:y", level.GROUND_Y, 0.32).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		fall.tween_callback(_dust.bind(Vector2(g.position.x, level.GROUND_Y)))
+		fall.tween_callback(level.shake.bind(0.2, 3.0))
+		await get_tree().create_timer(0.22).timeout
+	await get_tree().create_timer(0.4).timeout
+	for m: PartyMember in party:
+		m.face(1)
+	await _pop(level.player, "!", ALERT_EXCLAIM)
+	for m: PartyMember in party:
+		m.face(-1)
+	await get_tree().create_timer(0.3).timeout
+	for m: PartyMember in party:
+		m.face(1)
+	await get_tree().create_timer(0.4).timeout
+	# cornered: both sides creep in
+	var front: Array = []
+	for id in ["captor_1", "captor_2", "captor_3"]:
+		if level.npcs.has(id):
+			front.append(level.npcs[id])
+	var left_edge: float = level.player.position.x
+	var creep := create_tween().set_parallel()
+	# creeping in, low in their dagger-ready crouch (bobbing fast), not running
+	for i in front.size():
+		var g: AnimatedSprite2D = front[i]
+		g.flip_h = false
+		g.speed_scale = 3.0
+		creep.tween_property(g, "position:x", left_edge - 120.0 - 75.0 * (front.size() - 1 - i), 2.4)
+	for i in drops.size():
+		var g: AnimatedSprite2D = drops[i]
+		g.speed_scale = 3.0
+		creep.tween_property(g, "position:x", g.position.x - 60.0, 2.4)
+	await creep.finished
+	for g: AnimatedSprite2D in front + drops:
+		g.speed_scale = 1.0
+		g.play(&"idle")
+	await get_tree().create_timer(0.6).timeout
+	# ...and they all jump
+	var mid := 0.0
+	for m: PartyMember in party:
+		mid += m.position.x / party.size()
+	var jump := create_tween().set_parallel()
+	for g: AnimatedSprite2D in front + drops:
+		g.play(&"stab")
+		jump.tween_property(g, "position:x", lerpf(g.position.x, mid, 0.6), 0.3)
+		jump.tween_property(g, "position:y", level.GROUND_Y - 120.0, 0.3).set_ease(Tween.EASE_OUT)
+	_sfx(ALERT_EXCLAIM, -2.0)
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 1, 0)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	layer.add_child(flash)
+	add_child(layer)
+	jump.tween_property(flash, "color:a", 1.0, 0.3).set_delay(0.1)
+	await jump.finished
+	for g: AnimatedSprite2D in drops:
+		g.queue_free()
+	level.cam_focus = null
+	focus.queue_free()
+	var fade := create_tween()
+	fade.tween_property(flash, "color:a", 0.0, 0.4)
+	fade.tween_callback(layer.queue_free)
+	await level.start_battle_spec({"id": "ambush", "battle": "blue_room_goblins"})
+	level._begin()   # the fight's end handed control back; the scene isn't over yet
+	# Won: they untie the leader, who leads again from where they sat. [PLACEHOLDER: Martin's lines.]
+	RPG.set_flag("goblins/rescued")
+	if level.npcs.has("tied"):
+		(level.npcs["tied"] as Node).queue_free()
+		level.npcs.erase("tied")
+	level.rebuild_party(Vector2(TIED_X, level.GROUND_Y))
+	_hold(true)
+	await level.say_lines([[who, "[PLACEHOLDER: Martin's lines once they untie the leader.]"]])
+	_hold(false)
