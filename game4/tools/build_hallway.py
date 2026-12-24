@@ -432,7 +432,16 @@ def body(x, who, head_left=True):
 # (tools/build_main_office.py; build that first) so the two line up when you walk through.
 _office = np.array(Image.open(ROOT / "assets" / "gssm" / "bg_rotunda.png").convert("RGB"), np.int16)
 img[:, LOBBY_X:] = _office[:, :W - LOBBY_X]
-
+# the hall's last pier and the office's first pillar are one brick pillar: one front, flush with the office
+# blocks (same top and foot), and its side face turned toward the hall so it reads as solid
+_OT, _OBB, _OCEIL = 11, FLOOR_Y + 10, 16
+PF0 = LOBBY_X - 9                                                      # the pillar's front runs PF0 .. LOBBY_X + 10
+img[_OT:_OBB, PF0:LOBBY_X] = _office[_OT:_OBB, 1:10]
+for x in range(PF0 - 8, PF0):                                          # its side face, running back to the wall
+    f = (PF0 - x) / 8
+    top = int(_OT + (_OCEIL - _OT) * f)
+    bot = int(_OBB + (FLOOR_Y - _OBB) * f)
+    img[top:bot, x] = (_office[top:bot, 3] * 0.62).astype(np.int16)
 # ------------------------------------------------------------------ light: daylight from the courtyard windows behind the camera
 # Ambient is dark (no power). Each window bay casts one clean slanted patch of light onto the floor and
 # up the wall and the rubble (no frame bars in it, Martin's call), with dark gaps between the bays.
@@ -458,6 +467,10 @@ light = soft
 light *= 0.86 + 0.14 * np.clip((yy - WIN_TOP) / 60, 0, 1)           # dimmer up high
 light[:WIN_TOP] *= 0.85
 light[:, LOBBY_X:] = 0.36 * 0.9                                     # the office end: no windows, dark
+light[_OT:_OBB, PF0:LOBBY_X + 10] = 1.0                                # the shared pillar, lit as in the office
+for x in range(PF0 - 8, PF0):
+    f = (PF0 - x) / 8
+    light[int(_OT + (_OCEIL - _OT) * f):int(_OBB + (FLOOR_Y - _OBB) * f), x] = 1.0
 out = np.clip(img * light[..., None] * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)
 
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
