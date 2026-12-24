@@ -182,6 +182,14 @@ const LINES := {
 		["joseph", "Ok, now try 0001."],
 		["ben", "Alright Joseph. Shut your dumb ass up."],
 	],
+	# The gun safe in the campus security office, right after it's opened (2 Pistol Ammo).
+	"security_safe": [
+		["joseph", "Sanjeev, how many bullets did we find?"],
+		["sanjeev", "Only one!"],
+		["ben", "There were two…"],
+		["sanjeev", "…"],
+		["sanjeev", "Only two!"],
+	],
 	# The man in the chair in the main office's side office.
 	"greyson_body": [
 		["ben", "…"],
@@ -363,6 +371,8 @@ func run(scene: String, thing: Dictionary) -> void:
 				RPG.add_item("RA Keycard", 1)
 			else:
 				await level.say_lines(LINES["greyson_lockbox"])
+		"security_safe":
+			await level.say_lines(LINES["security_safe"])
 		"greyson_body":
 			if RPG.has_flag("side_office/greyson"):
 				await level.say_lines(LINES["greyson_body_again"])

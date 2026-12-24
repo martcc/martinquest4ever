@@ -272,8 +272,20 @@
 		"security_office": {
 			"name": "SECURITY OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.55, 0.2],
 			"_about": "The campus security office (tools/build_security_office.py): the glass box on the girls' side of the main office, seen from inside and matching the lobby's view through the glass (dead CCTV monitors, the badge, the gun safe, the steel desk, the guard's chair). Small like the side office. Out is the steel door drawn in the left wall (E at it, no glow), back to security_door in west_hall.",
+			"decals": [
+				{"tex": "res://assets/gssm/security_safe_open.png", "if": "security_office/safe", "_note": "the gun safe standing open and empty once it's been opened (tools/build_security_office.py)"}
+			],
 			"things": [
-				{"id": "door", "kind": "door", "x": 236, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:security_door"}
+				{"id": "door", "kind": "door", "x": 236, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:security_door"},
+				{"id": "monitors", "kind": "loot", "x": 372, "label": "MONITORS", "item": "Power Cell",
+					"tiers": [[9, 0, [["player", "Just dead screens and a tangle of cables."]]],
+						[20, 1, [["player", "There's [b]1 Power Cell[/b] tucked behind the recorder box under the monitors."]]]]},
+				{"id": "drawers", "kind": "loot", "x": 460, "label": "DESK DRAWERS", "item": "Silver",
+					"tiers": [[10, 0, [["player", "Pens, forms, a stapler... nothing useful."]]],
+						[16, 1, [["player", "Some loose change rolling around in the drawer. I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "Some loose change rolling around in the drawer. I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "safe", "kind": "loot", "x": 664, "label": "GUN SAFE", "verb": "OPEN", "items": [["Pistol Ammo", 2]], "story": "security_safe",
+					"_note": "it swings open (the security_safe_open.png decal), 2x Pistol Ammo, then the bullets talk (sac_story.gd)"}
 			]
 		},
 		"volley_shop": {
