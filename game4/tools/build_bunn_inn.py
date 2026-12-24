@@ -262,8 +262,30 @@ def cot(x0, x1, top, h, seed):
     rect(x0 + 8, top + h - 1, x1, top + h, (150, 110, 90))
 
 
-cot(160, 194, 101, 8, 3)                                              # bed 1, against the back wall
-cot(200, 228, 106, 8, 8)                                              # bed 2, along the right wall
+
+
+def bed(x0, x1, seed):
+    """A bed in the row, head against the back wall, seen from its foot: wood headboard, pillow, patchwork
+    quilt over the top and hanging down the front, feet on the floor (the floor meets the wall at BY1)."""
+    qr = random.Random(seed)
+    rect(x0 + 2, 90, x1 - 2, 105, (226, 214, 186))                      # a painted headboard, cream, with its posts
+    rect(x0 + 4, 92, x1 - 4, 103, (206, 192, 160))
+    for bx in range(x0 + 6, x1 - 5, 3):
+        rect(bx, 92, bx + 1, 103, (232, 222, 196))
+    rect(x0, 87, x0 + 2, 105, (196, 182, 150)); rect(x1 - 2, 87, x1, 105, (196, 182, 150))
+    px(x0, 86, (226, 214, 186)); px(x0 + 1, 86, (226, 214, 186)); px(x1 - 2, 86, (226, 214, 186)); px(x1 - 1, 86, (226, 214, 186))
+    rect(x0 + 1, 105, x1 - 1, 110, (246, 246, 240))                     # the top of the mattress, going back
+    rect(x0 + 3, 103, x1 - 3, 107, (252, 252, 248)); rect(x0 + 3, 107, x1 - 3, 108, (214, 214, 210))   # pillow
+    for qx in range(x0, x1, 4):                                         # the quilt: over the top, down the front
+        for qy in range(108, 118, 3):
+            rect(qx, qy, min(x1, qx + 4), min(118, qy + 3), QUILT[qr.randrange(len(QUILT))])
+    rect(x0, 117, x1, 118, (150, 110, 90))
+    rect(x0, 118, x0 + 2, 121, (110, 72, 40)); rect(x1 - 2, 118, x1, 121, (110, 72, 40))   # feet on the floor
+    rect(x0 + 1, 121, x1 - 1, 122, (120, 116, 108))                     # a shadow under it
+
+
+bed(147, 170, 3)                                                       # the two beds, in a row (Martin)
+bed(174, 197, 8)
 
 # ------------------------------------------------------------------ the braided rag rug over the tile, in the middle of the room
 for y in range(BY1 + 6, H):
