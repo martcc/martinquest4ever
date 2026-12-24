@@ -486,9 +486,9 @@ for x in range(DA, DB_):
     light[int(wy(x, BY1)) - 1, mx(x)] = 0.6
     light[int(wy(x, BY1)), mx(x)] = 0.25
 # the patch on the floor: a long thin streak running from near the door down-left across the tile
-# laid along the torch's own axis (worked out from its sprite at TORCH_AT: through (134.6, 137.7) at 15.2 degrees),
-# so the torch lies right in it (Martin); narrow at the door, wider by the time it reaches the torch
-_ly = lambda x: 137.7 - 0.2725 * (x - 134.6)
+# laid along the torch's own axis (worked out from its sprite at (124, 127): through (134.6, 132.7) at 15.2 degrees),
+# its handle right down the middle (Martin), clear of the bottom bar; narrow at the door, wider by the time it reaches the torch
+_ly = lambda x: 132.7 - 0.2725 * (x - 134.6)
 NEAR, FAR = 204, 117
 PATCH = [(NEAR, _ly(NEAR) - 2.5), (FAR, _ly(FAR) - 5.5), (FAR, _ly(FAR) + 5.5), (NEAR, _ly(NEAR) + 2.5)]
 def inside(poly, x, y):
