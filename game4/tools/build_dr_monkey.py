@@ -1,8 +1,9 @@
-"""Dr. Monkey, the jungle boss: battle strips from the Diffus pose sheets in
-assets/enemies/source/dr_monkey/ (originals *_take*.jpg; cut.py makes the full-res transparent figures in cut/).
+"""Dr. Monkey, the jungle boss (a chimp in glasses, a torn red polo and a banana bandolier): battle strips from
+the Diffus pose sheets in assets/enemies/source/dr_monkey/ (originals *_take*.jpg and monkey_design_take2.jpg;
+cut.py makes the full-res transparent figures in cut/). v1_human/ holds the first, human version.
 
   assets/enemies/dr_monkey_<anim>.png   96 x 100 frames, feet on row 97, facing right (battle.gd mirrors)
-    idle        the gorilla crouch with a banana, breathing (0,1,2,1)
+    idle        the ape crouch, knuckles down, a peeled banana in hand, breathing (0,1,2,1)
     walk        knuckle walk, 4 frames
     chest_bang  crouch and roar, beat the chest, arms up and roar (4 poses)
     dance       the monkey dance: hand on head, knee up, tongue out, both arms up (4 poses)
@@ -24,8 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets" / "enemies" / "source" / "dr_monkey" / "cut"
 OUT = ROOT / "assets" / "enemies"
 FW, FH, FOOT = 96, 100, 97
-K = 68.0 / 610.0          # standing upright (chest sheet, last pose) is ~610 px -> 68 px
-K_DESIGN = K * 120.0 / 185.0   # the design render is zoomed in: her head is 185 px wide there, ~120 in the sheets
+K = 62.0 / 580.0          # standing upright (chest sheet, last pose, head to feet) is ~580 px -> 62 px
+K_DESIGN = K * 120.0 / 170.0   # the design render is zoomed in: her head is ~170 px wide there, ~120 in the sheets
 
 
 def shrink(im, k):
@@ -43,6 +44,20 @@ def shrink(im, k):
     return out
 
 
+def defringe(s, passes=2):
+    """Drops the pale grey edge pixels the white studio background leaves in the fur (outline pixels only;
+    the yellow bananas, green leaves and white teeth are kept)."""
+    for _ in range(passes):
+        a = s[..., 3] > 0
+        pad = np.pad(a, 1)
+        edge = a & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+        rgb = s[..., :3].astype(int)
+        mx, mn = rgb.max(-1), rgb.min(-1)
+        pale = ((mx > 150) & (mx - mn < 45)) | ((mx > 195) & (rgb[..., 2] > 0.45 * rgb[..., 0]))   # grey or peach halo
+        s[edge & pale] = 0
+    return s
+
+
 def figures(name):
     boxes = json.load(open(SRC / f"{name}_boxes.json"))
     return [Image.open(SRC / f"{name}_{i}.png").convert("RGBA") for i in range(len(boxes))], boxes
@@ -52,7 +67,7 @@ def frame(fig, k, mirror, bottom_lift=0):
     """One figure in a 96 x 100 frame: feet centred, bottom on the foot row (raised by bottom_lift px)."""
     if mirror:
         fig = fig.transpose(Image.FLIP_LEFT_RIGHT)
-    s = shrink(fig, k)
+    s = defringe(shrink(fig, k))
     h, w = s.shape[:2]
     m = s[..., 3] > 0
     ys, xs = np.nonzero(m)
@@ -90,14 +105,7 @@ def breathe(f, waist_frac=0.55, shoulder_frac=0.3):
     return [f, f1, f2]
 
 
-hurt_figs, hurt_boxes = figures("hurt")
-# the sitting and lying poses touch in the sheet: the sitting one is everything left of her boot
-merged = np.asarray(hurt_figs[2]).copy()
-yy, xx = np.mgrid[:merged.shape[0], :merged.shape[1]]
-sit = merged.copy()
-sit[~((xx < 232) | ((xx < 330) & (yy < 283)))] = 0
-sit_im = Image.fromarray(sit, "RGBA")
-sit_im = sit_im.crop(sit_im.getchannel("A").getbbox())
+hurt_figs, hurt_boxes = figures("hurt")   # flinch, dizzy, sitting with a peel on her head, flat out
 
 design = Image.open(SRC / "design_0.png").convert("RGBA")
 anims = {
@@ -107,8 +115,8 @@ anims = {
     "dance": sheet("dance", True),
     "pound": sheet("pound", True, lift=2.0),
     "throw": sheet("throw", True),
-    "hurt": [frame(hurt_figs[0], K, False)],
-    "down": breathe(frame(sit_im, K, False), 0.6, 0.35),
+    "hurt": [frame(hurt_figs[0], K, True)],
+    "down": breathe(frame(hurt_figs[2], K, True), 0.6, 0.35),
 }
 # one palette for all of her, so the strips match
 names = list(anims)

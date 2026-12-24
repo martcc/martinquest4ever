@@ -17,7 +17,7 @@ out = Path("cut")
 out.mkdir(exist_ok=True)
 im = Image.open(src).convert("RGB")
 d = ImageDraw.Draw(im)
-if name.startswith("hurt"):
+if False:
     d.rectangle((872, 196, 898, 226), fill=(250, 250, 250))   # the mouse pointer caught in the screenshot
 im = im.crop((x0, 0, x1, im.height))
 cut = remove(im, session=new_session("isnet-general-use"))
