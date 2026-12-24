@@ -81,9 +81,9 @@ GLASS = (226, 234, 232)
 # with the front doors in it (centre), the window onto the GIRLS' elevator lobby (right). The front desk
 # stands in the middle of the floor in front of the big window: it's drawn on its own layer
 # (fg_rotunda.png) in front of the party, so they walk behind it.
-BOYS0, BOYS1 = 16, 150
+BOYS0, BOYS1 = 16, 173                                # runs right up to the back hallway's cage
 MID0, MID1 = 170, 330
-GIRLS0, GIRLS1 = 350, 432
+GIRLS0, GIRLS1 = 327, 432
 MIDC = (MID0 + MID1) // 2
 
 # ------------------------------------------------------------------ ceiling: white panels, a raised coffer over the middle
@@ -134,9 +134,9 @@ BLOND_D = (122, 126, 132)
 
 def elevator_window(x0, x1, door_side=1):
     """A big window in steel frames onto a small lobby: one dorm elevator, and the stair door."""
-    top = CEIL + 26
+    top = 27                                                           # level with the back hallway's glass cage
     rect(x0, top, x1, FLOOR_Y, BLOND)
-    ix0, ix1, iy0, iy1 = x0 + 3, x1 - 3, top + 3, FLOOR_Y - 12
+    ix0, ix1, iy0, iy1 = x0 + 3, x1 - 3, top + 3, FLOOR_Y - 18        # sill level with the cage's steel base
     rect(ix0, iy0, ix1, iy1, (196, 192, 176))                          # the elevator lobby's back wall
     rect(ix0, iy1 - 6, ix1, iy1, (150, 146, 136))                      # its floor
     # one elevator (left half) and the door to the stairs (right half), swung open on the stairwell
@@ -181,13 +181,12 @@ def elevator_window(x0, x1, door_side=1):
 
 pilaster(4, 6)
 elevator_window(BOYS0, BOYS1, 1)                                       # the boys' side
-pilaster(156)
 # the middle: a long hallway going back from the lobby (Martin's note), the front doors small at its far end.
 # One-point perspective: the opening in the back wall (O) narrows to the far end wall (I).
 CAGE_T = 0.34
 OX0, OX1, OY0 = MID0 + 6, MID1 - 6, 30                                 # the opening
 IX0, IX1, IY0, IY1 = MIDC - 18, MIDC + 18, 54, 90                      # the far end
-rect(OX0 - 3, OY0 - 3, OX1 + 3, FLOOR_Y, (84, 84, 88))                 # its frame
+rect(OX0 - 3, OY0 - 3, OX1 + 3, FLOOR_Y, BLOND)                         # its frame, the same steel as the cage
 for y in range(OY0, FLOOR_Y):
     for x in range(OX0, OX1):
         # where this pixel sits between the opening (t=0) and the far end (t=1), per surface
@@ -387,7 +386,6 @@ rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 17, (24, 128, 140))
 rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 7, (60, 170, 180))
 line(MIDC - 26, 4, MIDC - 26, CEIL + 6, (70, 70, 74))
 line(MIDC + 26, 4, MIDC + 26, CEIL + 6, (70, 70, 74))
-pilaster(336)
 elevator_window(GIRLS0, GIRLS1, -1)                                    # the girls' side
 pilaster(438, 10)
 rect(368, CEIL + 4, 376, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
