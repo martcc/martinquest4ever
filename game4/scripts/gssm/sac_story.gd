@@ -1555,20 +1555,40 @@ func _nurse_fireball() -> void:
 	await get_tree().create_timer(1.6).timeout
 	for b in bars + [mbar]:
 		create_tween().tween_property(b, "modulate:a", 0.0, 0.4).finished.connect(b.queue_free)
+	# Everyone gets back up: the whole wake-up strip (4 frames, 420 ms each), not cut short.
 	for m: PartyMember in members:
 		m.get_up()
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.85).timeout
+	for m: PartyMember in members:
+		m.sprite.play(&"idle")
+	await level.say_lines(LINES["nurse_after_boom"])
+	# He walks over to the burning torch, crouches, takes it and stands up holding it: from here on his
+	# walk, idle and crouch are the torch animations (sanjeev_torch_anims.png).
+	var ft: Dictionary = level.area.get("floor_torch", {})
+	var fx := float(ft.get("x", torch_x))
+	var side := -1 if san.position.x > fx else 1
+	var stand_x := fx - side * 55.0   # his free hand reaches ~20 sheet px (x2.75) ahead of his feet
+	san.face(side)
+	if absf(stand_x - san.position.x) > 4.0:
+		san.sprite.play(&"walk")
+		var go := create_tween()
+		go.tween_property(san, "position:x", stand_x, absf(stand_x - san.position.x) / 220.0)
+		await go.finished
+	san.sprite.play(&"crouch")
+	await san.sprite.animation_finished
+	_pick_up_torch()
+	RPG.set_flag("nurse/torch")
+	RPG.set_flag("nurse/lit")
+	level.refresh_decals()
+	level.refresh_torch()
+	await get_tree().create_timer(0.25).timeout
+	san.sprite.play_backwards(&"crouch")
+	await san.sprite.animation_finished
 	for m: PartyMember in members:
 		m.scripted = false
 		if m is Follower:
 			m.hold = false
 		m.sprite.play(&"idle")
-	# He takes the burning torch off the floor and carries it from here.
-	await level.say_lines(LINES["nurse_after_boom"])
-	_pick_up_torch()
-	RPG.set_flag("nurse/torch")
-	RPG.set_flag("nurse/lit")
-	level.refresh_decals()
 
 
 func _fx(path: String, frames: int, sc: float) -> Sprite2D:
