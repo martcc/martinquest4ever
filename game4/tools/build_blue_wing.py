@@ -1255,7 +1255,7 @@ def blue_room_west():
         return 0.5 + 0.25 * np.sin(a * 0.9 + b * 37.0) + 0.25 * np.sin(a * 0.43 - b * 61.0 + 1.3)
     def rubble_top(px, s):
         mound = 16.0 * np.exp(-((SX1 - px) / 8.0) ** 2)            # banked at the foot of the flight
-        cover = 18.0 + 4.0 * np.sin(px * 0.45 + 0.6) + 2.5 * np.sin(px * 1.3)   # the flight buried
+        cover = stair_top(px, s) - (BC + 9 + 3.0 * np.sin(px * 0.45 + 0.6) + 2.0 * np.sin(px * 1.3))   # packed
         return min(stair_top(px, s) - cover, BF - mound)
     stair_hits = {}
     for x in range(int(XF1), int(SX1) + 1):
@@ -1318,8 +1318,9 @@ def blue_room_west():
         rr = 1.0 + 0.08 * np.sin(a * 5 + 1.0) + 0.05 * np.sin(a * 11 + 2.0) + 0.03 * np.sin(a * 23)
         return ((px - HU) / HRU) ** 2 + ((py - HV) / HRV) ** 2 < rr * rr
     def prof_cover(px):                                           # rubble lying on each step, in profile
-        # the whole flight buried: rubble piled up the steps to about rail height, lumpy on top
-        return 18.0 + 4.0 * np.sin(px * 0.45 + 0.6) + 2.5 * np.sin(px * 1.3) + 2.0 * np.sin(px * 2.9)
+        # the stairwell packed: rubble up to a few px under its ceiling, a lumpy top with a dark gap above
+        top = BC + 9 + 3.0 * np.sin(px * 0.45 + 0.6) + 2.0 * np.sin(px * 1.3) + 1.5 * np.sin(px * 2.9)
+        return stair_top(px, 0) - top
     hole_hits = {}
     for x in range(int(XF0) + 1, int(XF1)):
         for y in range(0, H):
@@ -1350,7 +1351,7 @@ def blue_room_west():
                 if abs(py - rail) < 0.9:
                     c.px(x, y, (160, 166, 172))                   # the handrail, bent where it got hit
     hmk = lambda x, y: (int(x), int(y)) in hole_hits
-    for _ in range(60):                                          # broken slabs in the rubble
+    for _ in range(110):                                         # broken slabs in the rubble
         px = r.uniform(EX, SX1)
         st = stair_top(px, 0)
         X, Y = P(px, st - prof_cover(px) * r.uniform(0.05, 0.95), S1)
@@ -1511,10 +1512,18 @@ def blue_room_west():
     def spill_h(px, s):
         if px < SX1 - 1:
             return 0.0
-        base = 18.0 * np.exp(-((px - SX1) / 13.0) ** 2) * np.exp(-((s - (SA + SB) / 2) / 0.14) ** 2)
+        base = 34.0 * np.exp(-((px - SX1) / 15.0) ** 2) * np.exp(-((s - (SA + SB) / 2) / 0.16) ** 2)
         return base + 1.5 * np.sin(px * 1.3 + s * 50) * min(1.0, base / 5) if base > 0.4 else 0.0
     sp = cast(spill_h, int(XF1) - 2, int(SX1) + 40, 60, lambda px, s: (px < SX1 and s <= S1) or s < 1.0)
     paint(sp, spill_h, SX1, SX1 + 28, SA - 0.05, SB + 0.08, 22, 0.8)
+    # and pouring out of the hole in the stairwell's front wall, down the face onto the floor in front
+    def pour_h(px, s):
+        if s < S1 - 0.005:
+            return 0.0
+        base = 40.0 * np.exp(-((px - HU) / 16.0) ** 2) * np.exp(-((s - S1) / 0.12) ** 2)
+        return base + 2.0 * np.sin(px * 1.1 + s * 40) * min(1.0, base / 6) if base > 0.4 else 0.0
+    po = cast(pour_h, int(XF0) - 10, int(XF1) + 14, 40, lambda px, s: s < S1 - 0.005)
+    paint(po, pour_h, HU - 30, HU + 30, S1, S1 + 0.25, 60, 1.0)
     for t in range(0, 26):                                        # a joist rammed into the heap across the doors
         x, y = 2 + t, 82 + int(t * 0.55)
         c.rect(x, y, x + 1, y + 4, (120, 86, 52) if t % 7 else (74, 52, 30))
