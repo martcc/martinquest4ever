@@ -20,10 +20,12 @@ Run from game4/:  python tools/build_blue_wing.py
 """
 from pathlib import Path
 import random
+import sys
 import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 OUT = ROOT / "assets" / "gssm"
 H, CEIL, FLOOR_Y = 150, 16, 112
 
@@ -775,40 +777,10 @@ def blue_room():
     c.rect(G0 + 3, GT + 4, G1 - 3, GT + 8, (120, 124, 136))               # a lamp post and the courtyard far off
     c.rect(G1 - 12, GT + 4, G1 - 11, GT + 18, (60, 62, 66))
     c.rect(G1 - 14, GT + 3, G1 - 9, GT + 5, (230, 226, 200))
-    # the bodies, heaped against the glass: lower two thirds dark with limbs, a hand and a face pressed flat
-    CLOTH = [(40, 44, 60), (70, 76, 96), (96, 70, 56), (60, 70, 50), (120, 116, 108), (30, 30, 34), (110, 40, 40)]
-    SKIN = [(176, 136, 104), (140, 100, 72), (100, 70, 52), (196, 160, 130)]
-    pile_top = lambda x: GT + 30 + int(6 * np.sin((x - G0) / 9.0))
-    for x0, y0, x1, y1 in panes[1:]:
-        for _ in range(60):
-            bx, by = r.randint(x0 - 4, x1), r.randint(pile_top(x0), y1)
-            w, h = r.randint(5, 12), r.randint(3, 6)
-            col = tuple(int(v * 0.55) for v in r.choice(CLOTH + SKIN[:2]))
-            for yy in range(by, min(y1, by + h)):
-                for xx in range(max(x0, bx), min(x1, bx + w)):
-                    c.px(xx, yy, col)
-        for _ in range(3):                                                 # arms flattened on the glass
-            ax, ay = r.randint(x0 + 2, x1 - 4), r.randint(pile_top(x0) - 4, y1 - 10)
-            sk = r.choice(SKIN)
-            ln = r.randint(6, 10)
-            for k in range(ln):
-                for xx in (ax + k // 3, ax + k // 3 + 1):
-                    if x0 <= xx < x1 and y0 <= ay + k < y1:
-                        c.px(xx, ay + k, sk)
-            for f in range(4):                                             # fingers spread
-                if x0 <= ax - 1 + f < x1 and y0 <= ay - 2 < y1:
-                    c.px(ax - 1 + f, ay - 2 - (f % 2), sk)
-        for _ in range(4):                                                 # smears
-            sx, sy = r.randint(x0, x1 - 2), r.randint(pile_top(x0) - 8, y1 - 6)
-            for k in range(r.randint(3, 8)):
-                if y0 <= sy + k < y1:
-                    c.px(sx, sy + k, (110, 30, 26))
-    fx, fy = G0 + 30, GT + 40                                              # a face against the right door
-    c.rect(fx, fy, fx + 6, fy + 7, (160, 122, 94))
-    c.rect(fx, fy - 2, fx + 6, fy, (40, 30, 26))
-    c.px(fx + 1, fy + 3, (40, 30, 30))
-    c.px(fx + 4, fy + 3, (40, 30, 30))
-    c.rect(fx + 2, fy + 5, fx + 4, fy + 6, (90, 40, 40))
+    # the bodies heaped against the glass are the real pile sprite, pasted in after the quantize:
+    # see glass_pile() below
+    global DOOR_PANES
+    DOOR_PANES = panes
     for x in (G0 + 21, G0 + 42):                                           # mullions between the leaves
         c.rect(x, GT + 18, x + 3, FLOOR_Y, (196, 192, 180))
     c.rect(G0, GT + 18, G1, GT + 22, (196, 192, 180))
@@ -870,7 +842,64 @@ def blue_room():
     light[GT:FLOOR_Y, G0:G1] = np.maximum(light[GT:FLOOR_Y, G0:G1], 0.95)
     light *= 0.88 + 0.12 * np.clip((yy - 20) / 80, 0, 1)
     c.save("bg_blue_room.png", light)
+    glass_pile()
     return c
+
+
+DOOR_PANES = []
+
+
+def glass_pile():
+    """The teachers' pile from the courtyard (assets/gssm/source/body_pile.png, the same Diffus render the
+    courtyard uses, cut off its white backdrop the same way), seen from inside: mirrored, at the same scale
+    as in the courtyard but pressed up to the glass, slumped against the doors so it fills the glass up to about the push bars and past.
+    Pasted after the quantize so the bodies keep their own colours, only inside the glass, then the glass
+    goes back over it: a cold dusk tint and the glare streaks."""
+    import build_gssm_courtyard_painted as cy
+    from PIL import ImageFilter
+    PW = 184                                                        # pressed right up to the glass, a little bigger
+    src = cy.cut_out(Image.open(cy.PILE_SRC))                       # than out in the courtyard
+    src.putalpha(src.split()[3].filter(ImageFilter.MinFilter(3)))  # shave the outline: no white fringe
+    ph = round(src.height * PW / src.width)
+    rgb0 = Image.new("RGB", src.size)
+    rgb0.paste(src, mask=src.split()[3])
+    srgb, sa = rgb0.resize((PW, ph), Image.BOX), src.split()[3].resize((PW, ph), Image.BOX)
+    pa = np.array(srgb).astype(np.float32)
+    al = np.array(sa).astype(np.float32)
+    keep = al >= 128                                                # hard alpha, premultiplied colours un-done
+    pa = np.clip(pa * 255 / np.maximum(al, 1)[..., None], 0, 255)
+    lum = pa.mean(-1, keepdims=True)
+    pa = (pa * 0.9 + lum * 0.1) * 0.86                              # the dusk outside: a little darker, still in colour
+    q = Image.fromarray(pa.astype(np.uint8), "RGB").quantize(40, method=Image.Quantize.MEDIANCUT,
+                                                              dither=Image.Dither.NONE).convert("RGB")
+    q.putalpha(Image.fromarray((keep * 255).astype(np.uint8), "L"))
+    pile = q.transpose(Image.FLIP_LEFT_RIGHT)
+    bg = Image.open(OUT / "bg_blue_room.png").convert("RGBA")
+    G0, G1 = 254, 316
+    px_ = (G0 + G1) // 2 - pile.width // 2 + 14                     # the heap's peak a bit right of the centre post
+    py_ = FLOOR_Y + 10 - pile.height                                # sitting on the paving just below the sill
+    layer = Image.new("RGBA", bg.size)
+    layer.paste(pile, (px_, py_), pile)
+    a = np.array(layer)
+    glass = np.zeros(bg.size[::-1], bool)
+    for x0, y0, x1, y1 in DOOR_PANES:
+        glass[y0:y1, x0:x1] = True
+    use = glass & (a[..., 3] > 0)
+    out = np.array(bg)
+    rgb = a[..., :3].astype(np.float32)
+    rgb = rgb * 0.94 + np.array([6, 9, 14])                       # through the glass: a touch cooler
+    out[use, :3] = np.clip(rgb[use], 0, 255).astype(np.uint8)
+    im = Image.fromarray(out, "RGBA").copy()
+    d = im.load()
+    for x0, y0, x1, y1 in DOOR_PANES:                               # glare streaks back on top
+        for k in (0, 30):
+            for t in range(5):
+                x, y = x0 + 2 + t, y0 + k + 6 - t
+                if x0 <= x < x1 and y0 <= y < y1 and use[y, x]:
+                    r_, g_, b_, _ = d[x, y]
+                    d[x, y] = (min(255, r_ + 70), min(255, g_ + 74), min(255, b_ + 80), 255)
+    im.convert("RGB").save(OUT / "bg_blue_room.png")
+    print("pile pasted into", OUT / "bg_blue_room.png")
 
 
 if __name__ == "__main__":
