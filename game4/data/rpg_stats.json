@@ -430,8 +430,8 @@
 		"dr_monkey": {
 			"name": "DR. MONKEY",
 			"token": "dr_monkey",
-			"hp": 30,
-			"atk": 1,
+			"hp": 50,
+			"atk": 3,
 			"def": 1,
 			"stamina": 3,
 			"mana": 0,
@@ -455,8 +455,8 @@
 					"all": true
 				}
 			],
-			"xp": 20,
-			"_about": "Dr. Monkey, the jungle boss (art: battle.gd ENEMY_ART dr_monkey). PLACEHOLDER stats and moves for Martin to set."
+			"xp": 30,
+			"_about": "Dr. Monkey, the jungle boss, a were-monkey (art: battle.gd ENEMY_ART dr_monkey). A real big boss (Martin): 50 HP, ATK 3, since the mother goblin's treasure pile right before gives about 26 HP of potions and the crown's goblin shield. CHEST BEAT hits one hard, GROUND POUND and MONKEY DANCE hit everyone. Moves and numbers are still Martin's to tune."
 		}
 	},
 	"battles": {
