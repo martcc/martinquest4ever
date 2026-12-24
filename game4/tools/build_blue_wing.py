@@ -8,13 +8,14 @@ and the glass double doors on the right: the courtyard's front doors, with the p
 against them from outside). No people from the photos, no sign, no text anywhere.
 
 Draws, all 150 px tall, shown 4x like every GSSM background:
-  assets/gssm/rotunda_cavein.png   608 x 150, transparent, laid over bg_rotunda.png (a decal)
+  assets/gssm/rotunda_cavein.png   704 x 150, laid over bg_rotunda.png (a decal); x 608-704 carries the
+                                   main office on past its old right end, into the tunnel
   assets/gssm/bg_dirt_tunnel.png   800 x 150
   assets/gssm/bg_main_hall.png     512 x 150
   assets/gssm/bg_blue_room.png     320 x 150
 Scale: the party stands ~52 bg px tall with their feet at y 134; the back walls meet the floor at y 112.
 Things in data/gssm_level.json line up with it (level x = bg x * 4):
-  rotunda: tunnel mouth 583.  dirt_tunnel: office end 30, hall end 770.
+  rotunda: tunnel mouth 634 (walk in at the right).  dirt_tunnel: office end 30, hall end 770.
   main_hall: tunnel hole 36, doorway to the blue room 486.  blue_room: doorway 20, glass doors 276.
 Run from game4/:  python tools/build_blue_wing.py
 """
@@ -197,193 +198,217 @@ def slab(c, cx, cy, w, h, ang, mat, k, mask=None, jag=1.0):
 
 
 def cavein():
-    W = 608
+    """Martin's note (2026-12-24): the tunnel runs along the floor, the way the party walks, not into the
+    back wall, and it mustn't cover the glass office. So the main office now goes on past its old right
+    end (bg x 608 -> 704): the heap of the lobby's own materials and dirt is piled against the back wall
+    beside the brick pilaster and fills the ceiling, and under it a dug tunnel runs off to the right,
+    seen side on like the dirt tunnel itself: dirt back wall, dirt floor, timber shoring, going dark.
+    Everything left of x 598 (the glass office) is left alone."""
+    W = 704
     c = Canvas(W, 41, alpha=True)
     r = c.rnd
-    MX, MTOP, MW = 576, 34, 28          # the tunnel mouth: centre, top, half width at the floor
-    X0 = 504                            # where the heap starts climbing
+    bg = np.array(Image.open(OUT / "bg_rotunda.png").convert("RGB")).astype(np.int16)
+    E = 608                             # where the old background ends
+    M0 = 634                            # the tunnel mouth: the party walks in here
+    HEAP0 = 598                         # where the heap starts against the back wall
 
-    def top_of_heap(x):                 # rubble surface height: climbs from X0 to the ceiling
-        t = (x - X0) / 52.0
+    def roof(x):                        # underside of the rubble over the tunnel
+        return 56 + int(4 * np.clip((x - M0) / 70, 0, 1)) + int(1.5 * np.sin(x * 0.35))
+
+    def heap_top(x):                    # the heap against the back wall, left of the mouth
+        t = (x - HEAP0) / 10.0
         if t <= 0:
             return H
-        return int(max(0, FLOOR_Y + 2 - 116 * min(1.0, t) ** 0.7))
+        return int(max(0, FLOOR_Y + 2 - 116 * min(1.0, t) ** 0.6))
 
-    surf = [top_of_heap(x) + r.randint(-2, 2) for x in range(W)]
+    def in_tunnel(x, y):
+        return x >= M0 + JAGX[int(y) % len(JAGX)] and y >= roof(x)
 
-    JAG = [r.choice([-2, -1, 0, 0, 1, 2]) for _ in range(H)]
+    JAGX = [r.choice([-2, -1, 0, 0, 1, 2, 3]) for _ in range(H)]
 
-    def in_mouth(x, y):
-        if y < MTOP or y > FLOOR_Y + 4:
+    def in_rubble(x, y):                # the mass: the heap left of the mouth and everything over the tunnel
+        if in_tunnel(x, y):
             return False
-        t = (y - MTOP) / (FLOOR_Y - MTOP)
-        half = MW * min(1.0, t * 1.15) ** 0.5 * (1 - 0.1 * t) + JAG[int(y) % len(JAG)]
-        return abs(x - MX) < half
+        if x >= M0 - 4:
+            return True
+        return y >= heap_top(x) and y <= FLOOR_Y + 2
 
-    def in_heap(x, y, slack=3):
-        return y >= surf[min(W - 1, max(0, x))] - slack and y <= FLOOR_Y + 6
-
-    def depth_k(y):                      # deeper in the heap and lower down = darker
+    def depth_k(y):
         return 0.92 - 0.28 * max(0.0, (y - 56) / 56) - 0.12 * (y < 22)
 
-    # 1. the body of the heap is packed earth: the dirt that came down with the building
-    for x in range(X0 - 6, W):
-        for y in range(max(0, surf[x]), FLOOR_Y + 5):
-            n = (((x // 4) * 92821) ^ ((y // 3) * 68917)) % 97 / 97.0
-            col = EARTH[int(n * 3) + (1 if ((x * 7 + y * 13) % 11 == 0) else 0)]
-            c.px(x, y, _shade(col, depth_k(y) * (0.9 + 0.1 * n) * 0.85))
-    for _ in range(260):                 # stones and clods in the dirt
-        x = r.randint(X0, W - 1)
-        y = r.randint(min(FLOOR_Y, max(0, surf[x])), FLOOR_Y + 3)
-        col = r.choice(STONES + EARTH)
-        c.rect(x, y, x + r.randint(1, 3), y + r.randint(1, 2), _shade(col, depth_k(y)))
+    # 0. the lobby floor carries on past the old edge (copied from the floor just left of it)
+    for x in range(E, M0 + 4):
+        src = 560 + (x - E) % 36
+        c.img[FLOOR_Y:H, x] = bg[FLOOR_Y:H, src]
+        if c.a is not None:
+            c.a[FLOOR_Y:H, x] = 255
 
-    # 2. the big pieces of the lobby, back to front: the ones near the top first, big slabs lying flatter
-    mk = lambda x, y: in_heap(x, y)
-    pieces = []
-    plan = ([("band", 34, 13)] * 5 + [("wall", 28, 14)] * 6 + [("tile", 25, 13)] * 8 + [("brick", 15, 10)] * 6
-            + [("floor", 22, 9)] * 5 + [("concrete", 18, 10)] * 5 + [("desk", 26, 5)] * 1 + [("glass", 10, 7)] * 4)
+    # 1. the tunnel, side on: dirt back wall, dirt floor, shoring, darker the further in
+    for x in range(M0 - 4, W):
+        fall = 1.0 - 0.8 * np.clip((x - M0) / 66, 0, 1) ** 0.8
+        for y in range(0, H):
+            if not in_tunnel(x, y):
+                continue
+            n = (((x // 3) * 92821) ^ ((y // 2) * 68917)) % 97 / 97.0
+            if y < FLOOR_Y:
+                band = int((y + 3 * np.sin(x / 9.0)) // 6) % 3
+                col = _shade(EARTH[band + (1 if n > 0.8 else 0)], 0.62 + 0.1 * n)
+            else:
+                col = _shade(EARTH[int(n * 2) + 2], 0.78 + 0.12 * n - 0.1 * ((y - FLOOR_Y) / 38))
+            c.px(x, y, _shade(col, fall))
+    for _ in range(70):                                  # stones in the tunnel wall and floor
+        x, y = r.randint(M0, W - 1), r.randint(58, H - 2)
+        if in_tunnel(x, y):
+            fall = 1.0 - 0.8 * np.clip((x - M0) / 66, 0, 1) ** 0.8
+            c.rect(x, y, x + r.randint(1, 3), y + 1, _shade(r.choice(STONES), 0.7 * fall))
+    for px_ in (654, 690):                                # shoring: two posts and a cap beam each
+        fall = 1.0 - 0.8 * np.clip((px_ - M0) / 66, 0, 1) ** 0.8
+        top = roof(px_)
+        for x0 in (px_ - 7, px_ + 5):
+            c.rect(x0, top, x0 + 3, FLOOR_Y + 1, _shade((112, 82, 50), fall))
+            c.rect(x0 + 2, top, x0 + 3, FLOOR_Y + 1, _shade((70, 50, 30), fall))
+        c.rect(px_ - 10, top, px_ + 11, top + 3, _shade((120, 88, 54), fall))
+        c.rect(px_ - 10, top + 2, px_ + 11, top + 3, _shade((66, 46, 28), fall))
+    for x in range(M0, W):                                # the tunnel floor's front edge, worn smooth
+        fall = 1.0 - 0.8 * np.clip((x - M0) / 66, 0, 1) ** 0.8
+        c.px(x, FLOOR_Y, _shade(EARTH[3], 0.6 * fall))
+
+    # 2. the rubble mass: packed earth first
+    for x in range(HEAP0 - 4, W):
+        for y in range(H):
+            if in_rubble(x, y):
+                n = (((x // 4) * 92821) ^ ((y // 3) * 68917)) % 97 / 97.0
+                col = EARTH[int(n * 3) + (1 if ((x * 7 + y * 13) % 11 == 0) else 0)]
+                c.px(x, y, _shade(col, depth_k(y) * (0.9 + 0.1 * n) * 0.85))
+
+    # 3. the big pieces of the lobby, packed into it
+    mk = lambda x, y: in_rubble(x, y)
+    plan = ([("band", 34, 13)] * 5 + [("wall", 28, 14)] * 6 + [("tile", 25, 13)] * 7 + [("brick", 15, 10)] * 6
+            + [("floor", 22, 9)] * 3 + [("concrete", 18, 10)] * 5 + [("desk", 26, 5)] * 1 + [("glass", 10, 7)] * 3)
     plan = plan + plan[::2]
+    pieces = []
     for mat, w, h in plan:
-        for _ in range(40):
-            x = r.uniform(X0 + 8, W + 6)
-            y = r.uniform(min(FLOOR_Y, surf[int(min(W - 1, x))] + 4), FLOOR_Y + 2)
-            if not in_mouth(int(x), int(y)) or r.random() < 0.15:
+        for _ in range(60):
+            x, y = r.uniform(HEAP0 + 2, W + 6), r.uniform(-4, FLOOR_Y + 2)
+            if in_rubble(int(min(W - 1, x)), int(y)):
                 break
         pieces.append((y, x, mat, w * r.uniform(1.0, 1.4), h * r.uniform(1.0, 1.4)))
     pieces.sort()
     for y, x, mat, w, h in pieces:
         ang = r.uniform(-0.45, 0.45) + (r.choice([-1, 1]) * r.uniform(0.6, 1.0) if r.random() < 0.2 else 0)
         slab(c, x, y, w, h, ang, mat, depth_k(y), mk)
-        if r.random() < 0.6:             # dirt caught on the top of the piece
+        if r.random() < 0.6:                 # dirt caught on top of the piece
             for i in range(r.randint(1, 3)):
                 dx = int(x + r.uniform(-w / 2, w / 2))
                 dy = int(y - h / 2 + r.uniform(-2, 1))
                 cw = r.randint(3, 7)
-                for j in range(cw):              # a mound of dirt: wide at the bottom, rounded on top
+                for j in range(cw):
                     th = int(2.2 * np.sin(np.pi * (j + 0.5) / cw)) + 1
                     for k_ in range(th):
-                        if in_heap(dx + j, dy - k_):
+                        if in_rubble(dx + j, dy - k_):
                             c.px(dx + j, dy - k_, _shade(EARTH[(j + k_) % 2 * 2], depth_k(dy) * (1.1 if k_ == th - 1 else 0.95)))
 
-    # 3. things you can name sticking out of it
-    #    a fluorescent light, still in its housing, hanging nose down off the top of the heap
-    lx, ly = X0 + 24, 30
-    slab(c, lx, ly, 26, 6, 1.05, "concrete", 0.95, lambda x, y: True, jag=0.2)
-    for t in range(4, 22, 2):
-        px_, py_ = lx + int((t - 13) * np.cos(1.05)), ly + int((t - 13) * np.sin(1.05))
-        c.px(px_, py_, (236, 238, 232))
-    #    the bent ceiling grid: T-bars still clipped together, sagging out over the heap
+    # 4. things you can name in it: the ceiling grid sagging off the top, a fluorescent light, wires,
+    #    a bent storefront frame, a chair, a length of duct
     for i in range(4):
-        y0 = 8 + i * 6
-        c.line(X0 + 18 + i * 5, y0, X0 + 58, y0 + 16 - i * 2, ROT_TBAR)
-        c.line(X0 + 18 + i * 5, y0 + 1, X0 + 58, y0 + 17 - i * 2, (96, 98, 98))
-    for i in range(3):
-        c.line(X0 + 28 + i * 10, 6, X0 + 26 + i * 10, 30, ROT_TBAR)
-    #    an aluminium storefront frame from the glass offices, bent, with a sheet of glass still in it
-    fx, fy = X0 + 18, 84
-    c.line(fx, fy, fx + 30, fy - 22, ALU)
-    c.line(fx + 1, fy, fx + 31, fy - 22, (96, 100, 104))
-    c.line(fx + 14, fy + 4, fx + 40, fy - 16, ALU)
-    for yy in range(0, 16):
-        for xx in range(0, 12):
-            X, Y = fx + 6 + xx + yy, fy - 6 - yy + xx // 2
-            if in_heap(X, Y, 6) and (xx + yy) % 11 != 0 and xx < 12 - yy // 3:
+        y0 = 4 + i * 6
+        c.line(HEAP0 - 6 + i * 3, y0 + 10, HEAP0 + 30, y0, ROT_TBAR)
+        c.line(HEAP0 - 6 + i * 3, y0 + 11, HEAP0 + 30, y0 + 1, (96, 98, 98))
+    lx, ly = 662, 30
+    slab(c, lx, ly, 26, 6, 0.25, "concrete", 0.95, lambda x, y: True, jag=0.2)
+    for t in range(4, 22, 2):
+        c.px(lx + int((t - 13) * np.cos(0.25)), ly + int((t - 13) * np.sin(0.25)), (236, 238, 232))
+    fx, fy = 606, 92
+    c.line(fx, fy, fx + 22, fy - 30, ALU)
+    c.line(fx + 1, fy, fx + 23, fy - 30, (96, 100, 104))
+    for yy in range(0, 14):
+        for xx in range(0, 9):
+            X, Y = fx + 5 + xx + yy // 2, fy - 4 - yy
+            if in_rubble(X, Y) and (xx + yy) % 11 != 0 and xx < 9 - yy // 4:
                 c.px(X, Y, GLASS if (xx * yy) % 13 else (232, 240, 242))
-    #    an office chair on its back near the bottom, and a monitor face down
-    cx_, cy_ = X0 + 30, 104
+    cx_, cy_ = 616, 102                                    # an office chair on its back
     c.rect(cx_, cy_, cx_ + 12, cy_ + 4, (40, 40, 46))
     c.rect(cx_ + 10, cy_ - 8, cx_ + 13, cy_ + 2, (40, 40, 46))
     c.line(cx_ + 4, cy_ + 4, cx_ + 1, cy_ + 9, (70, 70, 74))
     c.line(cx_ + 6, cy_ + 4, cx_ + 9, cy_ + 9, (70, 70, 74))
-    c.px(cx_ + 1, cy_ + 9, (20, 20, 20)); c.px(cx_ + 9, cy_ + 9, (20, 20, 20))
-    mx_, my_ = W - 10, 96
-    c.rect(mx_ - 8, my_, mx_ + 4, my_ + 8, (34, 34, 38))
-    c.rect(mx_ - 6, my_ + 2, mx_ + 2, my_ + 6, (22, 24, 30))
-    c.line(mx_ - 4, my_ + 2, mx_, my_ + 6, (120, 140, 150))
-    #    a length of duct, crushed, along the upper right
-    for t in range(0, 22):
-        X, Y = W - 30 + t, 18 + t // 3
+    for t in range(0, 24):                                  # a crushed duct across the top
+        X, Y = 676 + t, 10 + t // 4
         for d in range(5):
             col = (176, 178, 176) if d == 0 else ((126, 128, 128) if t % 5 else (90, 92, 92))
             c.px(X, Y + d - (1 if t in (9, 10, 11) and d < 2 else 0), _shade(col, 0.9))
-    #    wires and rebar
-    for _ in range(10):
-        x = r.randint(X0 + 10, W - 4)
-        y = r.randint(min(FLOOR_Y, max(2, surf[x])), FLOOR_Y)
+    for _ in range(10):                                     # rebar
+        x = r.randint(HEAP0 + 6, W - 4)
+        y = r.randint(2, 54)
         a = r.uniform(-2.6, -0.5)
         ln = r.randint(6, 14)
         c.line(x, y, x + int(ln * np.cos(a)), y + int(ln * np.sin(a)), (92, 62, 46))
-    for _ in range(5):
-        x, y = r.randint(X0 + 20, W - 6), r.randint(10, 50)
+    for _ in range(6):                                      # wires hanging down over the mouth and in
+        x, y = r.randint(M0 - 2, W - 6), roof(M0) - 2
         col = r.choice([(30, 30, 30), (170, 40, 30), (200, 180, 60)])
         pts = [(x, y)]
-        for _ in range(4):
-            x, y = x + r.randint(-3, 3), y + r.randint(2, 4)
+        for _ in range(r.randint(2, 4)):
+            x, y = x + r.randint(-2, 2), y + r.randint(2, 4)
             pts.append((x, y))
         for a_, b_ in zip(pts, pts[1:]):
-            c.line(*a_, *b_, col)
+            c.line(*a_, *b_, _shade(col, 1.0 - 0.6 * np.clip((x - M0) / 66, 0, 1)))
 
-    # 4. dirt pouring down the face of the heap, a skin of it over everything in the lower half
-    for _ in range(7):                    # dirt slumped down the face: fans that widen as they fall
-        x = r.randint(X0 + 8, W - 4)
-        y = min(FLOOR_Y, surf[x] + 2)
+    # 5. the lip of the roof over the mouth: a ragged overhang, roots, a timber jammed in as a lintel
+    for x in range(M0 - 6, W):
+        rt = roof(x)
+        for k in range(2):
+            if in_rubble(x, rt - 1 - k):
+                c.px(x, rt - 1 - k, _shade((52, 40, 30), 1.0 - 0.5 * np.clip((x - M0) / 66, 0, 1)))
+    for _ in range(14):                                     # roots and dangling dirt from the roof
+        x = r.randint(M0, W - 2)
+        y = roof(x)
+        for k in range(r.randint(2, 7)):
+            c.px(x + (k // 3) * r.choice([-1, 1]), y + k, _shade((70, 52, 34), 1.0 - 0.6 * np.clip((x - M0) / 66, 0, 1)))
+    c.rect(M0 - 8, roof(M0) - 4, M0 + 16, roof(M0) - 1, (104, 76, 46))   # the lintel, end on at the mouth
+    c.rect(M0 - 8, roof(M0) - 2, M0 + 16, roof(M0) - 1, (50, 36, 22))
+    c.rect(M0 - 2, roof(M0) - 1, M0 + 1, FLOOR_Y + 1, (104, 76, 46))      # and the post holding it, at the back
+    c.rect(M0, roof(M0) - 1, M0 + 1, FLOOR_Y + 1, (60, 42, 26))
+
+    # 6. dirt bank where the heap meets the floor, dirt slumped down its face, spill across the floor
+    for x in range(HEAP0 - 6, M0):
+        hgt = int(8 * np.clip((x - HEAP0 + 6) / 20, 0, 1) + 2 * np.sin(x * 0.4))
+        for y in range(FLOOR_Y + 2 - hgt, FLOOR_Y + 3):
+            n = (((x // 3) * 92821) ^ ((y // 2) * 68917)) % 97 / 97.0
+            c.px(x, y, _shade(EARTH[int(n * 3)], 0.76 + 0.12 * (y < FLOOR_Y + 4 - hgt)))
+    for _ in range(5):
+        x = r.randint(HEAP0 + 4, M0 - 6)
+        y = min(FLOOR_Y, heap_top(x) + 2)
         ln = r.randint(14, 34)
         for s_ in range(ln):
             yy = y + s_
             half = 1 + s_ * 0.18
             for xx in range(int(x - half), int(x + half) + 1):
-                if in_heap(xx, yy) and not in_mouth(xx, yy) and r.random() < 0.85 - 0.5 * s_ / ln:
+                if in_rubble(xx, yy) and r.random() < 0.85 - 0.5 * s_ / ln:
                     n = (((xx // 2) * 92821) ^ ((yy // 2) * 68917)) % 97 / 97.0
                     c.px(xx, yy, _shade(EARTH[int(n * 4)], depth_k(yy) * (0.85 + 0.2 * n)))
-    for x in range(X0 - 14, W):           # dirt bank at the foot of the heap
-        hgt = int(10 * np.clip((x - X0 + 14) / 40, 0, 1) + 3 * np.sin(x * 0.4))
-        for y in range(FLOOR_Y + 4 - hgt, FLOOR_Y + 5):
-            if in_heap(x, y) or x < X0 + 6:
-                n = (((x // 3) * 92821) ^ ((y // 2) * 68917)) % 97 / 97.0
-                c.px(x, y, _shade(EARTH[int(n * 3)], 0.76 + 0.12 * (y < FLOOR_Y + 6 - hgt)))
-
-    # 5. the mouth: a black hole, dirt walls inside it going back into the dark, a timber at the lip
-    for y in range(MTOP - 3, FLOOR_Y + 5):
-        for x in range(MX - MW - 4, MX + MW + 4):
-            if in_mouth(x, y):
-                t = (y - MTOP) / (FLOOR_Y - MTOP)
-                dx = abs(x - MX) / MW
-                base = np.array([70, 54, 38]) * (0.18 + 0.82 * dx ** 3)
-                if t > 0.86:                          # dirt floor running in
-                    base = np.array([86, 66, 46]) * (0.4 + 0.6 * (t - 0.86) / 0.14)
-                c.px(x, y, tuple(int(v) for v in base))
-            elif in_mouth(x + 2, y) or in_mouth(x - 2, y) or in_mouth(x, y + 2):
-                c.px(x, y, (52, 40, 30))                  # the lip: packed dirt, in shadow
-    for _ in range(160):                                   # clods in the dark walls of the mouth
-        x, y = r.randint(MX - MW, MX + MW), r.randint(MTOP, FLOOR_Y)
-        if in_mouth(x, y) and abs(x - MX) > MW * 0.45:
-            c.rect(x, y, x + r.randint(1, 3), y + 1, (74, 56, 40))
-    c.line(MX - MW + 4, MTOP + 30, MX + MW - 6, MTOP + 24, (104, 76, 46))
-    c.line(MX - MW + 4, MTOP + 31, MX + MW - 6, MTOP + 25, (104, 76, 46))
-    c.line(MX - MW + 4, MTOP + 32, MX + MW - 6, MTOP + 26, (50, 36, 22))
-
-    # 6. spill onto the lobby floor: dirt mostly, with bits of tile, gypsum and glass
-    for _ in range(300):
-        x = r.uniform(X0 - 50, W)
-        y = r.uniform(FLOOR_Y + 1, FLOOR_Y + 30)
-        if r.random() > np.clip((x - X0 + 50) / 100, 0, 1):
+    for _ in range(360):                                    # spill: dirt tracked out, bits of tile, gypsum, glass
+        x = r.uniform(560, M0 + 4)
+        y = r.uniform(FLOOR_Y + 1, H - 1)
+        if r.random() > np.clip((x - 560) / 60, 0, 1):
             continue
         roll = r.random()
         if roll < 0.62:
             col = _shade(r.choice(EARTH), 0.85)
-        elif roll < 0.7:
+        elif roll < 0.74:
             col = GYPSUM
-        elif roll < 0.8:
+        elif roll < 0.82:
             col = ROT_TILE
-        elif roll < 0.83:
+        elif roll < 0.86:
             col = ROT_BLUE
-        elif roll < 0.88:
-            col = (226, 236, 238)                          # glass glints
+        elif roll < 0.9:
+            col = (226, 236, 238)
         else:
             col = r.choice(STONES)
         c.rect(int(x), int(y), int(x) + r.randint(1, 4), int(y) + r.randint(1, 2), col)
-    c.save("rotunda_cavein.png", colors=72)
+    for _ in range(5):                                      # a few lumps on the floor at the front edge
+        x, y = r.randint(600, M0 - 4), r.randint(138, 146)
+        slab(c, x, y, r.randint(5, 9), r.randint(3, 5), r.uniform(-0.4, 0.4),
+             r.choice(["concrete", "brick", "tile", "band"]), 0.8, lambda x, y: True, jag=0.6)
+    c.save("rotunda_cavein.png", colors=80)
 
 
 # =================================================================== 2. the long dirt tunnel
