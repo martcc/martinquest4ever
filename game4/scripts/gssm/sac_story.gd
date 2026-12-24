@@ -113,6 +113,17 @@ const LINES := {
 		["sanjeev", "As great as that idea was, I don’t have enough MANA for that."],
 		["sanjeev", "Why don’t I just light this torch."],
 	],
+	"nurse_rest_ask": [["player", "Should we rest for a little bit?"]],
+	"nurse_rest_no": [["ben", "We can rest later, we’re on borrowed time."]],
+	"nurse_hey": [["player", "HEY!"]],
+	"nurse_what": [["other", "What happened?"]],
+	"nurse_robbed": [["player", "SOME LITTLE GREMLIN CAME IN WHILE WE WERE SLEEPING AND TOOK ALL OUR SHIT!"]],
+	"nurse_robbed_after": [
+		["joseph", "…"],
+		["ben", "…"],
+		["sanjeev", "…"],
+		["ben", "I guess it was kinda stupid to let our guard down like that."],
+	],
 	"vishnu_body": [["player", "Vishnu is in here. Dead too."]],   # PLACEHOLDER: Martin to write
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
@@ -196,6 +207,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _closeup(WHITEBOARD, LINES["whiteboard"])
 		"nurse_enter":
 			await _nurse_enter()
+		"nurse_bed":
+			await _nurse_bed()
 		"nurse_torch":
 			# Picking the torch up by hand (only if the scene on the way in didn't already): Sanjeev lights it.
 			await _light_torch()
@@ -1631,3 +1644,216 @@ func _light_torch() -> void:
 	RPG.set_flag("nurse/lit")
 	level.refresh_decals()
 	level.refresh_torch()
+
+
+# ------------------------------------------------------------------ the nurse's cot: a short rest, and the goblin
+
+## Where the three lie on the cot (screen px; the pillow's at the right end, so heads go right):
+## [x, y, z] from the back of the pile to the front. The cot is further back than the floor the party
+## walks on, so they're drawn a little smaller there.
+const BED_PILE := [[232.0, 401.0, 1], [240.0, 407.0, 2], [228.0, 413.0, 3]]
+const BED_SCALE := 0.8
+const BED_TORCH := Vector2(432.0, 532.0)   # Sanjeev sets the torch down on the floor by the drawers
+const GOBLIN_TEX := "res://assets/gssm/nurse_office/goblin.png"   # 0-1 rummaging, 2-5 running
+const GOBLIN_W := 40
+const GOBLIN_H := 44
+const GOBLIN_SCALE := 2.75
+const GOBLIN_AT := Vector2(330.0, 536.0)
+
+## "Should we rest for a little bit?" YES: they pile onto the cot, the screen fades out, SHORT REST
+## fills everyone's bars, and the first time they wake up to a goblin going through their stuff. He
+## runs off with the bag (RPG.steal_bag: kept in RPG.stolen to get back from him later).
+func _nurse_bed() -> void:
+	await level.say_lines(LINES["nurse_rest_ask"])
+	if not await level.dice.ask("SHORT REST?", ""):
+		await level.say_lines(LINES["nurse_rest_no"])
+		return
+	var robbed_before := RPG.has_flag("nurse/robbed")
+	var members: Array = [level.player] + level.followers
+	_hold(true)
+	# Sanjeev puts the torch down by the drawers first, so the room stays lit while they sleep.
+	var torch: Node2D = null
+	var san := _member("sanjeev")
+	if san != null and RPG.has_flag("nurse/lit"):
+		await _walk_to(san, BED_TORCH.x + 30.0)
+		torch = _set_torch_down()
+		san.set_torch(false, true)
+	# Everyone over to the cot, then onto it.
+	var going := create_tween().set_parallel()
+	var longest := 0.0
+	for m: PartyMember in members:
+		var d := absf(m.position.x - 250.0)
+		longest = maxf(longest, d / walk_speed)
+		if d > 4.0:
+			m.face(1 if 250.0 > m.position.x else -1)
+			m.sprite.play(&"walk")
+			going.tween_property(m, "position:x", 250.0 + randf_range(-20.0, 20.0), d / walk_speed)
+	if longest > 0.0:
+		await going.finished
+	# the leader in front of the pile, so they're the one who sits up
+	var pile: Array = []
+	pile.append_array(level.followers)
+	pile.append(level.player)
+	for i in pile.size():
+		var m: PartyMember = pile[i]
+		var spot: Array = BED_PILE[mini(i, BED_PILE.size() - 1)]
+		m.face(-1)
+		m.lie_down()
+		m.position = Vector2(spot[0], spot[1])
+		m.scale = Vector2.ONE * BED_SCALE
+		m.z_index = int(spot[2])
+	await get_tree().create_timer(1.2).timeout
+	# Lights out: SHORT REST.
+	var order: Array = [level.player.id]
+	for f in level.followers:
+		order.append(f.id)
+	var rest := RestScreen.new()
+	level.add_child(rest)
+	await rest.play(order)
+	RPG.rest()
+	var goblin: AnimatedSprite2D = null
+	if not robbed_before:
+		goblin = _goblin()
+		goblin.position = GOBLIN_AT
+		level.add_child(goblin)
+		goblin.play(&"rummage")
+	await rest.fade_in()
+	if robbed_before:
+		await get_tree().create_timer(0.6).timeout
+		await _off_the_bed(pile)
+		_pick_torch_back_up(torch)
+		_hold(false)
+		return
+	# The goblin, going through their stuff. The leader sits up.
+	await get_tree().create_timer(1.8).timeout
+	var lead: PartyMember = level.player
+	lead.sprite.play(&"wake")
+	lead.sprite.stop()
+	lead.sprite.frame = 1
+	await get_tree().create_timer(0.35).timeout
+	await level.say_lines(LINES["nurse_hey"])
+	# He jumps, and bolts out the door.
+	goblin.play(&"run")
+	var hop := create_tween()
+	hop.tween_property(goblin, "position:y", GOBLIN_AT.y - 40.0, 0.12).set_ease(Tween.EASE_OUT)
+	hop.tween_property(goblin, "position:y", GOBLIN_AT.y, 0.12).set_ease(Tween.EASE_IN)
+	await hop.finished
+	var door_x := 960.0
+	var run := create_tween()
+	run.tween_property(goblin, "position:x", door_x, (door_x - goblin.position.x) / 520.0)
+	run.parallel().tween_property(goblin, "modulate:a", 0.0, 0.25).set_delay(maxf(0.0, (door_x - goblin.position.x) / 520.0 - 0.25))
+	run.tween_callback(goblin.queue_free)
+	# The leader gets up off the cot and runs after him, but stops at the door.
+	lead.sprite.frame = 2
+	await get_tree().create_timer(0.18).timeout
+	lead.sprite.frame = 3
+	var down := create_tween().set_parallel()
+	down.tween_property(lead, "position", Vector2(lead.position.x + 70.0, level.GROUND_Y), 0.25)
+	down.tween_property(lead, "scale", Vector2.ONE, 0.25)
+	await down.finished
+	lead.z_index = 0
+	lead.face(1)
+	lead.sprite.play(&"walk")
+	lead.sprite.speed_scale = 1.6
+	var chase := create_tween()
+	chase.tween_property(lead, "position:x", 840.0, (840.0 - lead.position.x) / (walk_speed * 2.0))
+	await chase.finished
+	lead.sprite.speed_scale = 1.0
+	lead.sprite.play(&"idle")
+	await get_tree().create_timer(0.7).timeout
+	# The other two wake up.
+	var others: Array = []
+	others.append_array(level.followers)
+	await _off_the_bed(others)
+	_pick_torch_back_up(torch)   # Sanjeev grabs the torch off the floor again
+	torch = null
+	for f: PartyMember in others:
+		f.face(1)
+	# the leader comes back over from the door (it's dark over there)
+	await _walk_to(lead, 560.0)
+	lead.face(-1)
+	var other_id: String = others[0].id if others.size() > 0 else "ben"
+	var what: Array = [[other_id, LINES["nurse_what"][0][1]]]
+	await level.say_lines(what)
+	lead.face(-1)
+	await level.say_lines(LINES["nurse_robbed"])
+	RPG.steal_bag()
+	level._refresh_bag()
+	await level.say_lines(LINES["nurse_robbed_after"])
+	RPG.set_flag("nurse/robbed")
+	_pick_torch_back_up(torch)
+	_hold(false)
+
+
+## Gets the ones still lying on the cot up (the wake-up strip: comes to, props up, stands) and down
+## onto the floor in front of it.
+func _off_the_bed(who: Array) -> void:
+	for m: PartyMember in who:
+		m.get_up()
+	await get_tree().create_timer(1.0).timeout
+	var down := create_tween().set_parallel()
+	var i := 0
+	for m: PartyMember in who:
+		down.tween_property(m, "position", Vector2(300.0 + 90.0 * i, level.GROUND_Y), 0.3)
+		down.tween_property(m, "scale", Vector2.ONE, 0.3)
+		i += 1
+	await down.finished
+	for m: PartyMember in who:
+		m.z_index = 0
+		m.sprite.play(&"idle")
+
+
+## The burning torch, set down on the floor by the drawers (its own light in the dark room).
+func _set_torch_down() -> Node2D:
+	var n := Node2D.new()
+	n.position = BED_TORCH
+	var stick := Sprite2D.new()
+	stick.texture = load("res://assets/gssm/nurse_office/torch.png")
+	stick.scale = Vector2.ONE * 4.0
+	stick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stick.offset = Vector2(0, -stick.texture.get_height() / 2.0)
+	n.add_child(stick)
+	var fl := Sprite2D.new()
+	fl.texture = load("res://assets/party/torch_flame.png")
+	fl.hframes = 6
+	fl.offset = Vector2(0, -9)
+	fl.scale = Vector2.ONE * 3.0
+	fl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fl.position = Vector2(-stick.texture.get_width() * 2.0 + 10.0, -26.0)   # on the head (left end)
+	n.add_child(fl)
+	var tw := fl.create_tween().set_loops()
+	tw.tween_property(fl, "frame", 5, 0.6).from(0)
+	level.fx_layer.add_child(n)
+	level.extra_lights.append({"node": fl, "r": level.TORCH_REACH})
+	return n
+
+
+func _pick_torch_back_up(torch: Node2D) -> void:
+	if torch == null:
+		return
+	for e: Dictionary in level.extra_lights.duplicate():
+		if e["node"].get_parent() == torch:
+			level.extra_lights.erase(e)
+	torch.queue_free()
+	level.refresh_torch()
+
+
+func _goblin() -> AnimatedSprite2D:
+	var g := AnimatedSprite2D.new()
+	var tex: Texture2D = load(GOBLIN_TEX)
+	var frames := SpriteFrames.new()
+	frames.remove_animation(&"default")
+	for spec in [[&"rummage", [0, 1], 4.0], [&"run", [2, 3, 4, 5], 12.0]]:
+		frames.add_animation(spec[0])
+		frames.set_animation_speed(spec[0], spec[2])
+		for k: int in spec[1]:
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(k * GOBLIN_W, 0, GOBLIN_W, GOBLIN_H)
+			frames.add_frame(spec[0], at)
+	g.sprite_frames = frames
+	g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	g.scale = Vector2.ONE * GOBLIN_SCALE
+	g.offset = Vector2(0, -GOBLIN_H / 2.0 + 2.0)
+	g.z_index = 4
+	return g
