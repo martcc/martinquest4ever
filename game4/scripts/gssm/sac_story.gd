@@ -105,6 +105,10 @@ const LINES := {
 	],
 	"nurse_light": [["sanjeev", "Alright, let me just cast a small fire to light this torch…"]],
 	"nurse_yes": [["sanjeev", "I don’t see anything that could possibly go wrong here."]],
+	"nurse_after_boom": [
+		["sanjeev", "…"],
+		["sanjeev", "Well, at least the torch is lit."],
+	],
 	"nurse_no_mana": [
 		["sanjeev", "As great as that idea was, I don’t have enough MANA for that."],
 		["sanjeev", "Why don’t I just light this torch."],
@@ -1542,6 +1546,12 @@ func _nurse_fireball() -> void:
 		if m is Follower:
 			m.hold = false
 		m.sprite.play(&"idle")
+	# He takes the burning torch off the floor and carries it from here.
+	await level.say_lines(LINES["nurse_after_boom"])
+	_pick_up_torch()
+	RPG.set_flag("nurse/torch")
+	RPG.set_flag("nurse/lit")
+	level.refresh_decals()
 
 
 func _fx(path: String, frames: int, sc: float) -> Sprite2D:
