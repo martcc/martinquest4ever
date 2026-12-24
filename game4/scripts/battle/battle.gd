@@ -184,17 +184,21 @@ const ENEMY_ART := {
 		},
 		"moves": {"STAB": ["stab", 2]},
 	},
-	# [PLACEHOLDER until Martin's reference for her art] The goblins' mother: the goblin strips drawn
-	# twice the size and darker ("tint": self_modulate). Her own strips replace these.
+	# The goblins' mother (the blue room boss), from Martin's reference: tools/build_mother_goblin.py.
 	"mother_goblin": {
-		"scale": 5.5, "height": 44.0, "tint": [0.62, 0.72, 0.55],
+		"scale": 2.75, "height": 100.0,
 		"anims": {
-			"idle": ["res://assets/enemies/goblin_idle.png", 96, [0, 1], 1000.0 / 320.0, true],
-			"walk": ["res://assets/enemies/goblin_walk.png", 96, [0, 1, 2, 3], 1000.0 / 140.0, true],
-			"stab": ["res://assets/enemies/goblin_stab.png", 96, [0, 1, 2, 3, 4], 1000.0 / 140.0, false],
-			"down": ["res://assets/enemies/goblin_down.png", 96, [0], 1.0, false],
+			"idle": ["res://assets/enemies/mother_goblin_idle.png", 128, [0, 1], 1000.0 / 700.0, true],
+			"walk": ["res://assets/enemies/mother_goblin_walk.png", 128, [0, 1, 2, 3], 1000.0 / 200.0, true],
+			"slam": ["res://assets/enemies/mother_goblin_slam.png", 128, [0, 1, 2, 3, 4], 1000.0 / 170.0, false],
+			"stomp": ["res://assets/enemies/mother_goblin_stomp.png", 128, [0, 1, 2, 3, 4], 1000.0 / 170.0, false],
+			"swipe": ["res://assets/enemies/mother_goblin_swipe.png", 128, [0, 1, 2], 1000.0 / 160.0, false],
+			"flop": ["res://assets/enemies/mother_goblin_flop.png", 128, [0, 1, 2, 3, 4], 1000.0 / 170.0, false],
+			"puke": ["res://assets/enemies/mother_goblin_puke.png", 128, [0, 1, 2, 3], 1000.0 / 220.0, false],
+			"hurt": ["res://assets/enemies/mother_goblin_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/mother_goblin_down.png", 128, [0], 1.0, false],
 		},
-		"moves": {"SLAM": ["stab", 2], "STOMP": ["stab", 2]},
+		"moves": {"SWIPE": ["swipe", 1], "SLAM": ["slam", 2], "STOMP": ["stomp", 2], "BELLY FLOP": ["flop", 2], "ACID PUKE": ["puke", 1]},
 	},
 }
 ## Where STAR PLAYER stands (between the front and middle enemy spots), where she walks in from,
@@ -890,7 +894,7 @@ func _refresh() -> void:
 		if c["guard"]:
 			tags += "  GUARD"
 		if c.get("stun", false):
-			tags += "  GROVEL"
+			tags += "  STUNNED" if c["side"] == "party" else "  GROVEL"
 		b["num"].text = ("DOWN" if c["down"] else "%d / %d" % [c["hp"], c["max"]]) + tags
 		b["name"].add_theme_color_override("font_color", _color_of(c).lightened(0.45))
 		if c.has("badge"):
@@ -1010,6 +1014,12 @@ func _wait(t: float) -> void:
 func _party_turn(c: Dictionary) -> void:
 	_turn_label.text = "ROUND %d  -  #%d %s'S TURN" % [round_no, c["num"], c["name"]]
 	c["guard"] = false
+	if c.get("stun", false):
+		c["stun"] = false
+		_say("%s is Stunned and can't move this turn." % c["name"])
+		_refresh()
+		await _wait(1.0)
+		return
 	if c["id"] == "joseph":
 		await _joseph_start(c)
 		if c["down"]:
@@ -1351,7 +1361,7 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 						_remove_effect(target, e)
 						cured = true
 				_float_number(target, "CURED" if cured else "FINE", Color(0.6, 0.9, 1))
-				_say("%s isn't %s anymore." % [target["name"], String(info["cure"])] if cured else "%s wasn't %s." % [target["name"], String(info["cure"])])
+				_say("%s isn't %s anymore." % [target["name"], String(info["cure"]).to_upper()] if cured else "%s wasn't %s." % [target["name"], String(info["cure"]).to_upper()])
 			_refresh()
 			await _wait(0.6)
 		else:
@@ -1721,7 +1731,7 @@ func _enemy_turn(e: Dictionary) -> void:
 		_refresh()
 		await _wait(0.9)
 		return
-	var atk: Dictionary = e["attacks"][randi() % e["attacks"].size()]
+	var atk := _pick_attack(e)
 	var pool := _alive(party)
 	# Rizzed: leaves Joseph alone while anyone else is still up.
 	if _has_effect(e, "rizz") and pool.size() > 1:
@@ -1736,6 +1746,11 @@ func _enemy_turn(e: Dictionary) -> void:
 	var art: Dictionary = ENEMY_ART.get(e["id"], {})
 	var move: Array = art.get("moves", {}).get(atk["name"], [])
 	var pointers := _point_along(e)
+	if atk.has("birth"):
+		for t in targets:
+			if not t["down"]:
+				await _birth(e, atk, t, move)
+		targets.clear()
 	# One target at a time: walk up to them, attack, the damage lands, then on to the next one
 	# (a move that hits everyone visits each of them in turn), then back to his spot.
 	for t in targets:
@@ -1749,12 +1764,13 @@ func _enemy_turn(e: Dictionary) -> void:
 		_enemy_aim = {"atk": atk, "t": t, "dmg": dmg}
 		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
 		_face(node, -1)
-		if not move.is_empty() and node is AnimatedSprite2D:
+		if not move.is_empty() and node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(StringName(move[0])):
 			var spr := node as AnimatedSprite2D
 			spr.play(StringName(move[0]))
 			while spr.is_playing() and spr.frame < int(move[1]):
 				await get_tree().process_frame
 			await _hurt(t, dmg, e)
+			await _rider(atk, t)
 			if spr.is_playing():
 				await spr.animation_finished
 			spr.play(&"idle")
@@ -1765,6 +1781,7 @@ func _enemy_turn(e: Dictionary) -> void:
 			await lunge.finished
 			await _wait(0.15)
 			await _hurt(t, dmg, e)
+			await _rider(atk, t)
 	e["weak"] = false
 	_enemy_aim = {}
 	await _walk(node, Vector2(e["x"], e["y"]), int(e["y"]) - 300)
@@ -1772,6 +1789,116 @@ func _enemy_turn(e: Dictionary) -> void:
 	for p in pointers:
 		(p as AnimatedSprite2D).play(&"idle")
 	_refresh()
+
+
+## An enemy's move for this turn: any move that's ready, at random. A move with a "cooldown" can't be
+## used again for that many of its turns after it's used (the mother goblin's big moves), so the plain
+## one (SWIPE) fills the turns between.
+func _pick_attack(e: Dictionary) -> Dictionary:
+	if not e.has("cool"):
+		e["cool"] = {}
+	var cool: Dictionary = e["cool"]
+	for k in cool.keys():
+		cool[k] = int(cool[k]) - 1
+		if int(cool[k]) <= 0:
+			cool.erase(k)
+	var ready: Array = (e["attacks"] as Array).filter(func(a: Dictionary) -> bool: return not cool.has(a["name"]))
+	if ready.is_empty():
+		ready = e["attacks"]
+	var atk: Dictionary = ready[randi() % ready.size()]
+	if int(atk.get("cooldown", 0)) > 0:
+		cool[atk["name"]] = int(atk["cooldown"]) + 1   # counts down at the start of each of its turns
+	return atk
+
+
+## The mother goblin's ACID PUKE ("birth": stabs): from where she stands she pukes a baby goblin onto
+## them; it clings on and stabs (1 each, "birth" times), jumps off and runs off the stage, and they're
+## left with the move's rider (SICK). Her "puke" animation if she has one (its hit frame in "moves").
+func _birth(e: Dictionary, atk: Dictionary, t: Dictionary, move: Array) -> void:
+	var node: Node2D = e["node"]
+	_face(node, -1)
+	var spr := node as AnimatedSprite2D
+	if spr != null and not move.is_empty() and spr.sprite_frames.has_animation(StringName(move[0])):
+		spr.play(StringName(move[0]))
+		while spr.is_playing() and spr.frame < int(move[1]):
+			await get_tree().process_frame
+	var mouth := node.position + Vector2(-0.18, -0.92) * float(ENEMY_ART.get(e["id"], {}).get("height", 44.0)) * node.scale.y
+	var chest := Vector2(t["x"] + 26.0 * t["s"], t["y"] - 150.0 * t["s"])
+	# the puke: a spray of green gobs in an arc, the baby riding in the middle of it
+	var arc := func(p: Node2D, from: Vector2, to: Vector2, time: float, delay: float) -> Tween:
+		var tw := create_tween()
+		tw.tween_interval(delay)
+		tw.tween_method(func(k: float) -> void:
+			p.position = from.lerp(to, k) + Vector2(0, -70.0 * 4.0 * k * (1.0 - k)), 0.0, 1.0, time)
+		return tw
+	for i in 9:
+		var gob := ColorRect.new()
+		var sz := randf_range(7.0, 14.0)
+		gob.size = Vector2(sz, sz)
+		gob.pivot_offset = gob.size / 2.0
+		gob.color = Color(0.55, 0.85, 0.2).lerp(Color(0.85, 0.95, 0.35), randf())
+		var holder := Node2D.new()
+		holder.z_index = 520
+		holder.add_child(gob)
+		_stage.add_child(holder)
+		var to := chest + Vector2(randf_range(-30, 30), randf_range(-25, 40))
+		var tw: Tween = arc.call(holder, mouth, to, 0.45, i * 0.025)
+		tw.tween_property(gob, "modulate:a", 0.0, 0.35)
+		tw.tween_callback(holder.queue_free)
+	var baby := _enemy_sprite(ENEMY_ART["goblin"])
+	baby.scale = Vector2.ONE * 2.75 * float(t["s"]) * 0.85
+	baby.z_index = int(t["node"].z_index) + 2
+	_stage.add_child(baby)
+	_face(baby, -1)
+	baby.play(&"idle")
+	await (arc.call(baby, mouth, chest, 0.45, 0.04) as Tween).finished
+	if spr != null:
+		spr.play(&"idle")
+	_say("A baby goblin clings to %s!" % t["name"])
+	for i in int(atk["birth"]):
+		if t["down"]:
+			break
+		baby.play(&"stab")
+		while baby.is_playing() and baby.frame < 2:
+			await get_tree().process_frame
+		await _hurt(t, int(atk.get("power", 1)), e)
+	# jumps off, and away off the stage
+	var floor_y: float = t["y"] + 6.0
+	var hop := create_tween()
+	hop.tween_property(baby, "position", Vector2(baby.position.x + 40.0, floor_y - 60.0), 0.14).set_ease(Tween.EASE_OUT)
+	hop.tween_property(baby, "position", Vector2(baby.position.x + 70.0, floor_y), 0.16).set_ease(Tween.EASE_IN)
+	await hop.finished
+	baby.play(&"walk")
+	baby.speed_scale = 1.6
+	var run := create_tween()
+	run.tween_property(baby, "position:x", -120.0, (baby.position.x + 120.0) / 700.0)
+	run.tween_callback(baby.queue_free)
+	await _rider(atk, t)
+	_event_check("birth", t, e, 1)
+
+
+## What an enemy move leaves behind on whoever it hit (and didn't knock out):
+## "stun": true   Stunned, they lose their next turn (the mother goblin's BELLY FLOP)
+## "sick": n      SICK for n turns: 1 HP lost at the end of each of their turns; Nausea Tablets cure it
+##                (her ACID PUKE)
+func _rider(atk: Dictionary, t: Dictionary) -> void:
+	if t["down"]:
+		return
+	if atk.get("stun", false) and t["side"] == "party":
+		t["stun"] = true
+		_float_number(t, "STUNNED", Color(1, 0.85, 0.3))
+		_say("%s is Stunned!" % t["name"])
+		_refresh()
+		await _wait(0.6)
+	if atk.has("sick"):
+		for old_e: Dictionary in _effects(t).duplicate():
+			if old_e["kind"] == "sick":
+				_remove_effect(t, old_e)   # a fresh dose starts the count again
+		_add_effect(t, "sick", "sick", int(atk["sick"]))
+		_float_number(t, "SICK", Color(0.6, 0.95, 0.3))
+		_say("%s is SICK!" % t["name"])
+		_refresh()
+		await _wait(0.6)
 
 
 func _hold_point(spr: AnimatedSprite2D) -> void:
@@ -1986,7 +2113,7 @@ func _event_check(kind: String, t: Dictionary, source: Dictionary, dmg: int) -> 
 		return
 	var party_one: Dictionary
 	var foe: Dictionary
-	if kind == "first_hit":
+	if kind in ["first_hit", "birth"]:   # birth: the mother goblin's ACID PUKE just happened to them
 		if t["side"] != "party" or dmg <= 0 or not (ev.get("by", []) as Array).has(source.get("id", "")):
 			return
 		party_one = t
@@ -2009,6 +2136,14 @@ func _event_check(kind: String, t: Dictionary, source: Dictionary, dmg: int) -> 
 			line = (l as Array).duplicate()
 		if line[0] in ["{victim}", "{killer}"]:
 			line[0] = party_one["id"]
+		elif line[0] == "{helper}":
+			# someone else in the fight answers them: Sanjeev, or Joseph if it's Sanjeev, then Ben
+			for id in ["sanjeev", "joseph", "ben"]:
+				if id != party_one["id"] and party.any(func(p: Dictionary) -> bool: return p["id"] == id):
+					line[0] = id
+					break
+			if line[0] == "{helper}":
+				continue   # nobody else is here
 		# {Other}: someone else in the fight, talked to by them (the leader, unless it's the leader)
 		var other := ""
 		for p in party:
@@ -2675,10 +2810,18 @@ func _slide(node: CanvasItem, to: Vector2, animate: bool) -> void:
 ## End of a fighter's turn: their effects count down; at 0 they're gone.
 func _tick_effects(c: Dictionary) -> void:
 	for e: Dictionary in _effects(c).duplicate():
+		if e["kind"] == "sick" and not c["down"]:
+			_say("%s feels SICK..." % c["name"])
+			await _hurt(c, 1, {})
+			if c["down"]:
+				return   # knocked out: _hurt cleared the effects
 		e["turns"] = int(e["turns"]) - 1
 		if int(e["turns"]) <= 0:
 			_remove_effect(c, e)
-			_say("%s's %s wears off." % [c["name"], "rizz" if e["kind"] == "rizz" else "blessing"])
+			if e["kind"] == "sick":
+				_say("%s isn't SICK anymore." % c["name"])
+			else:
+				_say("%s's %s wears off." % [c["name"], "rizz" if e["kind"] == "rizz" else "blessing"])
 			await _wait(0.4)
 		else:
 			(e["num"] as Label).text = str(e["turns"])

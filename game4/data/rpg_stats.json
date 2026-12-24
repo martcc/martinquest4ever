@@ -389,24 +389,43 @@
 		"mother_goblin": {
 			"name": "MOTHER GOBLIN",
 			"token": "goblin",
-			"hp": 30,
+			"hp": 34,
 			"atk": 2,
-			"def": 1,
+			"def": 2,
 			"stamina": 3,
 			"mana": 0,
 			"attacks": [
 				{
+					"name": "SWIPE",
+					"power": 1
+				},
+				{
 					"name": "SLAM",
-					"power": 3
+					"power": 3,
+					"cooldown": 1
 				},
 				{
 					"name": "STOMP",
 					"power": 1,
+					"cooldown": 2,
 					"all": true
+				},
+				{
+					"name": "BELLY FLOP",
+					"power": 4,
+					"stun": true,
+					"cooldown": 3
+				},
+				{
+					"name": "ACID PUKE",
+					"power": 1,
+					"birth": 3,
+					"cooldown": 3,
+					"sick": 2
 				}
 			],
-			"xp": 15,
-			"_about": "[PLACEHOLDER stats and art until Martin's reference: the tunnel goblins' mother. Drawn for now as a big dark goblin.]"
+			"xp": 20,
+			"_about": "The tunnel goblins' mother (Martin's reference: assets/enemies/source/mother_goblin/). BELLY FLOP: big hit and Stunned (they lose their next turn). ACID PUKE: pukes up a baby goblin that clings on and stabs 3 times (1 each), runs off, and leaves them SICK for 2 turns (1 HP lost at the end of each of their turns; Nausea Tablets cure it). She picks any move that is ready; cooldown is how many of her turns a move sits out after she uses it (SLAM 1, STOMP 2, BELLY FLOP 3, ACID PUKE 3; SWIPE none)."
 		},
 		"dr_monkey": {
 			"name": "DR. MONKEY",
@@ -757,6 +776,20 @@
 				0.6
 			],
 			"court": false,
+			"events": {
+				"birth": {
+					"by": ["mother_goblin"],
+					"lines": [
+						["{victim}", "WHAT."],
+						["{victim}", "THE FUCK."],
+						["{victim}", "JUST."],
+						["{victim}", "HAPPENED."],
+						["{helper}", "I think she just gave birth on you..."],
+						["{victim}", "I think I'm gonna be sick..."],
+						["{helper}", "We have [b]Nausea Tablets[/b]. Maybe those will help."]
+					]
+				}
+			},
 			"loot": [
 				[
 					"Silver",

@@ -2580,7 +2580,8 @@ func _after_ambush(who: String) -> void:
 		[second_id, "She’s right in front of you %s…" % lead_name],
 	])
 	# she charges
-	mom.play(&"stab")
+	mom.play(&"walk")
+	mom.speed_scale = 2.5
 	var charge := create_tween()
 	charge.tween_property(mom, "position:x", lead.position.x - 60.0, 0.25).set_ease(Tween.EASE_IN)
 	_sfx(ALERT_EXCLAIM, -2.0)
