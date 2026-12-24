@@ -3,10 +3,12 @@ extends CanvasLayer
 ## scene), in the NIGHT SHIFT look (menu option A). There's no XP: levels come from story moments.
 ## - PARTY: four rows (an empty one shows where the fourth member goes), each with portrait, level,
 ##   HP / STA / MANA and a small stat shape; a pulsing note when they have points to spend.
-##   E opens their page: the big stat shape with icons at the tips (W/S walks around it, the picked
-##   stat is spelled out underneath) and their moves. With points to spend, A/D walks the stats,
-##   W puts a point in the picked stat, S takes it back out; the shape outlines where it's going in
-##   gold. E confirms.
+##   E opens their page: two panels, STATS (the big stat shape with icons at the tips) and MOVES.
+##   A/D hovers one (gold frame, the other dims), E goes into it, Q or Esc comes back out.
+##   In STATS, A/D (or W/S) walks around the shape and the picked stat is spelled out underneath.
+##   With points to spend, going into STATS opens the LEVEL UP panel: A/D walks the stats, W puts a
+##   point in, S takes it back out; the shape outlines where it's going in gold. E confirms.
+##   In MOVES, W/S walks the list.
 ## - ITEMS: what's in the bag; the picked one big, with what it does and how many you have.
 ## Down the right: the tabs, silver and arrows, where you are and the keys.
 ## A/D switches tabs, W/S moves, E opens, Q/Esc/TAB goes back or closes.
@@ -31,8 +33,9 @@ var _tab := 0                  # 0 party, 1 items
 var _page := ""                # "" = the tab's list, else a party member's id
 var _index := 0
 var _stat_index := 0
-## On someone's page (not spending points) A/D moves the cursor between the stats and the moves list.
+## On someone's page A/D hovers the STATS or MOVES panel; E goes into it (_focus), Q or Esc comes out.
 var _on_moves := false
+var _focus := ""               # "" picking a panel, "stats", "moves"
 var _move_index := 0
 var _pending: Dictionary = {}
 var _cv: Control
@@ -102,14 +105,44 @@ func _paint() -> void:
 	else:
 		_draw_items()
 	_draw_side()
-	var frame := ""
+	if _page != "" and (_hl == "" or _hl == "upgrade"):
+		_draw_panel_focus()      # (not while Coach points at the moves: that would dim them)
 	if _hl != "" and _hl_rects.has(_hl):
-		frame = _hl
-	elif _page != "" and RPG.points_of(_page) > 0 and _upgrade_on and _hl_rects.has("upgrade"):
-		frame = "upgrade"   # points to spend: the cursor lives in the stats, so they pulse
-	if frame != "":
-		var r: Rect2 = _hl_rects[frame]
-		UI.ring(_cv, r, Color(T["accent"], _pulse()), 3.0)
+		UI.ring(_cv, _hl_rects[_hl], Color(T["accent"], _pulse()), 3.0)
+	if _page != "" and _focus == "" and _hl != "moves":
+		_draw_panel_tag()
+
+
+## On someone's page: the hovered panel gets a thick gold frame (pulsing while you're picking, steady
+## once you're in it) and the other panel goes dark, so it's plain where the cursor is.
+## A tab on the hovered panel's top edge: what E does there. Drawn last, over every frame.
+func _draw_panel_tag() -> void:
+	var on := "moves" if _on_moves else "upgrade"
+	if not _hl_rects.has(on):
+		return
+	var r: Rect2 = _hl_rects[on]
+	var tag := "E  SPEND POINTS" if (not _on_moves and RPG.points_of(_page) > 0) else "E  OPEN"
+	var w := UI.width(T, tag, T["small_fs"]) + 20
+	var tr := Rect2(r.end.x - w - 18, r.position.y - 10, w, 22)
+	_cv.draw_rect(tr, T["accent"])
+	UI.text(_cv, T, tr.position.x, tr.position.y + 2, tag, T["small_fs"], Color(0.08, 0.06, 0.04), HORIZONTAL_ALIGNMENT_CENTER, w)
+
+
+func _draw_panel_focus() -> void:
+	var on := "moves" if _on_moves else "upgrade"
+	var off := "upgrade" if _on_moves else "moves"
+	if not _hl_rects.has(on):
+		return
+	if _hl_rects.has(off) and not (_focus == "stats" and _hl_rects.has("levelup_panel")):
+		var dr: Rect2 = _hl_rects[off].grow(-4)
+		_cv.draw_rect(dr, Color(0, 0, 0, 0.55))
+	var r: Rect2 = _hl_rects[on]
+	if _focus == "":
+		UI.ring(_cv, r, Color(T["accent"], 0.45 + 0.55 * _pulse()), 4.0)
+	else:
+		UI.ring(_cv, r, T["accent"], 4.0)
+		if _focus == "stats" and _hl_rects.has("levelup_panel"):
+			UI.ring(_cv, _hl_rects["levelup_panel"], T["accent"], 4.0)
 
 
 ## Down the right: the tabs, silver and arrows, where you are, the keys.
@@ -161,11 +194,14 @@ func _place() -> String:
 
 func _keys() -> Array:
 	if _page != "":
-		if RPG.points_of(_page) > 0 and _upgrade_on:
+		var q := [] if tutorial else ["Q  BACK"]
+		if _focus == "stats" and RPG.points_of(_page) > 0 and _upgrade_on:
 			return ["A/D  STAT", "W  ADD   S  REMOVE", "E  LEVEL UP"] + ([] if tutorial else ["Q  BACK OUT"])
-		if RPG.points_of(_page) > 0:
-			return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "E  UPGRADE"] + ([] if tutorial else ["Q  BACK"])
-		return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "Q  BACK"]
+		if _focus == "stats":
+			return ["A/D  STAT"] + q
+		if _focus == "moves":
+			return ["W/S  MOVE"] + q
+		return ["A/D  STATS / MOVES", "E  SELECT"] + q
 	if _tab == 0:
 		return ["W/S  MOVE", "E  OPEN", "A/D  TAB", "Q / TAB  CLOSE"]
 	return ["W/S  MOVE", "A/D  TAB", "Q / TAB  CLOSE"]
@@ -316,7 +352,9 @@ func _big_chart(o: Vector2, rad: float, id: String, sel_key: String) -> void:
 		var tip: Vector2 = pt.call(i, rad + 30.0)
 		var lit: bool = k == sel_key
 		if lit:
-			UI.ring(ci, Rect2(tip.x - 22, tip.y - 22, 44, 44), T["accent"])
+			var box := Rect2(tip.x - 24, tip.y - 24, 48, 48)
+			ci.draw_rect(box, Color(T["accent"], 0.18 + 0.22 * _pulse()))
+			UI.ring(ci, box, T["accent"], 3.0)
 		UI.icon(ci, STAT_ICONS[k], tip.x - 16, tip.y - 16, 16, 2.0, Color(1, 1, 1, 0.4) if RPG.locked(id, k) else Color.WHITE)
 		var add := int(_pending.get(k, 0))
 		var v := RPG.stat(id, k) + add
@@ -365,18 +403,25 @@ func _draw_member(id: String) -> void:
 	var used := 0
 	for k in _pending:
 		used += int(_pending[k])
-	var can := pts > 0 and _upgrade_on
+	var can := pts > 0 and _upgrade_on and _focus == "stats"
 	var sr := Rect2(14, 174, 432, 410)
 	UI.panel(ci, T, sr)
 	_hl_rects["upgrade"] = sr.grow(4)
-	UI.head(ci, T, sr.position.x + inner + 10, sr.position.y + inner + 6, "STATS", T["accent"] if (can or not _on_moves) else T["label"])
+	UI.head(ci, T, sr.position.x + inner + 10, sr.position.y + inner + 6, "STATS", T["accent"] if not _on_moves else T["label"])
 	if pts > 0:
 		var note := ("%d POINTS LEFT" % (pts - used)) if can else ("LEVEL UP!  %d POINTS" % pts)
 		UI.text(ci, T, sr.position.x, sr.position.y + inner + 8, note, T["small_fs"], Color(T["good"], 1.0 if can else _pulse()), HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - inner - 12)
 	var sel_key: String = RPG.STATS[_stat_index]
-	_big_chart(Vector2(sr.position.x + sr.size.x / 2, sr.position.y + 196), 92.0, id, sel_key)
-	# the picked stat, spelled out
+	var in_stats := _focus == "stats"
+	_big_chart(Vector2(sr.position.x + sr.size.x / 2, sr.position.y + 196), 92.0, id, sel_key if in_stats else "")
+	# the picked stat, spelled out (only once you're in the stats)
 	var info := Rect2(sr.position.x + 12, sr.end.y - 74, sr.size.x - 24, 62)
+	if not in_stats:
+		UI.inset(ci, T, info)
+		var msg := "SPEND YOUR POINTS HERE" if pts > 0 else "LOOK AT EACH STAT HERE"
+		UI.text(ci, T, info.position.x, info.position.y + 18, msg, T["small_fs"], T["label"], HORIZONTAL_ALIGNMENT_CENTER, info.size.x)
+		_draw_moves(m)
+		return
 	UI.select(ci, T, info)
 	var tc: Color = T["sel_text"]
 	UI.icon(ci, STAT_ICONS[sel_key], info.position.x + 10, info.position.y + 14, 16, 2.0)
@@ -433,8 +478,9 @@ func _draw_moves(m: Dictionary) -> void:
 		var mv: Dictionary = moves[i]
 		var rr := Rect2(mr.position.x + 12, y0 + row * 38, mr.size.x - 24, 34)
 		var sel := i == cur
-		if sel and _on_moves:
+		if sel and _focus == "moves":
 			UI.select(ci, T, rr)
+			UI.ring(ci, rr.grow(2), Color(T["accent"], 0.5 + 0.5 * _pulse()), 2.0)
 		elif sel:
 			UI.ring(ci, rr, T["inset_line"])
 		var name := String(mv["name"])
@@ -443,9 +489,9 @@ func _draw_moves(m: Dictionary) -> void:
 			ic = String(mv.get("id", ""))
 		if ic != "" and UI.tex("res://assets/icons/%s_16.png" % ic) != null:
 			UI.icon(ci, ic, rr.position.x + 6, rr.position.y + 1, 16, 2.0)
-		UI.text(ci, T, rr.position.x + 46, rr.position.y + 5, name, 0, T["sel_text"] if sel and _on_moves else T["text"])
+		UI.text(ci, T, rr.position.x + 46, rr.position.y + 5, name, 0, T["sel_text"] if sel and _focus == "moves" else T["text"])
 		var cost := _move_cost(mv)
-		UI.text(ci, T, rr.position.x, rr.position.y + 7, cost[0], T["small_fs"], T["sel_text"] if sel and _on_moves else cost[1], HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+		UI.text(ci, T, rr.position.x, rr.position.y + 7, cost[0], T["small_fs"], T["sel_text"] if sel and _focus == "moves" else cost[1], HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
 	if first > 0:
 		UI.tri(ci, mr.end.x - 24, mr.position.y + 28, 6, T["accent"], false)
 	if first + MOVE_ROWS < moves.size():
@@ -470,6 +516,7 @@ func _draw_levelup(id: String, left: int) -> void:
 	var inner: float = T["inner"]
 	var r := Rect2(454, 174, 312, 410)
 	UI.panel(ci, T, r)
+	_hl_rects["levelup_panel"] = r.grow(4)
 	UI.head(ci, T, r.position.x + inner + 10, r.position.y + inner + 6, "LEVEL UP!", T["accent"])
 	UI.text(ci, T, r.position.x + inner + 10, r.position.y + 48, "%d POINT%s TO SPEND" % [left, "" if left == 1 else "S"], 0, T["good"] if left > 0 else T["dim"])
 	var y := r.position.y + 90
@@ -569,7 +616,7 @@ func _process(_delta: float) -> void:
 	if tutorial and allow.is_empty():
 		return
 	# spending points: W/S add and remove, A/D walk the stats
-	var spending := _page != "" and _upgrade_on and RPG.points_of(_page) > 0
+	var spending := _page != "" and _focus == "stats" and _upgrade_on and RPG.points_of(_page) > 0
 	if _just(&"move_up") or _just(&"ui_up"):
 		if spending: _spend(1)
 		else: _move(-1)
@@ -598,12 +645,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _move(d: int) -> void:
 	if tutorial and not ("move" in allow or ("spend" in allow and _page != "")):
 		return
-	Game.play_select()
-	if _page != "" and _on_moves and not (_upgrade_on and RPG.points_of(_page) > 0):
+	# scrolling is silent: the sound is for picking something (E, Q, a tab)
+	if _page != "" and _focus == "moves":
 		_move_index = wrapi(_move_index + d, 0, maxi(1, RPG.member(_page)["moves"].size()))
 		_desc_t0 = Time.get_ticks_msec()
-	elif _page != "":
+	elif _page != "" and _focus == "stats":
 		_stat_index = wrapi(_stat_index + d, 0, RPG.STATS.size())
+	elif _page != "":
+		return
 	elif _tab == 0:
 		_index = wrapi(_index + d, 0, _party_ids().size())
 	else:
@@ -614,9 +663,11 @@ func _move(d: int) -> void:
 
 func _side(d: int) -> void:
 	if _page != "":
-		if not tutorial:
+		if _focus == "stats":
+			_move(d)
+		elif _focus == "" and (not tutorial or "upgrade" in allow):
 			_on_moves = not _on_moves
-			Game.play_select()
+			# hovering is silent
 			_redraw()
 		return
 	if tutorial:
@@ -641,21 +692,27 @@ func _spend(d: int) -> void:
 		_pending[k] = int(_pending[k]) - 1
 		if _pending[k] == 0:
 			_pending.erase(k)
-	Game.play_select()
+	# no sound while moving points around: only picking makes one
 	_redraw()
 
 
 func _ok() -> void:
 	if _page != "":
-		if not _upgrade_on:
-			if "upgrade" in allow:
+		if _focus == "":
+			# go into the hovered panel
+			if tutorial and not ("upgrade" in allow and not _on_moves):
+				return
+			_focus = "moves" if _on_moves else "stats"
+			_stat_index = 0
+			_desc_t0 = Time.get_ticks_msec()
+			Game.play_select()
+			if not _upgrade_on and not _on_moves:
 				_upgrade_on = true
-				_stat_index = 0
-				Game.play_select()
 				_redraw()
 				upgrade_opened.emit()
+			_redraw()
 			return
-		if not _pending.is_empty():
+		if _focus == "stats" and not _pending.is_empty():
 			RPG.spend(_page, _pending)
 			Game.log_beat("menu: %s spent %s" % [_page, _pending])
 			_pending = {}
@@ -670,6 +727,7 @@ func _ok() -> void:
 		_pending = {}
 		_stat_index = 0
 		_on_moves = false
+		_focus = ""
 		_move_index = 0
 		_page_t0 = Time.get_ticks_msec()
 		_desc_t0 = Time.get_ticks_msec()
@@ -682,9 +740,14 @@ func _back(close_all := false) -> void:
 	if tutorial:
 		return
 	Game.play_select()
+	if _page != "" and _focus != "" and not close_all:
+		_focus = ""              # out of the panel, back to picking STATS or MOVES
+		_pending = {}            # backing out drops points that weren't confirmed
+		_redraw()
+		return
 	if _page != "" and not close_all:
 		_page = ""
-		_pending = {}            # backing out drops points that weren't confirmed
+		_pending = {}
 		_redraw()
 		return
 	closed.emit()
