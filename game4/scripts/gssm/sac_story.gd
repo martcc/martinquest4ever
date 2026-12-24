@@ -158,7 +158,7 @@ const LINES := {
 		["sanjeev", "You chose to die standing over living on your knees."],
 	],
 	# looking at him again afterwards
-	"vishnu_body": [["sanjeev", "God rest your soul Vishnu."]],
+	"vishnu_body": [["player", "You were a real fighter, Vishnu."]],
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
 		["player", "There are loose pages all over from some sort of diary?"],
@@ -1371,15 +1371,7 @@ func _vishnu_body() -> void:
 	if not RPG.has_flag("west_hall/vishnu_seen"):
 		await _vishnu_find()
 		return
-	var whine := AudioStreamPlayer.new()
-	whine.stream = UNEASY
-	whine.volume_db = -6.0
-	add_child(whine)
-	whine.play()
-	await _closeup(VISHNU_CLOSEUP, LINES["vishnu_body"])
-	var fade := create_tween()
-	fade.tween_property(whine, "volume_db", -60.0, 0.4)
-	fade.tween_callback(whine.queue_free)
+	await level.say_lines(LINES["vishnu_body"])   # just the line, no close-up
 
 
 ## The first time: Sanjeev breaks down and the sad music starts, a few words in the hallway, then the
