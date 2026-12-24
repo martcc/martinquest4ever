@@ -465,6 +465,10 @@ func _arrive(target_area: String, target_door: String) -> void:
 			x = other["x"]
 			if other.has("arrive_x") and not RPG.has_flag(String(other.get("arrive_until", ""))):
 				x = other["arrive_x"]
+			elif _seamless(other):
+				# came in off an edge: a few steps into the room, clear of the line that walks you out again
+				var b: Array = RPG.level["areas"][target_area].get("bounds", [0.0, RPG.level["areas"][target_area]["width"]])
+				x = maxf(x, float(b[0]) + 120.0) if String(other.get("edge", "left")) == "left" else minf(x, float(b[1]) - 120.0)
 	var w := float(RPG.level["areas"][target_area]["width"])
 	player.face(1 if x < w / 2.0 else -1)
 	_enter_area(target_area, x)
@@ -735,6 +739,12 @@ func _add_door_glow(t: Dictionary) -> void:
 	_marks.add_child(rim)
 	_door_glows.append({"thing": t, "glow": glow, "rim": rim})
 
+## Every way off the edge of a room is walked through now, no glow and no E (Martin): you reach the
+## end, keep walking, and you're in the next room. Only doors drawn in the room ("at_door") use E.
+func _seamless(t: Dictionary) -> bool:
+	return t.get("seamless", false) or (t.has("edge") and not t.get("at_door", false))
+
+
 func _update_edges(delta: float) -> bool:
 	var px := player.position.x
 	var width := float(area["width"])
@@ -761,8 +771,8 @@ func _update_edges(delta: float) -> bool:
 		e["box"].modulate.a = move_toward(e["box"].modulate.a, target, delta * 2.0)
 		# "seamless": no glow, no name, no E: walk to the end of the room and you're through (the tunnel
 		# out of the main office). The party can only get 50 px from the edge, so that's the line.
-		var seamless: bool = e["thing"].get("seamless", false)
-		if seamless:
+		var seamless := _seamless(e["thing"])
+		if seamless and e["thing"]["id"] != glow_show:
 			e["glow"].modulate.a = 0.0
 			e["box"].modulate.a = 0.0
 		# Walking into the edge goes through, same as pressing E.
@@ -1101,7 +1111,7 @@ func _present(t: Dictionary) -> bool:
 
 
 func _usable(t: Dictionary) -> bool:
-	if t.get("seamless", false):
+	if _seamless(t):
 		return false   # a "seamless" exit is walked through, never used with E
 	match t["kind"]:
 		"loot":
