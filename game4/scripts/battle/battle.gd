@@ -164,6 +164,8 @@ const NIGHT := true
 ## Plays under the victory screen (once, no loop). Lower is quieter.
 const VICTORY_SONG := preload("res://assets/audio/victory_song.ogg")
 const VICTORY_SONG_DB := -14.0
+## Seconds of the song (fading in) before the victory screen opens; the cut starts this early.
+const VICTORY_SONG_LEAD := 2.0
 
 var battle_id := "gym"
 ## The GSSM level that started the battle (for its dialogue).
@@ -3096,10 +3098,18 @@ func _victory() -> void:
 		RPG.set_mana(p["id"], int(p["mana"]))
 	_say("VICTORY!" if NIGHT else "VICTORY!   +%d XP" % xp)
 	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s, loot %s" % [round_no, 0 if NIGHT else xp, ups, found])
-	await _wait(2.4 if NIGHT else 1.4)
+	var song: AudioStreamPlayer = null
+	if NIGHT:
+		# The quiet lingers a moment, then the victory song fades in under it, timed so it's at
+		# full volume right as the victory screen opens on the "Bout to go back" line.
+		await _wait(2.4 - VICTORY_SONG_LEAD)
+		song = _victory_song()
+		await _wait(VICTORY_SONG_LEAD)
+	else:
+		await _wait(1.4)
 	if NIGHT:
 		_hide_menu()
-		await _victory_screen(found)
+		await _victory_screen(found, song)
 		if not found.is_empty():
 			await level.say_lines(_story_lines(data.get("after_loot", [])))
 		found = []
@@ -3119,8 +3129,24 @@ func _victory() -> void:
 	Game.fade_to(0.0, 0.5)
 
 
+## Martín's victory song. The cut (assets/audio/victory_song.ogg) starts VICTORY_SONG_LEAD seconds
+## before the "Bout to go back to the way things were" line (1:28.9 in his mp3) and fades in from
+## nothing over that lead, so the line lands at full volume. It plays once: if it ends, silence
+## until they confirm.
+var _song_fade: Tween
+func _victory_song() -> AudioStreamPlayer:
+	var song := AudioStreamPlayer.new()
+	song.stream = VICTORY_SONG
+	song.volume_db = -40.0
+	add_child(song)
+	song.play()
+	_song_fade = create_tween()
+	_song_fade.tween_property(song, "volume_db", VICTORY_SONG_DB, VICTORY_SONG_LEAD).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	return song
+
+
 ## NIGHT: the party dances under fireworks, what dropped is listed beside them.
-func _victory_screen(found: Array) -> void:
+func _victory_screen(found: Array, song: AudioStreamPlayer = null) -> void:
 	var v: Control = preload("res://scripts/battle/victory_screen.gd").new()
 	v.party = party.map(func(p: Dictionary) -> String: return String(p["id"]))
 	var names: Array = []
@@ -3141,19 +3167,11 @@ func _victory_screen(found: Array) -> void:
 	add_child(v)
 	_say("")
 	_hud_hidden = true
-	# Martín's victory song, from the "bout to go back to the way things were" line (89 s into the
-	# track; the cut is assets/audio/victory_song.ogg). It plays once: if it ends, silence until
-	# they confirm.
-	var song := AudioStreamPlayer.new()
-	song.stream = VICTORY_SONG
-	song.volume_db = -40.0
-	add_child(song)
-	song.play()
-	# it fades in from nothing so it eases in instead of starting cold
-	var fade_in := create_tween()
-	fade_in.tween_property(song, "volume_db", VICTORY_SONG_DB, 2.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	if song == null:
+		song = _victory_song()
 	await v.closed
-	fade_in.kill()
+	if _song_fade:
+		_song_fade.kill()
 	var out := create_tween()
 	out.tween_property(song, "volume_db", -60.0, 0.6)
 	out.tween_callback(song.queue_free)
@@ -3321,6 +3339,11 @@ func _choose_option(title: String, opts: Array, can_back := false) -> int:
 	_menu_up = true
 	_options = opts
 	_index = 0
+	# the cursor starts on the first option that can be picked (not LONGBOW with no arrows)
+	for i in opts.size():
+		if not (opts[i] as Dictionary).has("blocked"):
+			_index = i
+			break
 	_can_back = can_back
 	# the trail of menus that led here: drop this menu and anything after it, a root starts over
 	if not can_back:

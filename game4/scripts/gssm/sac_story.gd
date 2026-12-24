@@ -911,16 +911,25 @@ func _freed() -> void:
 	_sfx(DOOR_OPEN, -6.0)
 	level.glow_show = "hall_door"
 	level._build_marks()
-	await get_tree().create_timer(1.8).timeout
-	while mabel.animation != &"idle" or kev.animation != &"idle":
-		await get_tree().process_frame
-	level.build_npcs()   # passing the ball at the bin again
-	mabel.queue_free()
-	kev.queue_free()
+	# the doors glow for a second, then the camera goes straight back (no waiting on the volleyball
+	# players: they finish walking to the bin on their own)
+	await get_tree().create_timer(1.0).timeout
 	level.cam_focus = null
 	level.glow_show = ""
 	focus.queue_free()
 	_hold(false)
+	_back_to_volleyballs(mabel, kev)
+
+
+## Mabel and Kevius finish walking back to the bin, then turn back into the passing NPCs.
+func _back_to_volleyballs(mabel: AnimatedSprite2D, kev: AnimatedSprite2D) -> void:
+	while is_instance_valid(mabel) and is_instance_valid(kev) and (mabel.animation != &"idle" or kev.animation != &"idle"):
+		await get_tree().process_frame
+	if not is_instance_valid(mabel) or not is_instance_valid(kev):
+		return
+	level.build_npcs()   # passing the ball at the bin again
+	mabel.queue_free()
+	kev.queue_free()
 
 
 ## Coach's whistle: the "whistle" animation if he has it, and the blast.

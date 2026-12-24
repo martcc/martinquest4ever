@@ -169,6 +169,7 @@ func _run_star() -> void:
 		p["atk"] = 4
 	var seen := {}
 	var t := 0.0
+	var guard_next := false
 	while t < 400.0 and is_instance_valid(b) and b.visible:
 		var star: Node = null
 		for n in b._stage.get_children():
@@ -199,6 +200,35 @@ func _run_star() -> void:
 		if seen.has("down_0"):
 			await _wait(3.0)
 			break
+		# never mash on something that can't be picked (LONGBOW with no arrows): move down to the
+		# next usable option, and if nothing in this menu is usable, back out and GUARD instead
+		if b._choosing == "menu" and not b._options.is_empty():
+			var names: Array = b._options.map(func(o: Dictionary) -> String: return String(o["name"]))
+			var cur: Dictionary = b._options[b._index]
+			var key := -1
+			if guard_next:
+				if names.has("GUARD"):
+					if cur["name"] == "GUARD":
+						guard_next = false
+						key = KEY_E
+					else:
+						key = KEY_DOWN
+				else:
+					key = KEY_Q
+			elif cur.has("blocked"):
+				var all_blocked := true
+				for o: Dictionary in b._options:
+					all_blocked = all_blocked and o.has("blocked")
+				if all_blocked:
+					guard_next = true
+					key = KEY_Q
+				else:
+					key = KEY_DOWN
+			if key != -1:
+				await _tap(key)
+				await _wait(0.05)
+				t += 0.13
+				continue
 		await _tap(KEY_E)
 		await _wait(0.05)
 		t += 0.13
