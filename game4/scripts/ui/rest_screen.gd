@@ -60,12 +60,20 @@ func play(party: Array) -> void:
 	await get_tree().create_timer(0.6).timeout
 
 
-## Back from black, then gone.
-func fade_in(time := 1.4) -> void:
+## Just the fade to black (the inn tucks everyone in behind it before play()).
+func fade_out(time := 1.4) -> void:
+	var tw := create_tween()
+	tw.tween_property(_black, "modulate:a", 1.0, time)
+	await tw.finished
+
+
+## Back from black, then gone (or stays, with done false, for another play()).
+func fade_in(time := 1.4, done := true) -> void:
 	var tw := create_tween()
 	tw.tween_property(_black, "modulate:a", 0.0, time)
 	await tw.finished
-	queue_free()
+	if done:
+		queue_free()
 
 
 func _set_bar(v: float, b: Dictionary) -> void:

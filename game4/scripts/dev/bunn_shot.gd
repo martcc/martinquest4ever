@@ -1,5 +1,6 @@
 extends SceneTree
-## Dev only: Mrs. Bunn's inn. A shot of the room with the party at her desk, then her first line (her portrait).
+## Dev only: Mrs. Bunn's inn. A shot of the room with the party at her desk, the night
+## with everyone asleep (four shots through the breathing), then her first line (her portrait).
 ##   godot --path game4 -s res://scripts/dev/bunn_shot.gd -- --shots=DIR
 func _initialize() -> void:
 	_go.call_deferred()
@@ -25,6 +26,21 @@ func _go() -> void:
 	lvl._enter_area("bunn_room", 372.0)
 	await create_timer(1.5).timeout
 	await _shot(out, "bunn_room")
+	# the night: everyone tucked in (beds, the cage), shot through the breathing loop
+	var made: Array = []
+	var order: Array = [lvl.player.id]
+	for f in lvl.followers:
+		order.append(f.id)
+	for t: Dictionary in lvl.area["things"]:
+		if t.has("inn_sleep"):
+			made = lvl._tuck_in(t["inn_sleep"], order)
+	for i in 4:
+		await create_timer(0.7).timeout
+		await _shot(out, "bunn_sleep_%d" % i)
+	for n: Node in made:
+		n.queue_free()
+	for m in [lvl.player] + lvl.followers:
+		m.visible = true
 	lvl.say_lines([["bunn", "Oh, look at you! Come in, come in. You poor things look exhausted."]])
 	await create_timer(2.5).timeout
 	await _shot(out, "bunn_talk")

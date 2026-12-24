@@ -5,12 +5,13 @@ Martin (2026-12-24): "a classroom converted into a little inn and Mrs. Bunn is t
 grandma with cookies." Freestyled: she's papered the walls in a soft yellow floral, put up a wood chair rail,
 laid a big braided rug over the tile and strung fairy lights across the drop ceiling. Her teacher's desk is the
 front desk, with a lace runner, a plate of cookies, the cookie jar, a guest book, a brass bell and an oil lamp,
-and a sampler and a clock on the wall behind it. The whiteboard is her sign: BUNN'S INN, 1 SILVER A NIGHT. One room (Martin): two cots with patchwork quilts on the right, and in the corner by the door a dog crate big
+and a sampler and a clock on the wall behind it. The whiteboard is her sign: BUNN'S INN, 1 SILVER A NIGHT. One room (Martin): two beds in a row on the right, and in the corner by the door a dog crate big
 enough for a person (the third guest sleeps in it: Martin's joke is that it's Sanjeev). A window with gingham
 curtains on the right wall.
 Warm and lived in: the cosiest room in the school, but still the school (cracks, a stain, dust).
 The way out is the door in the left wall, the same wooden door with the navy frame as in Godwin's.
-Also writes assets/gssm/bunn_desk_over.png: the desk alone, drawn over Mrs. Bunn (she stands behind it).
+Also writes assets/gssm/bunn_desk_over.png: the desk alone, drawn over Mrs. Bunn (she stands behind it),
+and bunn_cage_over.png: the crate's bars and door, drawn over Sanjeev when he sleeps in it.
 Run from game4/:  python tools/build_bunn_inn.py
 """
 from pathlib import Path
@@ -309,6 +310,7 @@ rect(GX0 + 10, GY1 - 6, GX1 - 2, GY1 - 2, (110, 140, 190))              # a rump
 for bx in range(GX0 + 12, GX1 - 2, 4):
     px(bx, GY1 - 5, (80, 104, 150))
 rect(GX1 - 9, GY1 - 4, GX1 - 4, GY1 - 2, (200, 60, 60)); rect(GX1 - 8, GY1 - 4, GX1 - 5, GY1 - 3, (130, 40, 40))   # the dog bowl
+_pre_bars = img.copy()
 for x in range(GX0, GX1 + 1, 3):
     line(x, GY0, x, GY1 - 2, (200, 204, 210))                          # the bars
 for y in (GY0 + 14, GY0 + 28):
@@ -320,6 +322,7 @@ for x in (DX0, DX0 + 1, DX1 - 1, DX1):
     line(x, GY0 + 4, x, GY1 - 4, (236, 238, 242))
 line(DX0, GY0 + 4, DX1, GY0 + 4, (236, 238, 242)); line(DX0, GY1 - 4, DX1, GY1 - 4, (236, 238, 242))
 rect(DX1 - 3, GY0 + 18, DX1 + 2, GY0 + 22, (214, 176, 80))
+_cage_mask = (img != _pre_bars).any(-1)                                # the front: drawn over whoever sleeps in it
 line(GX0 + 14, GY0 - 2, GX0 + 18, GY0 - 4, (150, 154, 160)); line(GX0 + 18, GY0 - 4, GX0 + 22, GY0 - 2, (150, 154, 160))   # carry handle
 
 # ------------------------------------------------------------------ the front desk: her teacher's desk, a lace runner, everything on it
@@ -400,4 +403,6 @@ over = np.zeros((H, W, 4), np.uint8)
 over[..., :3] = q
 over[..., 3] = np.where(_desk_mask, 255, 0)
 Image.fromarray(over, "RGBA").save(ROOT / "assets" / "gssm" / "bunn_desk_over.png")
-print("wrote", dest, "and bunn_desk_over.png")
+over[..., 3] = np.where(_cage_mask, 255, 0)
+Image.fromarray(over, "RGBA").save(ROOT / "assets" / "gssm" / "bunn_cage_over.png")
+print("wrote", dest, "bunn_desk_over.png and bunn_cage_over.png")

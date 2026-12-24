@@ -1182,11 +1182,102 @@ func _inn(t: Dictionary) -> void:
 		order.append(f.id)
 	var rest := RestScreen.new()
 	add_child(rest)
+	var sleepers: Array = []
+	if t.has("inn_sleep"):
+		await rest.fade_out()
+		sleepers = _tuck_in(t["inn_sleep"], order)
+		await rest.fade_in(1.0, false)
+		await get_tree().create_timer(4.0).timeout
 	await rest.play(order)
+	for n: Node in sleepers:
+		n.queue_free()
+	for m: PartyMember in [player] + followers:
+		m.visible = true
 	RPG.rest()
 	_refresh_bag()
 	await rest.fade_in()
 	await say_lines(t.get("inn_after", []))
+
+
+## The inn at night with the party asleep where "inn_sleep" puts them (Martin: in the beds, seen from
+## the foot, not lying sideways). Each entry: {"who", "x", "y"} (screen px, top-left; y the bottom
+## edge for a party sprite) and either "tex" (a breathing strip of "frames" at the party scale) or
+## "anim" (one of their own party animations, feet at y), plus an optional "over" drawn on top (the
+## cage's bars). Hides the party; returns the nodes to free in the morning.
+func _tuck_in(spots: Array, order: Array) -> Array:
+	var made: Array = []
+	for m: PartyMember in [player] + followers:
+		m.visible = false
+	var night := CanvasModulate.new()
+	night.color = Color(0.5, 0.55, 0.8)
+	add_child(night)
+	made.append(night)
+	for s: Dictionary in spots:
+		var who := String(s["who"])
+		if not order.has(who):
+			continue
+		var head := Vector2(float(s["x"]), float(s["y"]))
+		if s.has("tex"):
+			var spr := Sprite2D.new()
+			spr.texture = load(String(s["tex"]))
+			spr.hframes = int(s.get("frames", 4))
+			spr.centered = false
+			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			spr.scale = Vector2.ONE * PartyMember.pixel_scale(who)
+			spr.position = head
+			var tw := spr.create_tween().set_loops()
+			for f in spr.hframes:
+				tw.tween_callback(spr.set.bind("frame", f))
+				tw.tween_interval(float(s.get("beat", 0.7)))
+			_party.add_child(spr)
+			made.append(spr)
+			head += Vector2(spr.texture.get_width() / float(spr.hframes) * spr.scale.x * 0.5, 0)
+		else:
+			var a := AnimatedSprite2D.new()
+			a.sprite_frames = PartyMember.make_frames(who)
+			a.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			a.scale = Vector2.ONE * PartyMember.pixel_scale(who)
+			a.offset = Vector2(0, -float(PartyMember.ART[who]["h"]) / 2.0 + 2.0)   # feet on the spot
+			a.position = head
+			a.flip_h = bool(s.get("flip", false))
+			a.play(StringName(s.get("anim", "crouch_idle")))
+			_party.add_child(a)
+			made.append(a)
+			head.y -= float(s.get("head", 140.0))
+		if s.has("over"):
+			var ov := Sprite2D.new()
+			ov.texture = load(String(s["over"]))
+			ov.centered = false
+			ov.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ov.scale = Vector2.ONE * SCALE
+			_party.add_child(ov)
+			made.append(ov)
+		made.append(_snore(head + Vector2(16, -16), randf() * 1.2))
+	return made
+
+
+## Z's drifting up off a sleeper.
+func _snore(at: Vector2, delay: float) -> Node2D:
+	var root := Node2D.new()
+	root.position = at
+	_party.add_child(root)
+	for i in 3:
+		var z := Label.new()
+		z.text = "z" if i < 2 else "Z"
+		z.add_theme_font_size_override("font_size", 18 + i * 6)
+		z.add_theme_color_override("font_color", Color(0.95, 0.95, 1.0))
+		z.add_theme_color_override("font_outline_color", Color(0.1, 0.1, 0.2))
+		z.add_theme_constant_override("outline_size", 4)
+		z.modulate.a = 0.0
+		root.add_child(z)
+		var tw := z.create_tween().set_loops()
+		tw.tween_interval(delay + i * 0.8)
+		tw.tween_callback(func() -> void: z.position = Vector2.ZERO; z.modulate.a = 0.0)
+		tw.tween_property(z, "modulate:a", 1.0, 0.4)
+		tw.parallel().tween_property(z, "position", Vector2(18 + i * 6, -50), 2.0)
+		tw.tween_property(z, "modulate:a", 0.0, 0.4)
+		tw.tween_interval(2.4 - i * 0.8 - delay)
+	return root
 
 
 func _begin() -> void:

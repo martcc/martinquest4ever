@@ -320,6 +320,11 @@
 				{"id": "bunn", "kind": "inspect", "x": 372, "label": "MRS. BUNN", "verb": "TALK TO",
 					"lines": [["bunn", "Oh, look at you! Come in, come in. You poor things look exhausted."],
 						["bunn", "It's 1 silver a night. The cookies are on the house."]],
+					"inn_sleep": [
+						{"who": "ben", "tex": "res://assets/gssm/bunn_sleep_ben.png", "frames": 4, "x": 596, "y": 402},
+						{"who": "joseph", "tex": "res://assets/gssm/bunn_sleep_joseph.png", "frames": 4, "x": 704, "y": 388},
+						{"who": "sanjeev", "anim": "crouch_idle", "x": 272, "y": 488, "over": "res://assets/gssm/bunn_cage_over.png"}
+					],
 					"inn": 1,
 					"inn_after": [["sanjeev", "Why did I have to sleep in the cage?"],
 						["bunn", "Two beds, three of you, sweetie. Somebody gets the cage. Cookie?"]],
