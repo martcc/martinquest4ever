@@ -4,12 +4,15 @@
 Martin: a small room with nurse stuff. A bed, a little curtain, the desk, a jar with peppermints in it, and a
 metal drawer next to the bed. Nurse theme, but a SCHOOL nurse's room, not too professional like a hospital.
 
+Bed on the left, desk on the right, no window (Martin). Everything below is drawn the other way round and the
+whole picture is mirrored at the end (the room is symmetric, so only the things in it swap sides).
+
 So: a vinyl cot with a paper sheet, a pillow and a folded blanket, a striped privacy curtain on a ceiling track,
 half drawn across the foot of the cot, a little steel three-drawer cabinet at its head (tissues on top, a first
-aid box on the wall above), and an old steel teacher's desk under the window with the peppermint jar, a sign-in
+aid box on the wall above), and an old steel teacher's desk under a bulletin board with the peppermint jar, a sign-in
 clipboard and a pen cup. School touches: an orange plastic classroom chair, a food-pyramid poster and a
 handwashing poster, an eye chart on the side wall, the two-tone wall paint and the blue-and-cream tile floor.
-The power's out past the gym, so the window is the only light. Decayed like the rest of the school: grime,
+The power's out past the gym and there's no window, so it's dim. Decayed like the rest of the school: grime,
 leaks, a hole in the ceiling with a fallen tile, the curtain torn, papers and wrappers on the floor.
 
 Drawn as a small box seen from its open front (one-point perspective), like the side office, at the same
@@ -154,30 +157,24 @@ def side_quad(xa, xb, ya, yb, col):
         rect(x, wy(x, ya), x + 1, wy(x, yb), col)
 
 
-# ------------------------------------------------------------------ the window, upper left of the back wall: the only light in here
-WX0, WX1, WY0, WY1 = 66, 100, 50, 78
-rect(WX0 - 2, WY0 - 2, WX1 + 2, WY1 + 3, (150, 150, 140))              # frame
-for y in range(WY0, WY1):                                              # pale overcast sky, a bit of burnt skyline
-    t = (y - WY0) / (WY1 - WY0)
-    rect(WX0, y, WX1, y + 1, (int(200 - 26 * t), int(206 - 24 * t), int(206 - 14 * t)))
-for x in range(WX0, WX1):
-    hgt = int(4 + 3 * abs(np.sin(x * 0.7)) + (4 if 78 < x < 84 else 0))
-    rect(x, WY1 - hgt, x + 1, WY1, (92, 92, 92))
-rect(WX0 + (WX1 - WX0) // 2, WY0, WX0 + (WX1 - WX0) // 2 + 1, WY1, (150, 150, 140))   # the mullion
-rect(WX0, WY0 + 13, WX1, WY0 + 14, (150, 150, 140))
-for i, y in enumerate(range(WY0, WY0 + 15, 2)):                        # blinds, half down, a few slats bent
-    if i in (5,):
-        line(WX0, y, WX0 + 14, y + 3, (196, 192, 176))
-        rect(WX0 + 15, y, WX1, y + 1, (206, 202, 186))
-    else:
-        rect(WX0, y, WX1, y + 1, (206, 202, 186))
-line(WX1 - 4, WY0 + 15, WX1 - 1, WY0 + 26, (180, 176, 160))           # a cord hanging
-for x in (WX0 + 6, WX0 + 22):                                           # a crack across the glass
-    pass
-line(WX0 + 20, WY0 + 16, WX0 + 27, WY0 + 25, (120, 124, 126))
-line(WX0 + 27, WY0 + 25, WX0 + 31, WY0 + 23, (120, 124, 126))
-rect(WX0 - 3, WY1 + 2, WX1 + 3, WY1 + 4, (180, 180, 170))             # sill
-
+# ------------------------------------------------------------------ no window (Martin): a nurse's bulletin board over the desk instead
+# (drawn on the left here; the whole room is mirrored at the end, so it ends up on the right)
+WX0, WX1, WY0, WY1 = 66, 100, 52, 76
+rect(WX0 - 2, WY0 - 2, WX1 + 2, WY1 + 2, (120, 96, 66))                # wood frame
+rect(WX0, WY0, WX1, WY1, (176, 146, 104))                              # cork
+for _ in range(120):
+    px(rnd.randrange(WX0, WX1), rnd.randrange(WY0, WY1), rnd.choice([(160, 130, 90), (190, 160, 118)]))
+brnd = random.Random(31)
+for x0_, y0_, w_, h_, colr in ((68, 54, 8, 10, (232, 228, 214)), (78, 55, 7, 8, (236, 214, 120)),
+                               (87, 54, 10, 7, (180, 210, 232)), (69, 66, 9, 8, (232, 190, 196)),
+                               (80, 65, 7, 9, (232, 228, 214)), (89, 63, 9, 11, (200, 228, 190))):
+    rect(x0_, y0_, x0_ + w_, y0_ + h_, colr)                           # flyers and sign-up sheets, pictures only
+    rect(x0_ + 1, y0_ + h_, x0_ + w_, y0_ + h_ + 1, (120, 96, 66))
+    for ly in range(y0_ + 3, y0_ + h_ - 1, 2):
+        rect(x0_ + 1, ly, x0_ + w_ - 1 - brnd.randint(0, 3), ly + 1, (150, 150, 150))
+    px(x0_ + w_ // 2, y0_, brnd.choice([(200, 40, 40), (40, 90, 200), (40, 160, 60)]))   # pushpins
+rect(89, 66, 96, 68, (200, 50, 50)); rect(91, 64, 94, 70, (200, 50, 50))   # a little red cross on the flu-shot flyer
+line(70, 74, 76, 70, (150, 120, 84))                                   # one flyer torn half off
 # ------------------------------------------------------------------ posters (pictures only): food pyramid and handwashing, taped up
 def poster(x0, y0, w, h, base):
     rect(x0, y0, x0 + w, y0 + h, base)
@@ -366,14 +363,10 @@ for x in range(CU0, CU1):
             img[y, x] = (img[y, x] * (0.78 + 0.02 * (CUB - y))).astype(np.int16)
 
 # ------------------------------------------------------------------ the light: only the window, falling down-right across the floor
-lk = np.ones((H, W), np.float32) * 0.80
+lk = np.ones((H, W), np.float32) * 0.78
 yy, xx = np.mgrid[0:H, 0:W]
-d_win = np.hypot((xx - 83) / 90.0, (yy - 64) / 70.0)
-lk += 0.26 * np.clip(1 - d_win, 0, 1)
-for y in range(BY1, H):                                                # the patch of window light on the floor
-    t = (y - BY1) / (H - BY1)
-    a = 70 + 40 * t; b = 112 + 70 * t
-    lk[y, int(a):int(b)] += 0.10 * (1 - 0.4 * t)
+d_mid = np.hypot((xx - 128) / 120.0, (yy - 96) / 80.0)
+lk += 0.2 * np.clip(1 - d_mid, 0, 1)
 lk[:, :RX0 + 20] *= np.linspace(0.84, 1.0, RX0 + 20)[None, :]
 lk[:, RX1 - 30:RX1] *= np.linspace(1.0, 0.84, 30)[None, :]
 
@@ -446,6 +439,7 @@ q = np.array(Image.fromarray(out, "RGB").quantize(colors=112, method=Image.Quant
 for x0_, y0_, x1_, y1_ in ((JX0, JT, JX1 + 3, JB), (OX - 1, 93, OX + 10, 122), (160, 64, 168, 71),
                            (CX1 - 16, CT - 2, CX1 - 3, CT + 4)):
     q[y0_:y1_, x0_:x1_] = out[y0_:y1_, x0_:x1_]
+q = q[:, ::-1].copy()                                                  # mirrored (Martin): bed on the left, desk on the right
 q[:, :RX0] = 0
 q[:, RX1:] = 0
 im = Image.fromarray(q, "RGB")

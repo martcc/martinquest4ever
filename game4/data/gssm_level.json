@@ -224,15 +224,15 @@
 			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Out is the glowing left edge. Every line here is a placeholder for the story thread.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 64, "edge": "left", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
-				{"id": "desk", "kind": "inspect", "x": 300, "label": "DESK",
+				{"id": "desk", "kind": "inspect", "x": 724, "label": "DESK",
 					"lines": [["player", "[PLACEHOLDER: the nurse's desk. Martin to write.]"]]},
-				{"id": "peppermints", "kind": "inspect", "x": 384, "label": "PEPPERMINT JAR",
+				{"id": "peppermints", "kind": "inspect", "x": 640, "label": "PEPPERMINT JAR",
 					"lines": [["player", "[PLACEHOLDER: the jar of peppermints on the desk. Martin to write.]"]]},
-				{"id": "drawers", "kind": "inspect", "x": 648, "label": "METAL DRAWERS",
+				{"id": "drawers", "kind": "inspect", "x": 376, "label": "METAL DRAWERS",
 					"lines": [["player", "[PLACEHOLDER: the metal drawers by the bed. Martin to write.]"]]},
-				{"id": "bed", "kind": "inspect", "x": 760, "label": "BED",
+				{"id": "bed", "kind": "inspect", "x": 276, "label": "BED",
 					"lines": [["player", "[PLACEHOLDER: the nurse's bed. Martin to write.]"]]},
-				{"id": "curtain", "kind": "inspect", "x": 862, "label": "CURTAIN",
+				{"id": "curtain", "kind": "inspect", "x": 186, "label": "CURTAIN",
 					"lines": [["player", "[PLACEHOLDER: the curtain. Martin to write.]"]]}
 			]
 		},
