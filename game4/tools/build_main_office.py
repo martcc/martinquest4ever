@@ -754,7 +754,9 @@ _crack(150, 50, WIN0 + 3, 30, BOYS1 - 3, FLOOR_Y - 2, n=9, reach=20)
 _crack(208, 84, WIN0 + 3, 30, BOYS1 - 3, FLOOR_Y - 2, n=7, reach=12, hole=True)
 _crack(400, 70, GIRLS0 + 3, 30, 485 - 3, FLOOR_Y - 2, n=8, reach=18)
 _crack(462, 40, GIRLS0 + 3, 30, 485 - 3, FLOOR_Y - 2, n=6, reach=10)
+_CRACKS = False                                                         # Martin: not this one, on the security glass
 _crack(530, 60, 503, 20, 595, 112, n=10, reach=22, hole=True)
+_CRACKS = True
 _crack(580, 96, 503, 20, 595, 112, n=6, reach=10)
 _crack(70, 52, 16, 38, 100, 74, n=7, reach=14)
 
