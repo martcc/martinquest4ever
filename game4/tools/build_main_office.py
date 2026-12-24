@@ -870,6 +870,15 @@ _debris(430, FLOOR_Y + 4, 16, 40)                                       # what s
 
 out = np.clip(img * 0.92 * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)   # "normal for now"
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+# the dead, scattered round the desk: realistic renders pixelated like the pile (sources and steps in
+# MartinQuest4Ever_work/office_bodies/SOURCES.md). Pasted after the quantize so they keep their own colours.
+BODIES = [("bodies_b_03", 150, 136), ("bodies_a_04", 192, 124), ("bodies_a_03", 214, 129), ("bodies_a_02", 258, 122),
+          ("bodies_b_05", 334, 121), ("bodies_b_02", 372, 135), ("bodies_b_01", 418, 128), ("bodies_a_01", 470, 137)]
+im = im.convert("RGBA")
+for name, bx, by in BODIES:
+    sp = Image.open(ROOT / "assets" / "gssm" / "office_bodies" / f"{name}.png").convert("RGBA")
+    im.alpha_composite(sp, (bx, by - sp.height))
+im = im.convert("RGB")
 dest = ROOT / "assets" / "gssm" / "bg_rotunda.png"
 im.save(dest)
 print("wrote", dest)
