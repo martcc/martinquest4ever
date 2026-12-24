@@ -101,7 +101,8 @@
 		},
 		"west_hall": {
 			"name": "VISHNU HALLWAY", "width": 2816, "dark": true, "map": [0.22, 0.38],
-			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "x": 514.2, "y": 94.3, "scale": 2.75}],
+			"lit_bg": "res://assets/gssm/bg_west_hall_lit.png",
+			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "lit": "res://assets/gssm/source/vishnu_corpse_unlit.png", "x": 514.2, "y": 94.3, "scale": 2.75}],
 			"things": [
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
 				{"id": "dark_talk", "kind": "trigger", "x": 380, "story": "hall_dark", "unless": "west_hall/dark_talk"},
@@ -147,7 +148,7 @@
 		"blue_room": {
 			"name": "THE BLUE ROOM", "width": 1984, "bounds": [440, 1984], "map": [0.72, 0.5],
 			"things": [
-				{"id": "hall_door", "kind": "door", "x": 624, "edge": "left", "at_door": true, "title": "MAIN HALL", "label": "MAIN HALL", "to": "main_hall:blue_door"},
+				{"id": "hall_door", "kind": "door", "x": 688, "edge": "left", "at_door": true, "title": "MAIN HALL", "label": "MAIN HALL", "to": "main_hall:blue_door"},
 				{"id": "offices", "kind": "blocked", "x": 495, "label": "OFFICES",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The door to the offices is buried under the rubble.]"]]},
 				{"id": "stairs_up", "kind": "blocked", "x": 545, "label": "STAIRS",

@@ -17,6 +17,8 @@ the camera, so the window frames are cast onto the floor and up the wall and rub
 Things in data/gssm_level.json line up with it (bg x = level x / 4): gym edge 17, loose
 ceiling tile 250, nurse's office 400, Vishnu's spot 530 (his own sprite), caf opening 586, main office 670.
 Run from game4/:  python tools/build_hallway.py
+The torchlit version (normal light, shown in a circle round Sanjeev's torch):
+  HALL_AMBIENT=1 HALL_SUN=1 HALL_DEST=assets/gssm/bg_west_hall_lit.png python tools/build_hallway.py
 """
 import os
 from pathlib import Path
@@ -481,7 +483,7 @@ light = soft
 light *= 0.86 + 0.14 * np.clip((yy - WIN_TOP) / 60, 0, 1)           # dimmer up high
 light[:WIN_TOP] *= 0.85
 light[:, LOBBY_X:] = AMBIENT * 0.9                                     # the office end: no windows, dark
-PILLAR = AMBIENT * 1.3                                                  # the shared pillar: in the shade like the hall end, no glow
+PILLAR = min(1.0, AMBIENT * 1.3)                                                 # the shared pillar: in the shade like the hall end, no glow
 light[_OT:_OBB, PF0:LOBBY_X + 10] = PILLAR
 for x in range(PF0 - 8, PF0):
     f = (PF0 - x) / 8
