@@ -3132,9 +3132,9 @@ func _victory() -> void:
 	Game.fade_to(0.0, 0.5)
 
 
-## Martín's victory song. The cut (assets/audio/victory_song.ogg) starts VICTORY_SONG_LEAD seconds
-## before the "Bout to go back to the way things were" line (1:28.9 in his mp3) and fades in from
-## nothing over that lead, so the line lands at full volume. It plays once: if it ends, silence
+## Martín's victory song. The cut (assets/audio/victory_song.ogg) starts at 1:33.9 in his mp3 and
+## fades in from nothing over VICTORY_SONG_LEAD, so the beat drop (1:36.05) hits right as the
+## victory screen opens (it opens about 2.15 s into the song). It plays once: if it ends, silence
 ## until they confirm.
 var _song_fade: Tween
 func _victory_song() -> AudioStreamPlayer:
