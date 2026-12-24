@@ -1343,7 +1343,7 @@ def blue_room_west():
         fy = foot_y(min(x, SX1))
         if x < XF0:                                               # against the office doors
             s = (VX - x) / (VX - EX)
-            hgt = 46 * s * np.clip(1 - abs(s - 1.7) / 0.36, 0, 1) ** 0.5 + 10
+            hgt = 4
         elif x < XF1:
             hgt = 16 + 10 * np.clip(1 - (x - XF0) / 12, 0, 1)
         elif x <= SX1:                                            # in the stair doorway
@@ -1368,9 +1368,52 @@ def blue_room_west():
     for y, x in sorted(pts):
         slab(c, x, y, r.randint(7, 15), r.randint(4, 8), r.uniform(-0.6, 0.6),
              r.choice(["tile", "concrete", "wall", "wall", "band", "brick", "desk"]), 0.85, hk)
-    for t in range(0, 22):                                        # a fallen joist across the office doors
-        x, y = 4 + t, 88 + int(t * 0.5)
-        c.rect(x, y, x + 1, y + 3, (110, 80, 50) if t % 7 else (70, 50, 30))
+    # the heap in front of the office doors, as a solid mound on the floor (ray-cast like the stairwell):
+    # piled against the end wall up past the door handles, spreading out toward the room and toward us,
+    # broken slabs of the walls and ceiling sticking out of it, lit from the room side
+    MS, MW, MH = 1.62, 38.0, 34.0                                   # centre depth, spread off the wall, height
+    MATS = [(150, 146, 136), (128, 124, 116), (172, 170, 162), (118, 144, 170), (200, 200, 194),
+            (126, 98, 84), (116, 102, 88), (104, 100, 96)]
+    def cell(px, s):
+        return (int((px - EX) / 6) * 92821 ^ int(s / 0.05) * 68917) % 997 / 997.0
+    def mound_h(px, s):
+        d = px - EX
+        if d < 0:
+            return 0.0
+        base = MH * np.exp(-(d / MW) ** 2 * 1.6) * np.exp(-((s - MS) / 0.32) ** 2)
+        if base < 1.0:
+            return 0.0
+        n = cell(px, s)
+        return base + 7.0 * (n - 0.4) + 2.5 * np.sin(px * 0.9 + s * 40)   # chunks sticking up and out
+    for x in range(0, int(SX1)):
+        for y in range(40, H):
+            s = 2.3
+            prev_ok = True
+            while s > 1.0:
+                px = VX + (x - VX) / s
+                py = VY + (y - VY) / s
+                if px <= EX:
+                    break                                          # reached the wall: leave it
+                h = mound_h(px, s)
+                if h > 0 and py >= BF - h:
+                    e = 0.6                                        # shade from the slope (light from the room, above)
+                    gx = mound_h(px + 1.5, s) - mound_h(px - 1.5, s)
+                    gs = mound_h(px, s + 0.01) - mound_h(px, s - 0.01)
+                    lit = np.clip(0.95 + 0.06 * gx * -1 + 0.05 * gs - 0.22 * (py > BF - h + 3), 0.45, 1.15)
+                    lit *= 0.8 + 0.2 * min(1.0, (px - EX) / 20)    # darker down against the wall
+                    n = cell(px, s)
+                    col = MATS[int(n * len(MATS))]
+                    if py < BF - h + 1.3:
+                        col = _shade(col, 1.15)                    # the lit top edge of each chunk
+                    if cell(px + 1.2, s) != n or cell(px, s + 0.012) != n:
+                        col = _shade(col, 0.6)                     # cracks between the chunks
+                    c.px(x, y, _shade(col, lit))
+                    break
+                s -= 0.004
+    for t in range(0, 26):                                        # a joist rammed into the heap across the doors
+        x, y = 2 + t, 82 + int(t * 0.55)
+        c.rect(x, y, x + 1, y + 4, (120, 86, 52) if t % 7 else (74, 52, 30))
+        c.px(x, y, (150, 112, 70))
     # the back wall between the stairwell and the blue doors: cracked, stained
     x, y = int(XF0) + 8, int(P(0, BC, S1)[1]) + 10
     while y < FLOOR_Y - 10:
