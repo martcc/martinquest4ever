@@ -89,6 +89,12 @@ const LINES := {
 		["ben", "I think the gym was being powered by a generator."],
 		["sanjeev", "We’re lucky this part of the building was designed with giant windows. But we definitely don’t want to be here when the sun sets."],
 	],
+	# Just into the dirt tunnel from the main office.
+	"dug_tunnel": [
+		["ben", "The next part was completely collapsed, but it looks like someone dug up a tunnel here."],
+		["ben", "It looks pretty sturdy, let’s keep going."],
+		["sanjeev", "Agreed. We need to find something that will [b]get us into the boy’s dorm[/b]."],
+	],
 	# The caf's back doors. "second" is Joseph, or Sanjeev when Joseph is leading.
 	"caf_back_doors": [
 		["player", "This door…"],
@@ -338,6 +344,9 @@ func run(scene: String, thing: Dictionary) -> void:
 			for l: Array in LINES["caf_back_doors"]:
 				lines.append([second if l[0] == "second" else l[0], l[1]])
 			await level.say_lines(lines)
+		"dug_tunnel":
+			RPG.set_flag("dirt_tunnel/dug_talk")
+			await level.say_lines(LINES["dug_tunnel"])
 		"hall_dark":
 			RPG.set_flag("west_hall/dark_talk")
 			await level.say_lines(LINES["hall_dark"])
