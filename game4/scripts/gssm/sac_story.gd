@@ -2587,6 +2587,18 @@ func _after_ambush(who: String) -> void:
 	_sfx(ALERT_EXCLAIM, -2.0)
 	level.shake(0.4, 8.0)
 	await charge.finished
+	mom.play(&"idle")
+	mom.speed_scale = 1.0
+	await get_tree().create_timer(0.4).timeout
+	var third_id := ""
+	for f: PartyMember in level.followers:
+		if f.id != second_id:
+			third_id = f.id
+	var start_lines: Array = [[second_id, "Great job, %s. You pissed off their leader." % lead_name]]
+	if third_id != "":
+		start_lines.append([third_id, "I think... that’s their... “mother”"])
+	start_lines.append([who, "You know what guys, this is on me. I can admit when I’ve made a mistake."])
+	await level.say_lines(start_lines)
 	level.cam_focus = null
 	focus.queue_free()
 	for f: PartyMember in level.followers:

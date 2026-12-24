@@ -131,13 +131,20 @@ if fight_path.exists():
     F["fight"] = [frame(f, KF, lying=(i == 5)) for i, f in enumerate(fight)]
 if (SRC / "flop_take1.png").exists():
     flop = figures(cut("flop"), 6)
-    F["flop"] = [frame(f, K, lying=(i in (1, 2))) for i, f in enumerate(flop)]
+    # drawn at its own size too: her standing wipe (the last pose) stands her full height
+    KP = STAND / flop[5].shape[0]
+    print("KP", round(KP, 4))
+    F["flop"] = [frame(f, KP, lying=(i in (1, 2))) for i, f in enumerate(flop)]
+    # the leap is in the air: lifted off the floor
+    F["flop"][1] = np.roll(F["flop"][1], -14, axis=0)
 
 # one palette over everything, so the frames don't flicker between colours
 allf = np.concatenate([fr for v in F.values() for fr in v], 1)
 rgb = Image.fromarray(allf[..., :3]).quantize(colors=64, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
 allf[..., :3] = np.asarray(rgb.convert("RGB"))
 allf[allf[..., 3] == 0, :3] = 0
+# white left over from the sheet's background (between an arm and the body)
+allf[(allf[..., 3] > 0) & (allf[..., :3].min(-1) > 200)] = 0
 allf = clean(allf)
 i = 0
 for key in F:

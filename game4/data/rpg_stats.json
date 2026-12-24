@@ -228,6 +228,16 @@
 			"heal": 2,
 			"desc": "Heals 2 HP."
 		},
+		"Large Health Potion": {
+			"icon": "potion_large",
+			"battle": "support",
+			"heal": 8,
+			"desc": "Heals 8 HP."
+		},
+		"Crown of the Mother Goblin": {
+			"icon": "crown_mother_goblin",
+			"desc": "Her spiked iron crown, out of the treasure she blew up into. [PLACEHOLDER: equip it in an item slot for its SPECIAL: summon a goblin shield once per fight.]"
+		},
 		"Medium Health Potion": {
 			"icon": "potion_medium",
 			"battle": "support",
@@ -791,12 +801,15 @@
 				}
 			},
 			"loot": [
-				[
-					"Silver",
-					8
-				]
+				["Silver", 25],
+				["Small Health Potion", 5],
+				["Medium Health Potion", 2],
+				["Arrow", 2],
+				["Large Health Potion", 1],
+				["Crown of the Mother Goblin", 1]
 			],
-			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. [PLACEHOLDER: art, stats, loot.]"
+			"explode": true,
+			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
 		},
 		"dr_monkey": {
 			"enemies": [

@@ -989,6 +989,8 @@ func _run() -> void:
 			if data.has("boss") and not _boss_done:
 				await _star_player_arrives()
 				continue
+			if data.get("explode", false):
+				await _explode_into_treasure()
 			await _victory()
 			return
 
@@ -1811,6 +1813,64 @@ func _pick_attack(e: Dictionary) -> Dictionary:
 	return atk
 
 
+## The mother goblin, beaten ("explode" in the battle): she swells and shakes, blows up in a flash,
+## and where she stood there's a pile of treasure (the loot). Sanjeev, Ben and Joseph react.
+func _explode_into_treasure() -> void:
+	var e: Dictionary = enemies[0]
+	var node: Node2D = e["node"]
+	await _wait(0.6)
+	await level.say_lines([["sanjeev", "What’s happening to her..."]])
+	_say("")
+	# swelling, shaking, flashing
+	var base := node.scale
+	var x0 := node.position.x
+	var tw := create_tween()
+	for i in 10:
+		var k := 1.0 + 0.03 * (i + 1)
+		tw.tween_property(node, "scale", Vector2(base.x * k * 1.06, base.y * k), 0.09)
+		tw.parallel().tween_property(node, "position:x", x0 + (6.0 if i % 2 == 0 else -6.0), 0.09)
+		tw.parallel().tween_property(node, "modulate", Color(1.6, 1.6, 1.2) if i % 2 == 0 else Color.WHITE, 0.09)
+	await tw.finished
+	# the blast
+	_hit_sfx.pitch_scale = 0.55
+	_hit_sfx.play()
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 0.9, 1)
+	flash.size = Vector2(4000, 4000)
+	flash.position = Vector2(-1000, -1000)
+	flash.z_index = 900
+	_stage.add_child(flash)
+	node.visible = false
+	var feet := node.position
+	var mid := feet + Vector2(0, -float(e["y"] - e["top"]) * 0.5)
+	var fade := create_tween()
+	fade.tween_property(flash, "modulate:a", 0.0, 0.5)
+	fade.tween_callback(flash.queue_free)
+	# gold, silver and green bits fly out and rain down into a pile where she stood
+	var bits: Array = []
+	var fly := create_tween().set_parallel()
+	for i in 70:
+		var r := ColorRect.new()
+		var sz := randf_range(5.0, 11.0)
+		r.size = Vector2(sz, sz * randf_range(0.6, 1.0))
+		var roll := randf()
+		r.color = Color(1.0, 0.82, 0.25) if roll < 0.45 else (Color(0.85, 0.87, 0.92) if roll < 0.8 else (Color(0.9, 0.2, 0.25) if roll < 0.88 else Color(0.45, 0.75, 0.25)))
+		r.position = mid
+		r.z_index = int(node.z_index) + 1
+		_stage.add_child(r)
+		bits.append(r)
+		var out := mid + Vector2(randf_range(-260, 260), randf_range(-260, -40))
+		# a heap: most land near the middle, stacked higher there
+		var dx := randf_range(-1.0, 1.0)
+		var land := Vector2(feet.x + dx * 95.0, feet.y - 4.0 - (1.0 - absf(dx)) * randf_range(0.0, 48.0))
+		fly.tween_property(r, "position", out, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		fly.tween_property(r, "position", land, 0.55).set_delay(0.35 + randf_range(0.0, 0.25)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	await fly.finished
+	await _wait(0.5)
+	await level.say_lines([["ben", "..."], ["joseph", "WE’RE RICH!"]])
+	_say("")
+
+
 ## The mother goblin's ACID PUKE ("birth": stabs): from where she stands she pukes a baby goblin onto
 ## them; it clings on and stabs (1 each, "birth" times), jumps off and runs off the stage, and they're
 ## left with the move's rider (SICK). Her "puke" animation if she has one (its hit frame in "moves").
@@ -1886,6 +1946,12 @@ func _rider(atk: Dictionary, t: Dictionary) -> void:
 		return
 	if atk.get("stun", false) and t["side"] == "party":
 		t["stun"] = true
+		# flattened: down on the floor, then back up with the wake-up animation
+		var pm := t["node"] as PartyMember
+		if pm != null:
+			pm.knock_down()
+			await _wait(0.8)
+			await pm.get_up()
 		_float_number(t, "STUNNED", Color(1, 0.85, 0.3))
 		_say("%s is Stunned!" % t["name"])
 		_refresh()
