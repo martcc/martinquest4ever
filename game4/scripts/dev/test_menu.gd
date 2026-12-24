@@ -2,7 +2,8 @@ extends CanvasLayer
 ## Saves menu. Press F9 (or Select / Share on a gamepad) anywhere to open it.
 ##   NEW SAVE: asks for a name and stores the game as it is right now (room and where you
 ##   stand included) in user://saves/. Saves stay there between launches.
-##   Below it, one line per named save, newest first: pick one to load it.
+##   START OVER: a brand new game from the character select screen (also on a copy).
+##   Below them, one line per named save, newest first: pick one to load it.
 ## Loading a named save never touches the real save (user://save.cfg): from then on, until the
 ## game is closed, the game keeps saving into user://saves/_playing.cfg instead. The next
 ## launch starts from the real save again; load a named save again from here to go back to it.
@@ -229,6 +230,22 @@ func load_save(entry: Dictionary) -> void:
 		Game.change_scene(Game.SCREENSAVER, 0.2, 0.4)
 
 
+## A brand new main game from the character select screen: nothing found, nobody leveled,
+## everyone back to waking up in the courtyard. Like loading a named save, this plays on
+## _playing.cfg, so the real save stays as it is.
+func start_over() -> void:
+	Game.save_override = PLAYING_PATH
+	if not Game.intro_done():
+		Game.prologue_outcome = "protect_yes"
+	Game.start_fresh_game()
+	Game.write_checkpoint()
+	_loaded_name = "a fresh start"
+	_panel.visible = false
+	get_tree().paused = false
+	Game.test_start = ""
+	Game.change_scene(Game.CHARACTER_SELECT, 0.2, 0.4)
+
+
 func _describe(e: Dictionary) -> String:
 	var where: String = e["area"] if e["area"] != "" else (e["chapter"] if e["chapter"] != "" else "menu")
 	var when := ""
@@ -247,6 +264,7 @@ func _refresh() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_add_button("+ NEW SAVE (name it, then Enter)", _start_naming)
+	_add_button("START OVER from character select (fresh party, empty bag)", start_over)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 8
 	_list.add_child(gap)
