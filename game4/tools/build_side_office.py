@@ -18,7 +18,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 256, 150
 VX, VY = 128, 70                       # vanishing point
-BX0, BX1, BY0, BY1 = 40, 216, 30, 112  # the back wall
+BX0, BX1, BY0, BY1 = 40, 216, 44, 112   # (Martin: a lower ceiling)  # the back wall
 rnd = random.Random(61)
 nrng = np.random.default_rng(61)
 img = np.zeros((H, W, 3), np.int16)
@@ -78,7 +78,7 @@ for i in range(-14, 26):                                               # the pan
     line(VX + (bx - VX) * (VY - 0) / (VY - BY0), 0, bx, BY0, (196, 196, 190))
 for yb in (BY0 - 1, 20, 10):                                           # and across
     rect(0, yb, W, yb + 1, (196, 196, 190))
-for x0_, y0_ in ((92, 14), (148, 14)):                                 # panel lights, dead
+for x0_, y0_ in ((92, 24), (148, 24)):                                 # panel lights, dead
     rect(x0_, y0_, x0_ + 16, y0_ + 4, (186, 190, 194))
     rect(x0_, y0_ + 4, x0_ + 16, y0_ + 5, (160, 164, 168))
 rect(BX0, BY0 - 2, BX1, BY0, (176, 176, 170))
@@ -116,17 +116,6 @@ for _ in range(600):
     x, y = rnd.randrange(W), rnd.randrange(0, H)
     if img[y, x, 2] > 100 and img[y, x, 0] < 170:
         shade(x, y, x + 1, y + rnd.randrange(2, 6), rnd.uniform(0.95, 1.03))
-
-# ------------------------------------------------------------------ the doorway out, in the right wall: the lobby beyond
-for x in range(222, 246):
-    top, bot = wy(x, 44), wy(x, BY1)
-    rect(x, top, x + 1, bot, (176, 196, 214))                          # the lobby, lit
-    rect(x, wy(x, BY0 + 2), x + 1, wy(x, BY0 + 14), (34, 56, 162))     # its own royal band, across the way
-    rect(x, wy(x, BY1 - 8), x + 1, bot, (214, 214, 210))               # its floor
-for x in (220, 246):                                                   # the steel frame
-    rect(x, wy(x, 43), x + 2, wy(x, BY1), (112, 116, 122))
-for x in range(220, 248):
-    px(x, wy(x, 43), (112, 116, 122)); px(x, wy(x, 43) + 1, (90, 94, 100))
 
 # ------------------------------------------------------------------ the desk: a steel office desk, bare but for some papers (no computer, Martin)
 DX0, DX1, DT, DF, DB = 110, 176, 94, 100, 120                          # front face x, top back/front y, foot y
@@ -228,6 +217,28 @@ for i in range(60):
 rect(24, 134, 31, 136, (34, 34, 38)); rect(24, 136, 26, 138, (34, 34, 38)); px(30, 134, (70, 70, 74))
 
 _blood = np.any(img != _pre_blood, axis=2)                             # kept out of the palette squeeze
+# ------------------------------------------------------------------ the way out: a short wall standing in at the party's depth on the right,
+# its doorway onto the lobby the party's own size, its sill on their floor line (Martin)
+NW0, NWT, NWB = 220, int(VY + (BY0 - VY) * 1.43), 132                  # the wall's left edge, its top (the ceiling there), its foot
+DO0, DO1, DOT = 228, 246, 80                                           # the doorway
+rect(NW0, NWT, W, NWB, (148, 174, 198))
+rect(NW0, NWT, W, NWT + 20, ROYAL)
+rect(NW0, NWT + 20, W, NWT + 21, (60, 80, 170))
+rect(NW0, NWB - 4, W, NWB, (60, 64, 80))
+rect(NW0, NWT, NW0 + 2, NWB, (108, 128, 148))                          # its edge, the wall's thickness
+rect(NW0 + 2, NWT, NW0 + 3, NWB, (128, 150, 172))
+rect(NW0, NWT - 1, W, NWT, (176, 176, 170))
+rect(DO0 - 2, DOT - 2, DO1 + 2, NWB, (112, 116, 122))                  # the steel frame
+rect(DO0, DOT, DO1, NWB, (176, 196, 214))                              # the lobby, lit, beyond
+rect(DO0, DOT + 4, DO1, DOT + 10, (40, 62, 166))                       # its royal band, across the way
+rect(DO0, NWB - 10, DO1, NWB, (214, 214, 210))                         # its floor
+rect(DO0, DOT, DO1, DOT + 1, (90, 94, 100))
+rect(DO0 - 3, NWB, DO1 + 3, NWB + 2, (150, 150, 146))                  # the sill's shadow on the tile
+for _ in range(80):
+    x, y = rnd.randrange(NW0, W), rnd.randrange(NWT, NWB)
+    if not (DO0 - 2 <= x < DO1 + 2 and y >= DOT - 2):
+        shade(x, y, x + 1, y + rnd.randrange(2, 6), rnd.uniform(0.93, 1.02))
+
 # ------------------------------------------------------------------ decay, as in the lobby
 drnd = random.Random(404)
 gk = np.ones((H, W), np.float32)                                       # grime
@@ -255,7 +266,7 @@ def stain(x, y0, w, ln):
 
 
 stain(180, BY0, 4, 40)                                                 # a leak down the back wall
-stain(206, int(wy(206, BY0)), 4, 46)
+stain(238, NWT, 4, 30)
 for x in range(160, 182):                                              # a hole in the ceiling, cables hanging out
     top_ = drnd.randint(2, 4); bot_ = 14 - drnd.randint(0, 3)
     rect(x, top_, x + 1, bot_, (40, 38, 36))
@@ -267,7 +278,7 @@ for c, (x0c, ln) in enumerate(((164, 14), (176, 22))):
         px(x0c + int(2 * np.sin(i / 4.0 + c)), 12 + i, (34, 34, 38))
 for _ in range(70):                                                    # bits of ceiling and plaster on the floor
     x = int(drnd.gauss(172, 18)); y = int(drnd.gauss(BY1 + 10, 4))
-    if BY1 + 1 <= y < H - 10 and not (DX0 - 2 <= x < DX1 + 2 and y < DB + 3):
+    if BY1 + 1 <= y < H - 10 and x < NW0 - 2 and not (DX0 - 2 <= x < DX1 + 2 and y < DB + 3):
         w, h = drnd.randint(1, 3), 1
         rect(x, y, x + w, y + h, drnd.choice([(204, 202, 194), (184, 182, 174), (150, 146, 140), (110, 108, 104)]))
         rect(x, y + h, x + w, y + h + 1, (96, 94, 90))
