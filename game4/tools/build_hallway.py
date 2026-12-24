@@ -441,7 +441,18 @@ for x in range(PF0 - 8, PF0):                                          # its sid
     f = (PF0 - x) / 8
     top = int(_OT + (_OCEIL - _OT) * f)
     bot = int(_OBB + (FLOOR_Y - _OBB) * f)
-    img[top:bot, x] = (_office[top:bot, 3] * 0.62).astype(np.int16)
+    ncour = (_OBB - _OT) / 3.0                                         # the same brick courses as the front, in perspective
+    k = PF0 - 1 - x
+    for y in range(top, bot):
+        v = (y - top) / max(1, bot - top) * ncour
+        course, frac = int(v), v - int(v)
+        if frac > 0.68:
+            col = (163, 135, 113)                                      # mortar course
+        elif (k + 2 * (course % 2)) % 4 == 0:
+            col = (163, 135, 113)                                      # staggered head joint
+        else:
+            col = (139, 64, 45) if (course * 7 + k // 4) % 5 else (112, 52, 36)
+        img[y, x] = tuple(int(cc * 0.62) for cc in col)
 # ------------------------------------------------------------------ light: daylight from the courtyard windows behind the camera
 # Ambient is dark (no power). Each window bay casts one clean slanted patch of light onto the floor and
 # up the wall and the rubble (no frame bars in it, Martin's call), with dark gaps between the bays.
