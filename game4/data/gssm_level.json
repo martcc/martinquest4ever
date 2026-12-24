@@ -253,6 +253,7 @@
 		"side_office": {
 			"name": "OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.45, 0.2],
 			"things": [
+				{"id": "body", "kind": "inspect", "x": 300, "label": "BODY", "story": "greyson_body"},
 				{"id": "door", "kind": "door", "x": 800, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:office_door"}
 			]
 		},

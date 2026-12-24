@@ -182,6 +182,17 @@ const LINES := {
 		["joseph", "Ok, now try 0001."],
 		["ben", "Alright Joseph. Shut your dumb ass up."],
 	],
+	# The man in the chair in the main office's side office.
+	"greyson_body": [
+		["ben", "…"],
+		["ben", "It’s Greyson…"],
+		["joseph", "Why would he do this?"],
+		["sanjeev", "We saw what he did with Vishnu."],
+		["sanjeev", "If it’s true that Greyson orchestrated the whole rebellion? Maybe he was overwhelmed by guilt when it failed?"],
+		["sanjeev", "Or maybe he was scared of what the guy in charge would do to him."],
+		["ben", "It’s over Greyson, you can all rest now."],
+	],
+	"greyson_body_again": [["player", "This is fucked up."]],
 	# Finding Vishnu: plays once, the first time the leader is right over him (or looks at him first).
 	"vishnu_find": [
 		["sanjeev", "No…"],
@@ -328,6 +339,12 @@ func run(scene: String, thing: Dictionary) -> void:
 				await level.say_lines(LINES["boys_window"])
 		"security_keypad":
 			await _security_keypad(String(thing.get("pin", "1988")))
+		"greyson_body":
+			if RPG.has_flag("side_office/greyson"):
+				await level.say_lines(LINES["greyson_body_again"])
+			else:
+				RPG.set_flag("side_office/greyson")
+				await level.say_lines(LINES["greyson_body"])
 		"office_pile":
 			if not RPG.has_flag("west_hall/pile_talk"):
 				await _office_pile()
