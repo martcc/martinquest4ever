@@ -273,30 +273,6 @@ for t0 in (0.18,):
         ym = tr + (br - tr) * 0.42
         rect(int(xr) - 1, ym, int(xr) + 2, ym + 5, (24, 24, 28))
         px(int(xr), int(ym) + 3, (120, 40, 40))
-# a little blue sofa bench against each wall, halfway down
-for side in (-1, 1):
-    def wall_x(t):
-        return OX0 + (IX0 - OX0) * t if side < 0 else OX1 - 1 + (IX1 - (OX1 - 1)) * t
-    ta, tb = 0.42, 0.62
-    xa, xb = wall_x(ta), wall_x(tb)
-    for k in range(int(abs(xb - xa)) + 1):
-        f = k / max(1, abs(xb - xa))
-        t = ta + (tb - ta) * f
-        x = int(xa + (xb - xa) * f)
-        bot = FLOOR_Y + (IY1 - FLOOR_Y) * t
-        hgt = (FLOOR_Y - OY0) * (1 - t * (1 - (IY1 - IY0) / (FLOOR_Y - OY0))) * 0.24
-        seat = bot - hgt * 0.5
-        sh = 1.0 - 0.3 * t
-        rect(x, bot - hgt, x + 1, seat, tuple(int(v * sh) for v in (44, 70, 150)))      # its back
-        rect(x, seat, x + 1, bot - 1, tuple(int(v * sh) for v in (58, 88, 170)))        # the seat
-        rect(x, bot - 1, x + 1, bot, (40, 40, 44))                                      # legs / shadow
-    # the seat cushion seen from the hallway: a sliver sticking out from the wall
-    xm = int((xa + xb) / 2)
-    tm = (ta + tb) / 2
-    bm = FLOOR_Y + (IY1 - FLOOR_Y) * tm
-    out = int(6 * (1 - tm)) + 2
-    x0 = xm if side < 0 else xm - out
-    rect(x0, bm - 5 * (1 - tm) - 3, x0 + out, bm - 1, (70, 100, 180))
 # the far end: the front doors, glass, daylight, the bodies pressed against them outside
 rect(IX0, IY0, IX1, IY1, (96, 98, 102))
 rect(IX0 + 1, IY0 + 1, IX1 - 1, IY1, GLASS)
@@ -314,28 +290,99 @@ rect(IX0, IY0 + 10, IX1, IY0 + 11, (96, 98, 102))
 rect(MIDC - 7, IY0 + 22, MIDC + 7, IY0 + 23, (150, 152, 156))        # push bars
 rect(MIDC - 2, IY0 + 6, MIDC + 2, IY0 + 8, (200, 60, 60))            # the exit sign over them
 DX0, DX1 = MIDC - 9, MIDC + 9
-# then the hallway's far end has caved in: rubble from floor to ceiling, the doors buried behind it
-RUBC = [(84, 80, 76), (110, 104, 96), (64, 60, 58), (130, 122, 110), (96, 70, 56), (150, 72, 52), (46, 44, 44),
-        (190, 188, 180), (150, 178, 202)]
-fx0, fx1 = IX0 - 10, IX1 + 10
-for y in range(IY0 - 8, IY1 + 10):
-    # the heap fills the hallway's mouth at the far end and spills toward us at the floor
-    spread = 0 if y < IY1 else (y - IY1) * 1.6
-    for x in range(int(fx0 - spread), int(fx1 + spread)):
-        img[y, x] = (40, 38, 38)
-for _ in range(900):
-    y = rnd.randrange(IY0 - 8, IY1 + 10)
-    spread = 0 if y < IY1 else (y - IY1) * 1.6
-    x = rnd.randrange(int(fx0 - spread), int(fx1 + spread))
-    rect(x, y, x + rnd.randrange(1, 5), y + rnd.randrange(1, 3), rnd.choice(RUBC))
-for _ in range(6):                                                     # slabs and a bent beam across it
-    x = rnd.randrange(fx0, fx1 - 6)
-    y = rnd.randrange(IY0 - 4, IY1)
-    line(x, y, x + rnd.randint(6, 14), y + rnd.randint(-5, 5), rnd.choice([(150, 146, 140), (120, 116, 108), (70, 70, 74)]))
-line(fx0 + 2, IY0 - 6, fx1 - 4, IY0 + 4, (70, 70, 74))
-for x in range(fx0, fx1):                                              # ragged top against the ceiling
-    t = IY0 - 8 - rnd.randint(0, 3)
-    rect(x, t, x + 1, IY0 - 8, (40, 38, 38))# the blank banner, hung at the mouth of the hallway
+# --- solid things in the back hallway, drawn as real 3D boxes in the hallway's perspective ---
+# hallway space: x -1 (left wall) .. 1 (right wall), y 0 (floor) .. 1 (ceiling), t 0 (mouth) .. 1 (far end)
+from PIL import ImageDraw
+_OXC, _OW, _OH = (OX0 + OX1 - 1) / 2, (OX1 - 1 - OX0) / 2, FLOOR_Y - OY0
+_IXC, _IW, _IH = (IX0 + IX1) / 2, (IX1 - IX0) / 2, IY1 - IY0
+
+
+def P(x, y, t):
+    sx = (_OXC + x * _OW) * (1 - t) + (_IXC + x * _IW) * t
+    sy = (FLOOR_Y - y * _OH) * (1 - t) + (IY1 - y * _IH) * t
+    return (sx, sy)
+
+
+def tone(col, k):
+    return tuple(max(0, min(255, int(c * k))) for c in col)
+
+
+_layer = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+_d = ImageDraw.Draw(_layer)
+
+
+def poly(pts, col):
+    _d.polygon([(round(a), round(b)) for a, b in pts], fill=tuple(col))
+
+
+def box(x0, x1, y0, y1, t0, t1, col):
+    """A solid box; only the faces that face the camera get drawn, lit from above and in front."""
+    dk = 1.0 - 0.35 * t0
+    # side face toward the middle of the hallway (the camera sees it when the box is off to one side)
+    if x1 < 0:
+        poly([P(x1, y0, t0), P(x1, y0, t1), P(x1, y1, t1), P(x1, y1, t0)], tone(col, 0.55 * dk))
+    elif x0 > 0:
+        poly([P(x0, y0, t0), P(x0, y0, t1), P(x0, y1, t1), P(x0, y1, t0)], tone(col, 0.55 * dk))
+    # top face (the camera is above most things on the floor)
+    if y1 < 0.62:
+        poly([P(x0, y1, t0), P(x1, y1, t0), P(x1, y1, t1), P(x0, y1, t1)], tone(col, 1.25 * dk))
+    elif y0 > 0.62:
+        poly([P(x0, y0, t0), P(x1, y0, t0), P(x1, y0, t1), P(x0, y0, t1)], tone(col, 0.4 * dk))
+    # front face, facing us
+    poly([P(x0, y0, t0), P(x1, y0, t0), P(x1, y1, t0), P(x0, y1, t0)], tone(col, 0.9 * dk))
+
+
+# the cave-in: a heap that fills the far end to the ceiling and slumps toward us across the floor
+RUBC = [(96, 92, 86), (122, 116, 106), (80, 76, 72), (140, 132, 118), (110, 80, 62), (156, 80, 58),
+        (176, 172, 164), (150, 178, 202), (70, 70, 74)]
+T_FULL, T_TOE = 0.84, 0.58
+
+
+def heap_h(t):
+    return 1.0 if t >= T_FULL else max(0.0, (t - T_TOE) / (T_FULL - T_TOE)) ** 0.8
+
+
+# its dark mass first, so no gap shows between the chunks
+for k in range(60):
+    ta, tb = T_TOE + (T_FULL - T_TOE) * k / 60, T_TOE + (T_FULL - T_TOE) * (k + 1) / 60
+    poly([P(-1, 0, ta), P(1, 0, ta), P(1, heap_h(ta), ta), P(-1, heap_h(ta), ta)], (34, 32, 32))
+    poly([P(-1, heap_h(ta), ta), P(1, heap_h(ta), ta), P(1, heap_h(tb), tb), P(-1, heap_h(tb), tb)], (58, 54, 52))
+poly([P(-1, 0, T_FULL), P(1, 0, T_FULL), P(1, 1, T_FULL), P(-1, 1, T_FULL)], (34, 32, 32))
+chunks = []
+for _ in range(1100):
+    t = rnd.uniform(T_TOE + 0.01, 0.95)
+    hh = heap_h(t)
+    x = rnd.uniform(-1.0, 0.95)
+    y = hh * (1 - rnd.random() ** 3) if t < T_FULL else rnd.uniform(0, 0.96)
+    w = rnd.uniform(0.05, 0.22) * (1.3 if t < 0.7 else 1.0)
+    h = rnd.uniform(0.03, 0.09)
+    dd = rnd.uniform(0.01, 0.035)
+    chunks.append((t, x, y, w, h, dd, rnd.choice(RUBC)))
+for _ in range(7):                                                     # slabs of ceiling and a bent beam
+    t = rnd.uniform(0.66, 0.8)
+    x = rnd.uniform(-0.9, 0.3)
+    chunks.append((t, x, heap_h(t) * 0.8, rnd.uniform(0.35, 0.6), 0.04, 0.03, rnd.choice([(176, 172, 164), (150, 146, 140), (70, 70, 74)])))
+chunks.sort(key=lambda c: -c[0])                                       # far first
+for t, x, y, w, h, dd, col in chunks:
+    box(x, min(1.0, x + w), y, min(1.0, y + h), t - dd, t, col)
+
+# a little blue sofa bench against each wall, halfway down: back, seat, two arms
+SOFA, SOFA_TOP, SOFA_SIDE = (58, 88, 170), (92, 124, 200), (36, 56, 116)
+for s in (-1, 1):
+    ta, tb = 0.40, 0.58
+    wall, front = s * 1.0, s * 0.74
+    back = s * 0.9
+    lo, hi = (min(wall, front), max(wall, front))
+    blo, bhi = (min(wall, back), max(wall, back))
+    poly([P(lo, 0, ta - 0.01), P(hi, 0, ta - 0.01), P(hi, 0, tb + 0.01), P(lo, 0, tb + 0.01)], (60, 62, 66))  # its shadow
+    box(blo, bhi, 0.04, 0.30, ta, tb, SOFA)                            # the back cushion against the wall
+    box(lo, hi, 0.0, 0.03, ta + 0.01, tb - 0.01, (40, 40, 44))         # legs/base
+    box(lo, hi, 0.03, 0.13, ta, tb, SOFA)                              # the seat
+    box(lo, hi, 0.03, 0.19, tb - 0.02, tb, SOFA)                       # far arm
+    box(lo, hi, 0.03, 0.19, ta, ta + 0.02, SOFA)                       # near arm
+
+img[:] = np.array(_layer, dtype=np.int16)
+# the blank banner, hung at the mouth of the hallway
 rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 17, (24, 128, 140))
 rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 7, (60, 170, 180))
 line(MIDC - 26, 4, MIDC - 26, CEIL + 6, (70, 70, 74))
