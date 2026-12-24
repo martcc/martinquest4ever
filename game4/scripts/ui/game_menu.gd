@@ -568,7 +568,7 @@ func _draw_items() -> void:
 			UI.select(ci, T, rr)
 		UI.icon(ci, String(info.get("icon", "")), rr.position.x + 8, rr.position.y + 4, 16, 2.0)
 		var col: Color = T["sel_text"] if sel else (T["label"] if info.get("key", false) else T["text"])
-		var nm := it.to_upper()
+		var nm := RPG.item_label(it)
 		while UI.width(T, nm) > rr.size.x - 110 and nm.length() > 4:
 			nm = nm.left(nm.length() - 2) + "."
 		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, nm, 0, col)
@@ -585,7 +585,7 @@ func _draw_items() -> void:
 	UI.icon(ci, String(info.get("icon", "")), ir.get_center().x - 64, ir.get_center().y - 64, 64, 2.0)
 	var x := d.position.x + 22
 	var y := ir.end.y + 16
-	var lines := UI.lines(T, item.to_upper(), d.size.x - 44, int(T["head_fs"]))
+	var lines := UI.lines(T, RPG.item_label(item), d.size.x - 44, int(T["head_fs"]))
 	for ln in lines:
 		UI.head(ci, T, x, y, ln)
 		y += 28
@@ -606,7 +606,7 @@ func _draw_items() -> void:
 				tag = "AMMO: BEN'S LONGBOW"
 				tc = Color(1, 0.8, 0.5)
 	UI.text(ci, T, x, y + 4, "%s  -  x%d" % [tag, int(RPG.items[item])], T["small_fs"], tc)
-	UI.scroll_text(ci, T, Rect2(x, y + 36, d.size.x - 44, d.end.y - y - 52), Array(UI.lines(T, String(info.get("desc", "")), d.size.x - 44)),
+	UI.scroll_text(ci, T, Rect2(x, y + 36, d.size.x - 44, d.end.y - y - 52), Array(UI.lines(T, RPG.item_desc(item), d.size.x - 44)),
 		0, T["text"], 24.0, (Time.get_ticks_msec() - _desc_t0) / 1000.0)
 
 

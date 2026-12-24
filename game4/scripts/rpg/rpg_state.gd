@@ -15,6 +15,9 @@ var level: Dictionary = {}
 ## Item name -> count. Silver is kept separately.
 var items: Dictionary = {}
 var silver := 0
+## Rounds loaded in Greyson's pistol (the security office's gun safe gives 2). Not a bag item of its own:
+## the pistol just reads PISTOL (n), or PISTOL (EMPTY) with none.
+var pistol_rounds := 0
 ## What the goblin took off the party while they slept in the nurse's office (item -> count, and
 ## "Silver"), to get back from him later.
 var stolen: Dictionary = {}
@@ -259,9 +262,26 @@ func set_flag(id: String) -> void:
 func add_item(item_name: String, count := 1) -> void:
 	if item_name == "Silver":
 		silver += count
+	elif item_name == "Pistol Ammo":
+		pistol_rounds += count
 	else:
 		items[item_name] = int(items.get(item_name, 0)) + count
 	save()
+
+
+## How an item is named in the bag and battle menus: the pistol carries its rounds, PISTOL (2) or PISTOL (EMPTY).
+func item_label(item_name: String) -> String:
+	if item_name == "Pistol":
+		return "PISTOL (%s)" % (str(pistol_rounds) if pistol_rounds > 0 else "EMPTY")
+	return item_name.to_upper()
+
+
+## An item's description; the pistol's says how many rounds it has.
+func item_desc(item_name: String) -> String:
+	var info: Dictionary = stats["items"].get(item_name, {})
+	if item_name == "Pistol" and pistol_rounds > 0:
+		return String(info.get("desc_loaded", info.get("desc", ""))).replace("{n}", str(pistol_rounds))
+	return String(info.get("desc", ""))
 
 
 func use_item(item_name: String) -> bool:
@@ -314,6 +334,7 @@ func reset() -> void:
 func clear() -> void:
 	items = {"Arrow": START_ARROWS}
 	silver = 0
+	pistol_rounds = 0
 	stolen = {}
 	progress = {}
 	flags = {"ben/arrows": true}
@@ -328,6 +349,7 @@ func save() -> void:
 func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("bag", "items", items)
 	cfg.set_value("bag", "silver", silver)
+	cfg.set_value("bag", "pistol_rounds", pistol_rounds)
 	cfg.set_value("bag", "stolen", stolen)
 	cfg.set_value("party", "progress", progress)
 	cfg.set_value("world", "flags", flags)
@@ -338,6 +360,7 @@ func write_to(cfg: ConfigFile) -> void:
 func read_from(cfg: ConfigFile) -> void:
 	items = cfg.get_value("bag", "items", {})
 	silver = cfg.get_value("bag", "silver", 0)
+	pistol_rounds = cfg.get_value("bag", "pistol_rounds", 0)
 	stolen = cfg.get_value("bag", "stolen", {})
 	progress = cfg.get_value("party", "progress", {})
 	flags = cfg.get_value("world", "flags", {})
@@ -364,6 +387,10 @@ func _upgrade() -> void:
 		for id in progress:
 			if int(progress[id].get("level", 0)) == 1 and int(progress[id].get("points", 0)) == 0 and progress[id].get("spent", {}).is_empty():
 				progress[id]["level"] = 0
+	# saves from when the safe's rounds were a bag item of their own: they go into the pistol
+	if items.has("Pistol Ammo"):
+		pistol_rounds += int(items["Pistol Ammo"])
+		items.erase("Pistol Ammo")
 	if not flags.has("ben/arrows"):
 		flags["ben/arrows"] = true
 		items["Arrow"] = int(items.get("Arrow", 0)) + START_ARROWS
