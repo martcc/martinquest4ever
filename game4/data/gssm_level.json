@@ -279,8 +279,10 @@
 			"_about": "Dr. Godwin's physics classroom, turned into his shop (tools/build_godwin_shop.py). A black lab bench is the counter, steel shelves of goods either side, the whiteboards behind with a giant I <3 Physics! sticker over them (Martin's photo), the desks heaped in the front-right corner. Lit by a camping lantern on the counter. Out is the door in the left wall.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:godwin_door"},
-				{"id": "counter", "kind": "inspect", "x": 470, "label": "COUNTER",
-					"lines": [["player", "[PLACEHOLDER: Godwin's shop. Buying isn't built yet.]"]]},
+				{"id": "godwin_npc", "kind": "npc", "x": 548, "y": 470, "actor": "godwin", "over": "res://assets/gssm/godwin_counter_over.png"},
+				{"id": "godwin", "kind": "inspect", "x": 420, "label": "DR. GODWIN", "verb": "TALK TO", "shop_title": "DR. GODWIN'S SHOP",
+					"lines": [["player", "[PLACEHOLDER: Dr. Godwin's greeting. Martin to write.]"]],
+					"shop": [["Banana", 3], ["Small Health Potion", 4], ["Medium Health Potion", 8], ["Nausea Tablets", 5], ["Arrow", 6], ["Power Cell", 10]]},
 				{"id": "whiteboard", "kind": "inspect", "x": 600, "label": "WHITEBOARD",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. Godwin's notes are still up, under that giant sticker.]"]]},
 				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "STUDENT DESKS", "items": [["Silver", 6]],

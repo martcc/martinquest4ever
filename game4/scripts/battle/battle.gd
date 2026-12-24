@@ -101,6 +101,14 @@ const ENEMY_ART := {
 		},
 		"moves": {"SPIKE": ["serve", 4]},
 	},
+	# Dr. Godwin, the shopkeeper in his physics room (assets/enemies/source/godwin): facing the camera,
+	# hands together in front of his leather apron, breathing. Stands behind his counter, not a fighter.
+	"godwin": {
+		"scale": 2.75, "height": 71.0,
+		"anims": {
+			"idle": ["res://assets/enemies/godwin_stand.png", 96, [0, 1, 2, 3], 1000.0 / 380.0, true],
+		},
+	},
 	"kevius": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {

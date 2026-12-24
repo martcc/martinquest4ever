@@ -43,6 +43,7 @@ const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mab
 const BATTLE_MUSIC := preload("res://assets/audio/infinite_darkness.ogg")
 const BATTLE_MUSIC_DB := -20.0
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
+const SHOP_MENU := preload("res://scripts/ui/shop_menu.gd")
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65}
 
 var area_id := ""
@@ -514,12 +515,24 @@ func build_npcs() -> void:
 		if t["kind"] != "npc" or not _present(t):
 			continue
 		var spr := make_actor(String(t["actor"]))
-		spr.position = Vector2(float(t["x"]), GROUND_Y)
+		# "y": where their feet are, when they stand further back than the party (Godwin behind his counter)
+		spr.position = Vector2(float(t["x"]), float(t.get("y", GROUND_Y)))
 		spr.flip_h = int(t.get("face", 1)) < 0   # the art faces right
 		spr.play(StringName(t.get("anim", "idle")))
 		_party.add_child(spr)
 		_party.move_child(spr, 0)   # behind the party
 		npcs[t["id"]] = spr
+		# "over": a full-size layer (like a decal) drawn over them but still behind the party: the
+		# counter in front of Godwin
+		if t.has("over"):
+			var ov := Sprite2D.new()
+			ov.texture = load(String(t["over"]))
+			ov.centered = false
+			ov.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ov.scale = Vector2.ONE * SCALE
+			_party.add_child(ov)
+			_party.move_child(ov, 1)
+			npcs[t["id"] + "_over"] = ov
 	# "pass_ball": a volleyball looping in an arc between two of them (their "warmup" art has no ball)
 	for t: Dictionary in area["things"]:
 		if t["kind"] == "pass_ball" and _present(t) and npcs.has(t["a"]) and npcs.has(t["b"]):
@@ -1100,6 +1113,18 @@ func _open_menu() -> void:
 	_end()
 
 
+## A shop thing ("shop": [[item, price], ...], "shop_title"): the buy screen, over the room.
+func _open_shop(t: Dictionary) -> void:
+	Game.log_beat("gssm: shop %s" % String(t.get("id", "")))
+	var shop = SHOP_MENU.new()
+	shop.title = String(t.get("shop_title", "SHOP"))
+	shop.goods = t["shop"]
+	add_child(shop)
+	await shop.closed
+	await get_tree().process_frame
+	_refresh_bag()
+
+
 func _begin() -> void:
 	busy = true
 	player.controllable = false
@@ -1141,6 +1166,8 @@ func _use(t: Dictionary) -> void:
 				await _run_story(String(t["story"]), t)
 				_build_marks()
 			await say_lines(t.get("lines", []))
+			if t.has("shop"):
+				await _open_shop(t)
 			if t.has("check"):
 				await _skill_check(t)
 		"loot", "hidden":

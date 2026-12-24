@@ -16,6 +16,7 @@ Decayed like the rest of the school: a stain on the ceiling, cracked tiles, dust
 
 The navy trim and door match the teacher hallway. No text but the sticker.
 Everything is drawn here in code (no renders), so there are no high-res originals to keep for this room.
+Also writes assets/gssm/godwin_counter_over.png: the counter and what's on it alone, drawn over Dr. Godwin.
 Run from game4/:  python tools/build_godwin_shop.py
 """
 from pathlib import Path
@@ -384,6 +385,7 @@ rect(203, 92, 211, 94, (54, 86, 156)); rect(210, 88, 211, 94, (54, 86, 156))
 line(216, 99, 223, 106, (150, 154, 158))                               # a bent leg sticking out
 
 # ------------------------------------------------------------------ the counter: a black-topped lab bench across the middle
+_pre_counter = img.copy()                                              # (for the layer in front of Godwin, below)
 KX0, KX1, KT, KF, KB = 92, 166, 100, 104, 126
 for y in range(KT, KF):
     t = (y - KT) / (KF - KT)
@@ -450,6 +452,7 @@ rect(EX - 1, EY + 10, EX + 2, EY + 13, (60, 60, 64))
 rect(EX + 5, EY + 13, EX + 11, EY + 16, (240, 238, 226)); px(EX + 7, EY + 14, (196, 200, 206))   # NOT FOR SALE? a tag anyway
 # a little service bell at the left end
 rect(93, 101, 98, 103, (210, 190, 100)); px(95, 100, (230, 210, 120))
+_counter_mask = (img != _pre_counter).any(-1)                          # the counter and everything on it
 # the hanging sign over the counter: a piece of cardboard on two strings with OPEN in marker
 SX0, SX1, SY0, SY1 = 108, 148, 33, 43
 line(112, 21, 112, SY0, (110, 100, 90)); line(144, 21, 144, SY0, (110, 100, 90))
@@ -535,4 +538,11 @@ Image.fromarray(q, "RGB").save(dest)
 src = ROOT / "assets" / "gssm" / "source"
 src.mkdir(exist_ok=True)
 Image.fromarray(out, "RGB").save(src / "godwin_shop_src.png")
-print("wrote", dest)
+# the counter and what's on it, alone: drawn over Dr. Godwin (he stands behind it) but behind the party
+over = np.zeros((H, W, 4), np.uint8)
+over[..., :3] = q
+over[..., 3] = np.where(_counter_mask, 255, 0)
+over[:, :RX0] = 0
+over[:, RX1:] = 0
+Image.fromarray(over, "RGBA").save(ROOT / "assets" / "gssm" / "godwin_counter_over.png")
+print("wrote", dest, "and godwin_counter_over.png")

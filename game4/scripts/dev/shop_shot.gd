@@ -1,0 +1,46 @@
+extends SceneTree
+## Dev only: Dr. Godwin's shop. A shot of the room with the party at the counter, then the shop
+## screen (scrolled, after a buy, and after a buy you can't afford).
+##   godot --path game4 -s res://scripts/dev/shop_shot.gd -- --shots=DIR
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _shot(out: String, name: String) -> void:
+	await create_timer(0.6).timeout
+	await RenderingServer.frame_post_draw
+	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name])
+
+
+func _go() -> void:
+	var out := "/tmp"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			out = a.get_slice("=", 1)
+	var game := root.get_node("Game")
+	game.autopilot = true            # never touch the real save
+	game.load_save_file("res://data/test_saves/gssm_west_hall.cfg")
+	game.change_scene(game.chapter_scene(), 0.1, -1.0)
+	await create_timer(2.5).timeout
+	var lvl := current_scene
+	lvl._enter_area("godwin_class", 420.0)
+	await create_timer(1.5).timeout
+	await _shot(out, "shop_room")
+	var rpg: Node = root.get_node("RPG")
+	rpg.add_item("Silver", 12)
+	var t: Dictionary = {}
+	for th: Dictionary in lvl.area["things"]:
+		if th.get("shop", null) != null:
+			t = th
+	var shop = load("res://scripts/ui/shop_menu.gd").new()
+	shop.title = String(t["shop_title"])
+	shop.goods = t["shop"]
+	root.add_child(shop)
+	await _shot(out, "shop_menu")
+	shop._index = 1
+	shop._buy()
+	await _shot(out, "shop_bought")
+	shop._index = 5
+	shop._buy()
+	await _shot(out, "shop_too_poor")
+	quit()
