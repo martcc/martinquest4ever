@@ -1,6 +1,7 @@
-"""Dr. Monkey, the jungle boss (a chimp in glasses, a torn red polo and a banana bandolier): battle strips from
-the Diffus pose sheets in assets/enemies/source/dr_monkey/ (originals *_take*.jpg and monkey_design_take2.jpg;
-cut.py makes the full-res transparent figures in cut/). v1_human/ holds the first, human version.
+"""Dr. Monkey, the jungle boss, a were-monkey: her human head (glasses, dark hair, leaves) on a chimp's body
+(furry arms, ape hands and feet, a long tail), in a torn red polo, a banana bandolier and khaki pants. Battle strips
+from the Diffus pose sheets in assets/enemies/source/dr_monkey/ (originals *_take*.jpg and were_design_take1.jpg;
+cut.py makes the full-res transparent figures in cut/). v1_human/ and v2_chimp/ hold the earlier versions.
 
   assets/enemies/dr_monkey_<anim>.png   96 x 100 frames, feet on row 97, facing right (battle.gd mirrors)
     idle        the ape crouch, knuckles down, a peeled banana in hand, breathing (0,1,2,1)
@@ -25,8 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets" / "enemies" / "source" / "dr_monkey" / "cut"
 OUT = ROOT / "assets" / "enemies"
 FW, FH, FOOT = 96, 100, 97
-K = 62.0 / 580.0          # standing upright (chest sheet, last pose, head to feet) is ~580 px -> 62 px
-K_DESIGN = K * 120.0 / 170.0   # the design render is zoomed in: her head is ~170 px wide there, ~120 in the sheets
+K = 64.0 / 560.0          # standing upright (chest sheet, last pose, head to feet) is ~560 px -> 64 px
+K_DESIGN = K * 130.0 / 150.0   # the design render is zoomed in: her head is ~150 px wide there, ~130 in the sheets
 
 
 def shrink(im, k):
@@ -107,10 +108,10 @@ def breathe(f, waist_frac=0.55, shoulder_frac=0.3):
 
 hurt_figs, hurt_boxes = figures("hurt")   # flinch, dizzy, sitting with a peel on her head, flat out
 
-design = Image.open(SRC / "design_0.png").convert("RGBA")
+design = Image.open(SRC / "design_0.png")   # were_design_take1.jpg.convert("RGBA")
 anims = {
     "idle": breathe(frame(design, K_DESIGN, True)),
-    "walk": sheet("walk", True),
+    "walk": sheet("walk", True, k=K * 135.0 / 160.0),   # the walk sheet is zoomed in a little
     "chest_bang": sheet("chest", True),
     "dance": sheet("dance", True),
     "pound": sheet("pound", True, lift=2.0),
