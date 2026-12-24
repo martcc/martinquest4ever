@@ -1001,10 +1001,10 @@ def glass_pile():
     courtyard uses, cut off its white backdrop the same way), seen from inside: mirrored, at the same scale
     as in the courtyard but pressed up to the glass, slumped against the doors so it fills the glass up to about the push bars and past.
     Pasted after the quantize so the bodies keep their own colours, only inside the glass, then the glass
-    goes back over it: a cold dusk tint and the glare streaks."""
+    goes back over it: a slight tint and the glare streaks. Above the pile you see out into the courtyard."""
     import build_gssm_courtyard_painted as cy
     from PIL import ImageFilter
-    PW = 184                                                        # pressed right up to the glass, a little bigger
+    PW = 170                                                        # pressed right up to the glass, a little bigger
     src = cy.cut_out(Image.open(cy.PILE_SRC))                       # than out in the courtyard
     src.putalpha(src.split()[3].filter(ImageFilter.MinFilter(3)))  # shave the outline: no white fringe
     ph = round(src.height * PW / src.width)
@@ -1024,7 +1024,7 @@ def glass_pile():
     bg = Image.open(OUT / "bg_blue_room.png").convert("RGBA")
     G0, G1 = 254, 316
     px_ = (G0 + G1) // 2 - pile.width // 2 + 14                     # the heap's peak a bit right of the centre post
-    py_ = FLOOR_Y + 10 - pile.height                                # sitting on the paving just below the sill
+    py_ = FLOOR_Y + 34 - pile.height                                # slumped below the sill: the yard shows over it
     layer = Image.new("RGBA", bg.size)
     layer.paste(pile, (px_, py_), pile)
     a = np.array(layer)
@@ -1033,6 +1033,13 @@ def glass_pile():
         glass[y0:y1, x0:x1] = True
     use = glass & (a[..., 3] > 0)
     out = np.array(bg)
+    # behind the pile: the courtyard itself, where the game starts (bg_courtyard.png, same scale, same
+    # floor line): the overcast sky and the ruined wing across the yard, seen through the glass
+    yard = np.array(Image.open(OUT / "bg_courtyard.png").convert("RGB")).astype(np.float32)
+    YX = 262                                                        # the caved-in middle of the far wing
+    view = yard[:, YX:YX + (G1 - G0)] * 0.92 + np.array([4, 6, 10])
+    for x0, y0, x1, y1 in DOOR_PANES:
+        out[y0:y1, x0:x1, :3] = np.clip(view[y0:y1, x0 - G0:x1 - G0], 0, 255).astype(np.uint8)
     rgb = a[..., :3].astype(np.float32)
     rgb = rgb * 0.94 + np.array([6, 9, 14])                       # through the glass: a touch cooler
     out[use, :3] = np.clip(rgb[use], 0, 255).astype(np.uint8)
@@ -1042,9 +1049,9 @@ def glass_pile():
         for k in (0, 30):
             for t in range(5):
                 x, y = x0 + 2 + t, y0 + k + 6 - t
-                if x0 <= x < x1 and y0 <= y < y1 and use[y, x]:
+                if x0 <= x < x1 and y0 <= y < y1:
                     r_, g_, b_, _ = d[x, y]
-                    d[x, y] = (min(255, r_ + 70), min(255, g_ + 74), min(255, b_ + 80), 255)
+                    d[x, y] = (min(255, r_ + 46), min(255, g_ + 50), min(255, b_ + 56), 255)
     im.convert("RGB").save(OUT / "bg_blue_room.png")
     print("pile pasted into", OUT / "bg_blue_room.png")
 
