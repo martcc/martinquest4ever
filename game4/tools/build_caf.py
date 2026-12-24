@@ -13,7 +13,7 @@ come down, chairs are knocked over, trays left where they were. The back doors a
 thing in the level). No text anywhere.
 
 Things in data/gssm_level.json line up with it (bg x = level x / 4): hallway edge 22, serving line
-60-128 (the lunch tray with the bananas on its counter, 74), back doors 270.
+60-128 (the bananas on its counter, 74), back doors 270, the way out to the hallway is the right edge.
 Run from game4/:  python tools/build_caf.py
 """
 from pathlib import Path
@@ -260,9 +260,9 @@ for tx, ch in ((48, 1), (146, 2), (190, 1), (244, 0), (306, 2)):
         chair(tx + 44, FLOOR_Y + 15, 22, True)
     elif ch:
         chair(tx - 7, FLOOR_Y + 15, 22)
-rect(68, 84, 80, 86, (128, 104, 62))                                   # the lunch tray with the 2 bananas, on the counter
-rect(70, 82, 74, 84, (214, 196, 70))
-rect(75, 82, 78, 84, (200, 180, 60))
+# (the 2 bananas on the counter are their own sprite, assets/gssm/caf_bananas.png, a decal in the level file,
+#  so they can go once picked up; the tray under them, bg x 62-84, y 84-85, was painted onto the
+#  finished bg_caf.png in the caf's lit tray colours)
 rect(116, FLOOR_Y + 31, 126, FLOOR_Y + 33, (128, 104, 62))             # a tray dropped on the floor
 # ------------------------------------------------------------------ the damage
 for hx0, hx1 in ((84, 120), (226, 252)):                               # ceiling come down
