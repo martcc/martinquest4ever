@@ -142,7 +142,7 @@ def cafeteria():
         rect(x0, gy, x1, gy + 1, (70, 70, 74))
     rect(x0 + 18, CAF_TOP + 9, x0 + 44, CAF_TOP + 13, (214, 212, 204))  # round soffit, edge on
     rect(x0 + 34, CAF_TOP + 12, x1, FLOOR_Y - 20, (128, 44, 40))       # maroon accent wall
-    rect(x0 + 6, CAF_TOP + 22, x0 + 30, FLOOR_Y - 26, (176, 190, 196)) # big caf windows (its own)
+    rect(x0 + 6, CAF_TOP + 22, x0 + 30, FLOOR_Y - 26, (96, 104, 110))  # the caf's own far windows, dim (it's lit from the hall)
     for wx in range(x0 + 6, x0 + 31, 8):
         rect(wx, CAF_TOP + 22, wx + 1, FLOOR_Y - 26, (60, 60, 64))
     rect(x0 + 6, CAF_TOP + 36, x0 + 30, CAF_TOP + 37, (60, 60, 64))
@@ -428,21 +428,23 @@ yy, xx = np.mgrid[0:H, 0:W]
 SLANT = 0.32                                  # the patches lean right as they climb
 WIN_TOP = 46                                  # how far up the wall the light reaches
 BAY, PATCH = 104, 55                          # bay spacing; width of each window's light
-for bx in range(-30, LOBBY_X, BAY):
+# The bays are set so the LAST window's light falls square on the caf opening (that's why you can see
+# into the caf); nothing reaches past it, so the main office end stays in the dark.
+LAST_BAY = CAF0 - 30                          # mid-height of the opening is ~30 px right of the floor foot
+for bx in range(LAST_BAY - 6 * BAY, LAST_BAY + 1, BAY):
+    width = PATCH + (CAF1 - CAF0 - PATCH + 4 if bx == LAST_BAY else 0)
     for y in range(WIN_TOP, H):
         sh = (H - y) * SLANT
         if y < FLOOR_Y:                       # up on the wall the patch jumps where the plane turns
             sh += 6
-        a, b = int(bx + sh), int(bx + PATCH + sh)
-        light[y, max(0, a):max(0, min(W, b))] = 1.0
+        a, b = int(bx + sh), int(bx + width + sh)
+        light[y, max(0, a):max(0, min(LOBBY_X, b))] = 1.0
 soft = light.copy()
 soft[:, 1:-1] = (light[:, :-2] + 2 * light[:, 1:-1] + light[:, 2:]) / 4
 light = soft
 light *= 0.86 + 0.14 * np.clip((yy - WIN_TOP) / 60, 0, 1)           # dimmer up high
 light[:WIN_TOP] *= 0.85
-caf = (xx >= CAF0) & (xx < CAF1) & (yy >= CAF_TOP) & (yy < FLOOR_Y + 2)
-light[caf] = np.maximum(light[caf], 0.9)                             # the caf has its own windows
-light[:, LOBBY_X:] = 0.92                                            # lobby: normal for now
+light[:, LOBBY_X:] = 0.36 * 0.9                                     # the office end: no windows, dark
 out = np.clip(img * light[..., None] * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)
 
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
