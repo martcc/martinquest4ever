@@ -111,7 +111,8 @@
 				{"id": "nurse_door", "kind": "door", "x": 1600, "title": "NURSE'S OFFICE", "label": "NURSE'S OFFICE", "to": "nurse_office:door"},
 				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "story": "vishnu_body"},
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
-				{"id": "rotunda_door", "kind": "door", "x": 2760, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:west_door"}
+				{"id": "rotunda_door", "kind": "door", "x": 2760, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:west_door",
+					"holds": [{"until": "nurse_office/torch", "lines": [["player", "It's too dark in there. I need a way to light it up..."]]}]}
 			]
 		},
 		"rotunda": {
