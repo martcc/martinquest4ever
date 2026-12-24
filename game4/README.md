@@ -154,3 +154,5 @@ It is only loaded when that argument is given.
 `assets/fonts/PressStart2P-Regular.ttf` is "Press Start 2P" by CodeMan38, SIL Open Font License (see `assets/fonts/OFL.txt`).
 
 `assets/audio/infinite_darkness.ogg` (the battle theme) is "8-bit - Infinite Darkness" by HydroGene, CC0 (no credit required), from https://opengameart.org/content/8-bit-infinite-darkness, trimmed to loop cleanly. Its volume is `BATTLE_MUSIC_DB` in `scripts/gssm/level.gd`.
+
+`assets/audio/what_is_left.ogg` (the music when the party finds Vishnu) is "Sad Scene Music (What is Left)" by Seka, CC0 (no credit required), from https://opengameart.org/content/sad-scene-music-what-is-left, converted to ogg. Its volume is `SAD_MUSIC_DB` in `scripts/gssm/sac_story.gd`.
