@@ -21,7 +21,7 @@
 			"enter_scene": "gym_enter",
 			"decals": [{"tex": "res://assets/gssm/gym_rubble_hole.png", "x": 580, "y": 92, "if": "gym/rubble_dug"}, {"tex": "res://assets/gssm/ball_cart.png", "x": 173.25, "y": 80, "scale": 2}, {"tex": "res://assets/gssm/gym_door_chain.png", "x": 16, "y": 66, "scale": 2, "unless": "gym/fight"}, {"tex": "res://assets/gssm/lock.png", "x": 31, "y": 91, "unless": "gym/fight"}, {"tex": "res://assets/gssm/gym_door_open.png", "x": 22, "y": 71, "if": "gym/fight"}, {"tex": "res://assets/gssm/star_dead.png", "x": 408, "y": 109, "scale": 2.36, "if": "gym/fight"}],
 			"things": [
-				{"id": "courtyard_door", "kind": "door", "x": 1880, "edge": "right", "at_door": true, "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
+				{"id": "courtyard_door", "kind": "door", "x": 1880, "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
 				{"id": "mabel", "kind": "npc", "x": 1130, "actor": "mabel", "face": 1, "anim": "stand", "unless": "gym/mabel_met"},
 				{"id": "coach_gym", "kind": "npc", "x": 1340, "actor": "coach", "face": 1, "if": "gym/spar", "unless": "gym/fight"},
 				{"id": "post_spar", "kind": "trigger", "x": 99999, "dir": "left", "story": "post_spar", "if": "gym/spar", "unless": "gym/levelup_tut"},
@@ -49,7 +49,7 @@
 					"lines": [["player", "These banners cut off at 2022…"]]},
 				{"id": "racks", "kind": "inspect", "x": 360, "label": "WEIGHT RACKS",
 					"lines": [["player", "The squat rack is bent in half..."]]},
-				{"id": "hall_door", "kind": "door", "x": 140, "edge": "left", "at_door": true, "after": "gym/freed", "if": "gym/freed", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door",
+				{"id": "hall_door", "kind": "door", "x": 140, "if": "gym/freed", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door",
 					"holds": [
 						{"until": "office/door_open", "lines": [["player", "We should see if this key ring can open anything around here before we move on..."],
 							["player", "Coach O'Connor's key ring only opens stuff around the Gym and [b]the SAC[/b]..."]]},
@@ -71,7 +71,7 @@
 				{"id": "gym_exit", "kind": "door", "x": 90, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:rubble", "glow": [0.62, 0.62, 0.64]},
 				{"id": "rumble", "kind": "trigger", "x": 400, "x_range": [260, 620], "story": "rumble"},
 				{"id": "rumble2", "kind": "trigger", "x": 900, "x_range": [780, 1000], "chance": 0.5, "story": "rumble"},
-				{"id": "office_door", "kind": "door", "x": 1096, "edge": "right", "at_door": true, "glow": [0.62, 0.62, 0.64], "title": "DR. PARSHALL'S OFFICE", "label": "DR. PARSHALL'S OFFICE", "to": "parshall_office:tunnel_door"}
+				{"id": "office_door", "kind": "door", "x": 1096, "title": "DR. PARSHALL'S OFFICE", "label": "DR. PARSHALL'S OFFICE", "to": "parshall_office:tunnel_door"}
 			]
 		},
 		"parshall_office": {
@@ -84,7 +84,7 @@
 				{"tex": "res://assets/gssm/office_door_open.png", "if": "office/door_open"}
 			],
 			"things": [
-				{"id": "tunnel_door", "kind": "door", "x": 104, "edge": "left", "at_door": true, "glow": [0.62, 0.62, 0.64], "title": "THE TUNNEL", "label": "TUNNEL", "to": "tunnel:office_door"},
+				{"id": "tunnel_door", "kind": "door", "x": 104, "title": "THE TUNNEL", "label": "TUNNEL", "to": "tunnel:office_door"},
 				{"id": "workstation", "kind": "loot", "x": 370, "label": "WORKSTATION", "item": "Power Cell",
 					"tiers": [[9, 0, [["player", "I can’t identify anything of use here..."]]],
 						[20, 1, [["player", "I found [b]1 Power Cell[/b] wedged behind the old computer."]]]]},
@@ -133,20 +133,20 @@
 			"things": [
 				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:east_door"},
 				{"id": "rumble", "kind": "trigger", "x": 1400, "x_range": [900, 2300], "chance": 0.6, "story": "rumble"},
-				{"id": "hall_end", "kind": "door", "x": 3100, "edge": "right", "at_door": true, "glow": [0.7, 0.7, 0.68], "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
+				{"id": "hall_end", "kind": "door", "x": 3100, "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
 			]
 		},
 		"main_hall": {
 			"name": "MAIN HALL", "width": 2048, "map": [0.76, 0.36],
 			"things": [
-				{"id": "tunnel_end", "kind": "door", "x": 120, "edge": "left", "at_door": true, "glow": [0.42, 0.36, 0.3], "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
-				{"id": "blue_door", "kind": "door", "x": 1944, "edge": "right", "at_door": true, "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"}
+				{"id": "tunnel_end", "kind": "door", "x": 120, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
+				{"id": "blue_door", "kind": "door", "x": 1944, "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"}
 			]
 		},
 		"blue_room": {
 			"name": "THE BLUE ROOM", "width": 1984, "bounds": [500, 1984], "map": [0.72, 0.5],
 			"things": [
-				{"id": "hall_door", "kind": "door", "x": 688, "edge": "left", "at_door": true, "title": "THE HALLWAY", "label": "HALLWAY", "to": "teacher_hall:blue_doors"},
+				{"id": "hall_door", "kind": "door", "x": 688, "title": "THE HALLWAY", "label": "HALLWAY", "to": "teacher_hall:blue_doors"},
 				{"id": "offices", "kind": "blocked", "x": 555, "label": "OFFICES",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The door to the offices is buried under the rubble.]"]]},
 				{"id": "stairs_up", "kind": "blocked", "x": 600, "label": "STAIRS",
@@ -236,9 +236,9 @@
 				{"tex": "res://assets/gssm/nurse_office/torch_glow.png", "x": 121.5, "y": 124.5, "scale": 1, "front": true, "add": true, "pulse": true, "unless": "nurse_office/torch"}
 			],
 			"floor_torch": {"x": 512, "y": 532, "if": "nurse/floor_lit", "unless": "nurse_office/torch", "_note": "the torch on the floor, set alight by the fireball"},
-			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party, holes cut for firelight) but for the hallway light through the door's window slit, which falls on the torch on the floor (with a pulsing glow round it). Coming in, the party stands a step in, clear of the torch (arrive_x), until the torch has been picked up; after that, at the door as usual. Out is the shut door in the right wall: the glowing right edge.",
+			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party, holes cut for firelight) but for the hallway light through the door's window slit, which falls on the torch on the floor (with a pulsing glow round it). Coming in, the party stands a step in, clear of the torch (arrive_x), until the torch has been picked up; after that, at the door as usual. Out is the shut door in the right wall (E at it, no glow).",
 			"things": [
-				{"id": "door", "kind": "door", "x": 960, "arrive_x": 700, "arrive_until": "nurse_office/torch", "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
+				{"id": "door", "kind": "door", "x": 860, "arrive_x": 700, "arrive_until": "nurse_office/torch", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
 				{"id": "torch", "kind": "loot", "x": 552, "label": "TORCH", "verb": "PICK UP", "items": [["Torch", 1]], "story": "nurse_torch"},
 				{"id": "desk", "kind": "loot", "x": 724, "label": "DESK", "items": [["Adderall", 2]],
 					"lines": [["player", "Aiden Kimrey's Adderall!"], ["player", "There's a few pills left in here."]]},
@@ -252,7 +252,7 @@
 		"side_office": {
 			"name": "OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.45, 0.2],
 			"things": [
-				{"id": "door", "kind": "door", "x": 900, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:office_door"}
+				{"id": "door", "kind": "door", "x": 800, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:office_door"}
 			]
 		},
 		"volley_shop": {
