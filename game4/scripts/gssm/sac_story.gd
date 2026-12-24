@@ -192,6 +192,9 @@ const LINES := {
 		["sanjeev", "Or maybe he was scared of what the guy in charge would do to him."],
 		["ben", "It’s over Greyson, you can all rest now."],
 	],
+	"greyson_lockbox": [["player", "It's locked. I need a staff key to open it."]],
+	"greyson_lockbox_open": [["player", "The staff key fits... There's an [b]RA Keycard[/b] inside! That gets us into the boys' dorm!"]],
+	"greyson_lockbox_empty": [["player", "It's empty now."]],
 	"greyson_body_again": [["player", "This is fucked up."]],
 	# Finding Vishnu: plays once, the first time the leader is right over him (or looks at him first).
 	"vishnu_find": [
@@ -339,6 +342,15 @@ func run(scene: String, thing: Dictionary) -> void:
 				await level.say_lines(LINES["boys_window"])
 		"security_keypad":
 			await _security_keypad(String(thing.get("pin", "1988")))
+		"greyson_lockbox":
+			if RPG.has_flag("side_office/lockbox_open"):
+				await level.say_lines(LINES["greyson_lockbox_empty"])
+			elif int(RPG.items.get("Staff Key", 0)) > 0:
+				RPG.set_flag("side_office/lockbox_open")
+				await level.say_lines(LINES["greyson_lockbox_open"])
+				RPG.add_item("RA Keycard", 1)
+			else:
+				await level.say_lines(LINES["greyson_lockbox"])
 		"greyson_body":
 			if RPG.has_flag("side_office/greyson"):
 				await level.say_lines(LINES["greyson_body_again"])

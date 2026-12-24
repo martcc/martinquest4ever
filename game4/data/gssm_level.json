@@ -252,8 +252,14 @@
 		},
 		"side_office": {
 			"name": "OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.45, 0.2],
+			"decals": [
+				{"tex": "res://assets/gssm/side_office_gun_gone.png", "x": 58, "y": 128, "if": "side_office/gun", "_note": "plain floor over the pistol once it's picked up"}
+			],
 			"things": [
-				{"id": "body", "kind": "inspect", "x": 300, "label": "BODY", "story": "greyson_body"},
+				{"id": "gun", "kind": "loot", "x": 250, "label": "PISTOL", "verb": "PICK UP", "items": [["Pistol", 1]],
+					"lines": [["player", "His pistol... it's [b]EMPTY[/b]."]]},
+				{"id": "body", "kind": "inspect", "x": 360, "label": "BODY", "story": "greyson_body"},
+				{"id": "lockbox", "kind": "inspect", "x": 504, "label": "LOCKED BOX", "story": "greyson_lockbox"},
 				{"id": "door", "kind": "door", "x": 800, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:office_door"}
 			]
 		},
