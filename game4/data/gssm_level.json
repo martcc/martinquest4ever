@@ -263,7 +263,7 @@
 				{"id": "body", "kind": "inspect", "x": 360, "label": "BODY", "story": "greyson_body"},
 				{"id": "lockbox", "kind": "inspect", "x": 504, "label": "LOCKED BOX", "story": "greyson_lockbox"},
 				{"id": "note", "kind": "inspect", "x": 616, "label": "NOTE", "verb": "READ", "story": "greyson_note"},
-				{"id": "cabinet", "kind": "hidden", "x": 730, "label": "FILE CABINET", "verb": "SEARCH", "item": "Silver", "glint_y": 380,
+				{"id": "cabinet", "kind": "hidden", "x": 730, "label": "FILE CABINET", "verb": "SEARCH", "item": "Silver", "no_glint": true,
 					"tiers": [[10, 0, [["player", "Nothing here."]]],
 						[16, 1, [["player", "There's some loose change in one of the drawers! I found [b]1 Silver Coin[/b]!"]]],
 						[20, 2, [["player", "There's some loose change in one of the drawers! I found [b]2 Silver Coins[/b]!"]]]]},
@@ -342,7 +342,7 @@
 			"name": "RA OFFICE", "width": 1024, "room": "dorm", "map": [0.7, 0.9],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:ra_door"},
-				{"id": "beds", "kind": "hidden", "x": 700, "dc": 13, "label": "UNDER THE BED", "items": [["Power Cell", 1]],
+				{"id": "beds", "kind": "hidden", "no_glint": true, "x": 700, "dc": 13, "label": "UNDER THE BED", "items": [["Power Cell", 1]],
 					"lines": [["player", "There's [b]1 Power Cell[/b] under one of the beds."]]}
 			]
 		},
