@@ -307,7 +307,28 @@ rect(IX0, IY0 + 10, IX1, IY0 + 11, (96, 98, 102))
 rect(MIDC - 7, IY0 + 22, MIDC + 7, IY0 + 23, (150, 152, 156))        # push bars
 rect(MIDC - 2, IY0 + 6, MIDC + 2, IY0 + 8, (200, 60, 60))            # the exit sign over them
 DX0, DX1 = MIDC - 9, MIDC + 9
-# the blank banner, hung at the mouth of the hallway
+# then the hallway's far end has caved in: rubble from floor to ceiling, the doors buried behind it
+RUBC = [(84, 80, 76), (110, 104, 96), (64, 60, 58), (130, 122, 110), (96, 70, 56), (150, 72, 52), (46, 44, 44),
+        (190, 188, 180), (150, 178, 202)]
+fx0, fx1 = IX0 - 10, IX1 + 10
+for y in range(IY0 - 8, IY1 + 10):
+    # the heap fills the hallway's mouth at the far end and spills toward us at the floor
+    spread = 0 if y < IY1 else (y - IY1) * 1.6
+    for x in range(int(fx0 - spread), int(fx1 + spread)):
+        img[y, x] = (40, 38, 38)
+for _ in range(900):
+    y = rnd.randrange(IY0 - 8, IY1 + 10)
+    spread = 0 if y < IY1 else (y - IY1) * 1.6
+    x = rnd.randrange(int(fx0 - spread), int(fx1 + spread))
+    rect(x, y, x + rnd.randrange(1, 5), y + rnd.randrange(1, 3), rnd.choice(RUBC))
+for _ in range(6):                                                     # slabs and a bent beam across it
+    x = rnd.randrange(fx0, fx1 - 6)
+    y = rnd.randrange(IY0 - 4, IY1)
+    line(x, y, x + rnd.randint(6, 14), y + rnd.randint(-5, 5), rnd.choice([(150, 146, 140), (120, 116, 108), (70, 70, 74)]))
+line(fx0 + 2, IY0 - 6, fx1 - 4, IY0 + 4, (70, 70, 74))
+for x in range(fx0, fx1):                                              # ragged top against the ceiling
+    t = IY0 - 8 - rnd.randint(0, 3)
+    rect(x, t, x + 1, IY0 - 8, (40, 38, 38))# the blank banner, hung at the mouth of the hallway
 rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 17, (24, 128, 140))
 rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 7, (60, 170, 180))
 line(MIDC - 26, 4, MIDC - 26, CEIL + 6, (70, 70, 74))
