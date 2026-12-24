@@ -160,6 +160,9 @@ def cafeteria():
         table(tx, FLOOR_Y - 3, 11, 5, (168, 170, 172), (70, 70, 74))
     for tx in (x0 + 10,):                                               # middle row
         table(tx, FLOOR_Y - 1, 14, 6, (158, 162, 166), (54, 54, 58))
+    for tx, foot, lh in ((x0 + 46, FLOOR_Y - 5, 7), (x0 + 36, FLOOR_Y - 4, 6)):   # right side, behind his table
+        table(tx, foot, 12, lh, (166, 168, 170), (66, 66, 70))
+    table(x0 + 41, FLOOR_Y - 2, 14, 5, (158, 162, 166), (54, 54, 58))
     table(x0 + 1, FLOOR_Y + 2, 18, 8, (150, 154, 158), (40, 40, 44))    # front row
     tx, ty = x0 + 36, FLOOR_Y - 10                                      # the front table he liked
     rect(tx, ty, tx + 20, ty + 2, (150, 154, 158))
