@@ -875,11 +875,11 @@ BX0, BX1, BY0, BY1 = WIN0 + 3, 188, WTOP + 3, FLOOR_Y - 7              # over th
 _bkeep = img.copy()
 brnd = random.Random(91)
 def _btop(x):                                                           # the ramp: up at the ceiling hole on the left, down to the floor at the right
-    if x < 158:                                                         # over the stairs: buried nearly to the ceiling
-        return int(BY0 + 4 + 10 * (x - BX0) / (158 - BX0))
-    if x < 182:                                                         # its shoulder slumps: a corner of the stair door peeks over it (Martin)
-        return int(BY0 + 14 + 24 * (x - 158) / (182 - 158))
-    return int(BY0 + 38 + (BY1 - BY0 - 38) * (x - 182) / (BX1 - 182))    # its face, dropping to the floor beside the elevator
+    if x < 150:                                                         # over the stairs: buried nearly to the ceiling
+        return int(BY0 + 4 + 8 * (x - BX0) / (150 - BX0))
+    if x < 182:                                                         # its shoulder slumps: the stair door shows over it, a clear gap (Martin)
+        return int(BY0 + 12 + 34 * ((x - 150) / (182 - 150)) ** 0.7)
+    return int(BY0 + 46 + (BY1 - BY0 - 46) * (x - 182) / (BX1 - 182))    # its face, dropping to the floor beside the elevator
 for x in range(BX0, BX1):                                               # the dark mass under the chunks
     rect(x, _btop(x) + 2, x + 1, BY1, (56, 54, 52))
 _bc = []
