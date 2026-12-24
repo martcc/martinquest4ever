@@ -144,7 +144,7 @@ def elevator_window(x0, x1, door_side=1):
     cs, ce = ix0, ix1
     EW, SW = 36, 34
     ex = ce - EW - 8 if door_side > 0 else cs + 4
-    et = iy0 + 3
+    et = iy1 - 5 - 57                                                  # openings as tall as the security doors (about 54 px)
     rect(ex - 3, et, ex + EW + 3, iy1 - 5, (120, 120, 118))            # the elevator's steel surround
     rect(ex, et + 3, ex + EW, iy1 - 5, (170, 174, 176))                # its doors
     rect(ex + EW // 2 - 1, et + 3, ex + EW // 2 + 1, iy1 - 5, (110, 112, 114))
@@ -160,7 +160,7 @@ def elevator_window(x0, x1, door_side=1):
     sx1 = sx0 + SW
     rect(sx0 - 3, et, sx1 + 3, iy1 - 5, (110, 112, 116))               # its steel frame
     rect(sx0, et + 3, sx1, iy1 - 5, (52, 54, 58))                      # the dark stairwell beyond
-    nst = 12
+    nst = 10
     for k in range(nst):                                               # stairs climbing away in there
         sy = iy1 - 8 - k * 4
         rect(sx0 + 2 + k * 2, sy, sx1, sy + 1, (100, 102, 106))
