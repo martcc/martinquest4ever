@@ -146,14 +146,14 @@
 			]
 		},
 		"blue_room": {
-			"name": "THE BLUE ROOM", "width": 1792, "bounds": [250, 1792], "map": [0.72, 0.5],
+			"name": "THE BLUE ROOM", "width": 1984, "bounds": [440, 1984], "map": [0.72, 0.5],
 			"things": [
-				{"id": "hall_door", "kind": "door", "x": 432, "edge": "left", "at_door": true, "title": "MAIN HALL", "label": "MAIN HALL", "to": "main_hall:blue_door"},
-				{"id": "offices", "kind": "blocked", "x": 300, "label": "OFFICES",
+				{"id": "hall_door", "kind": "door", "x": 624, "edge": "left", "at_door": true, "title": "MAIN HALL", "label": "MAIN HALL", "to": "main_hall:blue_door"},
+				{"id": "offices", "kind": "blocked", "x": 495, "label": "OFFICES",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The door to the offices is buried under the rubble.]"]]},
-				{"id": "stairs_up", "kind": "blocked", "x": 345, "label": "STAIRS",
+				{"id": "stairs_up", "kind": "blocked", "x": 545, "label": "STAIRS",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The stairs are full of rubble, no way up.]"]]},
-				{"id": "glass_doors", "kind": "blocked", "x": 1652, "label": "GLASS DOORS",
+				{"id": "glass_doors", "kind": "blocked", "x": 1844, "label": "GLASS DOORS",
 					"lines": [["player", "The courtyard doors. The bodies are piled up against them from the outside."], ["player", "[PLACEHOLDER: Martin's line for seeing the pile from inside.]"]]}
 			]
 		},

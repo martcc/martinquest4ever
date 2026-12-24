@@ -1119,7 +1119,7 @@ def blue_room():
     return c
 
 
-EXT = 128          # the blue room goes on this far left of the hall doorway (Martin, 2026-12-24)
+EXT = 176          # the blue room goes on this far left of the hall doorway (Martin, 2026-12-24)
 
 
 def blue_room_west():
@@ -1138,7 +1138,7 @@ def blue_room_west():
     for x in range(0, W, 12):
         c.rect(x, 0, x + 1, 10, (176, 176, 170))
     c.rect(0, 5, W, 6, (176, 176, 170))
-    for x in (4, 16, 28, 64, 100):
+    for x in (4, 16, 28, 64, 100, 148):
         c.rect(x + 1, 0, x + 12, 5 if x != 64 else 10, (34, 32, 32))                 # missing tiles
     c.rect(0, 10, W, CEIL + 4, (126, 150, 172))
     c.rect(0, CEIL + 4, W, CEIL + 5, (90, 110, 130))
@@ -1190,9 +1190,9 @@ def blue_room_west():
     # the way you walk; the stairwell is a block that juts out of it by the corner (its own wall facing
     # the room holds the doorway up the stairs, its front faces us); nearer, on the end wall, the wooden
     # double doors to the offices. Both choked with rubble, the ceiling down over the left end.
-    VX, VY = 128.0, 56.0
+    VX, VY = 176.0, 56.0
     BF, BC = float(FLOOR_Y), float(CEIL + 5)                       # floor and ceiling on the back-wall plane
-    EX, SX1, S1 = 58.0, 82.0, 1.38                                # end wall plane; stairwell face plane; its front depth
+    EX, SX1, S1 = 80.0, 128.0, 1.38                                # end wall plane; stairwell face plane; its front depth
     P = lambda px, py, s: (VX + (px - VX) * s, VY + (py - VY) * s)
     def on_x_plane(X0, x, y):                                     # pixel -> (depth s, back-plane height)
         s = (x - VX) / (X0 - VX)
@@ -1297,9 +1297,9 @@ def blue_room_west():
             c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (104, 100, 96), 0.72 * (0.9 + 0.15 * n)))
     pieces(10, 0, int(SX1) + 4, lambda x: 0, 22, ["tile", "tile", "concrete", "wall", "band"], 0.8)
     for i in range(4):
-        c.line(60 + i * 4, CEIL + 4, 70 + i * 5, CEIL + 12 + i * 3, (150, 152, 152))
-    c.line(76, CEIL + 4, 78, 36, (30, 30, 30))
-    c.line(78, 36, 75, 42, (30, 30, 30))
+        c.line(108 + i * 4, CEIL + 4, 118 + i * 5, CEIL + 12 + i * 3, (150, 152, 152))
+    c.line(124, CEIL + 4, 126, 36, (30, 30, 30))
+    c.line(126, 36, 123, 42, (30, 30, 30))
 
     # 6. rubble heaped along the foot of it all: up the office doors to their windows, into the stair door
     def heap_top(x):
@@ -1340,7 +1340,7 @@ def blue_room_west():
         c.px(x, y, (100, 120, 140)); y += 1; x += r.choice([0, 1, 1, -1])
 
     # ---- blue double doors, decayed but you can go through: one leaf hangs open on a broken hinge
-    D0, D1, DT = 92, 124, 50
+    D0, D1, DT = 140, 172, 50
     DM = (D0 + D1) // 2
     c.rect(D0 - 3, DT - 3, D1 + 3, FLOOR_Y, (150, 154, 160))                         # steel frame
     c.rect(D0 - 3, DT - 3, D1 + 3, DT - 2, (180, 184, 190))
