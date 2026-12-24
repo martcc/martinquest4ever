@@ -143,7 +143,7 @@ def elevator_window(x0, x1, door_side=1):
     cs = ix0 + 21 if door_side < 0 else ix0                            # leave room for the security door
     ce = ix1 - 21 if door_side > 0 else ix1
     for k in (0,):
-        ex = cs + (ce - cs) // 4 - 9 if door_side > 0 else cs + 2
+        ex = ce - 26 if door_side > 0 else cs + 2                     # the elevator on the inner side (toward the middle)
         rect(ex - 2, iy0 + 6, ex + 20, iy1 - 6, (120, 120, 118))
         rect(ex, iy0 + 8, ex + 18, iy1 - 6, (170, 174, 176))
         rect(ex + 8, iy0 + 8, ex + 10, iy1 - 6, (110, 112, 114))
@@ -151,7 +151,7 @@ def elevator_window(x0, x1, door_side=1):
         rect(ex + 22, iy0 + 22, ex + 25, iy0 + 28, (120, 120, 118))    # call buttons
         px(ex + 23, iy0 + 24, (230, 230, 220)); px(ex + 23, iy0 + 26, (230, 230, 220))
         rect(ex + 4, iy0 + 2, ex + 14, iy0 + 5, (40, 40, 44))          # floor indicator, dead
-    sx0 = max(cs + (ce - cs) * 5 // 8 - 8, ex + 29)                    # the stair door
+    sx0 = cs + 8 if door_side > 0 else ex + 24                         # the stair door on the outer side
     sx1 = sx0 + 18
     rect(sx0 - 2, iy0 + 6, sx1 + 2, iy1 - 6, (110, 112, 116))          # its steel frame
     rect(sx0, iy0 + 8, sx1, iy1 - 6, (52, 54, 58))                     # the dark stairwell beyond
