@@ -297,18 +297,19 @@ func _crawl_in(who: String, rx: float, after: Array = []) -> void:
 ##   - out again after Vishnu's pages, the Warden talk already done: "Did you find any more pages?"
 ##     ("gym/debrief_vishnu");
 ##   - both sets read before the first Warden talk: the Warden talk runs straight into Vishnu's.
+## Filler lines (marked FILLER) catch the stray cases: back room opened but its pages not read
+## ("gym/debrief_skip_b"), or only the back room's pages read ("gym/debrief_skip_a").
 func _gym_return() -> void:
 	var read_a := RPG.has_flag("office/papers_a")
 	var read_b := RPG.has_flag("office/papers_b")
 	var told_a := RPG.has_flag("gym/return_talk")
 	var told_b := RPG.has_flag("gym/debrief_vishnu")
 	var bro := RPG.has_flag("gym/debrief_bro")
-	var read_any := read_a or read_b
-	# nothing new to tell
-	if told_a and (told_b or not read_b):
-		return
-	if not told_a and not read_any and bro:
-		return
+	var new_a := read_a and not told_a
+	var new_b := read_b and not told_b
+	var first := not told_a and not told_b
+	if not new_a and not new_b and not (first and not bro):
+		return   # nothing new to tell
 	var who := tunnel_who()
 	var stayed: Array[String] = []
 	for id: String in Game.PARTY:
@@ -329,54 +330,85 @@ func _gym_return() -> void:
 		w.face_towards(_member(p1).position.x)
 	var found := RPG.has_flag("parshall_office/stash")
 	var lines: Array = []
-	if told_a:
-		# the Warden talk already happened: just Vishnu's pages
-		lines.append([p1, "Did you find any more pages?"])
-		lines.append([who, "The rest of it was locked in the robotics room, a key on the key ring got me in."])
+	# --- the opening
+	if first and not bro:
+		lines.append([p1, "So, what did you find?"])
+		lines.append([who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")])
+	elif first:
+		lines.append([p1, "Ok, was there anything useful in the pages?"])
+	elif told_a:   # back for Vishnu's pages
+		if RPG.has_flag("gym/debrief_skip_b"):
+			lines.append([p1, "Did you actually read the rest of the pages this time?"])   # FILLER
+			lines.append([who, "Yeah."])   # FILLER
+		else:
+			lines.append([p1, "Did you find any more pages?"])
+			lines.append([who, "The rest of it was locked in the robotics room, a key on the key ring got me in."])
+	else:   # back for the desk pages, Vishnu's already told
+		lines.append([p1, "Did you actually read the rest of the pages this time?"])   # FILLER
+		lines.append([who, "Yeah."])   # FILLER
+	# --- nothing read at all
+	if not new_a and not new_b:
+		lines.append_array([
+			[p1, "Did you read the pages?"],
+			[who, "…"],
+			[p1, "Bro."],
+		])
+		RPG.set_flag("gym/debrief_bro")
+	# --- the desk pages: the Warden talk
+	elif new_a:
+		lines.append_array([
+			[who, "There’s references to a guy they call [b]“the Warden.”[/b] I think he imprisoned everyone in the school and began torturing them."],
+			[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously demented."],
+			[p2, "Why would someone do that?"],
+			[p1, "There’s lots of sick freaks out there, it could just be some psychopath."],
+			[who, "I’m not sure about that. The author said that the day he arrived, he rounded up the people he felt “wronged him.”"],
+			[who, "This might be personal."],
+			[p1, "…"],
+			[p1, "If he has something against this school, could he have something against us?"],
+			[p1, "Is he the one who brought us here?"],
+		])
+		if new_b:
+			# both sets read before this talk: straight on into Vishnu's journal
+			lines.append_array([
+				[who, "I don’t know. But there was a second set of pages on the other side of a locked door."],
+				[who, "I was able to use a key on the key ring to open it."],
+			])
+			lines.append_array(_vishnu_lines(who, p1, p2))
+			lines.append([p1, "If we know what happened at this school, maybe we can find out why we’re here…"])
+			RPG.set_flag("gym/debrief_vishnu")
+		elif told_b:
+			lines.append([who, "I don’t know. But if Vishnu and the others really got out, maybe they do."])   # FILLER
+		elif RPG.has_flag("office/door_open"):
+			# the back room's open but its pages weren't read
+			lines.append_array([
+				[who, "I don’t know. There were more pages in the robotics room too."],   # FILLER
+				[p1, "Did you read those?"],   # FILLER
+				[who, "…"],   # FILLER
+				[p1, "Bro."],   # FILLER
+				["sanjeev", "There must be more to this. If this really is just a prison, why is it so quiet?"],
+			])
+			RPG.set_flag("gym/debrief_skip_b")
+		else:
+			lines.append([who, "I don’t know. It looked like there were more pages past the door to the robotics room, but it was locked."])
+			# Already carrying the key: skip "keep an eye out for that key" (it wouldn't make sense).
+			if not _has_office_key():
+				lines.append([lead, "Let’s keep an eye out for that key. This is the closest thing we have to a lead."])
+			lines.append(["sanjeev", "There must be more to this. If this really is just a prison, why is it so quiet?"])
+		RPG.set_flag("gym/return_talk")
+	# --- only Vishnu's pages are new
+	else:
+		if first:
+			lines.append([who, "I only read the ones in the robotics room."])   # FILLER
 		lines.append_array(_vishnu_lines(who, p1, p2))
 		lines.append([p1, "If we can figure out what happened at this school, maybe we can figure out why we’re here…"])
+		if not told_a:
+			lines.append_array([
+				[p1, "What about the rest of the pages?"],   # FILLER
+				[who, "…"],   # FILLER
+				[p1, "Bro."],   # FILLER
+			])
+			RPG.set_flag("gym/debrief_skip_a")
 		RPG.set_flag("gym/debrief_vishnu")
-	else:
-		if bro:
-			lines.append([p1, "Ok, was there anything useful in the pages?"])
-		else:
-			lines.append([p1, "So, what did you find?"])
-			lines.append([who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")])
-		if not read_any:
-			lines.append_array([
-				[p1, "Did you read the pages?"],
-				[who, "…"],
-				[p1, "Bro."],
-			])
-			RPG.set_flag("gym/debrief_bro")
-		else:
-			lines.append_array([
-				[who, "There’s references to a guy they call [b]“the Warden.”[/b] I think he imprisoned everyone in the school and began torturing them."],
-				[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously demented."],
-				[p2, "Why would someone do that?"],
-				[p1, "There’s lots of sick freaks out there, it could just be some psychopath."],
-				[who, "I’m not sure about that. The author said that the day he arrived, he rounded up the people he felt “wronged him.”"],
-				[who, "This might be personal."],
-				[p1, "…"],
-				[p1, "If he has something against this school, could he have something against us?"],
-				[p1, "Is he the one who brought us here?"],
-			])
-			if read_b:
-				# both sets read before this talk: straight on into Vishnu's journal
-				lines.append_array([
-					[who, "I don’t know. But there was a second set of pages on the other side of a locked door."],
-					[who, "I was able to use a key on the key ring to open it."],
-				])
-				lines.append_array(_vishnu_lines(who, p1, p2))
-				lines.append([p1, "If we know what happened at this school, maybe we can find out why we’re here…"])
-				RPG.set_flag("gym/debrief_vishnu")
-			else:
-				lines.append([who, "I don’t know. It looked like there were more pages past the door to the robotics room, but it was locked."])
-				# Already carrying the key: skip "keep an eye out for that key" (it wouldn't make sense).
-				if not _has_office_key():
-					lines.append([lead, "Let’s keep an eye out for that key. This is the closest thing we have to a lead."])
-				lines.append(["sanjeev", "There must be more to this. If this really is just a prison, why is it so quiet?"])
-			RPG.set_flag("gym/return_talk")
 	await level.say_lines(lines)
 	_hold(false)
 

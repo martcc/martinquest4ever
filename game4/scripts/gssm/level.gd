@@ -860,10 +860,19 @@ func _use(t: Dictionary) -> void:
 	Game.log_beat("gssm: use %s (%s)" % [t["id"], t["kind"]])
 	match t["kind"]:
 		"door":
-			# "hold_until": a flag the door waits for; until then "hold_lines" play and you stay put
-			if t.has("hold_until") and not RPG.has_flag(String(t["hold_until"])):
-				await say_lines(t.get("hold_lines", []))
-			else:
+			# "holds": checked in order; the first one whose "until" isn't met yet plays its lines and
+			# you stay put. "until" is a flag, or a list of flags where any one will do.
+			var held := false
+			for h: Dictionary in t.get("holds", []):
+				var until = h["until"]
+				var met := false
+				for f in (until if until is Array else [until]):
+					met = met or RPG.has_flag(String(f))
+				if not met:
+					await say_lines(h["lines"])
+					held = true
+					break
+			if not held:
 				await _go_through(t)
 		"inspect":
 			if t.get("scene", "") == "pile":

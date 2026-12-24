@@ -50,9 +50,18 @@
 				{"id": "racks", "kind": "inspect", "x": 360, "label": "WEIGHT RACKS",
 					"lines": [["player", "The squat rack is bent in half..."]]},
 				{"id": "hall_door", "kind": "door", "x": 140, "edge": "left", "at_door": true, "after": "gym/freed", "if": "gym/freed", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door",
-					"hold_until": "office/door_open",
-					"hold_lines": [["player", "We should see if this key ring can open anything around here before we move on..."],
-						["player", "Coach O'Connor's key ring only opens stuff around the Gym and [b]the SAC[/b]..."]]}
+					"holds": [
+						{"until": "office/door_open", "lines": [["player", "We should see if this key ring can open anything around here before we move on..."],
+							["player", "Coach O'Connor's key ring only opens stuff around the Gym and [b]the SAC[/b]..."]]},
+						{"until": ["office/papers_a", "office/papers_b"], "lines": [["player", "I don't know what's out there..."],
+							["player", "Maybe there's some useful information in the sheets around Dr. Parshall's office."],
+							["player", "I should read those before I continue."]]},
+						{"until": "office/papers_b", "lines": [["player", "There was a second set of sheets on the other side of the door of Dr. Parshall's office..."],
+							["player", "I don't even know who wrote the first set."],
+							["player", "I should read those before I continue."],
+							["player", "They could provide some much needed context."]]},
+						{"until": "office/papers_a", "lines": [["player", "There were more sheets scattered around Dr. Parshall's desk..."],
+							["player", "I should read those before I continue."]]}]}
 			]
 		},
 		"tunnel": {
