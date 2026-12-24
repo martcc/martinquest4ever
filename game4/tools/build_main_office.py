@@ -875,8 +875,17 @@ im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIA
 BODIES = [("bodies_b_03", 150, 136), ("bodies_a_04", 192, 124), ("bodies_a_03", 214, 129), ("bodies_a_02", 258, 122),
           ("bodies_b_05", 334, 121), ("bodies_b_02", 372, 135), ("bodies_b_01", 418, 128), ("bodies_a_01", 470, 137)]
 im = im.convert("RGBA")
-for name, bx, by in BODIES:
+# so many dead at the desk they overflow it (Martin): banked up against both ends of the desk and spilling
+# out toward us, on the floor behind the party so they walk over them. Far ones first. (name, x, foot y, mirrored)
+BANK = [("bodies_a_05", 212, 128, False), ("bodies_b_05", 358, 127, True), ("bodies_b_04", 194, 140, True),
+        ("bodies_a_04", 382, 136, True), ("bodies_a_03", 226, 139, False), ("bodies_b_01", 362, 140, True),
+        ("bodies_b_02", 176, 153, False), ("bodies_b_03", 390, 153, True), ("bodies_a_02", 214, 155, True),
+        ("bodies_a_01", 342, 155, False)]
+from PIL import ImageOps as _IOb
+for name, bx, by, mir in [(n_, x_, y_, False) for n_, x_, y_ in BODIES] + BANK:
     sp = Image.open(ROOT / "assets" / "gssm" / "office_bodies" / f"{name}.png").convert("RGBA")
+    if mir:
+        sp = _IOb.mirror(sp)
     im.alpha_composite(sp, (bx, by - sp.height))
 im = im.convert("RGB")
 dest = ROOT / "assets" / "gssm" / "bg_rotunda.png"
@@ -946,13 +955,11 @@ q = np.array(Image.fromarray(rgb, "RGB").quantize(colors=64, method=Image.Quanti
 out_fg = np.dstack([q, np.where(fg[..., 3] > 0, 255, 0).astype(np.uint8)])
 _keep = (_pile_fg[..., 3] > 0) & np.all(fg[..., :3] == _pile_fg[..., :3], axis=2)
 out_fg[_keep, :3] = _pile_fg[_keep, :3]                                  # the pile, ungraded, as in the courtyard
-# so many dead at the desk they overflow it (Martin): bodies banked up against both ends and draped over
-# its front edge, in front of the party like the desk. Far ones first. (name, x, foot y, mirrored)
+# the ones draped over the desk's front edge sit in front of the party, like the desk; the rest of the
+# overflow is on the floor in the background, so the party walks over them. Far ones first. (name, x, foot y, mirrored)
 from PIL import ImageOps as _IO
-OVERFLOW = [("bodies_a_05", 212, 128, False), ("bodies_b_05", 358, 127, True), ("bodies_b_04", 194, 140, True),
-            ("bodies_a_04", 382, 136, True), ("bodies_a_03", 226, 139, False), ("bodies_b_01", 362, 140, True),
-            ("bodies_a_01", 266, 134, True), ("bodies_b_04", 298, 138, False), ("bodies_b_02", 176, 153, False),
-            ("bodies_b_03", 390, 153, True), ("bodies_a_02", 214, 155, True), ("bodies_a_01", 342, 155, False)]
+OVERFLOW = [("bodies_a_01", 266, 134, True), ("bodies_b_04", 298, 138, False)]     # draped over the desk's front: in front
+
 _ofg = Image.fromarray(out_fg.astype(np.uint8), "RGBA")
 for name, bx, by, mir in OVERFLOW:
     sp = Image.open(ROOT / "assets" / "gssm" / "office_bodies" / f"{name}.png").convert("RGBA")
