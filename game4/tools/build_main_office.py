@@ -912,7 +912,7 @@ def frect(x0, y0, x1, y1, col):
 import sys as _sys
 _sys.path.insert(0, str(ROOT / "tools"))
 import build_gssm_courtyard_painted as _court
-_court.PILE_W = 104
+_court.PILE_W = 168                                                    # bodies the size of the ones on the floor (Martin)
 _pile = _court.pixel_pile()
 
 TOP, FACE = 118, 124                                                   # its top surface, then the front (cut off)
@@ -920,11 +920,18 @@ HALF, SIDE = 46, 14                                                    # front h
 PB = 142                                                                # the heap sinks behind the front so heads show over it
 _pa = np.array(_pile, np.int16)
 py0, px0 = PB - _pile.height, MIDC - _pile.width // 2
+# the heap is wider than the desk: what spills past its ends lies on the floor behind the party (background)
+_bgp = Image.open(ROOT / "assets" / "gssm" / "bg_rotunda.png").convert("RGBA")
+_bga = _bgp.load()
 for y in range(_pile.height):
     for x in range(_pile.width):
+        if _pa[y, x, 3] and 0 <= py0 + y < H and 0 <= px0 + x < W and abs(px0 + x - MIDC) >= HALF + SIDE:
+            _bga[px0 + x, py0 + y] = tuple(int(c) for c in _pa[y, x, :3]) + (255,)
+            continue
         if _pa[y, x, 3] and 0 <= py0 + y < H and 0 <= px0 + x < W:
             fg[py0 + y, px0 + x, :3] = _pa[y, x, :3]
             fg[py0 + y, px0 + x, 3] = 255
+_bgp.save(ROOT / "assets" / "gssm" / "bg_rotunda.png")
 _pile_fg = fg.copy()                                                   # kept so the bodies keep their own palette
 for y in range(TOP, FACE):                                             # the top surface, seen from a little above
     k = (y - TOP) / (FACE - TOP)
