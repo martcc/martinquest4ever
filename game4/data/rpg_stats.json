@@ -228,6 +228,24 @@
 			"heal": 2,
 			"desc": "Heals 2 HP."
 		},
+		"Medium Health Potion": {
+			"icon": "potion_medium",
+			"battle": "support",
+			"heal": 4,
+			"desc": "Heals 4 HP."
+		},
+		"Adderall": {
+			"icon": "adderall",
+			"battle": "support",
+			"stamina": 4,
+			"desc": "Aiden Kimrey's Adderall. Gets back 4 STAMINA."
+		},
+		"Nausea Tablets": {
+			"icon": "nausea_tablets",
+			"battle": "support",
+			"cure": "sick",
+			"desc": "Chewable tablets from the nurse's office. Cures SICK."
+		},
 		"Office Key": {
 			"icon": "key",
 			"desc": "Coach O'Connor had it on him. It opens the locked door in Dr. Parshall's office."
