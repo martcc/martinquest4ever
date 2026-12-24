@@ -28,10 +28,15 @@ var _busy := false   # flashing a result
 
 func _init() -> void:
 	layer = 9
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	# a semi-opaque black box behind the keypad only, the game still showing round it (Martin)
+	var back := Panel.new()
+	var bb := StyleBoxFlat.new()
+	bb.bg_color = Color(0, 0, 0, 0.6)
+	bb.set_corner_radius_all(8)
+	back.add_theme_stylebox_override("panel", bb)
+	back.size = Vector2(360, 480)
+	back.position = Vector2(512 - 180, 300 - 240 - 20)
+	add_child(back)
 	var box := Panel.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.22, 0.23, 0.26)
