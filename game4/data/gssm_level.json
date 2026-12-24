@@ -258,9 +258,9 @@
 		},
 		"security_office": {
 			"name": "SECURITY OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.55, 0.2],
-			"_about": "PLACEHOLDER room: bg_security_office.png is a copy of the side office's art until the security office is designed (its own thread). The door back is security_door in west_hall.",
+			"_about": "The campus security office (tools/build_security_office.py): the glass box on the girls' side of the main office, seen from inside and matching the lobby's view through the glass (dead CCTV monitors, the badge, the gun safe, the steel desk, the guard's chair). Small like the side office. Out is the steel door drawn in the left wall (E at it, no glow), back to security_door in west_hall.",
 			"things": [
-				{"id": "door", "kind": "door", "x": 800, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:security_door"}
+				{"id": "door", "kind": "door", "x": 236, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:security_door"}
 			]
 		},
 		"volley_shop": {
