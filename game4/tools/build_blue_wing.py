@@ -1257,6 +1257,7 @@ def blue_room_west():
         mound = 16.0 * np.exp(-((s - (SB - 0.02)) / 0.05) ** 2)  # banked at the foot of the flight
         cover = max(0.0, 12.0 * smooth(px * 0.4, s * 0.6) - 5.5)   # and lying in heaps on the treads
         return min(stair_top(px, s) - cover, BF - mound)
+    stair_hits = {}
     for x in range(int(XF1), int(SX1) + 1):
         s0 = (x - VX) / (SX1 - VX)
         if not (SA <= s0 <= SB):
@@ -1273,11 +1274,9 @@ def blue_room_west():
                 dist = (SX1 - px) / (SX1 - EX)                     # 0 at the doorway, 1 at the end wall
                 lit = max(0.3, 1.0 - 0.35 * dist - 0.9 * (SB - s) / (SB - 1.0) * max(0.0, (BF - py) / (BF - BC) - 0.15))
                 if py >= rubble_top(px, s):
-                    n = (int(px / 3) * 92821 ^ int(py / 3) * 68917 ^ int(s * 60) * 40503) % 97 / 97.0
-                    base = [(150, 146, 136), (138, 134, 126), (124, 120, 112), (160, 158, 150), (150, 146, 136),
-                            (130, 110, 92), (128, 150, 170)][int(n * 7)]
-                    top = py - rubble_top(px, s) < 1.2           # lit tops, shadowed undersides
-                    col = _shade(base, lit * (1.12 if top else 0.8 + 0.15 * n)); break
+                    nn = noise(x * 2, y)
+                    col = _shade((132, 128, 120) if nn > 0.4 else (110, 106, 100), 0.8 * (0.9 + 0.15 * nn) * lit)
+                    stair_hits[(x, y)] = (px, s, lit); break
                 if py >= stair_top(px, s):
                     riser = stair_top(prev_px, prev_s) != stair_top(px, s)
                     col = _shade((126, 132, 144) if riser else (206, 206, 198), lit)
@@ -1303,6 +1302,14 @@ def blue_room_west():
                 elif abs(s - SB) < 0.03:
                     c.px(x, y, (84, 104, 126))                    # the jamb's thickness, near side
 
+    mk_in = lambda x, y: (int(x), int(y)) in stair_hits             # slabs on the rubble inside, small and far
+    pts = sorted((r.uniform(1.0, SB), r.uniform(EX + 2, SX1)) for _ in range(320))
+    for s_, px in pts:
+        if rubble_top(px, s_) < stair_top(px, s_) - 1:
+            X, Y = P(px, rubble_top(px, s_) + 1.5, s_)
+            if (int(X), int(Y)) in stair_hits:
+                slab(c, X, Y, r.randint(4, 9), r.randint(2, 4), r.uniform(-0.7, 0.7),
+                     r.choice(["tile", "concrete", "wall", "band", "brick"]), 0.8, mk_in)
     # 4. the offices: wooden double doors on the end wall, nearer than the stairwell
     OA, OB, OH = 1.48, 1.8, 46.0
     for x in range(0, int(XF0) + 1):
@@ -1364,6 +1371,45 @@ def blue_room_west():
                 col = (160, 160, 156)                             # T-bar
             c.px(x, y, _shade(col, 0.95 - 0.12 * (s - 1)))
 
+    # the rubble heaps, in the house style (packed dirt with broken slabs of the school's own walls,
+    # ceiling, tile and brick) but as real 3D piles: each heap is a height field on the floor, ray-cast
+    # for its outline and slope shading, then slabs are set on its surface back to front, smaller with depth
+    def cast(hfn, x0, x1, y0, blocked):
+        hits = {}
+        for x in range(max(0, x0), x1):
+            for y in range(y0, H):
+                s = 2.3
+                while s > 1.0:
+                    px, py = VX + (x - VX) / s, VY + (y - VY) / s
+                    if blocked(px, s) or py > BF + 0.5:
+                        break                                     # a wall, or the floor in front of the heap
+                    h = hfn(px, s)
+                    if h > 0 and py >= BF - h:
+                        gx = hfn(px + 1.5, s) - hfn(px - 1.5, s)
+                        gs = hfn(px, s + 0.01) - hfn(px, s - 0.01)
+                        lit = float(np.clip(1.0 - 0.07 * gx + 0.04 * gs - 0.18 * (py > BF - h + 4), 0.55, 1.12))
+                        hits[(x, y)] = (px, s, lit)
+                        break
+                    s -= 0.004
+        return hits
+    def paint(hits, hfn, px0, px1, s0, s1, n, size):
+        for (x, y), (px, s, lit) in hits.items():
+            nn = noise(x * 2, y)
+            c.px(x, y, _shade((132, 128, 120) if nn > 0.4 else (110, 106, 100), 0.8 * (0.9 + 0.15 * nn) * lit))
+        mk = lambda x, y: (int(x), int(y)) in hits
+        pts = []
+        for _ in range(n * 6):
+            px, s = r.uniform(px0, px1), r.uniform(s0, s1)
+            if hfn(px, s) > 3:
+                pts.append((s, px))
+        r.shuffle(pts)
+        for s, px in sorted(pts[:n]):                             # far ones first, near ones over them
+            X, Y = P(px, BF - hfn(px, s) + 2, s)
+            k = size * s / 1.5
+            slab(c, X, Y, max(3, int(r.randint(7, 15) * k)), max(2, int(r.randint(4, 8) * k)),
+                 r.uniform(-0.7, 0.7), r.choice(["tile", "concrete", "wall", "wall", "band", "brick", "desk"]),
+                 0.85, mk)
+
     # 6. rubble heaped along the foot of it all: up the office doors to their windows, into the stair door
     def heap_top(x):
         fy = foot_y(min(x, SX1))
@@ -1374,7 +1420,7 @@ def blue_room_west():
             hgt = 16 + 10 * np.clip(1 - (x - XF0) / 12, 0, 1)
         elif x <= SX1:                                            # in the stair doorway
             s = (VX - x) / (VX - SX1)
-            hgt = 16 * np.clip(1 - abs(s - 1.2) / 0.16, 0, 1) ** 0.7 + 4
+            hgt = 2
         else:
             hgt = 5 * max(0.0, 1 - (x - SX1) / 10)
         return int(fy - hgt + 2 * np.sin(x * 0.8))
@@ -1394,48 +1440,26 @@ def blue_room_west():
     for y, x in sorted(pts):
         slab(c, x, y, r.randint(7, 15), r.randint(4, 8), r.uniform(-0.6, 0.6),
              r.choice(["tile", "concrete", "wall", "wall", "band", "brick", "desk"]), 0.85, hk)
-    # the heap in front of the office doors, as a solid mound on the floor (ray-cast like the stairwell):
-    # piled against the end wall up past the door handles, spreading out toward the room and toward us,
-    # broken slabs of the walls and ceiling sticking out of it, lit from the room side
-    MS, MW, MH = 1.62, 38.0, 34.0                                   # centre depth, spread off the wall, height
-    MATS = [(150, 146, 136), (128, 124, 116), (172, 170, 162), (118, 144, 170), (200, 200, 194),
-            (126, 98, 84), (116, 102, 88), (104, 100, 96)]
-    def cell(px, s):
-        return (int((px - EX) / 6) * 92821 ^ int(s / 0.05) * 68917) % 997 / 997.0
+    # the heap in front of the office doors: piled against the end wall past the handles, spreading out
+    # toward the room and toward us
+    MS, MW, MH = 1.62, 38.0, 34.0
     def mound_h(px, s):
         d = px - EX
         if d < 0:
             return 0.0
         base = MH * np.exp(-(d / MW) ** 2 * 1.6) * np.exp(-((s - MS) / 0.32) ** 2)
-        if base < 1.0:
+        return base + (2.5 * np.sin(px * 0.7 + s * 30) + 1.5 * np.sin(px * 1.9 - s * 70)) * min(1.0, base / 6) \
+            if base > 0.4 else 0.0
+    mh = cast(mound_h, 0, int(SX1), 40, lambda px, s: px <= EX)
+    paint(mh, mound_h, EX, EX + 60, 1.3, 2.1, 70, 1.0)
+    # what came out of the stairwell: spilling out of its doorway onto the floor of the room
+    def spill_h(px, s):
+        if px < SX1 - 1:
             return 0.0
-        n = cell(px, s)
-        return base + 7.0 * (n - 0.4) + 2.5 * np.sin(px * 0.9 + s * 40)   # chunks sticking up and out
-    for x in range(0, int(SX1)):
-        for y in range(40, H):
-            s = 2.3
-            prev_ok = True
-            while s > 1.0:
-                px = VX + (x - VX) / s
-                py = VY + (y - VY) / s
-                if px <= EX:
-                    break                                          # reached the wall: leave it
-                h = mound_h(px, s)
-                if h > 0 and py >= BF - h:
-                    e = 0.6                                        # shade from the slope (light from the room, above)
-                    gx = mound_h(px + 1.5, s) - mound_h(px - 1.5, s)
-                    gs = mound_h(px, s + 0.01) - mound_h(px, s - 0.01)
-                    lit = np.clip(0.95 + 0.06 * gx * -1 + 0.05 * gs - 0.22 * (py > BF - h + 3), 0.45, 1.15)
-                    lit *= 0.8 + 0.2 * min(1.0, (px - EX) / 20)    # darker down against the wall
-                    n = cell(px, s)
-                    col = MATS[int(n * len(MATS))]
-                    if py < BF - h + 1.3:
-                        col = _shade(col, 1.15)                    # the lit top edge of each chunk
-                    if cell(px + 1.2, s) != n or cell(px, s + 0.012) != n:
-                        col = _shade(col, 0.6)                     # cracks between the chunks
-                    c.px(x, y, _shade(col, lit))
-                    break
-                s -= 0.004
+        base = 18.0 * np.exp(-((px - SX1) / 13.0) ** 2) * np.exp(-((s - (SA + SB) / 2) / 0.14) ** 2)
+        return base + 1.5 * np.sin(px * 1.3 + s * 50) * min(1.0, base / 5) if base > 0.4 else 0.0
+    sp = cast(spill_h, int(XF1) - 2, int(SX1) + 40, 60, lambda px, s: (px < SX1 and s <= S1) or s < 1.0)
+    paint(sp, spill_h, SX1, SX1 + 28, SA - 0.05, SB + 0.08, 22, 0.8)
     for t in range(0, 26):                                        # a joist rammed into the heap across the doors
         x, y = 2 + t, 82 + int(t * 0.55)
         c.rect(x, y, x + 1, y + 4, (120, 86, 52) if t % 7 else (74, 52, 30))
