@@ -792,6 +792,80 @@ for y in range(FLOOR_Y + 2, FLOOR_Y + 7):
     img[y, 86 - w:86 + w] = (img[y, 86 - w:86 + w] * np.array([0.62, 0.66, 0.7])).astype(np.int16)
 for _ in range(16):                                                     # grit and chips out on the near floor too
     _debris(drnd.randrange(10, W - 10), drnd.randrange(FLOOR_Y + 14, H - 14), 4, 5)
+# the girls' elevator room has caved in (Martin): its roof came down, a slab and a heap of rubble fill it behind
+# the glass, so there is no getting in there. The steel posts of the window stay standing in front of it.
+CX0, CX1, CY0, CY1 = 384, 483, 30, 108                                  # the room, seen through the glass
+_keep = img.copy()
+crnd = random.Random(77)
+rect(CX0, CY0, CX1, CY1, (44, 42, 40))                                  # dust and dark where the roof was
+for y in range(CY0, CY0 + 30):                                          # a little grey light falling in from above
+    for x in range(CX0 + 30, CX0 + 70):
+        if crnd.random() < 0.25 * (1 - (y - CY0) / 30):
+            img[y, x] = (img[y, x] + np.array([30, 30, 28])).astype(np.int16)
+# the heap: big broken chunks of concrete, ceiling tile, brick and plaster, highest on the left, dark crevices between
+def _htop(x):
+    return CY1 - int(58 * (1 - (x - CX0) / (CX1 - CX0)) ** 0.8) - 12
+for x in range(CX0, CX1):
+    rect(x, _htop(x) + 2, x + 1, CY1, (58, 56, 54))
+chunks = []
+for _ in range(300):
+    x = crnd.randrange(CX0 - 2, CX1)
+    y = crnd.randint(_htop(max(CX0, min(CX1 - 1, x))), CY1)
+    chunks.append((y, x))
+chunks.sort()
+_cl = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)); _cd = _ID.Draw(_cl)
+for (y, x) in chunks:
+    w, h = crnd.randint(4, 11), crnd.randint(3, 6)
+    base = crnd.choice([(150, 146, 138), (138, 134, 126), (118, 114, 108), (190, 188, 180), (166, 160, 150), (128, 70, 52)])
+    sk = crnd.randint(-2, 2)
+    pts = [(x, y), (x + w, y + sk), (x + w + 1, y + h), (x - 1, y + h + 1)]
+    _cd.polygon(pts, fill=tuple(int(c * 0.72) for c in base))                   # its shadowed body
+    _cd.polygon([(x, y), (x + w, y + sk), (x + w - 1, y + sk + 2), (x + 1, y + 2)], fill=base)   # its lit top
+    _cd.line([(x - 1, y + h + 1), (x + w + 1, y + h)], fill=(44, 42, 40))       # the crevice under it
+img[:] = np.array(_cl, dtype=np.int16)
+for x in range(CX0, CX1):                                               # keep the heap inside its profile
+    img[CY0:max(CY0, _htop(x) - 2), x] = _keep[CY0:max(CY0, _htop(x) - 2), x] * 0 + np.array([44, 42, 40])
+# the roof slab, broken off and lying across the heap from the top right down to the left
+for i in range(CX1 - CX0):
+    x = CX1 - 1 - i
+    yt = CY0 + 2 + int(i * 0.5)
+    th = 8 + (i % 7 == 0)
+    rect(x, yt, x + 1, yt + th, (146, 142, 134))
+    px(x, yt, (180, 176, 168))
+    rect(x, yt + th, x + 1, yt + th + 3, (84, 82, 78))
+    if i % 9 == 0:
+        px(x, yt + 3, (118, 114, 108))
+for _ in range(9):                                                      # rebar bent out of the broken concrete
+    x, y = crnd.randrange(CX0 + 6, CX1 - 6), crnd.randrange(CY0 + 20, CY1 - 10)
+    ln = crnd.randint(5, 12)
+    dx = crnd.choice([-1, 1])
+    for k in range(ln):
+        px(x + dx * k // 2, y - k, (70, 52, 40))
+for _ in range(30):                                                     # dust hanging in the air
+    x, y = crnd.randrange(CX0, CX1), crnd.randrange(CY0, CY1)
+    img[y, x] = (img[y, x] * 0.6 + np.array([160, 156, 148]) * 0.4).astype(np.int16)
+# the ceiling over it has gone: a ragged hole, panels hanging down into the gap, the blue band above the window sagging
+for x in range(381, 486):
+    if 392 <= x < 476:
+        rect(x, 2 + crnd.randint(0, 2), x + 1, CEIL - 2 - crnd.randint(0, 4), (36, 34, 32))
+    if crnd.random() < 0.3:
+        px(x, CEIL - 2, (150, 148, 140))
+for (hx, d) in ((392, 1), (430, -1), (466, 1)):
+    for i in range(10):
+        drop = i if d > 0 else 9 - i
+        rect(hx + i, CEIL - 3 + drop // 2, hx + i + 1, CEIL + 2 + drop, (190, 188, 180))
+band = _keep[CEIL:CEIL + 11, 381:486].copy()                            # the royal blue band over the window, bowed down
+for i in range(105):
+    sag = int(7 * np.sin(np.pi * i / 104))
+    img[CEIL:CEIL + 11 + sag, 381 + i] = img[CEIL, 381 + i]
+    img[CEIL + sag:CEIL + 11 + sag, 381 + i] = band[:, i]
+    img[CEIL:CEIL + sag, 381 + i] = (36, 34, 32)
+# the window's steel posts still stand in front of it all
+for c0 in (381, 415, 449, 483):
+    img[CEIL + 11:FLOOR_Y, c0:c0 + 3] = _keep[CEIL + 11:FLOOR_Y, c0:c0 + 3]
+img[CY1:FLOOR_Y, 381:486] = _keep[CY1:FLOOR_Y, 381:486]                 # and the sill
+_debris(430, FLOOR_Y + 4, 16, 40)                                       # what spilled out under the window
+
 out = np.clip(img * 0.92 * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)   # "normal for now"
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 dest = ROOT / "assets" / "gssm" / "bg_rotunda.png"
