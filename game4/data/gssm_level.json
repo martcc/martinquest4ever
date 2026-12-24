@@ -100,9 +100,13 @@
 			]
 		},
 		"west_hall": {
-			"name": "VISHNU HALLWAY", "width": 2816, "dark": true, "map": [0.22, 0.38],
+			"name": "VISHNU HALLWAY", "width": 5328, "dark": true, "map": [0.22, 0.38],
+			"_about": "The Vishnu hallway and the main office are one continuous room (tools/join_hall_office.py): the office starts past the brick pillar at x 2512 and is pitch black there; without the torch the party stops at the pillar.",
 			"lit_bg": "res://assets/gssm/bg_west_hall_lit.png",
-			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "lit": "res://assets/gssm/source/vishnu_corpse_unlit.png", "x": 514.2, "y": 94.3, "scale": 2.75}],
+			"block": {"x": 2470, "unless": "nurse_office/torch", "lines": [["player", "It's too dark in there. I need a way to light it up..."]]},
+			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "lit": "res://assets/gssm/source/vishnu_corpse_unlit.png", "x": 514.2, "y": 94.3, "scale": 2.75},
+				{"tex": "res://assets/gssm/rotunda_cavein.png", "x": 628}, {"tex": "res://assets/gssm/rotunda_cavein_front.png", "x": 628, "front": true},
+				{"tex": "res://assets/gssm/rotunda_dark.png", "x": 636, "front": true, "dark_mask": true, "_note": "the main office end, pitch black past the pillar (tools/build_rotunda_dark.py); Sanjeev's torch lights a ring through it"}],
 			"things": [
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
 				{"id": "dark_talk", "kind": "trigger", "x": 380, "story": "hall_dark", "unless": "west_hall/dark_talk"},
@@ -113,31 +117,21 @@
 				{"id": "vishnu_find", "kind": "trigger", "x": 2020, "story": "vishnu_find", "unless": "west_hall/vishnu_seen", "_note": "100 px before Vishnu, before his E prompt shows (USE_DISTANCE 80): the finding talk and sad music (sac_story.gd)"},
 				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "flies_quiet_until": "west_hall/vishnu_done", "story": "vishnu_body"},
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
-				{"id": "rotunda_door", "kind": "door", "x": 2760, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:west_door",
-					"holds": [{"until": "nurse_office/torch", "lines": [["player", "It's too dark in there. I need a way to light it up..."]]}]}
-			]
-		},
-		"rotunda": {
-			"name": "MAIN OFFICE", "width": 2816, "dark": true, "map": [0.5, 0.2],
-			"decals": [{"tex": "res://assets/gssm/rotunda_cavein.png"}, {"tex": "res://assets/gssm/rotunda_cavein_front.png", "front": true},
-				{"tex": "res://assets/gssm/rotunda_dark.png", "front": true, "dark_mask": true, "_note": "pitch black (tools/build_rotunda_dark.py); Sanjeev's torch lights a ring through it"}],
-			"things": [
-				{"id": "west_door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
-				{"id": "office_door", "kind": "door", "x": 456, "label": "OFFICE", "to": "side_office:door"},
-				{"id": "pile", "kind": "inspect", "x": 1176, "label": "ANOTHER PILE",
+				{"id": "office_door", "kind": "door", "x": 2968, "label": "OFFICE", "to": "side_office:door"},
+				{"id": "pile", "kind": "inspect", "x": 3688, "label": "ANOTHER PILE",
 					"lines": [["player", "Another pile of bodies, right in the middle of the main office."]],
 					"check": {"skill": "investigation", "dc": 13,
 						"pass": [["player", "Something white is caught in the pile. A torn piece of a lab coat."], ["player", "[PLACEHOLDER hint that Martin did this. Still open in the story outline.]"]],
 						"fail": [["player", "Just bodies. I don't want to dig through that."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 1276, "label": "FRONT DOORS",
+				{"id": "front_doors", "kind": "blocked", "x": 3788, "label": "FRONT DOORS",
 					"lines": [["player", "The courtyard doors. The pile outside is holding them shut."]]},
-				{"id": "east_door", "kind": "door", "x": 2660, "edge": "right", "seamless": true, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
+				{"id": "east_door", "kind": "door", "x": 5172, "edge": "right", "seamless": true, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
 			]
 		},
 		"dirt_tunnel": {
 			"name": "THE DIRT TUNNEL", "width": 3200, "map": [0.66, 0.24], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -22.0,
 			"things": [
-				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:east_door"},
+				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:east_door"},
 				{"id": "rumble", "kind": "trigger", "x": 1400, "x_range": [900, 2300], "chance": 0.6, "story": "rumble"},
 				{"id": "hall_end", "kind": "door", "x": 3100, "edge": "right", "at_door": true, "glow": [0.7, 0.7, 0.68], "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
 			]
@@ -165,7 +159,7 @@
 		"east_hall": {
 			"name": "EAST HALL", "width": 2816, "map": [0.8, 0.38],
 			"things": [
-				{"id": "rotunda_door", "kind": "door", "x": 150, "label": "ROTUNDA", "to": "rotunda:east_door"},
+				{"id": "rotunda_door", "kind": "door", "x": 150, "label": "ROTUNDA", "to": "west_hall:east_door"},
 				{"id": "volley_door", "kind": "door", "x": 620, "label": "VOLLEY SHOP", "to": "volley_shop:door"},
 				{"id": "godwin_door", "kind": "door", "x": 1300, "label": "GODWIN", "to": "godwin_class:door"},
 				{"id": "floor_crack", "kind": "hidden", "x": 1650, "dc": 11, "label": "CRACK IN THE FLOOR", "items": [["Silver", 8]],
@@ -219,15 +213,15 @@
 				{"id": "door", "kind": "door", "x": 1396, "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:caf_door"},
 				{"id": "tray", "kind": "loot", "x": 296, "label": "LUNCH TRAY", "items": [["Banana", 2]],
 					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]},
-				{"id": "tables_1", "kind": "hidden", "x": 600, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
+				{"id": "tables_1", "kind": "hidden", "x": 600, "label": "TABLES", "verb": "SEARCH", "item": "Silver", "glint_y": 388,
 					"tiers": [[10, 0, [["player", "Nothing here."]]],
 						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
 						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
-				{"id": "tables_2", "kind": "hidden", "x": 880, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
+				{"id": "tables_2", "kind": "hidden", "x": 880, "label": "TABLES", "verb": "SEARCH", "item": "Silver", "glint_y": 388,
 					"tiers": [[10, 0, [["player", "Nothing here."]]],
 						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
 						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
-				{"id": "tables_3", "kind": "hidden", "x": 1220, "label": "TABLES", "verb": "SEARCH", "item": "Silver",
+				{"id": "tables_3", "kind": "hidden", "x": 1300, "label": "TABLES", "verb": "SEARCH", "item": "Silver", "glint_y": 388,
 					"tiers": [[10, 0, [["player", "Nothing here."]]],
 						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
 						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
@@ -258,7 +252,7 @@
 		"side_office": {
 			"name": "OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.45, 0.2],
 			"things": [
-				{"id": "door", "kind": "door", "x": 900, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:office_door"}
+				{"id": "door", "kind": "door", "x": 900, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:office_door"}
 			]
 		},
 		"volley_shop": {

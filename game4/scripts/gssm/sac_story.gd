@@ -99,6 +99,7 @@ const LINES := {
 		["sanjeev", "The boys’ dorm is right above the cafeteria, [b]the rubble must have come from up there![/b]"],
 		["sanjeev", "But what could have caused it?"],
 	],
+	"caf_back_doors_again": [["player", "The rubble blocking the door must have came from the boys dorm… what happened up there?"]],
 	"nurse_enter": [
 		["joseph", "It’s so dark in here…"],
 		["ben", "Yeah… Sanjeev, why don’t you cast a fireball or something?"],
@@ -250,6 +251,10 @@ func run(scene: String, thing: Dictionary) -> void:
 			# Picking the torch up by hand (only if the scene on the way in didn't already): Sanjeev lights it.
 			await _light_torch()
 		"caf_back_doors":
+			if RPG.has_flag("caf/back_doors_talk"):
+				await level.say_lines(LINES["caf_back_doors_again"])
+				return
+			RPG.set_flag("caf/back_doors_talk")
 			var second := "sanjeev" if level.player.id == "joseph" else "joseph"
 			var lines: Array = []
 			for l: Array in LINES["caf_back_doors"]:
