@@ -139,30 +139,36 @@ def elevator_window(x0, x1, door_side=1):
     ix0, ix1, iy0, iy1 = x0 + 3, x1 - 3, top + 3, FLOOR_Y - 18        # sill level with the cage's steel base
     rect(ix0, iy0, ix1, iy1, (196, 192, 176))                          # the elevator lobby's back wall
     rect(ix0, iy1 - 6, ix1, iy1, (150, 146, 136))                      # its floor
-    # one elevator (left half) and the door to the stairs (right half), swung open on the stairwell
+    # one big elevator on the inner side (toward the middle), the stair door right beside it on the outer side
     cs, ce = ix0, ix1
-    for k in (0,):
-        ex = ce - 26 if door_side > 0 else cs + 2                     # the elevator on the inner side (toward the middle)
-        rect(ex - 2, iy0 + 6, ex + 20, iy1 - 6, (120, 120, 118))
-        rect(ex, iy0 + 8, ex + 18, iy1 - 6, (170, 174, 176))
-        rect(ex + 8, iy0 + 8, ex + 10, iy1 - 6, (110, 112, 114))
-        rect(ex + 2, iy0 + 9, ex + 3, iy1 - 7, (196, 200, 202))
-        rect(ex + 22, iy0 + 22, ex + 25, iy0 + 28, (120, 120, 118))    # call buttons
-        px(ex + 23, iy0 + 24, (230, 230, 220)); px(ex + 23, iy0 + 26, (230, 230, 220))
-        rect(ex + 4, iy0 + 2, ex + 14, iy0 + 5, (40, 40, 44))          # floor indicator, dead
-    sx0 = cs + 8 if door_side > 0 else ex + 24                         # the stair door on the outer side
-    sx1 = sx0 + 18
-    rect(sx0 - 2, iy0 + 6, sx1 + 2, iy1 - 6, (110, 112, 116))          # its steel frame
-    rect(sx0, iy0 + 8, sx1, iy1 - 6, (52, 54, 58))                     # the dark stairwell beyond
-    for k in range(8):                                                 # stairs climbing away in there
-        sy = iy1 - 8 - k * 4
-        rect(sx0 + 2 + k, sy, sx1, sy + 1, (96, 98, 102))
-        rect(sx0 + 2 + k, sy + 1, sx0 + 3 + k, sy + 4, (76, 78, 82))
-    line(sx1 - 4, iy0 + 12, sx1, iy0 + 10, (150, 152, 156))           # handrail
-    line(sx0 + 2, iy1 - 10, sx1 - 4, iy0 + 12, (150, 152, 156))
-    rect(sx1, iy0 + 8, sx1 + 6, iy1 - 6, (150, 154, 158))              # the door, swung open toward us
-    rect(sx1 + 1, iy0 + 12, sx1 + 4, iy0 + 22, (200, 210, 214))        # its little wired window
-    rect(sx1 + 4, iy0 + 30, sx1 + 6, iy0 + 31, (90, 92, 96))           # push bar
+    EW, SW = 36, 34
+    ex = ce - EW - 8 if door_side > 0 else cs + 4
+    et = iy0 + 3
+    rect(ex - 3, et, ex + EW + 3, iy1 - 6, (120, 120, 118))            # the elevator's steel surround
+    rect(ex, et + 3, ex + EW, iy1 - 6, (170, 174, 176))                # its doors
+    rect(ex + EW // 2 - 1, et + 3, ex + EW // 2 + 1, iy1 - 6, (110, 112, 114))
+    for k in range(0, EW, 6):                                          # brushed-steel streaks
+        rect(ex + k + 2, et + 5, ex + k + 3, iy1 - 8, (186, 190, 192))
+    rect(ex + 3, et + 4, ex + 4, iy1 - 7, (200, 204, 206))
+    rect(ex + EW // 2 + 2, et + 4, ex + EW // 2 + 3, iy1 - 7, (200, 204, 206))
+    rect(ex + 10, et - 2, ex + EW - 10, et + 1, (40, 40, 44))          # floor indicator, dead
+    bx = ex + EW + 5 if door_side < 0 else ex - 9                      # call buttons on the wall beside it
+    rect(bx, et + 22, bx + 5, et + 32, (120, 120, 118))
+    px(bx + 2, et + 25, (230, 230, 220)); px(bx + 2, et + 29, (230, 230, 220))
+    sx0 = ex - SW - 22 if door_side > 0 else ex + EW + 12              # the stair door, close by on the outer side
+    sx1 = sx0 + SW
+    rect(sx0 - 3, et, sx1 + 3, iy1 - 6, (110, 112, 116))               # its steel frame
+    rect(sx0, et + 3, sx1, iy1 - 6, (52, 54, 58))                      # the dark stairwell beyond
+    nst = 12
+    for k in range(nst):                                               # stairs climbing away in there
+        sy = iy1 - 9 - k * 4
+        rect(sx0 + 2 + k * 2, sy, sx1, sy + 1, (100, 102, 106))
+        rect(sx0 + 2 + k * 2, sy + 1, sx0 + 4 + k * 2, sy + 4, (76, 78, 82))
+    line(sx0 + 3, iy1 - 14, sx1 - 2, et + 10, (150, 152, 156))         # handrail
+    line(sx0 + 3, iy1 - 15, sx0 + 3, iy1 - 8, (150, 152, 156))
+    rect(sx1, et + 3, sx1 + 10, iy1 - 6, (150, 154, 158))              # the door, swung open toward us
+    rect(sx1 + 2, et + 8, sx1 + 7, et + 24, (200, 210, 214))           # its little wired window
+    rect(sx1 + 7, et + 34, sx1 + 10, et + 36, (90, 92, 96))            # push bar
     bays = max(2, (x1 - x0) // 28)
     for k in range(bays + 1):                                          # the frames
         bx = x0 + (x1 - x0 - 3) * k // bays
