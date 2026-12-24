@@ -133,6 +133,7 @@
 			"name": "THE DIRT TUNNEL", "width": 3200, "map": [0.66, 0.24], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -22.0,
 			"things": [
 				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:east_door"},
+				{"id": "dug_talk", "kind": "trigger", "x": 320, "story": "dug_tunnel", "unless": "dirt_tunnel/dug_talk"},
 				{"id": "rumble", "kind": "trigger", "x": 1400, "x_range": [900, 2300], "chance": 0.6, "story": "rumble"},
 				{"id": "hall_end", "kind": "door", "x": 3100, "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
 			]
