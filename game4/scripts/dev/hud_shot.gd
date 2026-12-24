@@ -67,6 +67,14 @@ func _go() -> void:
 	bt._index = bt._targets.find(coach)
 	bt._place_arrow()
 	await _shot("4_aim")
+	# 4b. an overkill hit: the drain must stop at the bar's left end
+	var low: Dictionary = bt.enemies[bt.enemies.size() - 1]
+	var low_hp: int = low["hp"]
+	low["hp"] = 2
+	bt._index = bt._targets.find(low)
+	bt._place_arrow()
+	await _shot("4b_overkill")
+	low["hp"] = low_hp
 	bt._picked.emit(-1)
 	await process_frame
 	bt._picked.emit(-1)

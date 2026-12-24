@@ -132,28 +132,9 @@ static func select(ci: CanvasItem, T: Dictionary, r: Rect2) -> void:
 
 
 ## The pointing hand, its tip at (x, y). Drawn as pixels so it scales with the UI's 2px grid.
-const HAND := [
-	"......####......",
-	".....#wwww##....",
-	"..####wwwwww###.",
-	".#wwwwwwwwwwwww#",
-	".#wwwwwwwwwwwww#",
-	"..####wwwwwwww#.",
-	"....#wwwwwwww#..",
-	"....#wwwwwwg#...",
-	".....#######....",
-]
-static func hand(ci: CanvasItem, x: float, y: float, s := 2.0) -> void:
-	var x0 := x - 16 * s + s
-	var y0 := y - 4.5 * s
-	for j in HAND.size():
-		var row: String = HAND[j]
-		for i in row.length():
-			var ch := row[i]
-			if ch == ".":
-				continue
-			var c := Color("1a1410") if ch == "#" else (Color("c8a050") if ch == "g" else Color("fff8e8"))
-			ci.draw_rect(Rect2(x0 + i * s, y0 + j * s, s, s), c)
+## The pointing cursor: the white glove with the blue cuff (blue.gd draws it), fingertip at (x, y).
+static func hand(ci: CanvasItem, x: float, y: float, _s := 2.0) -> void:
+	preload("res://scripts/ui/blue.gd").hand(ci, x, y)
 
 
 static func text(ci: CanvasItem, T: Dictionary, x: float, y: float, s: String, fs := 0, col = null,
@@ -242,7 +223,8 @@ static func bar(ci: CanvasItem, T: Dictionary, r: Rect2, v: float, m: float, pai
 	if fw > 0:
 		ci.draw_rect(Rect2(inner.position.x, inner.position.y, fw, 2), Color(1, 1, 1, 0.28))
 	if ghost > 0.0:
-		var gw := floorf(inner.size.x * clampf(ghost / maxf(1.0, m), 0.0, 1.0) / 2.0) * 2.0
+		# the drain can't be more than what's left, so it never runs out of the bar
+		var gw := minf(fw, floorf(inner.size.x * clampf(ghost / maxf(1.0, m), 0.0, 1.0) / 2.0) * 2.0)
 		var gx := inner.position.x + fw - gw
 		var gc := Color(1, 1, 1, 0.85) if not blink else Color(1, 0.3, 0.25, 0.9)
 		var i := 0.0

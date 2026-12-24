@@ -2913,8 +2913,8 @@ func _end_tutorial() -> void:
 
 
 ## The three stat charts, like the character select, each in its colour with the name in its top
-## left corner. They sit in the strip between the HP tags and the ACTIONS menu (y 280-416), so
-## they never cover Coach's line, the fighters' HP or the menu he is pointing at.
+## left corner. They fill the space between Coach's line and the ACTIONS menu (y 246-414, under the portrait), so they
+## never cover his words or the menu he is pointing at.
 func _show_charts(on: bool) -> void:
 	if not on:
 		if _charts != null:
@@ -2929,23 +2929,23 @@ func _show_charts(on: bool) -> void:
 	_charts.z_index = 1000   # over the fighters
 	add_child(_charts)
 	var back := ColorRect.new()
-	back.color = Color(0.05, 0.04, 0.08, 0.93)
-	back.position = Vector2(96, 280)
-	back.size = Vector2(832, 136)
+	back.color = Color(0.05, 0.04, 0.08, 0.97)
+	back.position = Vector2(96, 246)
+	back.size = Vector2(832, 168)
 	_charts.add_child(back)
 	var colors := {"joseph": Color(0.95, 0.42, 0.36), "sanjeev": Color(0.42, 0.6, 1.0), "ben": Color(0.6, 0.78, 0.36)}
 	var ids := ["joseph", "sanjeev", "ben"]
 	for i in ids.size():
 		var id: String = ids[i]
 		var x := 240.0 + i * 272.0
-		var nm := _label(Vector2(x - 126.0, 286), Vector2(110, 18), 13, _charts)
+		var nm := _label(Vector2(x - 128.0, 250), Vector2(110, 18), 13, _charts)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		nm.text = RPG.member(id)["name"]
 		nm.add_theme_color_override("font_color", colors[id])
 		var ch := StatChart.new()
-		ch.radius = 44.0
-		ch.font_size = 8
-		ch.position = Vector2(x, 348)
+		ch.radius = 56.0
+		ch.font_size = 9
+		ch.position = Vector2(x, 330)
 		_charts.add_child(ch)
 		var st := {}
 		for k: String in RPG.STATS:
