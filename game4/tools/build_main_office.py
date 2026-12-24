@@ -497,7 +497,6 @@ def _box(x0, x1, ybot, h, d, front, top, side):
     _rd.rectangle([x0, ybot - h, x1 - 1, ybot - 1], fill=front)
 bx = int(_sw(0.5, 0)[0])
 _box(bx - 26, bx - 6, FLOOR_Y + 4, 8, 4, (96, 84, 70), (128, 114, 94), (76, 66, 54))        # a desk
-_box(bx - 20, bx - 13, FLOOR_Y - 4, 6, 2, (40, 40, 44), (70, 70, 76), (30, 30, 34))         # its monitor
 _box(bx - 4, bx + 4, FLOOR_Y + 2, 20, 3, (96, 92, 86), (124, 120, 112), (72, 70, 66))        # filing cabinet
 _rd.line([(bx - 4, FLOOR_Y - 9), (bx + 3, FLOOR_Y - 9)], fill=(70, 66, 60))
 _rd.rectangle([bx - 22, FLOOR_Y - 34, bx - 8, FLOOR_Y - 24], fill=(170, 160, 120))           # notices on the back wall
@@ -518,9 +517,8 @@ for mx in range(WX0 + 16, WX1, 16):
     _dd.line([(mx, WY0), (mx, WY1 - 1)], fill=BLOND)
 _dd.rectangle([WX0 + 3, WY1 - 12, WX0 + 12, WY1 - 1], fill=(90, 86, 80))   # filing cabinet
 _dd.line([(WX0 + 3, WY1 - 7), (WX0 + 12, WY1 - 7)], fill=(70, 66, 60))
-_dd.rectangle([WX0 + 24, WY1 - 6, WX0 + 50, WY1 - 1], fill=(96, 84, 70))   # a desk, a monitor on it, a chair
-_dd.rectangle([WX0 + 32, WY1 - 14, WX0 + 40, WY1 - 7], fill=(40, 40, 44))
-_dd.rectangle([WX0 + 35, WY1 - 7, WX0 + 37, WY1 - 6], fill=(40, 40, 44))
+_dd.rectangle([WX0 + 24, WY1 - 6, WX0 + 50, WY1 - 1], fill=(96, 84, 70))   # a desk, a box on it, a chair
+_dd.rectangle([WX0 + 30, WY1 - 8, WX0 + 34, WY1 - 6], fill=(120, 124, 128))   # a small locked box on the desk (no computer: Martin)
 _dd.rectangle([WX0 + 54, WY1 - 10, WX0 + 60, WY1 - 1], fill=(50, 52, 60))
 _dd.rectangle([WX1 - 12, WY0 + 14, WX1 - 4, WY0 + 22], fill=(170, 160, 120))  # a notice board
 _dd.line([(WX0 + 30, WY0 + 1), (WX0 + 38, WY1 - 2)], fill=(214, 216, 210))  # glass sheen

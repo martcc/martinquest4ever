@@ -23,9 +23,9 @@ rnd = random.Random(61)
 nrng = np.random.default_rng(61)
 img = np.zeros((H, W, 3), np.int16)
 
-BLUE = (150, 178, 202)
-ROYAL = (30, 52, 160)
-TILE = np.array([214, 214, 210])
+WALL = (150, 146, 132)                 # as seen through its window from the lobby (Martin)
+TRIM = (168, 162, 148)
+TILE = np.array([118, 114, 104])
 STEEL = (150, 152, 156)
 
 
@@ -83,18 +83,18 @@ for x0_, y0_ in ((100, 26), (150, 26)):                                 # panel 
     rect(x0_, y0_ + 4, x0_ + 16, y0_ + 5, (160, 164, 168))
 rect(BX0, BY0 - 2, BX1, BY0, (176, 176, 170))
 
-# ------------------------------------------------------------------ floor: the lobby's glossy white tile
+# ------------------------------------------------------------------ floor: the dull tile seen through the doorway
 for y in range(BY1, H):
     rect(0, y, W, y + 1, TILE * (0.92 + 0.08 * (y - BY1) / (H - BY1)))
 for _ in range(700):
-    px(rnd.randrange(W), rnd.randrange(BY1, H), rnd.choice([(200, 200, 196), (222, 222, 218), (190, 190, 186)]))
+    px(rnd.randrange(W), rnd.randrange(BY1, H), rnd.choice([(110, 106, 98), (126, 122, 112), (104, 100, 92)]))
 for i in range(-20, 32):                                               # grout, running to the back
     bx = BX0 + i * 11
-    line(bx, BY1, VX + (bx - VX) * (H - VY) / (BY1 - VY), H, (198, 198, 194))
+    line(bx, BY1, VX + (bx - VX) * (H - VY) / (BY1 - VY), H, (108, 104, 96))
 for yb in (BY1 + 5, BY1 + 13, BY1 + 26, BY1 + 46):                    # and across, wider as they come near
-    rect(0, yb, W, yb + 1, (198, 198, 194))
+    rect(0, yb, W, yb + 1, (108, 104, 96))
 
-# ------------------------------------------------------------------ walls: pale blue, the royal band along the top
+# ------------------------------------------------------------------ walls: the same dun beige seen from outside, a plain trim along the top
 for x in range(W):
     if side(x):
         top, bot = wy(x, BY0), wy(x, BY1)
@@ -102,35 +102,55 @@ for x in range(W):
     else:
         top, bot, k = BY0, BY1, 1.0
     for y in range(max(0, int(top)), min(H, int(bot))):
-        img[y, x] = [int(c * k) for c in BLUE]
-    for y in range(max(0, int(top)), min(H, int(wy(x, BY0 + 14)) if side(x) else BY0 + 14)):
-        img[y, x] = [int(c * k) for c in ROYAL]
-    by = wy(x, BY0 + 14) if side(x) else BY0 + 14
-    px(x, by, tuple(int(c * k) for c in (60, 80, 170)))
+        img[y, x] = [int(c * k) for c in WALL]
+    for y in range(max(0, int(top)), min(H, int(wy(x, BY0 + 2)) if side(x) else BY0 + 2)):
+        img[y, x] = [int(c * k) for c in TRIM]
     sk0 = wy(x, BY1 - 3) if side(x) else BY1 - 3
     for y in range(max(0, int(sk0)), min(H, int(bot))):
-        img[y, x] = [int(c * k) for c in (60, 64, 80)]
-for x, c in ((BX0, (120, 140, 160)),):                                 # the back corner (no right wall)
+        img[y, x] = [int(c * k) for c in (110, 104, 92)]
+for x, c in ((BX0, (122, 118, 106)),):                                 # the back corner (no right wall)
     rect(x, BY0, x + 1, BY1, c)
 for _ in range(600):
     x, y = rnd.randrange(W), rnd.randrange(0, H)
     if img[y, x, 2] > 100 and img[y, x, 0] < 170:
         shade(x, y, x + 1, y + rnd.randrange(2, 6), rnd.uniform(0.95, 1.03))
 
-# ------------------------------------------------------------------ the desk: a steel office desk, bare but for some papers (no computer, Martin)
+# ------------------------------------------------------------------ what you see through the window from the lobby: shelves of
+# binders and boxes, a filing cabinet, a notice board (Martin: the inside matches the outside)
+for sy in (62, 78):                                                    # two wall shelves, left of the desk
+    rect(78, sy, 108, sy + 2, (104, 90, 70)); rect(78, sy + 2, 108, sy + 3, (78, 66, 50))
+    x = 80
+    while x < 104:
+        w = rnd.choice([2, 2, 3])
+        h = rnd.randint(7, 10)
+        rect(x, sy - h, x + w, sy, rnd.choice([(40, 56, 110), (120, 36, 36), (50, 80, 50), (60, 60, 66), (150, 140, 110)]))
+        x += w + (1 if rnd.random() < 0.2 else 0)
+rect(96, 54, 106, 62, (150, 120, 84)); rect(96, 54, 106, 55, (172, 142, 102))   # a box on the top shelf
+rect(98, 57, 104, 58, (120, 96, 66))
+rect(178, 80, 194, 118, (96, 92, 86))                                  # the filing cabinet, right of the desk
+rect(194, 82, 197, 117, (72, 70, 66)); rect(178, 79, 196, 80, (124, 120, 112))
+for yy in (89, 98, 107):
+    rect(179, yy, 193, yy + 1, (72, 70, 66)); rect(184, yy - 5, 188, yy - 4, (60, 58, 56))
+rect(178, 118, 197, 120, (90, 86, 78))
+rect(184, 54, 206, 70, (170, 160, 120)); rect(184, 54, 206, 55, (140, 130, 96))   # the notice board
+for _ in range(5):
+    x, y = rnd.randrange(186, 200), rnd.randrange(56, 64)
+    rect(x, y, x + 5, y + 6, rnd.choice([(226, 222, 210), (220, 214, 170)])); px(x + 2, y, (180, 40, 40))
+
+# ------------------------------------------------------------------ the desk: a wooden office desk, as seen from the lobby, bare but for some papers (no computer, Martin)
 DX0, DX1, DT, DF, DB = 112, 172, 94, 100, 120   # centred on the back wall (Martin)                          # front face x, top back/front y, foot y
 for y in range(DT, DF):                                                # its top, seen from a little above
     t = (y - DT) / (DF - DT)
-    rect(DX0 + 4 - 4 * t, y, DX1 - 4 + 4 * t, y + 1, (176, 178, 180))
-rect(DX0, DF, DX1, DF + 2, (110, 112, 116))                            # the lip
-rect(DX0, DF + 2, DX1, DB, STEEL)                                      # the front panel
-rect(DX0, DF + 2, DX0 + 22, DB, (138, 140, 144))                       # the drawer pedestal
+    rect(DX0 + 4 - 4 * t, y, DX1 - 4 + 4 * t, y + 1, (128, 114, 94))
+rect(DX0, DF, DX1, DF + 2, (84, 72, 58))                            # the lip
+rect(DX0, DF + 2, DX1, DB, (96, 84, 70))                                      # the front panel
+rect(DX0, DF + 2, DX0 + 22, DB, (104, 92, 76))                       # the drawer pedestal
 for yy in (DF + 7, DF + 13):
-    rect(DX0 + 1, yy, DX0 + 21, yy + 1, (100, 102, 106))
-    rect(DX0 + 9, yy - 3, DX0 + 13, yy - 2, (90, 92, 96))              # drawer pulls
-rect(DX0 + 9, DB - 4, DX0 + 13, DB - 3, (90, 92, 96))
-rect(DX0 + 22, DF + 2, DX0 + 23, DB, (104, 106, 110))
-rect(DX0, DB - 1, DX1, DB, (84, 86, 90))
+    rect(DX0 + 1, yy, DX0 + 21, yy + 1, (76, 66, 54))
+    rect(DX0 + 9, yy - 3, DX0 + 13, yy - 2, (60, 52, 42))              # drawer pulls
+rect(DX0 + 9, DB - 4, DX0 + 13, DB - 3, (60, 52, 42))
+rect(DX0 + 22, DF + 2, DX0 + 23, DB, (80, 70, 56))
+rect(DX0, DB - 1, DX1, DB, (66, 58, 46))
 rect(DX0 - 1, DB, DX1 + 1, DB + 2, (150, 150, 146))                    # its shadow on the tile
 for x in range(DX0 - 1, DX1 + 1):
     px(x, DB + 2, (176, 176, 172))
