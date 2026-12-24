@@ -101,7 +101,7 @@
 		},
 		"west_hall": {
 			"name": "VISHNU HALLWAY", "width": 2816, "map": [0.22, 0.38],
-			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "x": 506.6, "y": 80, "scale": 2.75}],
+			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "x": 514.2, "y": 94.3, "scale": 2.75}],
 			"things": [
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
 				{"id": "ceiling", "kind": "hidden", "x": 1000, "dc": 14, "label": "LOOSE CEILING TILE", "items": [["Power Cell", 1]],
