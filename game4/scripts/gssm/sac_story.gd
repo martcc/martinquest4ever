@@ -150,6 +150,38 @@ const LINES := {
 		["ben", "We need to find the spell to remove the lock on Mabel and Kevius’ memories."],
 		["ben", "Whatever did this, I have a feeling it won’t hesitate to do the same thing to us."],
 	],
+	# Looking at the main office's pile, after the talk (then just the last line).
+	"office_pile_look": [
+		["player", "These are the people we went to highschool with."],
+		["player", "We saw their faces every day, they were all people with dreams and aspirations."],
+		["player", "And now they’re not. They’re just human shaped lumps of meat in rotting piles."],
+		["player", "The people we knew…"],
+		["player", "They’re all gone."],
+	],
+	"office_pile_again": [["player", "I can’t stand to look at them."]],
+	# The window onto the boys' dorm elevator room.
+	"boys_window": [
+		["sanjeev", "This is the way into the boy’s dorm. If I really have a spell collection, it would be on the 2nd floor."],
+		["sanjeev", "The stairs don’t look like an option, but I think we can climb the rubble to get to the 2nd floor."],
+		["sanjeev", "We need to get in first though… does anyone have their keycard?"],
+		["ben", "It’s been 5 years since we lived here."],
+		["ben", "No, Sanjeev. I don’t have a keycard."],
+		["sanjeev", "Fuck."],
+		["sanjeev", "Well we need to find something to get in there."],
+	],
+	"boys_window_again": [["player", "No one has a keycard. We need to find something that will get us in."]],
+	# The security office's keypad, the first time (then the PIN pad: 1988, "pin" in the level file).
+	"security_first": [
+		["ben", "This is where the campus security guy was. There could definitely be something useful in there."],
+		["sanjeev", "We need a PIN to unlock the door…"],
+		["joseph", "Oh I got it. put in 0000."],
+	],
+	"security_typing": [["sanjeev", "Ok… 0000."]],
+	"security_after": [
+		["sanjeev", "No, it didn’t work. Are you sure that was it?"],
+		["joseph", "Ok, now try 0001."],
+		["ben", "Alright Joseph. Shut your dumb ass up."],
+	],
 	# Finding Vishnu: plays once, the first time the leader is right over him (or looks at him first).
 	"vishnu_find": [
 		["sanjeev", "No…"],
@@ -282,6 +314,20 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["hall_dark"])
 		"vishnu_body":
 			await _vishnu_body()
+		"office_pile_look":
+			if RPG.has_flag("west_hall/pile_looked"):
+				await level.say_lines(LINES["office_pile_again"])
+			else:
+				RPG.set_flag("west_hall/pile_looked")
+				await level.say_lines(LINES["office_pile_look"])
+		"boys_window":
+			if RPG.has_flag("west_hall/boys_window"):
+				await level.say_lines(LINES["boys_window_again"])
+			else:
+				RPG.set_flag("west_hall/boys_window")
+				await level.say_lines(LINES["boys_window"])
+		"security_keypad":
+			await _security_keypad(String(thing.get("pin", "1988")))
 		"office_pile":
 			if not RPG.has_flag("west_hall/pile_talk"):
 				await _office_pile()
@@ -1398,6 +1444,30 @@ func _vishnu_body() -> void:
 		return
 	RPG.set_flag("west_hall/vishnu_done")   # (saves from before the flies went quiet)
 	await level.say_lines(LINES["vishnu_body"])   # just the line, no close-up
+
+
+## The security office door. First time: the talk, Sanjeev types Joseph's 0000 on the pad (a beep a
+## digit, then the buzz) and they argue. After that the pad comes up for the player: the right PIN opens
+## the door for good (the open-door decal and the door itself show from then on).
+func _security_keypad(pin: String) -> void:
+	if not RPG.has_flag("west_hall/security_tried"):
+		RPG.set_flag("west_hall/security_tried")
+		await level.say_lines(LINES["security_first"])
+		await level.say_lines(LINES["security_typing"])
+		var pad := PinPad.new()
+		level.add_child(pad)
+		await pad.play_typed("0000")
+		await get_tree().create_timer(0.3).timeout
+		pad.queue_free()
+		await level.say_lines(LINES["security_after"])
+		return
+	var pad := PinPad.new()
+	level.add_child(pad)
+	var ok: bool = await pad.enter(pin)
+	pad.queue_free()
+	if ok:
+		RPG.set_flag("west_hall/security_open")
+		level.refresh_decals()
 
 
 ## Into the dark main office: Sanjeev spots the first body at the edge of the torchlight, then the
