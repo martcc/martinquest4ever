@@ -261,7 +261,8 @@ for tx, ch in ((48, 1), (146, 2), (190, 1), (244, 0), (306, 2)):
     elif ch:
         chair(tx - 7, FLOOR_Y + 15, 22)
 # (the 2 bananas on the counter are their own sprite, assets/gssm/caf_bananas.png, a decal in the level file,
-#  so they can go once picked up)
+#  so they can go once picked up; the tray under them, bg x 62-84, y 84-85, was painted onto the
+#  finished bg_caf.png in the caf's lit tray colours)
 rect(116, FLOOR_Y + 31, 126, FLOOR_Y + 33, (128, 104, 62))             # a tray dropped on the floor
 # ------------------------------------------------------------------ the damage
 for hx0, hx1 in ((84, 120), (226, 252)):                               # ceiling come down
