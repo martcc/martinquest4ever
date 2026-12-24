@@ -964,12 +964,11 @@ func _process(delta: float) -> void:
 		_prompt_name.visible = false
 		return
 	var px := player.position.x
-	# "block" with "lines": walking up to where you can't go on says why (once, until you walk away)
+	# "block" with "lines": every time the leader walks up to where you can't go on, they say why
+	# and step back from it (so walking into it again says it again)
 	var blk: Dictionary = area.get("block", {})
 	if blk.has("lines") and not RPG.has_flag(String(blk.get("unless", ""))):
-		if px < float(blk["x"]) - 150.0:
-			_block_said = false
-		elif px >= float(blk["x"]) - 4.0 and not _block_said:
+		if px >= float(blk["x"]) - 4.0 and not _block_said:
 			_block_said = true
 			_say_block(blk)
 			return
@@ -1047,6 +1046,14 @@ func _verb(t: Dictionary) -> String:
 func _say_block(blk: Dictionary) -> void:
 	_begin()
 	await say_lines(blk["lines"])
+	# a step back from the dark
+	player.face(-1)
+	player.sprite.play(&"walk")
+	var back := create_tween()
+	back.tween_property(player, "position:x", float(blk["x"]) - 60.0, 60.0 / 220.0)
+	await back.finished
+	player.sprite.play(&"idle")
+	_block_said = false
 	_end()
 
 
