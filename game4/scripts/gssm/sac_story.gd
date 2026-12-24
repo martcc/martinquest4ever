@@ -1371,6 +1371,7 @@ func _vishnu_body() -> void:
 	if not RPG.has_flag("west_hall/vishnu_seen"):
 		await _vishnu_find()
 		return
+	RPG.set_flag("west_hall/vishnu_done")   # (saves from before the flies went quiet)
 	await level.say_lines(LINES["vishnu_body"])   # just the line, no close-up
 
 
@@ -1388,6 +1389,7 @@ func _vishnu_find() -> void:
 	music.play()
 	await level.say_lines(LINES["vishnu_find"])
 	await _closeup(VISHNU_CLOSEUP, LINES["vishnu_closeup"])
+	RPG.set_flag("west_hall/vishnu_done")   # his flies get loud now (flies.gd)
 	_hold(false)
 	var fade := create_tween()
 	fade.tween_property(music, "volume_db", -60.0, 3.0)
