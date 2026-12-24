@@ -202,7 +202,7 @@ const LINES := {
 		["ben", "It’s Greyson…"],
 		["joseph", "Why would he do this?"],
 		["sanjeev", "We saw what he did with Vishnu."],
-		["sanjeev", "If it’s true that Greyson orchestrated the whole rebellion? Maybe he was overwhelmed by guilt when it failed?"],
+		["sanjeev", "If it’s true that Greyson orchestrated the whole rebellion. Maybe he was overwhelmed by guilt when it failed?"],
 		["sanjeev", "Or maybe he was scared of what the guy in charge would do to him."],
 		["ben", "It’s over Greyson, you can all rest now."],
 	],
