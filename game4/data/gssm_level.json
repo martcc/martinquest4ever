@@ -135,7 +135,7 @@
 			"things": [
 				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:east_door"},
 				{"id": "rumble", "kind": "trigger", "x": 1400, "x_range": [900, 2300], "chance": 0.6, "story": "rumble"},
-				{"id": "hall_end", "kind": "door", "x": 3100, "edge": "right", "at_door": true, "glow": [0.7, 0.7, 0.68], "title": "MAIN HALL", "label": "MAIN HALL", "to": "main_hall:tunnel_end"}
+				{"id": "hall_end", "kind": "door", "x": 3100, "edge": "right", "at_door": true, "glow": [0.7, 0.7, 0.68], "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
 			]
 		},
 		"main_hall": {
@@ -153,6 +153,7 @@
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The door to the offices is buried under the rubble.]"]]},
 				{"id": "stairs_up", "kind": "blocked", "x": 600, "label": "STAIRS",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The stairs are full of rubble, no way up.]"]]},
+				{"id": "tunnel_end", "kind": "door", "x": 1950, "edge": "right", "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
 				{"id": "glass_doors", "kind": "blocked", "x": 1844, "label": "GLASS DOORS",
 					"lines": [["player", "The courtyard doors. The bodies are piled up against them from the outside."], ["player", "[PLACEHOLDER: Martin's line for seeing the pile from inside.]"]]}
 			]
