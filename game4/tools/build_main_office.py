@@ -246,8 +246,8 @@ for y in range(OY0, FLOOR_Y):
             if y > bot - 2 * (1 - t) - 1:
                 col = (50, 54, 66)
             img[y, x] = col
-# doors along the hallway walls, getting smaller as they go
-for t0 in (0.18, 0.5, 0.74):
+# just the first door on each side (through to the elevator rooms); otherwise a plain hallway
+for t0 in (0.18,):
     for side in (-1, 1):
         def at(t):
             if side < 0:
@@ -266,6 +266,30 @@ for t0 in (0.18, 0.5, 0.74):
             bot = ba + (bb - ba) * f
             dt = top + (bot - top) * 0.25
             rect(x, dt, x + 1, bot, (120, 84, 50) if side < 0 else (104, 72, 44))
+# a little blue sofa bench against each wall, halfway down
+for side in (-1, 1):
+    def wall_x(t):
+        return OX0 + (IX0 - OX0) * t if side < 0 else OX1 - 1 + (IX1 - (OX1 - 1)) * t
+    ta, tb = 0.42, 0.62
+    xa, xb = wall_x(ta), wall_x(tb)
+    for k in range(int(abs(xb - xa)) + 1):
+        f = k / max(1, abs(xb - xa))
+        t = ta + (tb - ta) * f
+        x = int(xa + (xb - xa) * f)
+        bot = FLOOR_Y + (IY1 - FLOOR_Y) * t
+        hgt = (FLOOR_Y - OY0) * (1 - t * (1 - (IY1 - IY0) / (FLOOR_Y - OY0))) * 0.24
+        seat = bot - hgt * 0.5
+        sh = 1.0 - 0.3 * t
+        rect(x, bot - hgt, x + 1, seat, tuple(int(v * sh) for v in (44, 70, 150)))      # its back
+        rect(x, seat, x + 1, bot - 1, tuple(int(v * sh) for v in (58, 88, 170)))        # the seat
+        rect(x, bot - 1, x + 1, bot, (40, 40, 44))                                      # legs / shadow
+    # the seat cushion seen from the hallway: a sliver sticking out from the wall
+    xm = int((xa + xb) / 2)
+    tm = (ta + tb) / 2
+    bm = FLOOR_Y + (IY1 - FLOOR_Y) * tm
+    out = int(6 * (1 - tm)) + 2
+    x0 = xm if side < 0 else xm - out
+    rect(x0, bm - 5 * (1 - tm) - 3, x0 + out, bm - 1, (70, 100, 180))
 # the far end: the front doors, glass, daylight, the bodies pressed against them outside
 rect(IX0, IY0, IX1, IY1, (96, 98, 102))
 rect(IX0 + 1, IY0 + 1, IX1 - 1, IY1, GLASS)
