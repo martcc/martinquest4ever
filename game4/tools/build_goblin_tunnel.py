@@ -119,6 +119,7 @@ brown = lab == (1 + int(np.argmax(ndimage.sum(brown, lab, range(1, n + 1)))))
 ys, xs = np.nonzero(brown)
 sack = np.zeros((ys.max() - ys.min() + 1, xs.max() - xs.min() + 1, 4), np.uint8)
 sack[ys - ys.min(), xs - xs.min()] = dance[ys, xs]
+Image.fromarray(sack, "RGBA").save(ROOT / "assets" / "gssm" / "goblin_sack.png")   # the loot sack on its own (blue room)
 bag_runs = []
 for i in range(4):
     f = walk[:, i * 96:(i + 1) * 96].copy()

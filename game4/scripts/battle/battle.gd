@@ -184,6 +184,18 @@ const ENEMY_ART := {
 		},
 		"moves": {"STAB": ["stab", 2]},
 	},
+	# [PLACEHOLDER until Martin's reference for her art] The goblins' mother: the goblin strips drawn
+	# twice the size and darker ("tint": self_modulate). Her own strips replace these.
+	"mother_goblin": {
+		"scale": 5.5, "height": 44.0, "tint": [0.62, 0.72, 0.55],
+		"anims": {
+			"idle": ["res://assets/enemies/goblin_idle.png", 96, [0, 1], 1000.0 / 320.0, true],
+			"walk": ["res://assets/enemies/goblin_walk.png", 96, [0, 1, 2, 3], 1000.0 / 140.0, true],
+			"stab": ["res://assets/enemies/goblin_stab.png", 96, [0, 1, 2, 3, 4], 1000.0 / 140.0, false],
+			"down": ["res://assets/enemies/goblin_down.png", 96, [0], 1.0, false],
+		},
+		"moves": {"SLAM": ["stab", 2], "STOMP": ["stab", 2]},
+	},
 }
 ## Where STAR PLAYER stands (between the front and middle enemy spots), where she walks in from,
 ## and the back corner Coach O'Connor runs to once she's out. [x, feet y, depth scale]
@@ -951,7 +963,8 @@ func _run() -> void:
 	while true:
 		round_no += 1
 		Game.log_beat("battle: round %d" % round_no)
-		for c in order:
+		for oi in order.size():
+			var c: Dictionary = order[oi]
 			if c["down"] or _alive(party).is_empty() or _alive(enemies).is_empty():
 				continue
 			_current = c
@@ -961,7 +974,7 @@ func _run() -> void:
 			else:
 				await _enemy_turn(c)
 			await _tick_effects(c)
-			await _play_events()
+			await _play_events(_next_up_is_party(oi))
 			if _eat_pending and not _alive(party).is_empty():
 				await _coach_eats()
 		_current = {}
@@ -1799,6 +1812,9 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 	s.centered = true
 	s.offset = Vector2(0, float(art.get("offset", -50.0)))   # 100 px strips: feet on the node's position
 	s.flip_h = true
+	if art.has("tint"):
+		var tn: Array = art["tint"]
+		s.self_modulate = Color(tn[0], tn[1], tn[2])
 	var sfx: Dictionary = art.get("sfx", {})
 	if not sfx.is_empty():
 		var player := AudioStreamPlayer.new()
@@ -1959,9 +1975,10 @@ func _shake(node: Node2D) -> void:
 # ------------------------------------------------------------------ story events
 ## data["events"]: lines that play once, at the end of the turn they happen in.
 ##   "first_hit": {"by": [enemy ids], "lines": [...]}   the first time one of them hurts the party
+##     ("after_enemies": true: the lines wait until the enemies have all had their go)
 ##   "down": {"who": [enemy ids], "lines": [...]}       the first time one of them goes down
 ## In the lines, a speaker "{victim}" / "{killer}" is the party member hit / who dealt the last hit,
-## and {Name} / {NAME} is the enemy's name. A line can be {"if": flag, "line": [...]}.
+## and {Name} / {NAME} is the enemy's name, {Other} another party member's name. A line can be {"if": flag, "line": [...]}.
 
 func _event_check(kind: String, t: Dictionary, source: Dictionary, dmg: int) -> void:
 	var ev: Dictionary = data.get("events", {}).get(kind, {})
@@ -1992,16 +2009,36 @@ func _event_check(kind: String, t: Dictionary, source: Dictionary, dmg: int) -> 
 			line = (l as Array).duplicate()
 		if line[0] in ["{victim}", "{killer}"]:
 			line[0] = party_one["id"]
-		line[1] = String(line[1]).replace("{NAME}", nm.to_upper()).replace("{Name}", nm)
+		# {Other}: someone else in the fight, talked to by them (the leader, unless it's the leader)
+		var other := ""
+		for p in party:
+			if p["id"] != party_one["id"] and (other == "" or p["id"] == level.player.id):
+				other = String(p["name"]).capitalize()
+		line[1] = String(line[1]).replace("{NAME}", nm.to_upper()).replace("{Name}", nm).replace("{Other}", other)
 		lines.append(line)
-	_event_queue.append(lines)
+	_event_queue.append({"lines": lines, "hold": bool(ev.get("after_enemies", false))})
 
 
-func _play_events() -> void:
+## Plays the waiting event lines. Lines from an event with "after_enemies" wait until the enemies'
+## run of turns is over (the next one up is the party's, or the round ends): the goblins all stab
+## first, then the one hit first complains.
+func _play_events(party_next := true) -> void:
+	var keep: Array = []
 	while not _event_queue.is_empty():
-		var lines: Array = _event_queue.pop_front()
+		var e: Dictionary = _event_queue.pop_front()
+		if e["hold"] and not party_next:
+			keep.append(e)
+			continue
 		_say("")
-		await level.say_lines(lines)
+		await level.say_lines(e["lines"])
+	_event_queue = keep
+
+
+func _next_up_is_party(oi: int) -> bool:
+	for k in range(oi + 1, order.size()):
+		if not order[k]["down"]:
+			return order[k]["side"] == "party"
+	return true   # end of the round
 
 
 ## STAR PLAYER comes through the door (data["boss"]["door"]): the view slides left along the gym

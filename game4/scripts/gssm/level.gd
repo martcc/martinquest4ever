@@ -549,6 +549,9 @@ func make_actor(actor: String) -> AnimatedSprite2D:
 	var sc := float(art.get("scale", 2.75))
 	spr.scale = Vector2(sc, sc)
 	spr.position.y = GROUND_Y
+	if art.has("tint"):
+		var tn: Array = art["tint"]
+		spr.self_modulate = Color(tn[0], tn[1], tn[2])
 	spr.play(&"idle")
 	return spr
 
