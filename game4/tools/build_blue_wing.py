@@ -1445,8 +1445,39 @@ def blue_room_west():
     while y < FLOOR_Y - 10:
         c.px(x, y, (100, 120, 140)); y += 1; x += r.choice([0, 1, 1, -1])
 
+    # bits all over the floor
+    for _ in range(140):
+        x, y = r.randint(0, W - 1), r.randint(FLOOR_Y + 1, H - 2)
+        if r.random() < 0.6:
+            c.rect(x, y, x + r.randint(1, 3), y + 1, r.choice([(150, 146, 136), (206, 202, 192), (120, 116, 108), (30, 52, 160)]))
+    # light: dim, a bit more over by the hall doorway (matches the room's own falloff at its left edge)
+    yy, xx = np.mgrid[0:H, 0:W]
+    light = np.full((H, W), 0.6)
+    gl = np.clip(1 - np.hypot((xx - (W + 10)) / 70, (yy - 100) / 60), 0, 1)
+    light += 0.25 * gl + 0.06 * (xx / W)
+    light *= 0.88 + 0.12 * np.clip((yy - 20) / 80, 0, 1)
+    out = np.clip(c.img.astype(np.float32) * light[..., None], 0, 255).astype(np.uint8)
+    strip = Image.fromarray(out, "RGB").quantize(64, method=Image.Quantize.MEDIANCUT,
+                                                 dither=Image.Dither.NONE).convert("RGB")
+    room = Image.open(OUT / "bg_blue_room.png").convert("RGB")
+    joined = Image.new("RGB", (room.width + W, H))
+    joined.paste(strip, (0, 0))
+    joined.paste(room, (W, 0))
+    dc = Canvas(joined.width, 77, alpha=True)                    # the blue doors, across the seam
+    blue_doors(dc, dc.rnd)
+    arr = np.array(joined).astype(np.float32)
+    m = dc.a[..., None] / 255.0
+    arr = arr * (1 - m) + np.clip(dc.img.astype(np.float32) * 0.86, 0, 255) * m
+    joined = Image.fromarray(arr.astype(np.uint8), "RGB")
+    joined.save(OUT / "bg_blue_room.png")
+    print("joined the west end onto", OUT / "bg_blue_room.png", joined.size)
+
+
+def blue_doors(c, r):
+    """The decayed blue double doors back to the main hall, drawn onto the joined room (they cross the
+    seam between the west strip and the old room)."""
     # ---- blue double doors, decayed but you can go through: one leaf hangs open on a broken hinge
-    D0, D1, DT = 140, 172, 50
+    D0, D1, DT = 140, 204, 50          # wide: from the stairwell nearly to the whiteboard (Martin)
     DM = (D0 + D1) // 2
     c.rect(D0 - 3, DT - 3, D1 + 3, FLOOR_Y, (150, 154, 160))                         # steel frame
     c.rect(D0 - 3, DT - 3, D1 + 3, DT - 2, (180, 184, 190))
@@ -1479,26 +1510,6 @@ def blue_room_west():
     for _ in range(30):
         x, y = r.randint(D0 - 6, D1 + 8), r.randint(FLOOR_Y, FLOOR_Y + 8)
         c.rect(x, y, x + r.randint(1, 3), y + 1, r.choice([(150, 146, 136), (120, 116, 108), (206, 202, 192)]))
-    # bits all over the floor
-    for _ in range(140):
-        x, y = r.randint(0, W - 1), r.randint(FLOOR_Y + 1, H - 2)
-        if r.random() < 0.6:
-            c.rect(x, y, x + r.randint(1, 3), y + 1, r.choice([(150, 146, 136), (206, 202, 192), (120, 116, 108), (30, 52, 160)]))
-    # light: dim, a bit more over by the hall doorway (matches the room's own falloff at its left edge)
-    yy, xx = np.mgrid[0:H, 0:W]
-    light = np.full((H, W), 0.6)
-    gl = np.clip(1 - np.hypot((xx - (W + 10)) / 70, (yy - 100) / 60), 0, 1)
-    light += 0.25 * gl + 0.06 * (xx / W)
-    light *= 0.88 + 0.12 * np.clip((yy - 20) / 80, 0, 1)
-    out = np.clip(c.img.astype(np.float32) * light[..., None], 0, 255).astype(np.uint8)
-    strip = Image.fromarray(out, "RGB").quantize(64, method=Image.Quantize.MEDIANCUT,
-                                                 dither=Image.Dither.NONE).convert("RGB")
-    room = Image.open(OUT / "bg_blue_room.png").convert("RGB")
-    joined = Image.new("RGB", (room.width + W, H))
-    joined.paste(strip, (0, 0))
-    joined.paste(room, (W, 0))
-    joined.save(OUT / "bg_blue_room.png")
-    print("joined the west end onto", OUT / "bg_blue_room.png", joined.size)
 
 
 DOOR_PANES = []
