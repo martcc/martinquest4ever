@@ -385,6 +385,37 @@
 			],
 			"xp": 3,
 			"_about": "The dirt tunnel goblins: a little dagger, weak hits (STAB: 1 BASE, ATK 0 = 1 DMG; any ATK above 0 rounds up to 2, and three of them stabbing for 2 each before you move was too much for two people) but very fast (STAMINA 6), so they always go first."
+		},
+		"dr_monkey": {
+			"name": "DR. MONKEY",
+			"token": "dr_monkey",
+			"hp": 30,
+			"atk": 1,
+			"def": 1,
+			"stamina": 3,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "BANANA THROW",
+					"power": 2
+				},
+				{
+					"name": "GROUND POUND",
+					"power": 1,
+					"all": true
+				},
+				{
+					"name": "CHEST BEAT",
+					"power": 3
+				},
+				{
+					"name": "MONKEY DANCE",
+					"power": 1,
+					"all": true
+				}
+			],
+			"xp": 20,
+			"_about": "Dr. Monkey, the jungle boss (art: battle.gd ENEMY_ART dr_monkey). PLACEHOLDER stats and moves for Martin to set."
 		}
 	},
 	"battles": {
@@ -653,6 +684,21 @@
 				0.61,
 				0.6
 			],
+			"court": false
+		},
+		"dr_monkey": {
+			"enemies": [
+				"dr_monkey"
+			],
+			"bg": "res://assets/gssm/bg_monkey_jungle.png",
+			"bg_x": 1800,
+			"_about": "PLACEHOLDER boss fight in the jungle by the banana pile. Nothing starts it yet: Martin decides how it begins.",
+			"floor": [
+				0.2,
+				0.32,
+				0.12
+			],
+			"boards": false,
 			"court": false
 		}
 	},

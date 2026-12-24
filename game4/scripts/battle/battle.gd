@@ -148,6 +148,25 @@ const ENEMY_ART := {
 		},
 		"moves": {"MEGA SPIKE": ["spike", 3], "SHOCKWAVE SPIKE": ["spike", 3]},
 	},
+	# Dr. Monkey, the jungle boss (tools/build_dr_monkey.py, Diffus sheets in assets/enemies/source/dr_monkey):
+	# a gorilla crouch with a banana, knuckle walk, chest bang (hit on the arms-up roar), the monkey dance,
+	# a jumping ground pound (hit on the slam), a banana throw (hit on the follow-through).
+	"dr_monkey": {
+		"scale": 2.75, "height": 68.0,
+		"anims": {
+			"idle": ["res://assets/enemies/dr_monkey_idle.png", 96, [0, 1, 2, 1], 1000.0 / 380.0, true],
+			"walk": ["res://assets/enemies/dr_monkey_walk.png", 96, [0, 1, 2, 3], 1000.0 / 140.0, true],
+			"chest_bang": ["res://assets/enemies/dr_monkey_chest_bang.png", 96, [0, 1, 2, 1, 2, 1, 2, 3, 3, 3], 1000.0 / 130.0, false],
+			"dance": ["res://assets/enemies/dr_monkey_dance.png", 96, [0, 1, 2, 3, 0, 1, 2, 3], 1000.0 / 200.0, false],
+			"pound": ["res://assets/enemies/dr_monkey_pound.png", 96, [0, 0, 1, 2, 3, 3, 3, 0], 1000.0 / 110.0, false],
+			"throw": ["res://assets/enemies/dr_monkey_throw.png", 96, [0, 1, 1, 2, 3, 3], 1000.0 / 120.0, false],
+			"hurt": ["res://assets/enemies/dr_monkey_hurt.png", 96, [0], 1.0, false],
+			"down": ["res://assets/enemies/dr_monkey_down.png", 96, [0, 1, 2, 1], 1000.0 / 300.0, true],
+			# her floor show in the jungle: beat the chest and roar, then dance, over and over
+			"show": ["res://assets/enemies/dr_monkey_show.png", 96, [0, 1, 2, 1, 2, 1, 2, 3, 3, 3, 4, 5, 6, 7, 4, 5, 6, 7], 1000.0 / 170.0, true],
+		},
+		"moves": {"BANANA THROW": ["throw", 4], "GROUND POUND": ["pound", 4], "CHEST BEAT": ["chest_bang", 7], "MONKEY DANCE": ["dance", 7]},
+	},
 	# The tunnel goblins (tools/build_goblin_tunnel.py): a dagger-ready crouch, a lunging STAB (hit on
 	# frame 2), the nurse goblin's run to walk up and back. "dance" and "run_bag" are the thief in the
 	# dirt tunnel, bopping with the stolen sack and getting away with it over his back.
