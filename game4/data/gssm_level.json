@@ -148,7 +148,7 @@
 		"blue_room": {
 			"name": "THE BLUE ROOM", "width": 1984, "bounds": [500, 1984], "map": [0.72, 0.5],
 			"things": [
-				{"id": "hall_door", "kind": "door", "x": 688, "edge": "left", "at_door": true, "title": "MAIN HALL", "label": "MAIN HALL", "to": "main_hall:blue_door"},
+				{"id": "hall_door", "kind": "door", "x": 688, "edge": "left", "at_door": true, "title": "THE HALLWAY", "label": "HALLWAY", "to": "teacher_hall:blue_doors"},
 				{"id": "offices", "kind": "blocked", "x": 555, "label": "OFFICES",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The door to the offices is buried under the rubble.]"]]},
 				{"id": "stairs_up", "kind": "blocked", "x": 600, "label": "STAIRS",
@@ -253,10 +253,30 @@
 					"lines": [["player", "Bags everywhere. I dug out [b]12 Silver Coins[/b]!"]]}
 			]
 		},
+		"teacher_hall": {
+			"name": "THE HALLWAY", "width": 2560, "map": [0.66, 0.44],
+			"things": [
+				{"id": "blue_doors", "kind": "door", "x": 70, "edge": "left", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"},
+				{"id": "door_1", "kind": "blocked", "x": 448, "label": "CLASSROOM",
+					"lines": [["player", "[PLACEHOLDER: Martin's line. The ceiling came down right in front of this door.]"]]},
+				{"id": "godwin_door", "kind": "door", "x": 864, "label": "GODWIN", "to": "godwin_class:door"},
+				{"id": "door_3", "kind": "blocked", "x": 1280, "label": "CLASSROOM",
+					"lines": [["player", "[PLACEHOLDER: Martin's line. A beam crushed the door frame, it won't open.]"]]},
+				{"id": "bunn_door", "kind": "door", "x": 1696, "label": "MRS. BUNN", "to": "bunn_room:door"},
+				{"id": "stairs", "kind": "stairs", "x": 2128, "label": "STAIRS UP",
+					"lines": [["player", "[PLACEHOLDER: Martin's line. The stairs up to the next floor.]"]]}
+			]
+		},
+		"bunn_room": {
+			"name": "MRS. BUNN'S CLASSROOM", "width": 1024, "room": "classroom", "map": [0.7, 0.4],
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"}
+			]
+		},
 		"godwin_class": {
 			"name": "GODWIN'S CLASSROOM", "width": 1024, "room": "classroom", "map": [0.68, 0.6],
 			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:godwin_door"},
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:godwin_door"},
 				{"id": "chalk", "kind": "inspect", "x": 600, "label": "CHALKBOARD",
 					"lines": [["player", "Godwin's chalkboard. Half the board is burnt away."]]},
 				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "GODWIN'S DESK", "items": [["Silver", 6]],
