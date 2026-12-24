@@ -132,7 +132,7 @@ BLOND = (168, 172, 176)                                                # brushed
 BLOND_D = (122, 126, 132)
 
 
-def elevator_window(x0, x1):
+def elevator_window(x0, x1, door_side=1):
     """A big window in steel frames onto a small lobby: one dorm elevator, and the stair door."""
     top = CEIL + 26
     rect(x0, top, x1, FLOOR_Y, BLOND)
@@ -140,8 +140,10 @@ def elevator_window(x0, x1):
     rect(ix0, iy0, ix1, iy1, (196, 192, 176))                          # the elevator lobby's back wall
     rect(ix0, iy1 - 6, ix1, iy1, (150, 146, 136))                      # its floor
     # one elevator (left half) and the door to the stairs (right half), swung open on the stairwell
+    cs = ix0 + 21 if door_side < 0 else ix0                            # leave room for the security door
+    ce = ix1 - 21 if door_side > 0 else ix1
     for k in (0,):
-        ex = ix0 + (ix1 - ix0) // 4 - 9
+        ex = cs + (ce - cs) // 4 - 9 if door_side > 0 else cs + 2
         rect(ex - 2, iy0 + 6, ex + 20, iy1 - 6, (120, 120, 118))
         rect(ex, iy0 + 8, ex + 18, iy1 - 6, (170, 174, 176))
         rect(ex + 8, iy0 + 8, ex + 10, iy1 - 6, (110, 112, 114))
@@ -149,7 +151,7 @@ def elevator_window(x0, x1):
         rect(ex + 22, iy0 + 22, ex + 25, iy0 + 28, (120, 120, 118))    # call buttons
         px(ex + 23, iy0 + 24, (230, 230, 220)); px(ex + 23, iy0 + 26, (230, 230, 220))
         rect(ex + 4, iy0 + 2, ex + 14, iy0 + 5, (40, 40, 44))          # floor indicator, dead
-    sx0 = ix0 + (ix1 - ix0) * 5 // 8 - 8                               # the stair door
+    sx0 = max(cs + (ce - cs) * 5 // 8 - 8, ex + 29)                    # the stair door
     sx1 = sx0 + 18
     rect(sx0 - 2, iy0 + 6, sx1 + 2, iy1 - 6, (110, 112, 116))          # its steel frame
     rect(sx0, iy0 + 8, sx1, iy1 - 6, (52, 54, 58))                     # the dark stairwell beyond
@@ -176,10 +178,26 @@ def elevator_window(x0, x1):
     for x in range(ix0, ix1, 2):                                       # glass sheen
         if (x // 2) % 11 == 0:
             line(x, iy0 + 2, x + 10, iy0 + 22, (232, 236, 232))
+    # the security door into the dorm side (you tapped your card to get up to the rooms), at the end of
+    # the window nearest the middle of the lobby, with the card reader on the wall beside it
+    dw = 18
+    dx0 = x1 - dw - 2 if door_side > 0 else x0 + 2
+    rect(dx0 - 2, top, dx0 + dw + 2, FLOOR_Y, (96, 100, 106))          # heavy steel frame
+    rect(dx0, top + 2, dx0 + dw, FLOOR_Y, (138, 142, 148))             # the door, steel
+    rect(dx0 + 4, top + 6, dx0 + dw - 4, top + 30, (200, 210, 214))    # its wired glass window
+    for k in range(top + 8, top + 30, 4):
+        rect(dx0 + 4, k, dx0 + dw - 4, k + 1, (170, 178, 182))
+    hx = dx0 + 2 if door_side > 0 else dx0 + dw - 4
+    rect(hx, 74, hx + 2, 82, (60, 62, 66))                             # pull handle
+    rect(dx0, FLOOR_Y - 6, dx0 + dw, FLOOR_Y, (110, 114, 120))         # kick plate
+    rx = dx0 + dw + 3 if door_side > 0 else dx0 - 8
+    rect(rx, 66, rx + 5, 76, (24, 24, 28))
+    rect(rx + 1, 67, rx + 4, 71, (40, 44, 50))
+    px(rx + 2, 73, (120, 40, 40))                                      # its light, dead red
 
 
 pilaster(4, 6)
-elevator_window(BOYS0, BOYS1)                                          # the boys' side
+elevator_window(BOYS0, BOYS1, 1)                                       # the boys' side
 pilaster(156)
 # the middle: a long hallway going back from the lobby (Martin's note), the front doors small at its far end.
 # One-point perspective: the opening in the back wall (O) narrows to the far end wall (I).
@@ -271,7 +289,7 @@ rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 7, (60, 170, 180))
 line(MIDC - 26, 4, MIDC - 26, CEIL + 6, (70, 70, 74))
 line(MIDC + 26, 4, MIDC + 26, CEIL + 6, (70, 70, 74))
 pilaster(336)
-elevator_window(GIRLS0, GIRLS1)                                        # the girls' side
+elevator_window(GIRLS0, GIRLS1, -1)                                    # the girls' side
 pilaster(438, 10)
 rect(368, CEIL + 4, 376, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
 px(372, CEIL + 7, (30, 30, 34)); px(372, CEIL + 6, (30, 30, 34)); px(373, CEIL + 8, (30, 30, 34))
