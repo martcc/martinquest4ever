@@ -6,10 +6,10 @@ MartinQuest4Ever_Handoff/2_project_files/hallway/video_ref.
 The hall as it was: glossy off-white tile with brown bands, white walls with a black baseboard, red-brick
 pilasters every bay, mustard yellow and teal accent walls, a drop ceiling. Now the ceiling and the
 walls have come down along the whole hall: rubble buries every room but one, the NURSE'S OFFICE (a door
-with a little green cross, her name plate fallen on the floor). Near the end the hall opens into the CAF
+with a little green cross and a paler patch where her name plate was). Near the end the hall opens into the CAF
 (tan and maroon walls, black grid ceiling, brick half walls, grey tables), and past the last pilaster is
 the MAIN OFFICE lobby (pale blue walls, navy band, front desk; modelled normally, darkened in the game
-later). The gym is off the left edge (the level's edge glow). No text anywhere but the nurse's plate.
+later). The gym is off the left edge (the level's edge glow). No text anywhere.
 
 No power: every ceiling light is dead. The only light is daylight through the courtyard windows behind
 the camera, so the window frames are cast onto the floor and up the wall and rubble in slanted panes.
@@ -419,14 +419,6 @@ def body(x, who, head_left=True):
 
 # Only Vishnu lies in this hall now, just before the caf opening (level x 2120). His corpse is its own
 # sprite, made separately, so the floor there is left clear. body() stays for stand-ins.
-
-# the nurse's name plate, fallen off the door, small, face up on the floor
-PX0, PY0 = NURSE_X + 10, FLOOR_Y + 10
-rect(PX0 - 1, PY0 - 1, PX0 + 22, PY0 + 13, (60, 44, 30))
-rect(PX0, PY0, PX0 + 21, PY0 + 12, (214, 210, 196))
-text(PX0 + 1, PY0 + 1, "NURSE", (40, 40, 44))
-text(PX0 + 1, PY0 + 7, "PATTY", (40, 40, 44))
-rect(PX0, PY0 + 12, PX0 + 21, PY0 + 13, (34, 30, 28))
 
 # ------------------------------------------------------------------ light: daylight from the courtyard windows behind the camera
 # Ambient is dark (no power). Each window bay casts its frame onto the floor and up the wall and the
