@@ -469,6 +469,30 @@ def front_pillar(x, w):
 
 front_pillar(0, 10)                                                    # the pillar shared with the hallway
 img[:, GIRLS0 - 0:GIRLS1 + 6] = img[:, BOYS0 - 6:BOYS1][:, ::-1]                   # the girls' side: the boys' side mirrored
+# the office by the boys' side (left) is open: no door, just a doorway through its side wall; and a bigger window
+_l = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+_dd = _ID.Draw(_l)
+_dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.75), _sw(0.1, 0.75)], fill=(110, 116, 128))   # the opening's reveal
+_dd.polygon([_sw(0.16, 0), _sw(0.88, 0), _sw(0.88, 0.71), _sw(0.16, 0.71)], fill=(46, 48, 56))    # dark office inside
+_dd.polygon([_sw(0.16, 0), _sw(0.88, 0), _sw(0.88, 0.08), _sw(0.16, 0.08)], fill=(84, 82, 78))    # its floor, running in
+_dd.polygon([_sw(0.5, 0.08), _sw(0.7, 0.08), _sw(0.7, 0.3), _sw(0.5, 0.3)], fill=(70, 70, 76))    # a desk's edge in there
+WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 38, 74
+_dd.rectangle([WX0 - 2, WY0 - 2, WX1 + 1, WY1 + 1], fill=BLOND)
+_dd.rectangle([WX0, WY0, WX1 - 1, WY1 - 1], fill=(150, 146, 132))
+for yy in range(WY0, WY0 + 11, 2):                                     # blinds, part way down
+    _dd.line([(WX0, yy), (WX1 - 1, yy)], fill=(186, 182, 170))
+for mx in range(WX0 + 16, WX1, 16):
+    _dd.line([(mx, WY0), (mx, WY1 - 1)], fill=BLOND)
+_dd.rectangle([WX0 + 3, WY1 - 12, WX0 + 12, WY1 - 1], fill=(90, 86, 80))   # filing cabinet
+_dd.line([(WX0 + 3, WY1 - 7), (WX0 + 12, WY1 - 7)], fill=(70, 66, 60))
+_dd.rectangle([WX0 + 24, WY1 - 6, WX0 + 50, WY1 - 1], fill=(96, 84, 70))   # a desk, a monitor on it, a chair
+_dd.rectangle([WX0 + 32, WY1 - 14, WX0 + 40, WY1 - 7], fill=(40, 40, 44))
+_dd.rectangle([WX0 + 35, WY1 - 7, WX0 + 37, WY1 - 6], fill=(40, 40, 44))
+_dd.rectangle([WX0 + 54, WY1 - 10, WX0 + 60, WY1 - 1], fill=(50, 52, 60))
+_dd.rectangle([WX1 - 12, WY0 + 14, WX1 - 4, WY0 + 22], fill=(170, 160, 120))  # a notice board
+_dd.line([(WX0 + 30, WY0 + 1), (WX0 + 38, WY1 - 2)], fill=(214, 216, 210))  # glass sheen
+_dd.line([(WX1 - 30, WY0 + 1), (WX1 - 24, WY1 - 2)], fill=(214, 216, 210))
+img[:] = np.array(_l, dtype=np.int16)
 front_pillar(598, 10)
 rect(488, CEIL + 4, 496, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
 px(492, CEIL + 7, (30, 30, 34)); px(492, CEIL + 6, (30, 30, 34)); px(493, CEIL + 8, (30, 30, 34))
