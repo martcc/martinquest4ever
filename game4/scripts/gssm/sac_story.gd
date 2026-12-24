@@ -84,6 +84,11 @@ const LINES := {
 	"office_enter_joseph": [["joseph", "Bro… what happened to the school?", "joseph_old"]],
 	"office_enter": [["player", "This seems to be the only place this tunnel leads. I guess the stairs to the SAC (under which Katherine Feng gave Adam head) aren’t an option."]],
 	"door_locked": [["player", "I need a key to open this? I don’t remember Dr. Parshall having a lock on this door?"]],
+	"hall_dark": [
+		["joseph", "This hallway is really dark…"],
+		["ben", "I think the gym was being powered by a generator."],
+		["sanjeev", "We’re lucky this part of the building was designed with giant windows. But we definitely don’t want to be here when the sun sets."],
+	],
 	"vishnu_body": [["player", "Vishnu is in here. Dead too."]],   # PLACEHOLDER: Martin to write
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
@@ -165,6 +170,9 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["office_enter"])
 		"whiteboard":
 			await _closeup(WHITEBOARD, LINES["whiteboard"])
+		"hall_dark":
+			RPG.set_flag("west_hall/dark_talk")
+			await level.say_lines(LINES["hall_dark"])
 		"vishnu_body":
 			await _vishnu_body()
 		"office_door":
