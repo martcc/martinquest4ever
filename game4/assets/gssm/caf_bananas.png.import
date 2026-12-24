@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lvbbwkmao7ms"
-path="res://.godot/imported/caf_banana_tray.png-a41e8752459bde46b438fa3ab07f54a4.ctex"
+uid="uid://dopvk06k1wm38"
+path="res://.godot/imported/caf_bananas.png-20de29e390bb3a3ac7d306734c20d4c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gssm/caf_banana_tray.png"
-dest_files=["res://.godot/imported/caf_banana_tray.png-a41e8752459bde46b438fa3ab07f54a4.ctex"]
+source_file="res://assets/gssm/caf_bananas.png"
+dest_files=["res://.godot/imported/caf_bananas.png-20de29e390bb3a3ac7d306734c20d4c8.ctex"]
 
 [params]
 

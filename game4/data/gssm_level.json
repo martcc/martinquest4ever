@@ -211,7 +211,7 @@
 		},
 		"caf": {
 			"name": "THE CAF", "width": 1536, "room": "caf", "map": [0.22, 0.22],
-			"decals": [{"tex": "res://assets/gssm/caf_banana_tray.png", "x": 68, "y": 82, "unless": "caf/tray", "_note": "the lunch tray with the 2 bananas on the serving counter, gone once picked up"}],
+			"decals": [{"tex": "res://assets/gssm/caf_bananas.png", "x": 66, "y": 78.25, "scale": 0.5, "unless": "caf/tray", "_note": "the 2 bananas on the serving counter (the 64 px banana icon, darkened to the caf light), gone once picked up"}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 1396, "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:caf_door"},
 				{"id": "tray", "kind": "loot", "x": 296, "label": "LUNCH TRAY", "items": [["Banana", 2]],
