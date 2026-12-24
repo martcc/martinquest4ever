@@ -395,9 +395,15 @@ for s in (-1, 1):
 
 img[:] = np.array(_layer, dtype=np.int16)
 # the blank banner, hung at the mouth of the hallway
-rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 17, (24, 128, 140))
-rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 7, (60, 170, 180))
-line(MIDC - 26, 4, MIDC - 26, CEIL + 6, (70, 70, 74))
+for i in range(61):                                                    # its left wire has snapped: it swings down at a slant
+    x = MIDC - 30 + i
+    dy = int((60 - i) * 0.3)
+    rect(x, CEIL + 6 + dy, x + 1, CEIL + 17 + dy - (i % 13 == 0), (24, 128, 140))
+    px(x, CEIL + 6 + dy, (60, 170, 180))
+    if i < 6 and i % 2:
+        px(x, CEIL + 17 + dy, (24, 128, 140))                           # a frayed corner
+line(MIDC - 26, 4, MIDC - 25, 12, (70, 70, 74))                         # the snapped wire, curling
+px(MIDC - 24, 13, (70, 70, 74))
 line(MIDC + 26, 4, MIDC + 26, CEIL + 6, (70, 70, 74))
 # ------------------------------------------------------------------ floor: glossy white tile, grey bands, the navy mat
 TILE = np.array([214, 214, 210])
@@ -642,6 +648,144 @@ for _ in range(260):
     x, y = rnd.randrange(W), rnd.randrange(FLOOR_Y + 2, H)
     px(x, y, rnd.choice([(170, 168, 162), (140, 138, 132)]))
 
+# ------------------------------------------------------------------ decay: the lobby after the fall, to match the rest of the school
+drnd = random.Random(404)
+
+
+def _crack(cx, cy, x0, y0, x1, y1, n=8, reach=16, hole=False):
+    """A spider crack in a pane: rays out from the impact, a broken ring round it, kept inside the pane."""
+    def ok(x, y):
+        return x0 <= x < x1 and y0 <= y < y1
+    for k in range(n):
+        a = 2 * np.pi * k / n + drnd.uniform(-0.3, 0.3)
+        x, y = float(cx), float(cy)
+        ln = drnd.randint(reach // 2, reach)
+        for _ in range(ln):
+            a += drnd.uniform(-0.25, 0.25)
+            x += np.cos(a); y += np.sin(a)
+            if not ok(int(x), int(y)):
+                break
+            px(int(x), int(y), (226, 232, 234))
+    for r in (3, 6):
+        for k in range(18):
+            if drnd.random() < 0.6:
+                a = 2 * np.pi * k / 18
+                x, y = int(cx + r * np.cos(a)), int(cy + r * 0.8 * np.sin(a))
+                if ok(x, y):
+                    px(x, y, (210, 216, 220))
+    if hole:
+        for y in range(cy - 3, cy + 4):
+            for x in range(cx - 3, cx + 4):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= 9 + drnd.randint(-2, 2) and ok(x, y):
+                    img[y, x] = (36, 38, 42)
+
+
+def _stain(x, y0, w, ln):
+    """A water stain running down a wall from a leak in the ceiling: a soft brownish tide, fading."""
+    for yy in range(y0, min(FLOOR_Y, y0 + ln)):
+        f = (yy - y0) / ln
+        ww = max(1, int(w * (1 - 0.5 * f)))
+        for xx in range(x - ww, x + ww + 1):
+            if 0 <= xx < W:
+                e = abs(xx - x) / (ww + 0.5)
+                k = 1 - 0.16 * (1 - f) * (1 - e * e)
+                img[yy, xx] = (img[yy, xx] * np.array([k, k * 0.96, k * 0.86])).astype(np.int16)
+        if yy == y0 + ln - 1:
+            img[yy, x - ww:x + ww + 1] = (img[yy, x - ww:x + ww + 1] * 0.86).astype(np.int16)   # the tide line
+
+def _debris(cx, cy, spread, count):
+    for _ in range(count):
+        x = int(drnd.gauss(cx, spread)); y = int(drnd.gauss(cy, 2.5))
+        y = max(FLOOR_Y + 1, min(H - 12, y))
+        w, h = drnd.randint(1, 4), drnd.randint(1, 2)
+        col = drnd.choice([(204, 202, 194), (184, 182, 174), (150, 146, 140), (110, 108, 104), (88, 86, 82)])
+        rect(x, y, x + w, y + h, col)
+        rect(x, y + h, x + w, y + h + 1, (96, 94, 90))                  # its little shadow
+
+
+# grime over everything: soft blotches, and heavier toward the floor
+gk = np.ones((H, W), np.float32)
+for _ in range(70):
+    cx_, cy_ = drnd.randrange(W), drnd.randrange(CEIL, FLOOR_Y)
+    r = drnd.randint(6, 18)
+    y0_, y1_, x0_, x1_ = max(0, cy_ - r), min(H, cy_ + r), max(0, cx_ - 2 * r), min(W, cx_ + 2 * r)
+    yy, xx = np.mgrid[y0_:y1_, x0_:x1_]
+    d = ((xx - cx_) / (2.0 * r)) ** 2 + ((yy - cy_) / float(r)) ** 2
+    gk[y0_:y1_, x0_:x1_] *= 1 - 0.07 * np.clip(1 - d, 0, 1)
+yy, xx = np.mgrid[0:H, 0:W]
+gk *= 1 - 0.07 * np.clip((yy - 60) / 52.0, 0, 1) * (yy < FLOOR_Y)
+img[:] = (img * (0.93 * gk)[..., None]).astype(np.int16)
+for y in range(FLOOR_Y - 8, FLOOR_Y):                                   # dirt banked against the walls' feet
+    img[y] = (img[y] * (0.97 - 0.012 * (y - FLOOR_Y + 8))).astype(np.int16)
+
+# the ceiling has come apart: a few ragged holes (dark void, a duct, cables hanging out), a panel hanging by a corner
+for (hx, hw) in ((30, 20), (196, 14), (420, 22), (540, 12)):
+    for x in range(hx, hx + hw):
+        top_ = drnd.randint(0, 2); bot_ = CEIL - 3 - drnd.randint(0, 5)
+        rect(x, top_, x + 1, bot_, (40, 38, 36))
+        if drnd.random() < 0.5:
+            px(x, bot_, (150, 148, 140))                                # a broken edge of panel
+    rect(hx + 2, 2, hx + hw - 2, 4, (80, 82, 84))                       # a duct up in the dark
+    for c in range(2):                                                  # cables sagging out
+        x0c = hx + 3 + c * (hw - 7)
+        ln = 10 + c * 7
+        for i in range(ln):
+            px(x0c + int(2 * np.sin(i / 4.0 + c)), CEIL - 4 + i, (34, 34, 38))
+for (hx, side) in ((96, 1), (480, -1)):                                 # a panel hanging down by one corner
+    rect(hx, 0, hx + 12, CEIL - 3, (40, 38, 36))
+    for i in range(12):
+        drop = (i if side > 0 else 11 - i)
+        rect(hx + i, CEIL - 3 + drop // 2, hx + i + 1, CEIL + 2 + drop, (196, 194, 186))
+        px(hx + i, CEIL + 2 + drop, (140, 138, 132))
+# a light fixture swung down on its cable
+line(250, 2, 252, 18, (30, 30, 34))
+for i in range(14):
+    rect(244 + i, 18 + i // 3, 245 + i, 21 + i // 3, (186, 190, 194))
+    px(244 + i, 21 + i // 3, (120, 124, 128))
+
+# leaks: water stains down the walls and the pillars
+for (sx, sy, sw, sl) in ((40, CEIL - 5, 5, 46), (88, CEIL - 5, 4, 70), (432, 27, 4, 40), (552, CEIL - 5, 5, 54), (604, CEIL, 3, 60)):
+    _stain(sx, sy, sw, sl)
+
+# cracked glass: the elevator windows on both sides, the security office, the boys' office window
+_crack(150, 50, WIN0 + 3, 30, BOYS1 - 3, FLOOR_Y - 2, n=9, reach=20)
+_crack(208, 84, WIN0 + 3, 30, BOYS1 - 3, FLOOR_Y - 2, n=7, reach=12, hole=True)
+_crack(400, 70, GIRLS0 + 3, 30, 485 - 3, FLOOR_Y - 2, n=8, reach=18)
+_crack(462, 40, GIRLS0 + 3, 30, 485 - 3, FLOOR_Y - 2, n=6, reach=10)
+_crack(530, 60, 503, 20, 595, 112, n=10, reach=22, hole=True)
+_crack(580, 96, 503, 20, 595, 112, n=6, reach=10)
+_crack(70, 52, 16, 38, 100, 74, n=7, reach=14)
+
+# a smeared bloody handprint dragged down the security glass, and a dried trail across the floor toward the desk
+for i in range(18):
+    x = 560 + i // 6; y = 62 + i
+    rect(x - 2, y, x + 2 + (i < 4) * 2, y + 1, (98, 24, 22) if i % 3 else (124, 34, 30))
+for (fx, fy) in ((556, 60), (558, 59), (561, 59), (563, 60)):           # the fingers
+    rect(fx, fy - 4, fx + 1, fy, (110, 28, 26))
+for i in range(60):
+    x = 470 - i * 2 + drnd.randint(-1, 1); y = FLOOR_Y + 6 + int(5 * np.sin(i / 9.0))
+    if drnd.random() < 0.85:
+        rect(x, y, x + 2, y + 1 + (i % 4 == 0), drnd.choice([(92, 24, 22), (110, 30, 26), (80, 22, 20)]))
+
+# what came down: ceiling tile, plaster and glass on the floor, under the holes and the cracked panes
+for (dx, cnt) in ((36, 30), (100, 18), (200, 30), (428, 30), (484, 18), (544, 26), (150, 14), (400, 14), (530, 20)):
+    _debris(dx + 6, FLOOR_Y + 5, 7, cnt)
+for _ in range(40):                                                     # glass, glinting
+    x, y = drnd.randrange(120, 600), drnd.randrange(FLOOR_Y + 1, FLOOR_Y + 14)
+    if not (MID0 - 10 < x < MID1 + 10):
+        px(x, y, (220, 230, 234))
+# a fallen ceiling panel lying flat, and papers drifted everywhere
+rect(96, FLOOR_Y + 9, 116, FLOOR_Y + 13, (196, 194, 186)); rect(96, FLOOR_Y + 13, 116, FLOOR_Y + 14, (120, 118, 112))
+rect(492, FLOOR_Y + 3, 508, FLOOR_Y + 6, (196, 194, 186)); rect(492, FLOOR_Y + 6, 508, FLOOR_Y + 7, (120, 118, 112))
+for _ in range(26):
+    x, y = drnd.randrange(8, W - 8), drnd.randrange(FLOOR_Y + 2, H - 4)
+    rect(x, y, x + drnd.randint(3, 6), y + 1, drnd.choice([(228, 224, 210), (214, 208, 170), (200, 206, 214)]))
+# a puddle under the worst leak, dark and flat
+for y in range(FLOOR_Y + 2, FLOOR_Y + 7):
+    w = 14 - abs(y - FLOOR_Y - 4) * 3
+    img[y, 86 - w:86 + w] = (img[y, 86 - w:86 + w] * np.array([0.62, 0.66, 0.7])).astype(np.int16)
+for _ in range(16):                                                     # grit and chips out on the near floor too
+    _debris(drnd.randrange(10, W - 10), drnd.randrange(FLOOR_Y + 14, H - 14), 4, 5)
 out = np.clip(img * 0.92 * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)   # "normal for now"
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
 dest = ROOT / "assets" / "gssm" / "bg_rotunda.png"
