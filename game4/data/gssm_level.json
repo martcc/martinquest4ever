@@ -117,14 +117,13 @@
 				{"id": "vishnu_find", "kind": "trigger", "x": 2020, "story": "vishnu_find", "unless": "west_hall/vishnu_seen", "_note": "100 px before Vishnu, before his E prompt shows (USE_DISTANCE 80): the finding talk and sad music (sac_story.gd)"},
 				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "flies_quiet_until": "west_hall/vishnu_done", "story": "vishnu_body"},
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
+				{"id": "pile_talk", "kind": "trigger", "x": 2950, "story": "office_pile", "unless": "west_hall/pile_talk", "_note": "a little before the office door, with the first body just in the torchlight: Sanjeev sees it, they walk up to the pile and talk (sac_story.gd)"},
 				{"id": "office_door", "kind": "door", "x": 2968, "label": "OFFICE", "to": "side_office:door"},
 				{"id": "pile", "kind": "inspect", "x": 3688, "label": "ANOTHER PILE",
 					"lines": [["player", "Another pile of bodies, right in the middle of the main office."]],
 					"check": {"skill": "investigation", "dc": 13,
 						"pass": [["player", "Something white is caught in the pile. A torn piece of a lab coat."], ["player", "[PLACEHOLDER hint that Martin did this. Still open in the story outline.]"]],
 						"fail": [["player", "Just bodies. I don't want to dig through that."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 3788, "label": "FRONT DOORS",
-					"lines": [["player", "The courtyard doors. The pile outside is holding them shut."]]},
 				{"id": "east_door", "kind": "door", "x": 5172, "edge": "right", "seamless": true, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
 			]
 		},
