@@ -1186,130 +1186,156 @@ def blue_room_west():
                 n = (((x // 3) * 92821) ^ ((y // 2) * 68917)) % 97 / 97.0
                 c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (110, 106, 100), k * (0.9 + 0.15 * n)))
 
-    # ---- the left end wall, seen in perspective like the room's corner: it faces the way you walk.
-    # On it, the far side (by the corner) is the doorway to the stairs, the near side the door to the
-    # offices; both choked with rubble, and the whole left end heaped and the ceiling down over it.
-    XC = 58                                                       # the corner where it meets the back wall
-    top_y = lambda x: CEIL + 5 - (XC - x) * 0.5                   # its top edge rises toward us
-    bot_y = lambda x: FLOOR_Y + (XC - x) * 0.8                    # its foot drops toward us
+    # ---- the left end of the room, in one-point perspective (vanishing point VX, VY): the end wall faces
+    # the way you walk; the stairwell is a block that juts out of it by the corner (its own wall facing
+    # the room holds the doorway up the stairs, its front faces us); nearer, on the end wall, the wooden
+    # double doors to the offices. Both choked with rubble, the ceiling down over the left end.
+    VX, VY = 128.0, 56.0
+    BF, BC = float(FLOOR_Y), float(CEIL + 5)                       # floor and ceiling on the back-wall plane
+    EX, SX1, S1 = 58.0, 66.0, 1.38                                # end wall plane; stairwell face plane; its front depth
+    P = lambda px, py, s: (VX + (px - VX) * s, VY + (py - VY) * s)
+    def on_x_plane(X0, x, y):                                     # pixel -> (depth s, back-plane height)
+        s = (x - VX) / (X0 - VX)
+        return s, VY + (y - VY) / s
+    def foot_y(x):                                                # floor line along whatever stands at x
+        xf = P(EX, BF, S1)[0]
+        xs = P(SX1, BF, S1)[0]
+        if x < xf:
+            return P(0, BF, (VX - x) / (VX - EX))[1]
+        if x < xs:
+            return P(0, BF, S1)[1]
+        return P(0, BF, (VX - x) / (VX - SX1))[1]
+    def noise(x, y):
+        return (((x // 2) * 92821) ^ ((y // 3) * 68917)) % 97 / 97.0
 
-    def uv(x, y):                                                 # depth (0 corner .. 1 at x 0), height (0 floor .. 1 top)
-        return (XC - x) / XC, (bot_y(x) - y) / max(1.0, bot_y(x) - top_y(x))
-
-    END, END_D = (118, 144, 170), (100, 124, 150)
-    for x in range(0, XC):
+    END, SIDE, FRONT = (118, 144, 170), (104, 128, 154), (164, 188, 208)
+    XF0, XF1 = P(EX, 0, S1)[0], P(SX1, 0, S1)[0]                  # the stairwell's front face, screen x
+    # 1. the end wall, nearer than the stairwell
+    for x in range(0, int(XF0) + 1):
+        s, _ = on_x_plane(EX, x, 0)
         for y in range(0, H):
-            u, h = uv(x, y)
-            if 0 <= h <= 1:
-                n = (((x // 2) * 92821) ^ ((y // 3) * 68917)) % 97 / 97.0
-                c.px(x, y, _shade(END, 0.95 + 0.07 * n - 0.06 * u))
-            elif h < 0:
-                pass                                              # floor: already terrazzo
-            else:
-                c.px(x, y, _shade((126, 150, 172), 0.9))          # the bulkhead coming toward us
-        # its baseboard, following the foot
-        for k in range(4):
-            c.px(x, int(bot_y(x)) - 1 - k * (1 + 0.6 * (XC - x) / XC), (32, 40, 86))
-    c.line(XC, CEIL + 5, XC, FLOOR_Y, (100, 122, 146))            # the corner line
-    for x in range(0, XC):                                        # where it meets the ceiling: a hard line
-        c.px(x, int(top_y(x)), (90, 110, 130))
-        c.px(x, int(top_y(x)) - 1, (150, 172, 192))
-    c.shade(0, 0, XC // 2, H, 0.93)                               # the near half a little darker
-    for x in range(0, XC):                                        # the floor's dark border runs along its foot
-        b = int(bot_y(x))
-        c.rect(x, b, x + 1, b + 5, (64, 70, 90))
-
-    def opening(u0, u1, h1, fill):
-        """Cut a doorway into the end wall between depths u0..u1, up to height h1; fill(x, y, u, h)."""
-        for x in range(0, XC):
-            for y in range(0, H):
-                u, h = uv(x, y)
-                if u0 <= u <= u1 and 0 <= h <= h1:
-                    fill(x, y, (u - u0) / (u1 - u0), h / h1)
-
-    # the stair doorway (far side): inside, steps climbing away into the dark, each heaped with rubble
-    def stairs_fill(x, y, a, b):
-        step = int(b * 9)
-        lit = 0.75 - 0.35 * a
-        if (b * 9) % 1 < 0.22:
-            col = (200, 200, 194)                                 # a nosing, still showing
-        elif (b * 9) % 1 < 0.5:
-            col = (110, 116, 128)                                 # riser
+            _, py = on_x_plane(EX, x, y)
+            if BC <= py <= BF:
+                c.px(x, y, _shade(END, 0.93 + 0.07 * noise(x, y) - 0.05 * (s - 1)))
+            elif py < BC:
+                c.px(x, y, _shade((126, 150, 172), 0.88))           # the bulkhead coming toward us
+    # 2. the stairwell's front face (flat to us) and its side facing the room
+    y_top, y_bot = P(0, BC, S1)[1], P(0, BF, S1)[1]
+    for x in range(int(XF0), int(XF1) + 1):
+        for y in range(max(0, int(y_top)), min(H, int(y_bot))):
+            c.px(x, y, _shade(FRONT, 0.94 + 0.07 * noise(x, y)))
+    for x in range(int(XF1), int(SX1) + 1):
+        for y in range(0, H):
+            s, py = on_x_plane(SX1, x, y)
+            if 1.0 <= s <= S1 and BC <= py <= BF:
+                c.px(x, y, _shade(SIDE, 0.92 + 0.07 * noise(x, y)))
+    c.line(int(XF0), int(y_top), int(XF0), int(y_bot), (96, 118, 142))       # its edges
+    c.line(int(XF1), int(y_top), int(XF1), int(y_bot), (176, 198, 216))
+    for x in range(0, int(SX1) + 1):                              # the ceiling line and the baseboard all along
+        if x < XF0:
+            s = (VX - x) / (VX - EX)
+        elif x < XF1:
+            s = S1
         else:
-            col = r.choice([(150, 146, 136), (128, 124, 116), (110, 100, 88), (96, 92, 86)])   # rubble on the tread
-        if b > 0.82:
-            col = (40, 40, 44)                                    # up there it's dark
-        c.px(x, y, _shade(col, lit))
-    opening(0.08, 0.36, 0.62, stairs_fill)
-    for x in range(0, XC):                                        # its casing and the bent rail inside
-        for y in range(0, H):
-            u, h = uv(x, y)
-            if (abs(u - 0.08) < 0.02 or abs(u - 0.36) < 0.02) and h <= 0.64 or (0.08 <= u <= 0.36 and abs(h - 0.63) < 0.015):
-                c.px(x, y, (196, 200, 204))
-            if 0.1 <= u <= 0.34 and abs(h - (0.22 + 0.36 * (0.34 - u) / 0.24)) < 0.01:
-                c.px(x, y, (150, 156, 162))                       # handrail going up with the steps
+            s = (VX - x) / (VX - SX1)
+        c.px(x, int(P(0, BC, s)[1]), (90, 110, 130))
+        fy = int(P(0, BF, s)[1])
+        c.rect(x, fy - int(3 * s), x + 1, fy, (32, 40, 86))
+        c.rect(x, fy, x + 1, fy + 2, (64, 70, 90))
 
-    # the office door (near side): plain wood, frame twisted, buried most of the way up
-    def door_fill(x, y, a, b):
-        col = (150, 108, 64)
-        if 0.18 < a < 0.42 and 0.55 < b < 0.86:
-            col = (40, 44, 52)                                    # its narrow window
-        if 0.62 < a < 0.9 and 0.88 < b < 0.95:
-            col = (200, 196, 180)                                 # blank name plate
-        if a > 0.9:
-            col = (120, 84, 50)
-        c.px(x, y, _shade(col, 0.9))
-    opening(0.5, 0.8, 0.56, door_fill)
-    for x in range(0, XC):
+    # 3. the doorway up the stairs, in the stairwell's side: steps climbing away, every tread heaped
+    SA, SB, SH = 1.04, 1.32, 50.0                                  # depths, height (back-plane px)
+    for x in range(int(XF1), int(SX1) + 1):
         for y in range(0, H):
-            u, h = uv(x, y)
-            if (abs(u - 0.5) < 0.018 or abs(u - 0.8) < 0.018) and h <= 0.58 or (0.5 <= u <= 0.8 and abs(h - 0.57) < 0.012):
-                c.px(x, y, (110, 76, 46))                         # wood frame
+            s, py = on_x_plane(SX1, x, y)
+            if not (SA <= s <= SB and BF - SH <= py <= BF):
+                continue
+            a, b = (s - SA) / (SB - SA), (BF - py) / SH
+            f = (b * 7 + a * 2) % 1
+            if b * 7 + a * 2 > 6.2:
+                col = (34, 34, 38)                                  # up there it's dark
+            elif f < 0.2:
+                col = (200, 200, 194)                               # a nosing
+            elif f < 0.45:
+                col = (104, 110, 122)                               # riser
+            else:
+                col = r.choice([(150, 146, 136), (128, 124, 116), (110, 100, 88), (96, 92, 86)])
+            c.px(x, y, _shade(col, 0.8 - 0.25 * a))
+            if abs(b - (0.2 + 0.7 * (1 - a))) < 0.03 and a > 0.1:
+                c.px(x, y, (150, 156, 162))                         # the rail going up
+            if abs(s - SA) < 0.012 or abs(s - SB) < 0.012 or abs(py - (BF - SH)) < 1.2:
+                c.px(x, y, (196, 200, 204))                         # casing
 
-    # the ceiling came down over the left end
-    for x in range(30, XC + 12):                                  # (only the back half: the slanted
-        bottom = int(top_y(min(x, XC)) + 6 + 4 * np.sin(x * 0.5) + max(0, x - 30) * 0.3)   # top edge shows in front)
+    # 4. the offices: wooden double doors on the end wall, nearer than the stairwell
+    OA, OB, OH = 1.48, 1.8, 46.0
+    for x in range(0, int(XF0) + 1):
+        for y in range(0, H):
+            s, py = on_x_plane(EX, x, y)
+            if not (OA - 0.03 <= s <= OB + 0.03 and BF - OH - 3 <= py <= BF):
+                continue
+            if not (OA <= s <= OB and py >= BF - OH):
+                c.px(x, y, (104, 72, 44)); continue                 # the frame
+            a, b = (s - OA) / (OB - OA), (BF - py) / OH
+            col = (150, 106, 62) if a < 0.5 else (140, 98, 58)
+            if abs(a - 0.5) < 0.03:
+                col = (70, 46, 28)                                  # the meeting stiles
+            for w0 in (0.12, 0.62):                                 # a narrow window in each leaf
+                if w0 < a < w0 + 0.16 and 0.55 < b < 0.86:
+                    col = (40, 44, 52)
+            if (0.38 < a < 0.46 or 0.54 < a < 0.62) and 0.45 < b < 0.5:
+                col = (190, 186, 176)                               # pull handles
+            if noise(x * 3, y * 5) > 0.9:
+                col = _shade(col, 0.75)                             # warped, stained wood
+            c.px(x, y, _shade(col, 0.92 - 0.1 * (s - 1)))
+
+    # 5. the ceiling came down over the left end
+    for x in range(0, int(SX1) + 14):
+        s = max(1.0, (VX - x) / (VX - EX))
+        bottom = int(P(0, BC, s)[1] + 5 + 4 * np.sin(x * 0.5) + max(0, x - 20) * 0.22)
         for y in range(0, max(0, bottom)):
-            n = (((x // 3) * 92821) ^ ((y // 2) * 68917)) % 97 / 97.0
+            n = noise(x * 2, y)
             c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (104, 100, 96), 0.72 * (0.9 + 0.15 * n)))
-    pieces(10, 30, XC + 12, lambda x: 0, 26, ["tile", "tile", "concrete", "wall", "band"], 0.8)
-    for i in range(4):                                            # ceiling grid and wires hanging down
-        c.line(40 + i * 5, CEIL + 4, 52 + i * 6, CEIL + 14 + i * 3, (150, 152, 152))
-    c.line(66, CEIL + 4, 68, 34, (30, 30, 30))
-    c.line(68, 34, 65, 40, (30, 30, 30))
-    # rubble heaped along the end wall's foot: up the office door to its window, into the stair doorway
-    def heap_top(x):                                              # as a share of the wall's height there
-        u = min(1.0, (XC - x) / XC)
-        base, top = bot_y(min(x, XC)), top_y(min(x, XC))
-        frac = 0.34 * np.clip(1 - abs(u - 0.68) / 0.3, 0, 1) ** 0.6 + 0.14 * np.clip(1 - abs(u - 0.22) / 0.12, 0, 1)
-        if x >= XC:
-            frac = 0.12 * np.clip(1 - (x - XC) / 10, 0, 1)
-        return int(base - frac * (base - top) + 2 * np.sin(x * 0.8))
-    for x in range(0, XC + 10):                                   # the heap sits against the wall: from its
-        lo = int(bot_y(min(x, XC))) + 5                            # top down to a little in front of the foot
+    pieces(10, 0, int(SX1) + 14, lambda x: 0, 22, ["tile", "tile", "concrete", "wall", "band"], 0.8)
+    for i in range(4):
+        c.line(60 + i * 4, CEIL + 4, 70 + i * 5, CEIL + 12 + i * 3, (150, 152, 152))
+    c.line(76, CEIL + 4, 78, 36, (30, 30, 30))
+    c.line(78, 36, 75, 42, (30, 30, 30))
+
+    # 6. rubble heaped along the foot of it all: up the office doors to their windows, into the stair door
+    def heap_top(x):
+        fy = foot_y(min(x, SX1))
+        if x < XF0:                                               # against the office doors
+            s = (VX - x) / (VX - EX)
+            hgt = 30 * s * np.clip(1 - abs(s - 1.66) / 0.3, 0, 1) ** 0.6 + 6
+        elif x < XF1:
+            hgt = 12
+        elif x <= SX1:                                            # in the stair doorway
+            s = (VX - x) / (VX - SX1)
+            hgt = 16 * np.clip(1 - abs(s - 1.2) / 0.16, 0, 1) ** 0.7 + 4
+        else:
+            hgt = 5 * max(0.0, 1 - (x - SX1) / 10)
+        return int(fy - hgt + 2 * np.sin(x * 0.8))
+    for x in range(0, int(SX1) + 10):
+        lo = int(foot_y(min(x, SX1))) + 5
         for y in range(max(0, heap_top(x)), min(H, lo)):
-            n = (((x // 3) * 92821) ^ ((y // 2) * 68917)) % 97 / 97.0
+            n = noise(x * 2, y)
             c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (110, 106, 100), 0.8 * (0.9 + 0.15 * n)))
-    hk = lambda x, y: heap_top(x) <= y <= bot_y(min(x, XC)) + 5
+    hk = lambda x, y: heap_top(x) <= y <= foot_y(min(x, SX1)) + 5
     pts = []
-    for _ in range(24):
+    for _ in range(26):
         for _ in range(40):
-            x, y = r.uniform(0, XC + 10), r.uniform(0, H)
+            x, y = r.uniform(0, SX1 + 8), r.uniform(0, H)
             if hk(int(x), int(y)):
                 break
         pts.append((y, x))
     for y, x in sorted(pts):
-        slab(c, x, y, r.randint(8, 16), r.randint(4, 8), r.uniform(-0.6, 0.6),
+        slab(c, x, y, r.randint(7, 15), r.randint(4, 8), r.uniform(-0.6, 0.6),
              r.choice(["tile", "concrete", "wall", "wall", "band", "brick", "desk"]), 0.85, hk)
-    for x in range(0, XC):                                        # the foot line, plain where the heap leaves it
-        b = int(bot_y(x))
-        if heap_top(x) > b - 2:
-            c.rect(x, b - 3, x + 1, b, (32, 40, 86))
-    for t in range(0, 26):                                        # a fallen joist across the office door
-        x, y = 6 + t, 84 + int(t * 0.45)
+    for t in range(0, 22):                                        # a fallen joist across the office doors
+        x, y = 4 + t, 96 + int(t * 0.5)
         c.rect(x, y, x + 1, y + 3, (110, 80, 50) if t % 7 else (70, 50, 30))
-    # the back wall between the corner and the blue doors: cracked, stained
-    x, y = XC + 8, CEIL + 8
+    # the back wall between the stairwell and the blue doors: cracked, stained
+    x, y = int(SX1) + 6, CEIL + 8
     while y < FLOOR_Y - 10:
         c.px(x, y, (100, 120, 140)); y += 1; x += r.choice([0, 1, 1, -1])
 
