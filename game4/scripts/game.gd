@@ -41,6 +41,9 @@ var player_character := "joseph"
 var test_start := ""
 ## True when the dev autopilot is driving (turns on story logging).
 var autopilot := false
+## While a named save from the F9 menu is loaded, the game keeps saving here instead of
+## save.cfg, so loading one never touches the real save. Empty: the normal save.
+var save_override := ""
 
 var _fade_layer: CanvasLayer
 var _fade: ColorRect
@@ -269,7 +272,9 @@ func wipe_save() -> void:
 
 
 func save_path() -> String:
-	return AUTOPILOT_SAVE_PATH if autopilot else SAVE_PATH
+	if autopilot:
+		return AUTOPILOT_SAVE_PATH
+	return save_override if save_override != "" else SAVE_PATH
 
 
 ## The checkpoint: a copy of the save made each time the player enters a room. After a lost
