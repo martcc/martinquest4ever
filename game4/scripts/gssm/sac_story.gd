@@ -2470,8 +2470,16 @@ func _after_ambush(who: String) -> void:
 	lead.sprite.frame = 1
 	await get_tree().create_timer(0.4).timeout
 	await lead.get_up()
-	# the sack: everything they took, back
+	# the sack: the others step aside (out past it, on the right) so the leader can be seen going to it
+	var aside := 0
+	for f: PartyMember in level.followers:
+		f.scripted = true
+		_walk_to(f, sack.position.x + 190.0 + 85.0 * aside)
+		aside += 1
+	await get_tree().create_timer(0.5).timeout
 	await _walk_to(lead, sack.position.x + 30.0)
+	for f: PartyMember in level.followers:
+		f.face(-1)
 	lead.face(-1)
 	await get_tree().create_timer(0.3).timeout
 	sack.queue_free()
@@ -2491,21 +2499,31 @@ func _after_ambush(who: String) -> void:
 	])
 	# a swarm, from the left
 	var focus := Node2D.new()
-	focus.position = Vector2(lead.position.x - 170.0, level.GROUND_Y)
+	focus.position = Vector2(lead.position.x - 260.0, level.GROUND_Y)
 	level.add_child(focus)
 	level.cam_focus = focus
 	var swarm: Array = []
 	var run_in := create_tween().set_parallel()
+	# a gap is left between them and the party; every other one drops in from above, the rest run in
 	for i in 14:
 		var g: AnimatedSprite2D = level.make_actor("goblin")
-		g.play(&"walk")
-		g.speed_scale = randf_range(0.9, 1.2)
-		var to := lead.position.x - 170.0 - 34.0 * i + randf_range(-10.0, 10.0)
-		g.position = Vector2(to - 760.0, level.GROUND_Y + float(i % 3) * 3.0)
+		var to: float = lead.position.x - 280.0 - 34.0 * i + randf_range(-10.0, 10.0)
+		var y: float = level.GROUND_Y + float(i % 3) * 3.0
 		level._party.add_child(g)
 		swarm.append(g)
-		run_in.tween_property(g, "position:x", to, 760.0 / 430.0).set_delay(i * 0.07)
-		run_in.tween_callback(g.play.bind(&"idle")).set_delay(i * 0.07 + 760.0 / 430.0)
+		if i % 2 == 1:
+			g.play(&"idle")
+			g.position = Vector2(to, y - 600.0)
+			var d := 0.25 + i * 0.09
+			run_in.tween_property(g, "position:y", y, 0.32).set_delay(d).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+			run_in.tween_callback(_dust.bind(Vector2(to, level.GROUND_Y))).set_delay(d + 0.32)
+			run_in.tween_callback(level.shake.bind(0.12, 2.0)).set_delay(d + 0.32)
+		else:
+			g.play(&"walk")
+			g.speed_scale = randf_range(0.9, 1.2)
+			g.position = Vector2(to - 760.0, y)
+			run_in.tween_property(g, "position:x", to, 760.0 / 430.0).set_delay(i * 0.07)
+			run_in.tween_callback(g.play.bind(&"idle")).set_delay(i * 0.07 + 760.0 / 430.0)
 	await run_in.finished
 	await get_tree().create_timer(0.5).timeout
 	await level.say_lines([
@@ -2548,7 +2566,7 @@ func _after_ambush(who: String) -> void:
 	mom.play(&"walk")
 	level._party.add_child(mom)
 	level.npcs["mother"] = mom
-	var stop_x := lead.position.x - 150.0
+	var stop_x := lead.position.x - 380.0   # a good way off: the charge closes it
 	var walk := create_tween()
 	walk.tween_property(mom, "position:x", stop_x, (stop_x - mom.position.x) / 150.0)
 	await walk.finished
@@ -2570,6 +2588,8 @@ func _after_ambush(who: String) -> void:
 	await charge.finished
 	level.cam_focus = null
 	focus.queue_free()
+	for f: PartyMember in level.followers:
+		f.scripted = false
 	await level.start_battle_spec({"id": "mother", "battle": "mother_goblin"})
 	level._begin()
 	_hold(true)
