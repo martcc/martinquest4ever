@@ -307,8 +307,26 @@
 				{"id": "door_3", "kind": "blocked", "x": 1280, "label": "CLASSROOM",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. A beam crushed the door frame, it won't open.]"]]},
 				{"id": "bunn_door", "kind": "door", "x": 1696, "label": "MRS. BUNN", "to": "bunn_room:door"},
-				{"id": "stairs", "kind": "stairs", "x": 2128, "label": "STAIRS UP",
-					"lines": [["player", "[PLACEHOLDER: Martin's line. The stairs up to the next floor.]"]]}
+				{"id": "stairs", "kind": "door", "x": 2128, "label": "STAIRS UP", "verb": "GO UP THE", "to": "monkey_jungle:stairs"}
+			]
+		},
+		"monkey_jungle": {
+			"name": "THE JUNGLE", "width": 2688, "map": [0.66, 0.3],
+			"_about": "Dr. Monkey's floor, up the teacher hallway's stairs (tools/build_monkey_jungle.py), from Martin's D&D map (assets/gssm/source/monkey_refs/monkey_dungeon_map.png) turned on its side: jungle walled in by brambles. Left to right: the top of the stairs (back down), the rock, a tree, the liquor crate, a tree, the KFC sign and buckets in a bush, a tree, the banana pile, the river, the crashed car in the bushes at the far end. The lines are drafts for Martin to rewrite.",
+			"things": [
+				{"id": "stairs", "kind": "door", "x": 136, "label": "STAIRS", "verb": "GO DOWN THE", "to": "teacher_hall:stairs"},
+				{"id": "rock", "kind": "inspect", "x": 304, "label": "ROCK",
+					"lines": [["player", "A boulder. On the second floor. Of a school."]]},
+				{"id": "crate", "kind": "inspect", "x": 724, "label": "CRATE",
+					"lines": [["player", "A crate of liquor. Most of the bottles are empty."], ["ben", "Somebody's been partying up here."]]},
+				{"id": "kfc", "kind": "inspect", "x": 1224, "label": "KFC SIGN",
+					"lines": [["player", "A KFC sign, stuck in a bush. And buckets of chicken."], ["sanjeev", "Where did he even get KFC?"]]},
+				{"id": "bananas", "kind": "inspect", "x": 1784, "label": "BANANAS",
+					"lines": [["player", "That's a lot of bananas."], ["joseph", "We're close. He's close."]]},
+				{"id": "river", "kind": "inspect", "x": 2224, "label": "RIVER",
+					"lines": [["player", "There's a river running through the classroom."]]},
+				{"id": "car", "kind": "inspect", "x": 2440, "label": "CAR",
+					"lines": [["player", "A car. Crashed. Up here. How?"]]}
 			]
 		},
 		"bunn_room": {
