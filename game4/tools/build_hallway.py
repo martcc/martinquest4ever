@@ -158,7 +158,7 @@ def cafeteria():
             rect(tx, ty, tx + 20, ty + 2, (150, 154, 158))
             rect(tx + 2, ty + 2, tx + 3, ty + 10, (40, 40, 44))
             rect(tx + 17, ty + 2, tx + 18, ty + 10, (40, 40, 44))
-            for cx in (tx - 4, tx + 22):
+            for cx in (tx + 22,):                                      # (the left chair removed, Martin)
                 rect(cx, ty - 4, cx + 2, ty + 10, (28, 28, 32))
                 rect(cx, ty + 3, cx + 5, ty + 4, (28, 28, 32))
     rect(x0 - 1, CAF_TOP - 3, x1 + 1, CAF_TOP, (84, 84, 88))           # the opening's frame
