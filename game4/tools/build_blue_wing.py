@@ -1079,10 +1079,31 @@ def blue_room():
         x, y = r.randrange(W), r.randrange(FLOOR_Y, FLOOR_Y + 6)
         c.px(x, y, (92, 96, 110))
     c.rect(0, FLOOR_Y + 6, W, FLOOR_Y + 7, (110, 110, 112))
-    for y in range(FLOOR_Y + 1, FLOOR_Y + 12):                             # the mat in front of the doors
-        k = (y - FLOOR_Y) * 0.6
-        c.rect(244 - k, y, 304 - k, y + 1, (40, 70, 150))
-    c.rect(256, FLOOR_Y + 4, 274, FLOOR_Y + 7, (80, 110, 180))
+    # the entrance mat, square under the doors: a rubber border, ribbed navy pile, worn grey down the
+    # middle where everyone walked, grit in it, the near left corner curled up
+    MT, MB = FLOOR_Y + 1, FLOOR_Y + 15
+    for y in range(MT, MB):
+        t = (y - MT) / (MB - MT)
+        x0, x1 = round(254 - 3 * t), round(316 + 3 * t)          # a touch wider at the front: perspective
+        for x in range(x0, x1):
+            u = (x - x0) / (x1 - x0)
+            if y in (MT, MB - 1) or x in (x0, x1 - 1):
+                col = (30, 32, 40)                                  # rubber edge
+            elif y in (MT + 1, MB - 2) or x in (x0 + 1, x1 - 2):
+                col = (24, 40, 92)
+            else:
+                rib = (x - x0) % 3 == 0
+                col = (34, 56, 120) if rib else (44, 70, 146)
+                wear = np.exp(-((u - 0.5) / 0.18) ** 2) * (0.55 + 0.3 * t)
+                col = tuple(int(v * (1 - wear) + g * wear) for v, g in zip(col, (88, 92, 104)))
+            c.px(x, y, col)
+        c.px(x1, y, (150, 148, 140))                                # a sliver of shadow under the right edge
+    for _ in range(40):                                             # grit and dried mud tracked in
+        x, y = r.randint(258, 312), r.randint(MT + 2, MB - 3)
+        c.px(x, y, r.choice([(62, 60, 64), (78, 72, 66), (54, 56, 70)]))
+    for k in range(4):                                              # the curled corner
+        c.rect(251 + k, MB - 4 + k, 256, MB - 3 + k, (24, 40, 92) if k else (60, 84, 150))
+    c.rect(251, MB, 258, MB + 1, (150, 148, 140))
     x, y = 0, 140                                                          # the long crack across the floor
     while x < W:
         c.px(x, y, (176, 172, 164))
