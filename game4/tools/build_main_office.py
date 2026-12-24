@@ -136,17 +136,17 @@ def elevator_window(x0, x1, door_side=1):
     """A big window in steel frames onto a small lobby: one dorm elevator, and the stair door."""
     top = 27                                                           # level with the back hallway's glass cage
     rect(x0, top, x1, FLOOR_Y, BLOND)
-    ix0, ix1, iy0, iy1 = x0 + 3, x1 - 3, top + 3, FLOOR_Y - 18        # sill level with the cage's steel base
+    ix0, ix1, iy0, iy1 = x0 + 3, x1 - 3, top + 3, FLOOR_Y - 2         # glass nearly to the floor, so the rooms' floor meets the door bottoms
     rect(ix0, iy0, ix1, iy1, (196, 192, 176))                          # the elevator lobby's back wall
-    rect(ix0, iy1 - 6, ix1, iy1, (150, 146, 136))                      # its floor
+    rect(ix0, iy1 - 5, ix1, iy1, (150, 146, 136))                      # its floor
     # one big elevator on the inner side (toward the middle), the stair door right beside it on the outer side
     cs, ce = ix0, ix1
     EW, SW = 36, 34
     ex = ce - EW - 8 if door_side > 0 else cs + 4
     et = iy0 + 3
-    rect(ex - 3, et, ex + EW + 3, iy1 - 6, (120, 120, 118))            # the elevator's steel surround
-    rect(ex, et + 3, ex + EW, iy1 - 6, (170, 174, 176))                # its doors
-    rect(ex + EW // 2 - 1, et + 3, ex + EW // 2 + 1, iy1 - 6, (110, 112, 114))
+    rect(ex - 3, et, ex + EW + 3, iy1 - 5, (120, 120, 118))            # the elevator's steel surround
+    rect(ex, et + 3, ex + EW, iy1 - 5, (170, 174, 176))                # its doors
+    rect(ex + EW // 2 - 1, et + 3, ex + EW // 2 + 1, iy1 - 5, (110, 112, 114))
     for k in range(0, EW, 6):                                          # brushed-steel streaks
         rect(ex + k + 2, et + 5, ex + k + 3, iy1 - 8, (186, 190, 192))
     rect(ex + 3, et + 4, ex + 4, iy1 - 7, (200, 204, 206))
@@ -157,16 +157,16 @@ def elevator_window(x0, x1, door_side=1):
     px(bx + 2, et + 25, (230, 230, 220)); px(bx + 2, et + 29, (230, 230, 220))
     sx0 = ex - SW - 22 if door_side > 0 else ex + EW + 12              # the stair door, close by on the outer side
     sx1 = sx0 + SW
-    rect(sx0 - 3, et, sx1 + 3, iy1 - 6, (110, 112, 116))               # its steel frame
-    rect(sx0, et + 3, sx1, iy1 - 6, (52, 54, 58))                      # the dark stairwell beyond
+    rect(sx0 - 3, et, sx1 + 3, iy1 - 5, (110, 112, 116))               # its steel frame
+    rect(sx0, et + 3, sx1, iy1 - 5, (52, 54, 58))                      # the dark stairwell beyond
     nst = 12
     for k in range(nst):                                               # stairs climbing away in there
-        sy = iy1 - 9 - k * 4
+        sy = iy1 - 8 - k * 4
         rect(sx0 + 2 + k * 2, sy, sx1, sy + 1, (100, 102, 106))
         rect(sx0 + 2 + k * 2, sy + 1, sx0 + 4 + k * 2, sy + 4, (76, 78, 82))
-    line(sx0 + 3, iy1 - 14, sx1 - 2, et + 10, (150, 152, 156))         # handrail
-    line(sx0 + 3, iy1 - 15, sx0 + 3, iy1 - 8, (150, 152, 156))
-    rect(sx1, et + 3, sx1 + 10, iy1 - 6, (150, 154, 158))              # the door, swung open toward us
+    line(sx0 + 3, iy1 - 13, sx1 - 2, et + 10, (150, 152, 156))         # handrail
+    line(sx0 + 3, iy1 - 14, sx0 + 3, iy1 - 7, (150, 152, 156))
+    rect(sx1, et + 3, sx1 + 10, iy1 - 5, (150, 154, 158))              # the door, swung open toward us
     rect(sx1 + 2, et + 8, sx1 + 7, et + 24, (200, 210, 214))           # its little wired window
     rect(sx1 + 7, et + 34, sx1 + 10, et + 36, (90, 92, 96))            # push bar
     bays = max(2, (x1 - x0) // 28)
@@ -231,9 +231,9 @@ for y in range(OY0, FLOOR_Y):
             k = 1.0 - 0.35 * t
             fr = (y - top) / max(1, bot - top)
             col = (186, 178, 152)                                      # the lobby behind the glass
-            if fr > 0.78:
+            if fr > 0.97:
                 col = (160, 162, 166)                                  # steel base panel
-            if fr < 0.06 or abs(fr - 0.78) < 0.02 or int(t * 100) % 9 == 0:
+            if fr < 0.06 or abs(fr - 0.97) < 0.02 or int(t * 100) % 9 == 0:
                 col = (150, 154, 160)                                  # steel frame / mullions
             if (x + y) % 11 == 0 and 0.1 < fr < 0.7:
                 col = (226, 226, 220)                                  # glass sheen
