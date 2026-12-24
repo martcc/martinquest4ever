@@ -6,6 +6,8 @@ shader_type canvas_item;
 
 uniform vec4 lights[6];     // xy = world position, z = radius (0 = off)
 uniform float flash = 0.0;
+// reveal: the other way round, for a torchlit layer (bg_west_hall_lit.png) shown only inside the light
+uniform bool reveal = false;
 
 varying vec2 world;
 
@@ -24,6 +26,6 @@ void fragment() {
 		}
 	}
 	k = floor(k * 12.0 + 0.5) / 12.0;
-	c.a *= k * (1.0 - flash);
+	c.a *= reveal ? max(1.0 - k, flash) : k * (1.0 - flash);
 	COLOR = c;
 }
