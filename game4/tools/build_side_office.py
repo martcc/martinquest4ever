@@ -128,7 +128,7 @@ for x in (210, 238):                                                   # the ste
 for x in range(211, 240):
     px(x, wy(x, 43), (112, 116, 122)); px(x, wy(x, 43) + 1, (90, 94, 100))
 
-# ------------------------------------------------------------------ the desk: a steel office desk, its monitor, the keyboard
+# ------------------------------------------------------------------ the desk: a steel office desk, bare but for some papers (no computer, Martin)
 DX0, DX1, DT, DF, DB = 106, 172, 80, 86, 106                           # front face x, top back/front y, foot y
 for y in range(DT, DF):                                                # its top, seen from a little above
     t = (y - DT) / (DF - DT)
@@ -145,13 +145,6 @@ rect(DX0, DB - 1, DX1, DB, (84, 86, 90))
 rect(DX0 - 1, DB, DX1 + 1, DB + 2, (150, 150, 146))                    # its shadow on the tile
 for x in range(DX0 - 1, DX1 + 1):
     px(x, DB + 2, (176, 176, 172))
-rect(122, 62, 150, 82, (44, 44, 48))                                   # the monitor, a dead CRT
-rect(124, 64, 148, 79, (58, 62, 70))
-rect(126, 66, 136, 67, (80, 86, 96))                                   # a dull glint
-rect(132, 82, 140, 84, (44, 44, 48))
-rect(118, 84, 154, 86, (70, 70, 74))                                   # the keyboard
-for x in range(119, 153, 2):
-    px(x, 84, (96, 96, 100))
 rect(156, 82, 168, 85, (226, 222, 210))                                # papers, spattered
 for x, y in ((158, 83), (163, 82), (166, 84)):
     px(x, y, (120, 16, 18))
@@ -283,7 +276,9 @@ for _ in range(120):
         px(x, y, rnd.choice([(170, 168, 162), (140, 138, 132)]))
 
 out = np.clip(img * 0.92 * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)
-q = np.array(Image.fromarray(out, "RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"))
+_nob = out.copy()                                                      # the palette is picked without the blood,
+_nob[_blood] = np.clip(_pre_blood[_blood] * 0.92, 0, 255).astype(np.uint8)   # so dark greys never turn red
+q = np.array(Image.fromarray(_nob, "RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"))
 q[_blood] = out[_blood]
 im = Image.fromarray(q, "RGB")
 dest = ROOT / "assets" / "gssm" / "bg_side_office.png"
