@@ -134,7 +134,31 @@ const LINES := {
 		["sanjeev", "…"],
 		["ben", "I guess it was kinda stupid to let our guard down like that."],
 	],
-	"vishnu_body": [["player", "Vishnu is in here. Dead too."]],   # PLACEHOLDER: Martin to write
+	# Finding Vishnu: plays once, the first time the leader is right over him (or looks at him first).
+	"vishnu_find": [
+		["sanjeev", "No…"],
+		["sanjeev", "No no no no no no…"],
+		["ben", "Vishnu-"],
+		["joseph", "What happened, he was supposed to have escaped with everyone."],
+	],
+	# ...then the close-up cuts in and stays while they talk
+	"vishnu_closeup": [
+		["sanjeev", "His face is bashed in, I can barely recognize him."],
+		["sanjeev", "What is this?"],
+		["sanjeev", "Why are we here?"],
+		["sanjeev", "Oh god, Vishnu…"],
+		["ben", "His body had started metabolizing himself long before that injury."],
+		["ben", "If someone wanted to kill him, they wouldn’t have had to go this far."],
+		["ben", "Whoever did this, they bashed in his face to rub salt in the wound."],
+		["ben", "I would say it was to send a message- but there’s no one else here."],
+		["ben", "He did it because he could…"],
+		["joseph", "But his journal! They were planning an escape!"],
+		["ben", "I don’t know about everyone else, but at the very least Vishnu didn’t make it out."],
+		["sanjeev", "God rest your soul Vishnu."],
+		["sanjeev", "You chose to die standing over living on your knees."],
+	],
+	# looking at him again afterwards
+	"vishnu_body": [["player", "You were a real fighter, Vishnu."]],
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
 		["player", "There are loose pages all over from some sort of diary?"],
@@ -164,6 +188,9 @@ const PAGES_B := [
 
 const WHITEBOARD := preload("res://assets/gssm/closeup_whiteboard.png")
 const VISHNU_CLOSEUP := preload("res://assets/gssm/closeup_vishnu.png")
+## Plays while the party finds Vishnu: "What is Left" by Seka (CC0, opengameart.org/content/sad-scene-music-what-is-left).
+const SAD_MUSIC := preload("res://assets/audio/what_is_left.ogg")
+const SAD_MUSIC_DB := -12.0
 ## High suspense whine under the Vishnu close-up (same as under Dr. Sris).
 const UNEASY := preload("res://assets/sfx/uneasy.wav")
 const RUMBLE := preload("res://assets/sfx/rumble.wav")
@@ -233,6 +260,9 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["hall_dark"])
 		"vishnu_body":
 			await _vishnu_body()
+		"vishnu_find":
+			if not RPG.has_flag("west_hall/vishnu_seen"):
+				await _vishnu_find()
 		"office_door":
 			await _office_door()
 		"papers_a":
@@ -1338,24 +1368,30 @@ func _office_door() -> void:
 ## Vishnu, slumped against the hallway wall just before the caf: he never got out. His close-up
 ## cuts in like Dr. Sris's, with the whine under it and the sting the first time.
 func _vishnu_body() -> void:
-	var first := not RPG.has_flag("west_hall/vishnu_seen")
+	if not RPG.has_flag("west_hall/vishnu_seen"):
+		await _vishnu_find()
+		return
+	await level.say_lines(LINES["vishnu_body"])   # just the line, no close-up
+
+
+## The first time: Sanjeev breaks down and the sad music starts, a few words in the hallway, then the
+## close-up cuts in and stays through the rest of the talk. The music fades out after.
+func _vishnu_find() -> void:
 	RPG.set_flag("west_hall/vishnu_seen")
-	var whine := AudioStreamPlayer.new()
-	whine.stream = UNEASY
-	whine.volume_db = -6.0
-	add_child(whine)
-	whine.play()
-	if first:
-		var boom := AudioStreamPlayer.new()
-		boom.stream = REVEAL
-		boom.volume_db = -2.0
-		add_child(boom)
-		get_tree().create_timer(0.9).timeout.connect(boom.play)
-		boom.finished.connect(boom.queue_free)
-	await _closeup(VISHNU_CLOSEUP, LINES["vishnu_body"])
+	_hold(true)
+	var music := AudioStreamPlayer.new()
+	var track: AudioStreamOggVorbis = SAD_MUSIC.duplicate()
+	track.loop = true
+	music.stream = track
+	music.volume_db = SAD_MUSIC_DB
+	add_child(music)
+	music.play()
+	await level.say_lines(LINES["vishnu_find"])
+	await _closeup(VISHNU_CLOSEUP, LINES["vishnu_closeup"])
+	_hold(false)
 	var fade := create_tween()
-	fade.tween_property(whine, "volume_db", -60.0, 0.4)
-	fade.tween_callback(whine.queue_free)
+	fade.tween_property(music, "volume_db", -60.0, 3.0)
+	fade.tween_callback(music.queue_free)
 
 
 ## A picture cuts in over everything (like the Dr. Sris close-up), the lines play over it, cut back.
