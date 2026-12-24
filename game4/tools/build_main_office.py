@@ -128,20 +128,20 @@ def pilaster(x, w=9, y_top=CEIL):
     rect(x + w, y_top, x + w + 1, FLOOR_Y, (90, 42, 30))
 
 
-BLOND = (206, 190, 150)                                                # pale wood frames, as in the tour
-BLOND_D = (170, 152, 112)
+BLOND = (168, 172, 176)                                                # brushed steel frames (Martin: not wood)
+BLOND_D = (122, 126, 132)
 
 
 def elevator_window(x0, x1):
-    """A big window in pale wood frames onto a small lobby with the dorm elevators."""
+    """A big window in steel frames onto a small lobby: one dorm elevator, and the stair door."""
     top = CEIL + 26
     rect(x0, top, x1, FLOOR_Y, BLOND)
     ix0, ix1, iy0, iy1 = x0 + 3, x1 - 3, top + 3, FLOOR_Y - 12
     rect(ix0, iy0, ix1, iy1, (196, 192, 176))                          # the elevator lobby's back wall
     rect(ix0, iy1 - 6, ix1, iy1, (150, 146, 136))                      # its floor
-    n = 2
-    for k in range(n):                                                 # the elevators: steel doors
-        ex = ix0 + (ix1 - ix0) * (2 * k + 1) // (2 * n) - 9
+    # one elevator (left half) and the door to the stairs (right half), swung open on the stairwell
+    for k in (0,):
+        ex = ix0 + (ix1 - ix0) // 4 - 9
         rect(ex - 2, iy0 + 6, ex + 20, iy1 - 6, (120, 120, 118))
         rect(ex, iy0 + 8, ex + 18, iy1 - 6, (170, 174, 176))
         rect(ex + 8, iy0 + 8, ex + 10, iy1 - 6, (110, 112, 114))
@@ -149,6 +149,19 @@ def elevator_window(x0, x1):
         rect(ex + 22, iy0 + 22, ex + 25, iy0 + 28, (120, 120, 118))    # call buttons
         px(ex + 23, iy0 + 24, (230, 230, 220)); px(ex + 23, iy0 + 26, (230, 230, 220))
         rect(ex + 4, iy0 + 2, ex + 14, iy0 + 5, (40, 40, 44))          # floor indicator, dead
+    sx0 = ix0 + (ix1 - ix0) * 5 // 8 - 8                               # the stair door
+    sx1 = sx0 + 18
+    rect(sx0 - 2, iy0 + 6, sx1 + 2, iy1 - 6, (110, 112, 116))          # its steel frame
+    rect(sx0, iy0 + 8, sx1, iy1 - 6, (52, 54, 58))                     # the dark stairwell beyond
+    for k in range(8):                                                 # stairs climbing away in there
+        sy = iy1 - 8 - k * 4
+        rect(sx0 + 2 + k, sy, sx1, sy + 1, (96, 98, 102))
+        rect(sx0 + 2 + k, sy + 1, sx0 + 3 + k, sy + 4, (76, 78, 82))
+    line(sx1 - 4, iy0 + 12, sx1, iy0 + 10, (150, 152, 156))           # handrail
+    line(sx0 + 2, iy1 - 10, sx1 - 4, iy0 + 12, (150, 152, 156))
+    rect(sx1, iy0 + 8, sx1 + 6, iy1 - 6, (150, 154, 158))              # the door, swung open toward us
+    rect(sx1 + 1, iy0 + 12, sx1 + 4, iy0 + 22, (200, 210, 214))        # its little wired window
+    rect(sx1 + 4, iy0 + 30, sx1 + 6, iy0 + 31, (90, 92, 96))           # push bar
     bays = max(2, (x1 - x0) // 28)
     for k in range(bays + 1):                                          # the frames
         bx = x0 + (x1 - x0 - 3) * k // bays
@@ -159,7 +172,7 @@ def elevator_window(x0, x1):
     for k in range(bays):
         bx0 = x0 + (x1 - x0 - 3) * k // bays + 5
         bx1 = x0 + (x1 - x0 - 3) * (k + 1) // bays - 2
-        rect(bx0, iy1 + 3, bx1, FLOOR_Y - 3, (196, 180, 140))
+        rect(bx0, iy1 + 3, bx1, FLOOR_Y - 3, (186, 190, 194))
     for x in range(ix0, ix1, 2):                                       # glass sheen
         if (x // 2) % 11 == 0:
             line(x, iy0 + 2, x + 10, iy0 + 22, (232, 236, 232))
