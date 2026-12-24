@@ -1467,6 +1467,21 @@ func _nurse_fireball() -> void:
 		if m is Follower:
 			m.hold = true
 	var torch_x := 552.0   # the torch decal's middle (gssm_level.json, nurse_office)
+	# First they all take a step into the room, so whoever is blown flat at the back doesn't land
+	# past the room's right wall (lying down, a sprite reaches ~200 px behind its feet).
+	var back := 0.0
+	for m: PartyMember in members:
+		back = maxf(back, m.position.x)
+	var step := back - 690.0
+	if step > 0.0:
+		var walk := create_tween().set_parallel()
+		for m: PartyMember in members:
+			m.face(-1)
+			m.sprite.play(&"walk")
+			walk.tween_property(m, "position:x", m.position.x - step, step / 220.0)
+		await walk.finished
+		for m: PartyMember in members:
+			m.sprite.play(&"idle")
 	var dir := 1 if torch_x > san.position.x else -1
 	san.face(dir)
 	# The MANA bar over his head, draining while he charges.
@@ -1519,11 +1534,13 @@ func _nurse_fireball() -> void:
 		m.knock_down()
 	# HP bars over everyone: 4 damage each.
 	var bars: Array = []
-	for m: PartyMember in members:
+	var row := members.duplicate()
+	row.sort_custom(func(p: PartyMember, q: PartyMember) -> bool: return p.position.x < q.position.x)
+	for m: PartyMember in row:
 		var full := RPG.pool(RPG.stat(m.id, "hp"))
 		var hp := RPG.hp_now(m.id)
 		var b := StoryBar.new(Color(0.85, 0.2, 0.2), "HP", hp, full)
-		b.position = m.position + Vector2(0, -150)
+		b.position = m.position + Vector2(0, -150.0 - 40.0 * (bars.size() % 2))   # staggered: the party stands closer than a bar is wide
 		level.fx_layer.add_child(b)
 		bars.append(b)
 		var after := maxi(1, hp - FIREBALL_HURT)
@@ -1579,7 +1596,7 @@ class StoryBar extends Node2D:
 	var label: String
 	var value: float
 	var full: float
-	const W := 120.0
+	const W := 84.0
 	const H := 12.0
 
 	func _init(c: Color, l: String, v: float, f: float) -> void:
