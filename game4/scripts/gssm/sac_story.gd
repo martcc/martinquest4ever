@@ -195,6 +195,7 @@ const LINES := {
 	"greyson_lockbox": [["player", "It's locked. I need a staff key to open it."]],
 	"greyson_lockbox_open": [["player", "The staff key fits... There's an [b]RA Keycard[/b] inside! That gets us into the boys' dorm!"]],
 	"greyson_lockbox_empty": [["player", "It's empty now."]],
+	"greyson_note_first": [["player", "There's a note on the desk... it's Greyson's handwriting."]],
 	"greyson_body_again": [["player", "This is fucked up."]],
 	# Finding Vishnu: plays once, the first time the leader is right over him (or looks at him first).
 	"vishnu_find": [
@@ -259,6 +260,12 @@ const SAD_MUSIC_DB := -12.0
 const UNEASY := preload("res://assets/sfx/uneasy.wav")
 const RUMBLE := preload("res://assets/sfx/rumble.wav")
 const JOURNAL := preload("res://scripts/ui/journal.gd")
+const NOTE_PAGE := preload("res://assets/ui/note_page_clean.png")
+const PEN_INK := Color(0.1, 0.12, 0.3)
+## Greyson's note, left on his desk before the Warden broke the door in (Martin's words).
+const GREYSON_NOTE := ["I thought we could escape with everyone. I convinced everyone that there was still hope, and now all I hear are the blood curdling screams coming from outside this door. I thought I was helping, I thought I could lead them to freedom. Maybe even strike back, eventually. But I just led them all to their slaughter.",
+	"May god have mercy on my soul, on all our souls. I won't let him have the satisfaction of killing me. It's a matter of minutes before he realizes I'm in here and breaks in to give me the same agonizing death he's giving to everyone else. I have no doubt he has something worse in store for me. He started all of this seeking revenge, so I know he won't take my rebellion lightly.",
+	"If someone is reading this, I wish I could offer you guidance. But anything I write here will also be seen by him. So all I can say to you is be careful. Do not underestimate the Warden's lust for revenge. And please, save those who remain."]
 
 @export var walk_speed := 200.0
 var level: Node
@@ -342,6 +349,11 @@ func run(scene: String, thing: Dictionary) -> void:
 				await level.say_lines(LINES["boys_window"])
 		"security_keypad":
 			await _security_keypad(String(thing.get("pin", "1988")))
+		"greyson_note":
+			if not RPG.has_flag("side_office/note_read"):
+				RPG.set_flag("side_office/note_read")
+				await level.say_lines(LINES["greyson_note_first"])
+			await JOURNAL.read(level, GREYSON_NOTE, NOTE_PAGE, PEN_INK)
 		"greyson_lockbox":
 			if RPG.has_flag("side_office/lockbox_open"):
 				await level.say_lines(LINES["greyson_lockbox_empty"])
