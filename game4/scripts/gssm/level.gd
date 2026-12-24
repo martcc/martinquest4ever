@@ -52,6 +52,7 @@ var _bg: Sprite2D
 var _fg: Sprite2D
 var _marks: Node2D
 var _decals: Node2D
+var _front_decals: Node2D
 var _party: Node2D
 var _camera: Camera2D
 var _ui: CanvasLayer
@@ -126,6 +127,8 @@ func _ready() -> void:
 	_fg.scale = Vector2.ONE * SCALE
 	_fg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_fg)
+	_front_decals = Node2D.new()
+	add_child(_front_decals)
 	_camera = Camera2D.new()
 	_camera.limit_left = 0
 	_camera.limit_top = 0
@@ -285,8 +288,9 @@ func _run_story(scene: String, t: Dictionary) -> void:
 
 ## Pictures laid over the background ("decals" in the area), each shown "if" a flag is set and/or
 ## "unless" one is. tex is a full-size layer (same size as the background) unless it gives "x"/"y".
+## "front": true draws it in front of the party, like fg_<area>.png (timber posts they walk behind).
 func refresh_decals() -> void:
-	for c in _decals.get_children():
+	for c in _decals.get_children() + _front_decals.get_children():
 		c.queue_free()
 	for d: Dictionary in area.get("decals", []):
 		if d.has("if") and not RPG.has_flag(String(d["if"])):
@@ -299,7 +303,10 @@ func refresh_decals() -> void:
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp.scale = Vector2.ONE * float(d.get("scale", SCALE))   # world px per texture px
 		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
-		_decals.add_child(sp)
+		if d.get("front", false):
+			_front_decals.add_child(sp)
+		else:
+			_decals.add_child(sp)
 	_apply_block()
 
 
@@ -600,9 +607,15 @@ func _update_edges(delta: float) -> bool:
 		e["glow"].modulate.a = near * (0.35 + 0.65 * pulse)
 		var target := 1.0 if d <= EDGE_TITLE_DISTANCE and not busy else 0.0
 		e["box"].modulate.a = move_toward(e["box"].modulate.a, target, delta * 2.0)
+		# "seamless": no glow, no name, no E: walk to the end of the room and you're through (the tunnel
+		# out of the main office). The party can only get 50 px from the edge, so that's the line.
+		var seamless: bool = e["thing"].get("seamless", false)
+		if seamless:
+			e["glow"].modulate.a = 0.0
+			e["box"].modulate.a = 0.0
 		# Walking into the edge goes through, same as pressing E.
 		# (door exits are used with E, like any door: you arrive standing in them)
-		if not e["at_door"] and d <= EDGE_WALK_OUT and not busy and player.controllable:
+		if not e["at_door"] and d <= (52.0 if seamless else EDGE_WALK_OUT) and not busy and player.controllable:
 			_use(e["thing"])
 			return true
 	return false
@@ -908,6 +921,8 @@ func _present(t: Dictionary) -> bool:
 
 
 func _usable(t: Dictionary) -> bool:
+	if t.get("seamless", false):
+		return false   # a "seamless" exit is walked through, never used with E
 	match t["kind"]:
 		"loot":
 			return not _done(t)

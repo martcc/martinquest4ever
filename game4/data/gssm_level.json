@@ -115,7 +115,7 @@
 		},
 		"rotunda": {
 			"name": "MAIN OFFICE", "width": 2816, "map": [0.5, 0.2],
-			"decals": [{"tex": "res://assets/gssm/rotunda_cavein.png"}],
+			"decals": [{"tex": "res://assets/gssm/rotunda_cavein.png"}, {"tex": "res://assets/gssm/rotunda_cavein_front.png", "front": true}],
 			"things": [
 				{"id": "west_door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
 				{"id": "office_door", "kind": "door", "x": 456, "label": "OFFICE", "to": "side_office:door"},
@@ -126,13 +126,13 @@
 						"fail": [["player", "Just bodies. I don't want to dig through that."]]}},
 				{"id": "front_doors", "kind": "blocked", "x": 1276, "label": "FRONT DOORS",
 					"lines": [["player", "The courtyard doors. The pile outside is holding them shut."]]},
-				{"id": "east_door", "kind": "door", "x": 2660, "edge": "right", "at_door": true, "glow": [0.42, 0.36, 0.3], "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
+				{"id": "east_door", "kind": "door", "x": 2660, "edge": "right", "seamless": true, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
 			]
 		},
 		"dirt_tunnel": {
 			"name": "THE DIRT TUNNEL", "width": 3200, "map": [0.66, 0.24], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -22.0,
 			"things": [
-				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:east_door", "glow": [0.62, 0.66, 0.72]},
+				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:east_door"},
 				{"id": "rumble", "kind": "trigger", "x": 1400, "x_range": [900, 2300], "chance": 0.6, "story": "rumble"},
 				{"id": "hall_end", "kind": "door", "x": 3100, "edge": "right", "at_door": true, "glow": [0.7, 0.7, 0.68], "title": "MAIN HALL", "label": "MAIN HALL", "to": "main_hall:tunnel_end"}
 			]

@@ -107,6 +107,24 @@ def chunk(c, x, y, w, h, tone, k=1.0):
     c.rect(x + w - 1, y, x + w, y + h, tuple(int(v * k * 0.6) for v in tone))
 
 
+def front_post(fc, x, top, k=1.0, w=6, bottom=H, lean=0):
+    """A shoring post on the near side of a tunnel, drawn on a front layer (in front of the party, who
+    pass behind it): rough timber, lit edge on the left, dark right side, knots, a notch at the top."""
+    r = fc.rnd
+    for y in range(top, bottom):
+        dx = int(lean * (y - top) / max(1, bottom - top))
+        for i in range(w):
+            col = (120, 86, 52) if i == 0 else ((92, 66, 40) if i < w - 2 else (52, 36, 22))
+            if i not in (0, w - 1) and (y * 7 + i * 3) % 23 == 0:
+                col = (70, 50, 30)                                   # grain
+            fc.px(x + dx + i, y, _shade(col, k))
+    for _ in range(3):                                               # knots
+        ky = r.randint(top + 6, bottom - 6)
+        fc.rect(x + 2, ky, x + 4, ky + 2, _shade((58, 40, 24), k))
+    fc.rect(x - 2, top, x + w + 2, top + 4, _shade((104, 74, 44), k))   # the block under the beam
+    fc.rect(x - 2, top + 3, x + w + 2, top + 4, _shade((48, 34, 20), k))
+
+
 # =================================================================== 1. the cave-in at the main office's right end
 # Martin's note (2026-12-24): the rubble has to be made of what the office around it is made of, plus dirt.
 # So the heap is built from big recognisable pieces of the lobby itself, sampled from bg_rotunda.png:
@@ -409,6 +427,11 @@ def cavein():
         slab(c, x, y, r.randint(5, 9), r.randint(3, 5), r.uniform(-0.4, 0.4),
              r.choice(["concrete", "brick", "tile", "band"]), 0.8, lambda x, y: True, jag=0.6)
     c.save("rotunda_cavein.png", colors=80)
+    # the near-side shoring: posts the party walks behind going into the tunnel (a front decal)
+    fc = Canvas(W, 43, alpha=True)
+    for x, k in ((646, 0.85), (690, 0.4)):
+        front_post(fc, x, roof(x) - 4, k)
+    fc.save("rotunda_cavein_front.png", colors=24)
 
 
 # =================================================================== 2. the long dirt tunnel
@@ -469,8 +492,10 @@ def dirt_tunnel():
         c.px(x + r.randint(0, 2), 128 + r.randint(-1, 1), (80, 60, 42))
         c.px(x + r.randint(0, 2), 138 + r.randint(-1, 1), (80, 60, 42))
     # shoring frames: posts and a cap beam, every so often, some leaning or broken
+    frames = []
     for i, x in enumerate(range(90, W - 60, 112)):
         x += r.randint(-8, 8)
+        frames.append((x, ceil[x] + 2))
         top = ceil[x] + 2
         lean = r.choice([0, 0, 2, -2])
         for px0 in (x - 22, x + 22):
@@ -539,6 +564,12 @@ def dirt_tunnel():
         light += 0.35 * beam + 0.55 * pool
     light *= 0.8 + 0.2 * np.clip((yy - 20) / 80, 0, 1)
     c.save("bg_dirt_tunnel.png", light * np.ones((H, W)), colors=72)
+    # the near side of each frame: one post in front of the party, all the way down the tunnel
+    fc = Canvas(W, 44, alpha=True)
+    for x, top in frames:
+        lx = x - 30
+        front_post(fc, lx, top - 2, float(np.clip(light[100, lx + 3], 0.45, 1.1)) * 0.9)
+    fc.save("fg_dirt_tunnel.png", colors=32)
     return c
 
 
