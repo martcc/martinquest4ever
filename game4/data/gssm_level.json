@@ -323,7 +323,7 @@
 		},
 		"monkey_jungle": {
 			"name": "THE JUNGLE", "width": 2688, "map": [0.66, 0.3],
-			"_about": "Dr. Monkey's floor, up the teacher hallway's stairs (tools/build_monkey_jungle.py), from Martin's D&D map (assets/gssm/source/monkey_refs/monkey_dungeon_map.png) turned on its side: jungle walled in by brambles. Left to right: the top of the stairs (back down), the rock, a tree, the liquor crate, a tree, the KFC sign and buckets in a bush, a tree, the banana pile, the river, the crashed car in the bushes at the far end. The lines are drafts for Martin to rewrite.",
+			"_about": "Dr. Monkey's floor, up the teacher hallway's stairs (tools/build_monkey_jungle.py), from Martin's D&D map (assets/gssm/source/monkey_refs/monkey_dungeon_map.png) turned on its side: jungle walled in by brambles. Left to right: the top of the stairs (back down), the rock, a tree, the liquor crate, a tree, the KFC sign and buckets in a bush, a tree, the banana pile, the river, the crashed Hellcat in the bushes at the far end (a Diffus render, pixelated). The lines are drafts for Martin to rewrite.",
 			"things": [
 				{"id": "stairs", "kind": "door", "x": 136, "label": "STAIRS", "verb": "GO DOWN THE", "to": "teacher_hall:stairs"},
 				{"id": "rock", "kind": "inspect", "x": 304, "label": "ROCK",

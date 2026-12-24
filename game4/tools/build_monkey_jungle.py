@@ -301,31 +301,21 @@ disc(PX, PY + 4, 46, 3, (90, 118, 64))
 
 # ------------------------------------------------------------------ the crashed car: a black sedan nosed into the bushes at the far end
 bush(650, 96, 24, 91, dark=0.0)
-CAR = (34, 36, 40)
-CARL = (70, 74, 82)
-K0, K1, KY = 572, 662, 126                                             # the car: tail at K0, nose at K1, sills at KY
-rect(K0, KY - 20, K1, KY, CAR)                                         # body
-for x in range(K1 - 16, K1):                                           # the front crumpled in
-    rect(x, KY - 20, x + 1, KY - 20 + (x - K1 + 16) // 2, (20, 22, 26))
-rect(K0 + 16, KY - 38, K0 + 66, KY - 20, CAR)                          # cabin
-line(K0 + 16, KY - 38, K0 + 8, KY - 20, CAR); line(K0 + 66, KY - 38, K0 + 76, KY - 20, CAR)
-for x in range(K0 + 9, K0 + 16):
-    rect(x, KY - 20 - (x - K0 - 8) * 18 // 8, x + 1, KY - 20, CAR)
-for x in range(K0 + 66, K0 + 76):
-    rect(x, KY - 38 + (x - K0 - 66) * 18 // 10, x + 1, KY - 20, CAR)
-rect(K0 + 19, KY - 35, K0 + 39, KY - 22, (110, 140, 160)); rect(K0 + 43, KY - 35, K0 + 64, KY - 22, (110, 140, 160))   # windows
-for (x0_, y0_, x1_, y1_) in ((K0 + 44, KY - 34, K0 + 63, KY - 23), (K0 + 50, KY - 35, K0 + 57, KY - 22),
-                             (K0 + 43, KY - 29, K0 + 64, KY - 28), (K0 + 46, KY - 23, K0 + 61, KY - 34)):   # the smashed one
-    line(x0_, y0_, x1_, y1_, (220, 230, 236))
-line(K0, KY - 13, K1 - 14, KY - 13, CARL)                              # a highlight down the side
-line(K0 + 40, KY - 19, K0 + 40, KY - 2, (22, 24, 28))                  # door seam
-rect(K0 + 44, KY - 14, K0 + 49, KY - 13, (120, 124, 130))              # handle
-for wx in (K0 + 18, K1 - 20):                                          # wheels, the front one sunk in mud
-    disc(wx, KY, 8, 8, (16, 16, 18)); disc(wx, KY, 4, 4, (90, 92, 96))
-rect(K1 - 32, KY + 2, K1, KY + 9, (60, 80, 50))
-rect(K0 - 1, KY - 17, K0 + 3, KY - 12, (220, 60, 50))                  # a tail light
-bush(K1 + 2, KY - 18, 16, 92, dark=0.05)                               # the bushes it went into, over its nose
-disc(K0 + 45, KY + 8, 50, 3, (70, 100, 60))
+# the car: a real crashed Hellcat (Martin), a Diffus render cut out (assets/gssm/source/hellcat/), pixelated
+# here: box-downscaled alpha-weighted to 104 px long, alpha 0/255, tail at K0, tires on KY
+K0, K1, KY = 566, 670, 128
+disc(K0 + 52, KY + 1, 54, 2, (56, 84, 50))                             # its shadow
+_cut = Image.open(ROOT / "assets/gssm/source/hellcat/hellcat_cut.png").convert("RGBA")
+_ch = round(_cut.height * (K1 - K0) / _cut.width)
+_ca = np.asarray(_cut).astype(float)
+_ca[..., :3] *= _ca[..., 3:4] / 255.0                                  # premultiply, so the edges don't pick up the white
+_small = np.asarray(Image.fromarray(_ca.astype(np.uint8), "RGBA").resize((K1 - K0, _ch), Image.BOX)).astype(float)
+for y in range(_ch):
+    for x in range(K1 - K0):
+        a_ = _small[y, x, 3]
+        if a_ >= 128:
+            img[KY - _ch + y, K0 + x] = np.clip(_small[y, x, :3] * 255.0 / a_ * 1.1, 0, 255)
+bush(K1 + 4, KY - 16, 12, 92, dark=0.05)                               # the bushes it went into, over its nose
 
 # ------------------------------------------------------------------ light: green-gold shafts through the canopy, dark at the edges
 yy, xx = np.mgrid[0:H, 0:W]
