@@ -89,6 +89,30 @@ const LINES := {
 		["ben", "I think the gym was being powered by a generator."],
 		["sanjeev", "We’re lucky this part of the building was designed with giant windows. But we definitely don’t want to be here when the sun sets."],
 	],
+	"nurse_enter": [
+		["joseph", "It’s so dark in here…"],
+		["ben", "Yeah… Sanjeev, why don’t you cast a fireball or something?"],
+		["sanjeev", "You want me to cast that giant ass fireball… now?"],
+		["sanjeev", "In this enclosed space?"],
+		["sanjeev", "There’s a torch RIGHT there."],
+		["sanjeev", "Like, I can see it. It’s being illuminated by the light coming through the slit in the door."],
+		["sanjeev", "Why don’t we just light that?"],
+		["player", "Uhhhhhh…"],
+	],
+	"nurse_no": [
+		["player", "Yeah, I don’t think so."],
+		["ben", "The burning fire would get onto our bodies, that is a BAD idea!"],
+	],
+	"nurse_light": [["sanjeev", "Alright, let me just cast a small fire to light this torch…"]],
+	"nurse_yes": [["sanjeev", "I don’t see anything that could possibly go wrong here."]],
+	"nurse_after_boom": [
+		["sanjeev", "…"],
+		["sanjeev", "Well, at least the torch is lit."],
+	],
+	"nurse_no_mana": [
+		["sanjeev", "As great as that idea was, I don’t have enough MANA for that."],
+		["sanjeev", "Why don’t I just light this torch."],
+	],
 	"vishnu_body": [["player", "Vishnu is in here. Dead too."]],   # PLACEHOLDER: Martin to write
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
@@ -170,6 +194,11 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["office_enter"])
 		"whiteboard":
 			await _closeup(WHITEBOARD, LINES["whiteboard"])
+		"nurse_enter":
+			await _nurse_enter()
+		"nurse_torch":
+			# Picking the torch up by hand (only if the scene on the way in didn't already): Sanjeev lights it.
+			await _light_torch()
 		"hall_dark":
 			RPG.set_flag("west_hall/dark_talk")
 			await level.say_lines(LINES["hall_dark"])
@@ -1387,3 +1416,201 @@ func _dust(at: Vector2, falling := false) -> void:
 	level.add_child(p)
 	p.emitting = true
 	get_tree().create_timer(p.lifetime + 0.5).timeout.connect(p.queue_free)
+
+
+## Walking into the pitch-black nurse's office: the torch in the slit of light, and whether Sanjeev
+## should just fireball the room instead.
+func _nurse_enter() -> void:
+	if RPG.has_flag("nurse/lit"):
+		return
+	await level.say_lines(LINES["nurse_enter"])
+	if await level.dice.ask("CAST FIREBALL?", ""):
+		if RPG.mana_now("sanjeev") < FIREBALL_MANA:
+			await level.say_lines(LINES["nurse_no_mana"])
+			_pick_up_torch()
+			RPG.set_flag("nurse/torch")
+			RPG.set_flag("nurse/lit")
+			level.refresh_decals()
+			return
+		await level.say_lines(LINES["nurse_yes"])
+		await _nurse_fireball()
+		return
+	await level.say_lines(LINES["nurse_no"])
+	_pick_up_torch()
+	await _light_torch()
+
+
+func _pick_up_torch() -> void:
+	if not RPG.has_flag("nurse_office/torch"):
+		RPG.add_item("Torch", 1)
+		RPG.set_flag("nurse_office/torch")
+		level.refresh_decals()
+
+
+const FIREBALL_MANA := 2
+const FIREBALL_HURT := 4
+
+## YES: Sanjeev casts the big fireball in the pitch-black nurse's office. In the dark you only see the
+## fire: it gathers in his hand (a MANA bar over his head drains by 2), flies, and blows up. The blast
+## lights the room for a moment: all three get knocked flat (4 damage each, HP bars over their heads),
+## and the torch on the floor catches. It burns there until someone picks it up.
+func _nurse_fireball() -> void:
+	var members: Array = [level.player] + level.followers
+	var san: PartyMember = null
+	for m: PartyMember in members:
+		if m.id == "sanjeev":
+			san = m
+	if san == null:
+		return
+	for m: PartyMember in members:
+		m.scripted = true
+		if m is Follower:
+			m.hold = true
+	var torch_x := 552.0   # the torch decal's middle (gssm_level.json, nurse_office)
+	var dir := 1 if torch_x > san.position.x else -1
+	san.face(dir)
+	# The MANA bar over his head, draining while he charges.
+	var mana_full := RPG.pool_of("sanjeev", "mana")
+	var mana := RPG.mana_now("sanjeev")
+	var mbar := StoryBar.new(Color(0.25, 0.55, 1.0), "MANA", mana, mana_full)
+	mbar.position = san.position + Vector2(0, -250)
+	level.fx_layer.add_child(mbar)
+	await get_tree().create_timer(0.35).timeout
+	# Charging at the hip: only the fire shows in the dark.
+	san.sprite.play(&"firebolt")
+	san.sprite.pause()
+	var hand := san.position + Vector2(dir * 58.0, -108.0)
+	var glow := _fx("res://assets/fx/fx_firebolt.png", 2, 2.2)
+	glow.position = hand
+	glow.scale = Vector2.ONE * 0.6
+	level.fx_layer.add_child(glow)
+	var lit := {"node": glow, "r": 90.0}
+	level.extra_lights.append(lit)
+	var charge := create_tween().set_parallel()
+	charge.tween_method(mbar.set_value, float(mana), float(mana - FIREBALL_MANA), 1.0)
+	charge.tween_property(glow, "scale", Vector2.ONE * 2.75, 1.0)
+	charge.tween_method(func(v: float) -> void: lit["r"] = v, 90.0, 150.0, 1.0)
+	for f in [1, 2, 3, 4]:
+		san.sprite.frame = f
+		await get_tree().create_timer(0.25).timeout
+	RPG.set_mana("sanjeev", mana - FIREBALL_MANA)
+	# The throw.
+	san.sprite.frame = 5
+	var target_x := clampf(torch_x if absf(torch_x - san.position.x) > 160.0 else san.position.x + dir * 220.0, 150.0, 880.0)
+	var target := Vector2(target_x, 500.0)
+	glow.flip_h = dir < 0
+	var fly := create_tween()
+	fly.tween_property(glow, "position", target, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(0.12).timeout
+	san.sprite.frame = 6
+	await fly.finished
+	level.extra_lights.erase(lit)
+	glow.queue_free()
+	# BOOM: the blast lights the whole room for a moment.
+	var boom := _fx("res://assets/fx/fx_explosion.png", 6, 3.3)
+	boom.position = target + Vector2(0, -40)
+	level.fx_layer.add_child(boom)
+	var anim := create_tween()
+	anim.tween_property(boom, "frame", 5, 0.55).from(0)
+	anim.tween_callback(boom.queue_free)
+	level.dark_flash = 1.0
+	_shake(0.5)
+	for m: PartyMember in members:
+		m.knock_down()
+	# HP bars over everyone: 4 damage each.
+	var bars: Array = []
+	for m: PartyMember in members:
+		var full := RPG.pool(RPG.stat(m.id, "hp"))
+		var hp := RPG.hp_now(m.id)
+		var b := StoryBar.new(Color(0.85, 0.2, 0.2), "HP", hp, full)
+		b.position = m.position + Vector2(0, -150)
+		level.fx_layer.add_child(b)
+		bars.append(b)
+		var after := maxi(1, hp - FIREBALL_HURT)
+		create_tween().tween_method(b.set_value, float(hp), float(after), 0.6).set_delay(0.3)
+		RPG.set_hp(m.id, after)
+	# The torch on the floor catches.
+	RPG.set_flag("nurse/floor_lit")
+	level.refresh_torch()
+	await get_tree().create_timer(0.9).timeout
+	var fade := create_tween()
+	fade.tween_property(level, "dark_flash", 0.0, 1.4)
+	await get_tree().create_timer(1.6).timeout
+	for b in bars + [mbar]:
+		create_tween().tween_property(b, "modulate:a", 0.0, 0.4).finished.connect(b.queue_free)
+	for m: PartyMember in members:
+		m.get_up()
+	await get_tree().create_timer(1.3).timeout
+	for m: PartyMember in members:
+		m.scripted = false
+		if m is Follower:
+			m.hold = false
+		m.sprite.play(&"idle")
+	# He takes the burning torch off the floor and carries it from here.
+	await level.say_lines(LINES["nurse_after_boom"])
+	_pick_up_torch()
+	RPG.set_flag("nurse/torch")
+	RPG.set_flag("nurse/lit")
+	level.refresh_decals()
+
+
+func _fx(path: String, frames: int, sc: float) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = load(path)
+	sp.hframes = frames
+	sp.scale = Vector2.ONE * sc
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return sp
+
+
+func _shake(time: float) -> void:
+	var cam := get_viewport().get_camera_2d()
+	if cam == null:
+		return
+	var tw := create_tween()
+	for i in int(time / 0.04):
+		tw.tween_property(cam, "offset", Vector2(randf_range(-10, 10), randf_range(-8, 8)), 0.04)
+	tw.tween_property(cam, "offset", Vector2.ZERO, 0.05)
+
+
+## A small labelled bar over someone's head in a story scene (MANA while casting, HP when hurt).
+class StoryBar extends Node2D:
+	var col: Color
+	var label: String
+	var value: float
+	var full: float
+	const W := 120.0
+	const H := 12.0
+
+	func _init(c: Color, l: String, v: float, f: float) -> void:
+		col = c
+		label = l
+		value = v
+		full = maxf(1.0, f)
+
+	func set_value(v: float) -> void:
+		value = v
+		queue_redraw()
+
+	func _draw() -> void:
+		var font: Font = load("res://assets/fonts/Jersey10-Regular.ttf")
+		draw_rect(Rect2(-W / 2 - 2, -H / 2 - 2, W + 4, H + 4), Color(0, 0, 0, 0.85))
+		draw_rect(Rect2(-W / 2, -H / 2, W, H), col.darkened(0.7))
+		draw_rect(Rect2(-W / 2, -H / 2, W * clampf(value / full, 0.0, 1.0), H), col)
+		draw_string(font, Vector2(-W / 2, -H / 2 - 4), "%s %d/%d" % [label, int(ceil(value)), int(full)], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+
+
+## Sanjeev lights the torch. From here on he carries it (party_member.gd), with a ring of light round him.
+func _light_torch() -> void:
+	RPG.set_flag("nurse/torch")
+	if RPG.has_flag("nurse/lit"):
+		return
+	if RPG.has_flag("nurse/floor_lit"):
+		# already burning (the fireball): Sanjeev just takes it
+		RPG.set_flag("nurse/lit")
+		level.refresh_decals()
+		return
+	await level.say_lines(LINES["nurse_light"])
+	RPG.set_flag("nurse/lit")
+	level.refresh_decals()
+	level.refresh_torch()

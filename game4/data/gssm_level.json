@@ -100,15 +100,14 @@
 			]
 		},
 		"west_hall": {
-			"name": "VISHNU HALLWAY", "width": 2816, "map": [0.22, 0.38],
+			"name": "VISHNU HALLWAY", "width": 2816, "dark": true, "map": [0.22, 0.38],
 			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "x": 514.2, "y": 94.3, "scale": 2.75}],
 			"things": [
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
 				{"id": "dark_talk", "kind": "trigger", "x": 380, "story": "hall_dark", "unless": "west_hall/dark_talk"},
 				{"id": "ceiling", "kind": "hidden", "x": 1000, "dc": 14, "label": "LOOSE CEILING TILE", "items": [["Power Cell", 1]],
 					"lines": [["player", "There's a [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]},
-				{"id": "nurse_door", "kind": "inspect", "x": 1600, "label": "NURSE'S OFFICE",
-					"lines": [["player", "[PLACEHOLDER: the nurse's office. Martin to write.]"]]},
+				{"id": "nurse_door", "kind": "door", "x": 1600, "title": "NURSE'S OFFICE", "label": "NURSE'S OFFICE", "to": "nurse_office:door"},
 				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "story": "vishnu_body"},
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
 				{"id": "rotunda_door", "kind": "door", "x": 2760, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:west_door"}
@@ -216,6 +215,30 @@
 					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]},
 				{"id": "back_doors", "kind": "blocked", "x": 1080, "label": "BACK DOORS",
 					"lines": [["player", "[PLACEHOLDER: the caf's back doors, chained shut. Martin to write.]"]]}
+			]
+		},
+		"nurse_office": {
+			"name": "NURSE'S OFFICE", "width": 1024, "dark": true, "enter_scene": "nurse_enter", "bounds": [112, 912], "map": [0.24, 0.32],
+			"decals": [
+				{"tex": "res://assets/gssm/nurse_dark.png", "front": true, "dark_mask": true, "_note": "stays dark; Sanjeev's torch (and any fire) lights a ring through it (shaders/dark_mask.gdshader)"},
+				{"tex": "res://assets/gssm/nurse_office/torch.png", "x": 124, "y": 127, "front": true, "unless": "nurse_office/torch", "_note": "in front of the dark, so it shows in the slit's light"},
+				{"tex": "res://assets/gssm/nurse_office/torch_glow.png", "x": 121.5, "y": 124.5, "scale": 1, "front": true, "add": true, "pulse": true, "unless": "nurse_office/torch"}
+			],
+			"floor_torch": {"x": 512, "y": 532, "if": "nurse/floor_lit", "unless": "nurse_office/torch", "_note": "the torch on the floor, set alight by the fireball"},
+			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party, holes cut for firelight) but for the hallway light through the door's window slit, which falls on the torch on the floor (with a pulsing glow round it). Coming in, the party stands a step in, clear of the torch (arrive_x), until the torch has been picked up; after that, at the door as usual. Out is the shut door in the right wall: the glowing right edge.",
+			"things": [
+				{"id": "door", "kind": "door", "x": 960, "arrive_x": 700, "arrive_until": "nurse_office/torch", "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
+				{"id": "torch", "kind": "loot", "x": 552, "label": "TORCH", "verb": "PICK UP", "items": [["Torch", 1]], "story": "nurse_torch"},
+				{"id": "desk", "kind": "inspect", "x": 724, "label": "DESK",
+					"lines": [["player", "[PLACEHOLDER: the nurse's desk. Martin to write.]"]]},
+				{"id": "peppermints", "kind": "inspect", "x": 640, "label": "PEPPERMINT JAR",
+					"lines": [["player", "[PLACEHOLDER: the jar of peppermints on the desk. Martin to write.]"]]},
+				{"id": "drawers", "kind": "inspect", "x": 376, "label": "METAL DRAWERS",
+					"lines": [["player", "[PLACEHOLDER: the metal drawers by the bed. Martin to write.]"]]},
+				{"id": "bed", "kind": "inspect", "x": 276, "label": "BED",
+					"lines": [["player", "[PLACEHOLDER: the nurse's bed. Martin to write.]"]]},
+				{"id": "curtain", "kind": "inspect", "x": 176, "label": "CURTAIN",
+					"lines": [["player", "[PLACEHOLDER: the curtain. Martin to write.]"]]}
 			]
 		},
 		"side_office": {

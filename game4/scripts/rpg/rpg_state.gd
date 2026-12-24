@@ -131,10 +131,24 @@ func set_mana(id: String, value: int) -> void:
 	save()
 
 
-## Long rest: everyone's MANA back to full.
+## HP left: like MANA it carries over between fights and outside them (progress[id]["hp_lost"]);
+## a long rest brings it back. Never below 1 out of a fight.
+func hp_now(id: String) -> int:
+	var full := pool(stat(id, "hp"))
+	return clampi(full - int(_prog(id).get("hp_lost", 0)), 1, full)
+
+
+func set_hp(id: String, value: int) -> void:
+	var full := pool(stat(id, "hp"))
+	_prog(id)["hp_lost"] = clampi(full - value, 0, full - 1)
+	save()
+
+
+## Long rest: everyone's HP and MANA back to full.
 func rest() -> void:
 	for id: String in stats["party"]:
 		_prog(id)["mana_used"] = 0
+		_prog(id)["hp_lost"] = 0
 	save()
 
 

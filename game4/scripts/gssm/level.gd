@@ -7,6 +7,9 @@ extends Node2D
 ## in the level file; then it's a plain d20 with no bonuses. The gym fight is a turn-based battle (scripts/battle/battle.gd).
 
 const SCALE := 4.0
+const DARK_MASK := preload("res://shaders/dark_mask.gdshader")
+## How far firelight reaches through a pitch-black room's darkness (world px).
+const TORCH_REACH := 460.0
 const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 ## Top of the black hint bar along the bottom of the screen.
 const HINT_BAR_Y := 556.0
@@ -53,6 +56,15 @@ var _fg: Sprite2D
 var _marks: Node2D
 var _decals: Node2D
 var _front_decals: Node2D
+## Drawn over everything in the room, darkness included: fire, the mana bar, HP bars (story scenes).
+var fx_layer: Node2D
+## The darkness of a pitch-black room (decals with "dark_mask"): torches and fire light holes in it.
+var _dark_mat: ShaderMaterial
+## Story fire that lights the dark for a while: {"node": Node2D, "r": reach in px}.
+var extra_lights: Array = []
+## 0..1: an explosion lighting the whole dark room for a moment.
+var dark_flash := 0.0
+var _floor_flame: Node2D
 var _party: Node2D
 var _camera: Camera2D
 var _ui: CanvasLayer
@@ -129,6 +141,10 @@ func _ready() -> void:
 	add_child(_fg)
 	_front_decals = Node2D.new()
 	add_child(_front_decals)
+	fx_layer = Node2D.new()
+	add_child(fx_layer)
+	_dark_mat = ShaderMaterial.new()
+	_dark_mat.shader = DARK_MASK
 	_camera = Camera2D.new()
 	_camera.limit_left = 0
 	_camera.limit_top = 0
@@ -213,7 +229,8 @@ func _enter_area(id: String, x: float) -> void:
 		f.min_x = player.min_x
 	player.max_x = width - 50.0
 	_apply_block()
-	player.position = Vector2(clampf(x, player.min_x + 10.0, width - 60.0), GROUND_Y)
+	# (inside a small room's bounds too: an edge door's x is out in the black bar)
+	player.position = Vector2(clampf(x, player.min_x + 10.0, minf(width - 60.0, _room_right() - 50.0)), GROUND_Y)
 	# "crouch" areas (the tunnel): the ceiling is too low to stand, so it's crouched the whole way
 	player.force_crouch = area.get("crouch", false)
 	if _keys_hint:
@@ -224,7 +241,7 @@ func _enter_area(id: String, x: float) -> void:
 		f.hold = false
 		f.snap()
 		f.position.y = GROUND_Y
-		f.position.x = clampf(f.position.x, 40.0, width - 40.0)
+		f.position.x = clampf(f.position.x, _room_left() + 60.0, _room_right() - 60.0)   # never in a small room's black bars
 	_camera.position = Vector2(player.position.x, 300.0)
 	_camera.reset_smoothing()
 	_searched.clear()
@@ -262,9 +279,78 @@ func _room_right() -> float:
 ## locked door).
 func _apply_block() -> void:
 	player.max_x = _room_right() - 50.0
+	for f in followers:
+		f.max_x = _room_right() - 50.0   # followers stay in a small room too (not out in its black bars)
 	var b: Dictionary = area.get("block", {})
 	if not b.is_empty() and not RPG.has_flag(String(b.get("unless", ""))):
 		player.max_x = float(b["x"])
+
+
+## Sanjeev's torch, once he's lit it in the nurse's office (nurse/lit): he carries it everywhere, and in
+## rooms marked "dark" its ring of light goes with him.
+func refresh_torch() -> void:
+	var lit := RPG.has_flag("nurse/lit")
+	for m in [player] + followers:
+		if is_instance_valid(m) and m.sprite:
+			m.set_torch(lit, bool(area.get("dark", false)))
+	# A torch burning on the floor (lit by the fireball, not picked up yet): "floor_torch" in the area.
+	if is_instance_valid(_floor_flame):
+		_floor_flame.queue_free()
+	_floor_flame = null
+	var ft: Dictionary = area.get("floor_torch", {})
+	if not ft.is_empty() and _present(ft):
+		_floor_flame = Node2D.new()
+		_floor_flame.position = Vector2(float(ft["x"]), float(ft["y"]))
+		var fl := Sprite2D.new()
+		fl.texture = load("res://assets/party/torch_flame.png")
+		fl.hframes = 6
+		fl.offset = Vector2(0, -9)
+		fl.scale = Vector2.ONE * 3.0
+		fl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_floor_flame.add_child(fl)
+		var tw := fl.create_tween().set_loops()
+		tw.tween_property(fl, "frame", 5, 0.6).from(0)
+		_floor_flame.add_child(fire_light(1.35 * 2.75))
+		_decals.add_child(_floor_flame)
+
+
+## A warm PointLight2D (additive): it lights up what's baked dark in the room art around it.
+func fire_light(size: float) -> PointLight2D:
+	var l := PointLight2D.new()
+	var g := GradientTexture2D.new()
+	g.width = 256
+	g.height = 256
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	grad.add_point(0.45, Color(1, 1, 1, 0.55))
+	g.gradient = grad
+	l.texture = g
+	l.texture_scale = size
+	l.color = Color(1.0, 0.72, 0.42)
+	l.energy = 2.4
+	l.position = Vector2(0, -24)
+	return l
+
+
+## Feeds the dark rooms' darkness where the fire is this frame.
+func _update_dark() -> void:
+	var ls: Array = []
+	for m in [player] + followers:
+		if is_instance_valid(m) and m._flame and m._flame.visible:
+			ls.append(Vector4(m._flame.global_position.x, m._flame.global_position.y - 20.0, TORCH_REACH, 0))
+	if is_instance_valid(_floor_flame):
+		ls.append(Vector4(_floor_flame.position.x, _floor_flame.position.y - 20.0, TORCH_REACH, 0))
+	for e: Dictionary in extra_lights:
+		if is_instance_valid(e["node"]):
+			ls.append(Vector4(e["node"].global_position.x, e["node"].global_position.y, float(e["r"]), 0))
+	while ls.size() < 6:
+		ls.append(Vector4.ZERO)
+	_dark_mat.set_shader_parameter("lights", ls.slice(0, 6))
+	_dark_mat.set_shader_parameter("flash", dark_flash)
 
 
 ## Runs an area's "enter_scene" the first time you come in (after the fade in).
@@ -288,6 +374,7 @@ func _run_story(scene: String, t: Dictionary) -> void:
 
 ## Pictures laid over the background ("decals" in the area), each shown "if" a flag is set and/or
 ## "unless" one is. tex is a full-size layer (same size as the background) unless it gives "x"/"y".
+## "add": true draws it as light, "pulse": true fades it in and out.
 ## "front": true draws it in front of the party, like fg_<area>.png (timber posts they walk behind).
 func refresh_decals() -> void:
 	for c in _decals.get_children() + _front_decals.get_children():
@@ -303,10 +390,22 @@ func refresh_decals() -> void:
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp.scale = Vector2.ONE * float(d.get("scale", SCALE))   # world px per texture px
 		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
+		if d.get("dark_mask", false):
+			sp.material = _dark_mat
+		# "add": drawn as light (added on top); "pulse": fades in and out, like a find calling to you
+		# (the glow round the nurse's office torch)
+		if d.get("add", false):
+			sp.material = CanvasItemMaterial.new()
+			(sp.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		if d.get("pulse", false):
+			var tw := sp.create_tween().set_loops()
+			tw.tween_property(sp, "modulate:a", 0.45, 0.9).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(sp, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
 		if d.get("front", false):
 			_front_decals.add_child(sp)
 		else:
 			_decals.add_child(sp)
+	refresh_torch()
 	_apply_block()
 
 
@@ -333,7 +432,11 @@ func _arrive(target_area: String, target_door: String) -> void:
 	var x := 200.0
 	for other: Dictionary in RPG.level["areas"][target_area]["things"]:
 		if other["id"] == target_door:
+			# "arrive_x": where you stand coming in, if not on the door itself, until the flag
+			# "arrive_until" is set (the nurse's office: a step in, clear of the torch, until it's lit)
 			x = other["x"]
+			if other.has("arrive_x") and not RPG.has_flag(String(other.get("arrive_until", ""))):
+				x = other["arrive_x"]
 	var w := float(RPG.level["areas"][target_area]["width"])
 	player.face(1 if x < w / 2.0 else -1)
 	_enter_area(target_area, x)
@@ -816,6 +919,7 @@ func toast(text: String) -> void:
 # ------------------------------------------------------------------ the frame
 
 func _process(delta: float) -> void:
+	_update_dark()
 	if _lv_badge:
 		_lv_badge.visible = _keys_hint.visible and RPG.any_level_up()
 		if _lv_badge.visible:
@@ -1037,6 +1141,8 @@ func _use(t: Dictionary) -> void:
 				got.append("%dx %s" % [int(it[1]), LOOT_NAMES.get(it[0], it[0])])
 			_show_loot(got)
 			_refresh_bag()
+			if t.has("story"):   # something happens once it's picked up (the nurse's office torch)
+				await _run_story(String(t["story"]), t)
 		_:
 			await say_lines(t.get("lines", []))
 	_end()

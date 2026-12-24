@@ -236,6 +236,10 @@
 			"icon": "whistle",
 			"desc": "Coach O'Connor's shiny silver whistle. He said he cast a mind binding spell through it."
 		},
+		"Torch": {
+			"icon": "torch",
+			"desc": "An old torch from the nurse's office: a stick with an oil-soaked rag wrapped round the end. [PLACEHOLDER: Martin to write.]"
+		},
 		"Coach O'Connor's Key Ring": {
 			"icon": "key_ring",
 			"desc": "Coach O'Connor's key ring."
