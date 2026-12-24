@@ -17,7 +17,7 @@ navy steel frames, concrete) plus dirt. No people, no text anywhere.
 
 Draws assets/gssm/bg_teacher_hall.png, 640 x 150, shown 4x (level x = bg x * 4). Party ~52 px tall,
 feet at y 134, back wall meets the floor at y 112. Things in data/gssm_level.json line up with it:
-  blue doors 40 (on the left end wall), door 1 112, Godwin 216, door 3 320, Mrs. Bunn 424, stairs 532.
+  way back to the blue room: E at the cut-off left edge, door 1 112, Godwin 216, door 3 320, Mrs. Bunn 424, stairs 532.
 Also writes the unscaled full-res render to assets/gssm/source/teacher_hall_src.png (before quantize).
 Run from game4/:  python tools/build_teacher_hall.py
 """
@@ -340,7 +340,7 @@ def build():
         c.rect(0, y, W, y + 1, (200, 202, 198))
     c.rect(0, FLOOR_Y + 5, W, FLOOR_Y + 9, NAVY)                      # the band along the wall
     c.rect(0, FLOOR_Y + 9, W, FLOOR_Y + 10, NAVY_D)
-    for sx in (176, 372, 476):                                          # crossing stripes, skewed into depth
+    for sx in (40, 176, 372, 476):                                          # crossing stripes, skewed into depth
         for y in range(FLOOR_Y, H):
             k = (y - FLOOR_Y) * 0.34
             c.rect(sx - k, y, sx + 7 - k * 0.7, y + 1, NAVY)
@@ -409,7 +409,7 @@ def build():
                 c.px(x, y, NAVY)
         c.px(x, int(ybot), (150, 152, 150))
     c.rect(int(EX), CEIL + 3, int(EX) + 1, FLOOR_Y, (186, 206, 222))   # the corner, lit edge
-    left_end(c)
+    # (the left end is a cut-off: the hall runs off the screen, E at the edge goes back to the blue room)
     # damage: door 1 buried under the ceiling, door 3 crushed under a fallen beam
     x0, x1 = DOORS[0] - DW // 2 - 14, DOORS[0] + DW // 2 + 16
     for _ in range(60):                                                 # the hole above it, dark, with hanging grid
