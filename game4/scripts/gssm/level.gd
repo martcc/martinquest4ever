@@ -205,7 +205,7 @@ func _enter_area(id: String, x: float) -> void:
 	var fg_path := "res://assets/gssm/fg_%s.png" % id
 	_fg.texture = load(fg_path) if ResourceLoader.exists(fg_path) else null
 	_camera.limit_right = int(width)
-	player.min_x = float(area.get("min_x", 50.0))   # a small room can start further in (the boys' side office)
+	player.min_x = _room_left() + 50.0
 	for f in followers:
 		f.min_x = player.min_x
 	player.max_x = width - 50.0
@@ -245,10 +245,20 @@ func _enter_area(id: String, x: float) -> void:
 	Game.log_beat("gssm: entered %s" % id)
 
 
+## A room narrower than the screen ("bounds": [left, right] in the level file, the rest of the screen
+## black bars, like the boys' side office): the party walks, and the edge exits glow, inside them.
+func _room_left() -> float:
+	return float(area.get("bounds", [0.0, area["width"]])[0])
+
+
+func _room_right() -> float:
+	return float(area.get("bounds", [0.0, area["width"]])[1])
+
+
 ## "block": {"x", "unless"} in an area: you can't walk past x until the flag is set (the office's
 ## locked door).
 func _apply_block() -> void:
-	player.max_x = float(area["width"]) - 50.0
+	player.max_x = _room_right() - 50.0
 	var b: Dictionary = area.get("block", {})
 	if not b.is_empty() and not RPG.has_flag(String(b.get("unless", ""))):
 		player.max_x = float(b["x"])
@@ -454,7 +464,7 @@ func _add_edge_exit(t: Dictionary) -> void:
 	glow.texture = tex
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
 	glow.size = Vector2(420, 560)
-	glow.position = Vector2(0.0 if left else width - 420.0, GROUND_Y - 420)
+	glow.position = Vector2(_room_left() if left else _room_right() - 420.0, GROUND_Y - 420)
 	if at_door:
 		# Round the door itself. Mixed in rather than added, so it still shows on a white wall.
 		glow.size = Vector2(520, 460)
@@ -473,7 +483,7 @@ func _add_edge_exit(t: Dictionary) -> void:
 	var font := name_label.get_theme_font("font")
 	var w := font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 48.0
 	box.size = Vector2(w, 44)
-	box.position = Vector2(24.0 if left else width - 24.0 - w, GROUND_Y - 440)
+	box.position = Vector2(_room_left() + 24.0 if left else _room_right() - 24.0 - w, GROUND_Y - 440)
 	if at_door:
 		box.position.x = clampf(float(t["x"]) - w / 2.0, 24.0, width - 24.0 - w)
 	name_label.size = box.size
@@ -554,7 +564,7 @@ func _update_edges(delta: float) -> bool:
 		g["glow"].modulate.a = gnear * k
 		g["rim"].modulate.a = (0.3 + 0.7 * gnear) * k
 	for e: Dictionary in _edges:
-		var d: float = px if e["left"] else width - px
+		var d: float = px - _room_left() if e["left"] else _room_right() - px
 		if e["at_door"]:
 			d = absf(px - float(e["thing"]["x"]))
 		# The closer you are, the brighter it gets; it fades out as you walk away.
