@@ -1325,18 +1325,44 @@ def blue_room_west():
                 col = _shade(col, 0.75)                             # warped, stained wood
             c.px(x, y, _shade(col, 0.92 - 0.1 * (s - 1)))
 
-    # 5. the ceiling came down over the left end
-    for x in range(0, int(SX1) + 4):
-        s = max(1.0, (VX - x) / (VX - EX))
-        bottom = int(P(0, BC, s)[1] + 5 + 4 * np.sin(x * 0.5) + max(0, x - 20) * 0.22)
-        for y in range(0, max(0, bottom)):
-            n = noise(x * 2, y)
-            c.px(x, y, _shade((132, 128, 120) if n > 0.4 else (104, 100, 96), 0.72 * (0.9 + 0.15 * n)))
-    pieces(10, 0, int(SX1) + 4, lambda x: 0, 22, ["tile", "tile", "concrete", "wall", "band"], 0.8)
-    for i in range(4):
-        c.line(108 + i * 4, CEIL + 4, 118 + i * 5, CEIL + 12 + i * 3, (150, 152, 152))
-    c.line(124, CEIL + 4, 126, 36, (30, 30, 30))
-    c.line(126, 36, 123, 42, (30, 30, 30))
+    # 5. the ceiling over the left end, in the same perspective: the drop-ceiling grid running back to
+    # the end wall, a hole torn in it near the end wall (dark plenum, a joist and a duct showing), tiles
+    # hanging down off its edge on their wires, one light fixture swinging by its cable
+    def ceil_line(x):
+        if x < XF0:
+            s = (VX - x) / (VX - EX)
+        elif x < XF1:
+            s = S1
+        else:
+            s = (VX - x) / (VX - SX1)
+        return P(0, BC, s)[1]
+    def hole(px, s):                                              # irregular torn hole
+        r0 = 0.5 + 0.18 * np.sin(px * 0.35 + 1.0) + 0.12 * np.sin(s * 28.0)
+        return ((px - (EX + 24)) / 9.0) ** 2 + ((s - 1.1) / 0.05) ** 2 < r0
+    for x in range(0, int(SX1) + 1):
+        for y in range(0, int(ceil_line(x))):
+            s = (y - VY) / (BC - VY)
+            if s <= 0:
+                continue
+            px = VX + (x - VX) / s
+            if hole(px, s):
+                col = (34, 34, 38)                                # the dark above
+                if abs((px - EX) % 16 - 8) < 1.2:
+                    col = (88, 70, 50)                            # joists up there
+                if abs(s - 1.45) < 0.02:
+                    col = (110, 114, 118)                         # a duct
+                c.px(x, y, _shade(col, 0.9))
+                continue
+            gx, gs = (px - EX) % 12, s % 0.09
+            col = (206, 206, 200)
+            n = (int((px - EX) / 12) * 92821 ^ int(s / 0.09) * 68917) % 97 / 97.0
+            if n < 0.12:
+                col = (40, 38, 38)                                # a tile missing
+            elif n < 0.3:
+                col = (176, 160, 130)                             # water-stained
+            if gx < 1.0 or gs < 0.006:
+                col = (160, 160, 156)                             # T-bar
+            c.px(x, y, _shade(col, 0.95 - 0.12 * (s - 1)))
 
     # 6. rubble heaped along the foot of it all: up the office doors to their windows, into the stair door
     def heap_top(x):
