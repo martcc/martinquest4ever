@@ -447,12 +447,12 @@ def _sw(f, v):                                                         # f: 0 fr
     top = OT + (BACK_T - OT) * f
     bot = OB_BOT + (FLOOR_Y - OB_BOT) * f
     return (x, bot - (bot - top) * v)
-_dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.75), _sw(0.1, 0.75)], fill=(84, 86, 94))    # frame
-_dd.polygon([_sw(0.18, 0), _sw(0.85, 0), _sw(0.85, 0.72), _sw(0.18, 0.72)], fill=(128, 88, 54))  # wood leaf
+_dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.85), _sw(0.1, 0.85)], fill=(84, 86, 94))    # frame   # a little higher (Martin)
+_dd.polygon([_sw(0.18, 0), _sw(0.85, 0), _sw(0.85, 0.82), _sw(0.18, 0.82)], fill=(128, 88, 54))  # wood leaf
 for g in (0.36, 0.52, 0.68):
     _dd.line([_sw(g, 0.02), _sw(g, 0.7)], fill=(112, 76, 46))
-_dd.polygon([_sw(0.28, 0.42), _sw(0.76, 0.42), _sw(0.76, 0.64), _sw(0.28, 0.64)], fill=(110, 76, 46))
-_dd.polygon([_sw(0.28, 0.08), _sw(0.76, 0.08), _sw(0.76, 0.32), _sw(0.28, 0.32)], fill=(110, 76, 46))
+_dd.polygon([_sw(0.28, 0.48), _sw(0.76, 0.48), _sw(0.76, 0.72), _sw(0.28, 0.72)], fill=(110, 76, 46))
+_dd.polygon([_sw(0.28, 0.08), _sw(0.76, 0.08), _sw(0.76, 0.36), _sw(0.28, 0.36)], fill=(110, 76, 46))
 _dd.polygon([_sw(0.22, 0.34), _sw(0.3, 0.34), _sw(0.3, 0.38), _sw(0.22, 0.38)], fill=(190, 180, 140))  # knob
 # the strip window across the front: a band of glass at eye level, the office dim inside
 WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 74, 82
@@ -480,7 +480,7 @@ img[:, GIRLS0 - 0:GIRLS1 + 6] = img[:, BOYS0 - 6:BOYS1][:, ::-1]                
 # the office by the boys' side (left) is open: no door, just a doorway through its side wall; and a bigger window
 _l = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 _dd = _ID.Draw(_l)
-_dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.75), _sw(0.1, 0.75)], fill=(110, 116, 128))   # the opening's reveal
+_dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.85), _sw(0.1, 0.85)], fill=(110, 116, 128))   # the opening's reveal
 # through the doorway: the room inside, in the same perspective as everything else. Its back wall sits in
 # the glass's plane (foot at FLOOR_Y), its floor comes toward us under the opening, the desk and cabinet are
 # boxes against that wall, and we see their tops and the sides that face us
@@ -505,11 +505,11 @@ _rd.rectangle([bx - 20, FLOOR_Y - 30, bx - 10, FLOOR_Y - 23], fill=(170, 160, 12
 _rd.rectangle([bx - 20, FLOOR_Y - 30, bx - 10, FLOOR_Y - 30], fill=(140, 130, 96))
 # the doorway itself: the room shows only through its opening
 _mask = Image.new("L", (W, H), 0)
-_ID.Draw(_mask).polygon([_sw(0.16, 0), _sw(0.88, 0), _sw(0.88, 0.71), _sw(0.16, 0.71)], fill=255)
+_ID.Draw(_mask).polygon([_sw(0.16, 0), _sw(0.88, 0), _sw(0.88, 0.81), _sw(0.16, 0.81)], fill=255)
 _l.paste(_room, (0, 0), _mask)
 # the wall's thickness, seen on the far jamb and the head of the opening
-_dd.polygon([_sw(0.84, 0), _sw(0.88, 0), _sw(0.88, 0.71), _sw(0.84, 0.71)], fill=(176, 196, 214))
-_dd.polygon([_sw(0.16, 0.67), _sw(0.88, 0.67), _sw(0.88, 0.71), _sw(0.16, 0.71)], fill=(120, 136, 152))
+_dd.polygon([_sw(0.84, 0), _sw(0.88, 0), _sw(0.88, 0.81), _sw(0.84, 0.81)], fill=(176, 196, 214))
+_dd.polygon([_sw(0.16, 0.77), _sw(0.88, 0.77), _sw(0.88, 0.81), _sw(0.16, 0.81)], fill=(120, 136, 152))
 WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 68, 96
 _dd.rectangle([WX0 - 2, WY0 - 2, WX1 + 1, WY1 + 1], fill=BLOND)
 _dd.rectangle([WX0, WY0, WX1 - 1, WY1 - 1], fill=(150, 146, 132))
@@ -594,9 +594,9 @@ for sx in (OB0 + 12, OB0 + 44, OB0 + 76):                              # sheen o
 _sd.polygon([(OB1, OT), (WIN0, BACK_T), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(128, 134, 142))
 _sd.polygon([(OB1, OB_BOT - 3), (WIN0, FLOOR_Y - 2), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(60, 64, 76))
 _sd.line([(OB1, OT), (OB1, OB_BOT - 1)], fill=STEEL_L)
-_sd.polygon([_sw(0.3, 0), _sw(0.94, 0), _sw(0.94, 0.78), _sw(0.3, 0.78)], fill=(70, 74, 82))     # heavy frame
-_sd.polygon([_sw(0.36, 0), _sw(0.9, 0), _sw(0.9, 0.74), _sw(0.36, 0.74)], fill=(112, 118, 126))  # the steel leaf
-_sd.polygon([_sw(0.36, 0.62), _sw(0.9, 0.62), _sw(0.9, 0.74), _sw(0.36, 0.74)], fill=(102, 108, 116))
+_sd.polygon([_sw(0.3, 0), _sw(0.94, 0), _sw(0.94, 0.88), _sw(0.3, 0.88)], fill=(70, 74, 82))     # heavy frame
+_sd.polygon([_sw(0.36, 0), _sw(0.9, 0), _sw(0.9, 0.84), _sw(0.36, 0.84)], fill=(112, 118, 126))  # the steel leaf
+_sd.polygon([_sw(0.36, 0.72), _sw(0.9, 0.72), _sw(0.9, 0.84), _sw(0.36, 0.84)], fill=(102, 108, 116))
 _sd.polygon([_sw(0.36, 0), _sw(0.9, 0), _sw(0.9, 0.12), _sw(0.36, 0.12)], fill=(92, 98, 106))   # kick plate
 for v in (0.16, 0.6, 0.7):                                             # rivets along its edges
     for f in (0.42, 0.84):
