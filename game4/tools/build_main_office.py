@@ -374,15 +374,10 @@ for s in (-1, 1):
         tg = DT0 + (DT1 - DT0) * (j + 0.5) / 6
         wall_quad(s, tg, tg + 0.004, 0.0, DH, st((112, 76, 46)))
     wall_quad(s, DT0, DT1, DH - 0.03, DH, st((158, 114, 74)))                       # light catching its top
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.44, 0.68, st((110, 76, 46)))         # upper panel, pressed in
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.68, 0.69, st((150, 108, 68)))
     wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.14, 0.34, st((110, 76, 46)))           # lower panel, pressed in
     wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.34, 0.35, st((150, 108, 68)))
-    wall_quad(s, DT0 + 0.03, DT1 - 0.03, 0.44, 0.68, st((70, 74, 80)))              # the window's rubber seal
-    wall_quad(s, DT0 + 0.034, DT1 - 0.034, 0.45, 0.67, (176, 182, 172))             # wired glass, the lobby beyond
-    for j in range(1, 4):                                                           # the wire mesh
-        tt = DT0 + 0.034 + (DT1 - DT0 - 0.068) * j / 4
-        wall_quad(s, tt, tt + 0.003, 0.45, 0.67, (140, 146, 140))
-    for yy in (0.51, 0.57, 0.63):
-        wall_quad(s, DT0 + 0.034, DT1 - 0.034, yy, yy + 0.006, (140, 146, 140))
     wall_quad(s, DT0, DT1, 0.0, 0.08, st((112, 116, 124)))                          # kick plate
     wall_quad(s, DT0, DT1, 0.08, 0.087, st((168, 172, 178)))
     # pull handle: a bar standing off the door on the side nearest us
@@ -472,73 +467,54 @@ def frect(x0, y0, x1, y1, col):
         fg[y0:y1, x0:x1, 3] = 255
 
 
-# the front desk island, pulled toward the camera: back counter, the two arms, the well inside with the pile
-# of bodies heaped in it, and the front counter running off the bottom of the frame
-BK_TOP, BK_FACE, WELL_BOT = 92, 97, 106                                # back counter top / its inner face / well floor top
-FR_TOP, FR_FACE = 126, 131                                             # front counter top surface, then its face, cut off
-BHALF, FHALF, ARM = 50, 64, 11                                         # back and front half-widths, arm width
-NAVY, NAVY_L, NAVY_D = (36, 44, 70), (60, 72, 110), (28, 32, 50)
-WOOD, WOOD_D, WOOD_DD = (92, 64, 40), (62, 42, 28), (40, 28, 18)
+# the front desk, flat (2D) and pulled toward the camera so the bottom of the frame cuts its front in half;
+# the courtyard's pile of bodies (the same cut-out asset, tools/build_gssm_courtyard_painted.py) heaped on it
+import sys as _sys
+_sys.path.insert(0, str(ROOT / "tools"))
+import build_gssm_courtyard_painted as _court
+_court.PILE_W = 116
+_pile = _court.pixel_pile()
 
-
-def half_at(y):                                                        # the island's outer half-width at row y
-    return BHALF + (FHALF - BHALF) * (y - BK_TOP) / (H - BK_TOP)
-
-
-# back counter: its top, then the side of it that faces into the well (toward us)
-for y in range(BK_TOP, BK_FACE):
-    w0 = half_at(y)
-    frect(MIDC - w0, y, MIDC + w0, y + 1, NAVY_L if y == BK_TOP else NAVY)
-frect(MIDC - BHALF + ARM, BK_FACE, MIDC + BHALF - ARM, WELL_BOT, WOOD_D)
-frect(MIDC - BHALF + ARM, BK_FACE, MIDC + BHALF - ARM, BK_FACE + 1, WOOD_DD)
-for x in range(MIDC - BHALF + ARM + 4, MIDC + BHALF - ARM - 4, 14):    # cubbies and drawers on the inside
-    frect(x, BK_FACE + 2, x + 10, WELL_BOT - 1, (52, 36, 24))
-    frect(x + 4, BK_FACE + 4, x + 6, BK_FACE + 5, (120, 110, 90))
-# the well: worn floor inside the island
-for y in range(WELL_BOT, H):
-    w0 = half_at(y) - ARM
-    frect(MIDC - w0, y, MIDC + w0, y + 1, (74, 72, 68) if (y // 5) % 2 else (68, 66, 62))
-frect(MIDC - BHALF + ARM, WELL_BOT, MIDC + BHALF - ARM, WELL_BOT + 2, (44, 42, 40))   # shadow under the back counter
-# the two arms running toward us: top surface, and the inner face looking into the well
-for y in range(BK_FACE, H):
-    w0 = half_at(y)
-    a = ARM * (1 + 0.3 * (y - BK_TOP) / (H - BK_TOP))
-    frect(MIDC - w0, y, MIDC - w0 + a, y + 1, NAVY)
-    frect(MIDC + w0 - a, y, MIDC + w0, y + 1, NAVY)
-    frect(MIDC - w0 + a, y, MIDC - w0 + a + 3, y + 1, WOOD_D)          # inner faces
-    frect(MIDC + w0 - a - 3, y, MIDC + w0 - a, y + 1, WOOD_DD)
-    frect(MIDC - w0, y, MIDC - w0 + 1, y + 1, NAVY_L)                  # lit outer edges
-    frect(MIDC + w0 - 1, y, MIDC + w0, y + 1, NAVY_D)
-# the pile of bodies, heaped up in the well (the same pile that lay on the floor)
-for y in range(H):
-    for x in range(W):
-        if pile_mask[y, x]:
-            yy = y + PILE_DY
-            if 0 <= yy < H:
-                fg[yy, x, :3] = pile_rgb[y, x]
-                fg[yy, x, 3] = 255
-# the front counter: its top, then its face, which the camera cuts off
-for y in range(FR_TOP, FR_FACE):
-    w0 = half_at(y)
-    frect(MIDC - w0, y, MIDC + w0, y + 1, NAVY_L if y == FR_TOP else NAVY)
-for y in range(FR_FACE, H):
-    w0 = half_at(y)
-    frect(MIDC - w0, y, MIDC + w0, y + 1, WOOD)
-frect(MIDC - FHALF, FR_FACE, MIDC + FHALF, FR_FACE + 2, NAVY_D)          # the top's lip
-for x in range(MIDC - 58, MIDC + 58, 19):                              # its panels
-    frect(x, FR_FACE + 4, x + 16, H, (104, 74, 48))
-    frect(x, FR_FACE + 4, x + 16, FR_FACE + 5, (70, 48, 30))
-    frect(x + 15, FR_FACE + 4, x + 16, H, (70, 48, 30))
-for _ in range(80):                                                    # scuffs and dust
-    x, y = rnd.randrange(MIDC - FHALF, MIDC + FHALF), rnd.randrange(BK_TOP, H)
+TOP, FACE = 116, 122                                                   # its top surface, then the front (cut off)
+HALF, SIDE = 46, 14                                                    # front half-width, angled end width
+PB = FACE + 5                                                          # where the pile's base sits, behind the front
+_pa = np.array(_pile, np.int16)
+py0, px0 = PB - _pile.height, MIDC - _pile.width // 2
+for y in range(_pile.height):
+    for x in range(_pile.width):
+        if _pa[y, x, 3] and 0 <= py0 + y < H and 0 <= px0 + x < W:
+            fg[py0 + y, px0 + x, :3] = _pa[y, x, :3]
+            fg[py0 + y, px0 + x, 3] = 255
+_pile_fg = fg.copy()                                                   # kept so the bodies keep their own palette
+for y in range(TOP, FACE):                                             # the top surface, seen from a little above
+    k = (y - TOP) / (FACE - TOP)
+    w0 = HALF + SIDE * k
+    for x in range(int(MIDC - w0), int(MIDC + w0)):
+        if not (fg[y, x, 3] and y < TOP + 3):                          # the heap's bottom rests on it
+            fg[y, x, :3] = (36, 44, 70) if y > TOP else (60, 72, 110)
+            fg[y, x, 3] = 255
+for y in range(FACE, H):                                               # the angled ends
+    frect(MIDC - HALF - SIDE, y, MIDC - HALF, y + 1, (62, 42, 28))
+    frect(MIDC + HALF, y, MIDC + HALF + SIDE, y + 1, (54, 36, 24))
+frect(MIDC - HALF, FACE, MIDC + HALF, H, (92, 64, 40))                 # the front
+for x in range(MIDC - HALF + 3, MIDC + HALF - 3, 18):                  # its panels, running out of frame
+    frect(x, FACE + 4, x + 15, H, (104, 74, 48))
+    frect(x, FACE + 4, x + 15, FACE + 5, (70, 48, 30))
+    frect(x + 14, FACE + 4, x + 15, H, (70, 48, 30))
+for ex0, ex1 in ((MIDC - HALF - SIDE + 3, MIDC - HALF - 3), (MIDC + HALF + 3, MIDC + HALF + SIDE - 3)):
+    frect(ex0, FACE + 4, ex1, H, (70, 48, 32))
+frect(MIDC - HALF - SIDE, FACE, MIDC + HALF + SIDE, FACE + 2, (30, 34, 52))   # the top's lip
+frect(MIDC - HALF, FACE, MIDC - HALF + 1, H, (40, 28, 18))             # the corners
+frect(MIDC + HALF - 1, FACE, MIDC + HALF, H, (40, 28, 18))
+for _ in range(60):                                                    # scuffs and dust
+    x, y = rnd.randrange(MIDC - HALF - SIDE, MIDC + HALF + SIDE), rnd.randrange(FACE + 2, H)
     if fg[y, x, 3]:
         fg[y, x, :3] = np.clip(fg[y, x, :3] * rnd.uniform(0.8, 1.15), 0, 255)
-frect(MIDC - 30, BK_TOP - 2, MIDC - 16, BK_TOP + 1, (226, 222, 210))   # papers on the back counter, the sign-in book
-frect(MIDC + 20, BK_TOP - 1, MIDC + 30, BK_TOP + 2, (40, 40, 44))
-frect(MIDC + 30, FR_TOP - 1, MIDC + 42, FR_TOP + 2, (210, 206, 196))   # and a clipboard on the front one
 rgb = np.clip(fg[..., :3] * 0.92 * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)
-q = np.array(Image.fromarray(rgb, "RGB").quantize(colors=32, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"))
+q = np.array(Image.fromarray(rgb, "RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"))
 out_fg = np.dstack([q, np.where(fg[..., 3] > 0, 255, 0).astype(np.uint8)])
+_keep = (_pile_fg[..., 3] > 0) & np.all(fg[..., :3] == _pile_fg[..., :3], axis=2)
+out_fg[_keep, :3] = _pile_fg[_keep, :3]                                  # the pile, ungraded, as in the courtyard
 out_fg[out_fg[..., 3] == 0, :3] = 0
 dest = ROOT / "assets" / "gssm" / "fg_rotunda.png"
 Image.fromarray(out_fg, "RGBA").save(dest)
