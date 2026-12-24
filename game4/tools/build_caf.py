@@ -128,15 +128,33 @@ RUB = [(84, 80, 76), (110, 104, 96), (64, 60, 58), (130, 122, 110), (96, 70, 56)
 
 
 def rubble_behind_glass(x0, x1, y_top, y1):
-    """Rubble packed against the glass from outside, its top edge ragged, below y_top."""
-    rect(x0, y_top + 3, x1, y1, (40, 38, 38))
-    for x in range(x0, x1):
-        t = y_top + rnd.randint(0, 3)
-        rect(x, t, x + 1, y_top + 3, (40, 38, 38))
-    for _ in range((x1 - x0) * (y1 - y_top) // 6):
-        x, y = rnd.randrange(x0, x1), rnd.randrange(y_top + 1, y1)
-        rect(x, y, x + rnd.randrange(2, 6), y + rnd.randrange(1, 4), rnd.choice(RUB))
-
+    """Rubble heaped against the glass from outside: a lumpy pile whose top rises and falls around
+    y_top (a couple of mounds, a dip, chunks and slabs sticking up), never a straight line."""
+    n = x1 - x0
+    xs = np.arange(n)
+    prof = np.zeros(n)
+    for _ in range(3):                                                 # mounds
+        c, w, hgt = rnd.uniform(0, n), rnd.uniform(n * 0.15, n * 0.4), rnd.uniform(3, 7)
+        prof += hgt * np.exp(-((xs - c) / w) ** 2)
+    prof = prof - prof.mean()
+    top = np.round(y_top + 2 - prof + nrng.normal(0, 0.9, n)).astype(int)
+    for i in range(n):
+        if rnd.random() < 0.12:                                        # a chunk poking up
+            h = rnd.randint(2, 5)
+            for j in range(rnd.randint(1, 3)):
+                if i + j < n:
+                    top[i + j] = min(top[i + j], top[i] - h)
+    for i, t in enumerate(top):
+        rect(x0 + i, t, x0 + i + 1, y1, (40, 38, 38))
+    for _ in range(n * (y1 - y_top) // 6):
+        i = rnd.randrange(n)
+        y = rnd.randrange(top[i], y1)
+        rect(x0 + i, y, x0 + i + rnd.randrange(2, 6), y + rnd.randrange(1, 4), rnd.choice(RUB))
+    for _ in range(max(1, n // 14)):                                   # a slab leaning against the glass
+        i = rnd.randrange(2, n - 6)
+        t = int(top[i])
+        line(x0 + i, t + 6, x0 + i + rnd.randint(3, 6), t - rnd.randint(2, 4), (120, 116, 108))
+        line(x0 + i + 1, t + 6, x0 + i + rnd.randint(4, 7), t - rnd.randint(1, 3), (90, 86, 80))
 
 # the back doors to the outside: glass double doors, chained, rubble outside them
 DX0, DX1, DY0 = 256, 284, 40
