@@ -797,7 +797,7 @@ for _ in range(16):                                                     # grit a
 CX0, CX1, CY0, CY1 = 384, 483, 30, 108                                  # the room, seen through the glass
 _keep = img.copy()
 crnd = random.Random(77)
-rect(CX0, CY0, CX1, CY1, (44, 42, 40))                                  # dust and dark where the roof was
+img[CY0:CY1, CX0:CX1] = (_keep[CY0:CY1, CX0:CX1] * 0.5).astype(np.int16)   # the room behind, its stairs and elevator, in dusty dark
 for y in range(CY0, CY0 + 30):                                          # a little grey light falling in from above
     for x in range(CX0 + 30, CX0 + 70):
         if crnd.random() < 0.25 * (1 - (y - CY0) / 30):
@@ -824,7 +824,7 @@ for (y, x) in chunks:
     _cd.line([(x - 1, y + h + 1), (x + w + 1, y + h)], fill=(44, 42, 40))       # the crevice under it
 img[:] = np.array(_cl, dtype=np.int16)
 for x in range(CX0, CX1):                                               # keep the heap inside its profile
-    img[CY0:max(CY0, _htop(x) - 2), x] = _keep[CY0:max(CY0, _htop(x) - 2), x] * 0 + np.array([44, 42, 40])
+    img[CY0:max(CY0, _htop(x) - 2), x] = (_keep[CY0:max(CY0, _htop(x) - 2), x] * 0.5).astype(np.int16)
 # the roof slab, broken off and lying across the heap from the top right down to the left
 for i in range(CX1 - CX0):
     x = CX1 - 1 - i
