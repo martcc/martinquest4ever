@@ -9,7 +9,7 @@ extends Node2D
 const SCALE := 4.0
 const DARK_MASK := preload("res://shaders/dark_mask.gdshader")
 ## How far firelight reaches through a pitch-black room's darkness (world px).
-const TORCH_REACH := 380.0
+const TORCH_REACH := 460.0
 const DICE_UI := preload("res://scripts/ui/dice_roll.gd")
 ## Top of the black hint bar along the bottom of the screen.
 const HINT_BAR_Y := 556.0

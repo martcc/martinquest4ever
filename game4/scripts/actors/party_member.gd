@@ -279,7 +279,7 @@ func _flicker(t: float) -> void:
 		return
 	_flame.frame = int(t * 6.0) % 6
 	_flame_t += 0.016
-	_torch_light.energy = 2.4 + 0.25 * sin(_flame_t * 13.0) + 0.15 * sin(_flame_t * 31.0)
+	_torch_light.energy = 0.3 + 0.04 * sin(_flame_t * 13.0) + 0.03 * sin(_flame_t * 31.0)   # a faint warm tint, not a glare (Martin)
 
 
 ## Puts the flame (and the light) on the torch head of the frame showing now.
