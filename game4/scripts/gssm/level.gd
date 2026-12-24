@@ -65,6 +65,10 @@ var extra_lights: Array = []
 ## 0..1: an explosion lighting the whole dark room for a moment.
 var dark_flash := 0.0
 var _floor_flame: Node2D
+## Rooms whose art is baked dark (the Vishnu hallway): their normally lit art, shown only inside the
+## torchlight ("lit_bg" in the area, "lit" on a decal).
+var _lit_bg: Sprite2D
+var _lit_mat: ShaderMaterial
 var _party: Node2D
 var _camera: Camera2D
 var _ui: CanvasLayer
@@ -127,6 +131,15 @@ func _ready() -> void:
 	_bg.scale = Vector2.ONE * SCALE
 	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_bg)
+	_lit_bg = Sprite2D.new()
+	_lit_bg.centered = false
+	_lit_bg.scale = Vector2.ONE * SCALE
+	_lit_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_lit_mat = ShaderMaterial.new()
+	_lit_mat.shader = DARK_MASK
+	_lit_mat.set_shader_parameter("reveal", true)
+	_lit_bg.material = _lit_mat
+	add_child(_lit_bg)
 	_decals = Node2D.new()
 	add_child(_decals)
 	_marks = Node2D.new()
@@ -221,6 +234,7 @@ func _enter_area(id: String, x: float) -> void:
 		player.controllable = not busy
 	var width := float(area["width"])
 	_bg.texture = load("res://assets/gssm/bg_%s.png" % id)
+	_lit_bg.texture = load(String(area["lit_bg"])) if area.has("lit_bg") else null
 	var fg_path := "res://assets/gssm/fg_%s.png" % id
 	_fg.texture = load(fg_path) if ResourceLoader.exists(fg_path) else null
 	_camera.limit_right = int(width)
@@ -351,6 +365,7 @@ func _update_dark() -> void:
 		ls.append(Vector4.ZERO)
 	_dark_mat.set_shader_parameter("lights", ls.slice(0, 6))
 	_dark_mat.set_shader_parameter("flash", dark_flash)
+	_lit_mat.set_shader_parameter("lights", ls.slice(0, 6))
 
 
 ## Runs an area's "enter_scene" the first time you come in (after the fade in).
@@ -392,6 +407,14 @@ func refresh_decals() -> void:
 		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
 		if d.get("dark_mask", false):
 			sp.material = _dark_mat
+		if d.has("lit"):
+			# its normally lit look, shown inside the torchlight
+			var lit := Sprite2D.new()
+			lit.texture = load(String(d["lit"]))
+			lit.centered = false
+			lit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			lit.material = _lit_mat
+			sp.add_child(lit)
 		# "add": drawn as light (added on top); "pulse": fades in and out, like a find calling to you
 		# (the glow round the nurse's office torch)
 		if d.get("add", false):
@@ -872,7 +895,7 @@ func _show_area_card(text: String) -> void:
 
 
 ## Short names for the pick-up box only ("3x Arrows"); the bag and fights keep the items' own names.
-const LOOT_NAMES := {"Arrow": "Arrows", "Small Health Potion": "Small HP Potion"}
+const LOOT_NAMES := {"Arrow": "Arrows", "Small Health Potion": "Small HP Potion", "Medium Health Potion": "Medium HP Potion"}
 
 
 ## A little box in the middle of the screen listing what was just picked up, one line each.
