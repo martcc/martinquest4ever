@@ -184,7 +184,7 @@
 				{"id": "bennett", "kind": "body", "x": 640, "label": "BENNETT", "lines": [["player", "Bennett, slumped across a table. Dead."]]},
 				{"id": "tray", "kind": "loot", "x": 828, "label": "LUNCH TRAY", "items": [["Banana", 2]],
 					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]},
-				{"id": "back_doors", "kind": "blocked", "x": 1372, "label": "BACK DOORS",
+				{"id": "back_doors", "kind": "blocked", "x": 1080, "label": "BACK DOORS",
 					"lines": [["player", "[PLACEHOLDER: the caf's back doors, chained shut. Martin to write.]"]]}
 			]
 		},

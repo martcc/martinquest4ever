@@ -7,12 +7,13 @@ in yellow), tan walls with a maroon accent wall, red-brick half walls and brick 
 tables with black chairs, the serving line (blue counter, sneeze guard, the kitchen behind), big windows
 onto the trees, and the glass back doors to the outside with a navy mat.
 
-Now: no power, so the only light is daylight from the big windows and the back doors. Some ceiling has
+Now: no power, and rubble is heaped outside the back doors and the windows up to their top fifth, so the
+only light is the sliver of daylight over it. Some ceiling has
 come down, chairs are knocked over, trays left where they were. The back doors are jammed (a "blocked"
 thing in the level). No text anywhere.
 
 Things in data/gssm_level.json line up with it (bg x = level x / 4): hallway edge 22, serving line
-60-128, Bennett's spot 160, the lunch tray 205, back doors 342.
+60-128, Bennett's spot 160, the lunch tray 205, back doors 270.
 Run from game4/:  python tools/build_caf.py
 """
 from pathlib import Path
@@ -121,30 +122,29 @@ brick(36, CEIL + 6, 46, FLOOR_Y)
 brick(240, CEIL + 6, 250, FLOOR_Y)
 brick(140, 90, 150, FLOOR_Y)
 
-# big windows onto the trees (back right), and the gold tinsel curtain by them
-WX0, WX1, WY0, WY1 = 256, 326, 36, 98
-rect(WX0 - 2, WY0 - 2, WX1 + 2, WY1 + 2, (90, 90, 94))
-rect(WX0, WY0, WX1, WY1, WIN)
-for _ in range(500):                                                   # the trees outside, blown out
-    x, y = rnd.randrange(WX0, WX1), rnd.randrange(WY0 + 6, WY1)
-    rect(x, y, x + 2, y + 2, rnd.choice([(150, 180, 120), (120, 160, 100), (176, 200, 150)]))
-for x in range(WX0, WX1 + 1, 14):
-    rect(x - 1, WY0, x + 1, WY1, (70, 70, 74))
-rect(WX0, WY0 + 18, WX1, WY0 + 19, (70, 70, 74))
-for x in range(WX1 + 4, WX1 + 12):                                     # tinsel curtain, gone dull
-    for y in range(WY0, FLOOR_Y - 4):
-        if (x + y // 2) % 3:
-            px(x, y, (196, 166, 70) if (x * 7 + y) % 5 else (150, 120, 50))
-rect(WX0, FLOOR_Y - 14, WX1, FLOOR_Y - 3, (214, 212, 204))             # the low white counter under the windows
+# The back doors (left) and the big windows (right), both glass, both buried from outside: rubble is
+# heaped against them up to the top fifth, so only a sliver of daylight gets in over it.
+RUB = [(84, 80, 76), (110, 104, 96), (64, 60, 58), (130, 122, 110), (96, 70, 56), (150, 72, 52), (46, 44, 44)]
 
-# the back doors to the outside: glass double doors, daylight past them, a chain jamming the bars
-DX0, DX1, DY0 = 330, 356, 40
+
+def rubble_behind_glass(x0, x1, y_top, y1):
+    """Rubble packed against the glass from outside, its top edge ragged, below y_top."""
+    rect(x0, y_top + 3, x1, y1, (40, 38, 38))
+    for x in range(x0, x1):
+        t = y_top + rnd.randint(0, 3)
+        rect(x, t, x + 1, y_top + 3, (40, 38, 38))
+    for _ in range((x1 - x0) * (y1 - y_top) // 6):
+        x, y = rnd.randrange(x0, x1), rnd.randrange(y_top + 1, y1)
+        rect(x, y, x + rnd.randrange(2, 6), y + rnd.randrange(1, 4), rnd.choice(RUB))
+
+
+# the back doors to the outside: glass double doors, chained, rubble outside them
+DX0, DX1, DY0 = 256, 284, 40
+DSLIV = DY0 + (FLOOR_Y - DY0) // 5                                     # the daylight sliver ends here
 rect(DX0 - 3, DY0 - 3, DX1 + 3, FLOOR_Y, (110, 112, 116))
 rect(DX0, DY0, DX1, FLOOR_Y, (228, 234, 222))
-for _ in range(160):
-    x, y = rnd.randrange(DX0, DX1), rnd.randrange(DY0 + 30, FLOOR_Y)
-    px(x, y, rnd.choice([(150, 180, 120), (170, 170, 160), (196, 200, 186)]))
-for x0 in (DX0, (DX0 + DX1) // 2):
+rubble_behind_glass(DX0, DX1, DSLIV, FLOOR_Y)
+for x0 in (DX0, (DX0 + DX1) // 2 - 1):
     rect(x0, DY0, x0 + 2, FLOOR_Y, (120, 122, 126))
 rect(DX1 - 2, DY0, DX1, FLOOR_Y, (120, 122, 126))
 rect(DX0, DY0 + 34, DX1, DY0 + 36, (120, 122, 126))
@@ -152,10 +152,27 @@ rect(DX0, 78, DX1, 81, (150, 152, 156))                                # push ba
 for k in range(0, DX1 - DX0 - 2, 2):                                   # chain looped through them
     px(DX0 + 1 + k, 81 + (k // 2) % 2, (70, 70, 74))
 rect((DX0 + DX1) // 2 - 2, 82, (DX0 + DX1) // 2 + 2, 87, (180, 150, 50))   # padlock
-line(DX0 + 6, DY0 + 4, DX0 + 11, DY0 + 26, (160, 166, 160))            # cracks in the glass
-line(DX0 + 11, DY0 + 26, DX0 + 7, DY0 + 32, (160, 166, 160))
-rect(DX1 + 3, CEIL + 4, DX1 + 6, FLOOR_Y, (110, 112, 116))
+line(DX0 + 6, DY0 + 2, DX0 + 11, DY0 + 20, (160, 166, 160))            # cracks in the glass
+line(DX0 + 11, DY0 + 20, DX0 + 7, DY0 + 28, (160, 166, 160))
 
+for x in range(DX1 + 5, DX1 + 11):                                     # tinsel curtain, gone dull
+    for y in range(36, FLOOR_Y - 4):
+        if (x + y // 2) % 3:
+            px(x, y, (196, 166, 70) if (x * 7 + y) % 5 else (150, 120, 50))
+
+# big windows onto the trees, with the low white counter under them
+WX0, WX1, WY0, WY1 = 296, 360, 36, 98
+WSLIV = WY0 + (WY1 - WY0) // 5
+rect(WX0 - 2, WY0 - 2, WX1 + 2, WY1 + 2, (90, 90, 94))
+rect(WX0, WY0, WX1, WY1, WIN)
+for _ in range(80):                                                    # treetops over the rubble
+    x, y = rnd.randrange(WX0, WX1), rnd.randrange(WY0, WSLIV)
+    rect(x, y, x + 2, y + 2, rnd.choice([(150, 180, 120), (120, 160, 100), (176, 200, 150)]))
+rubble_behind_glass(WX0, WX1, WSLIV, WY1)
+for x in range(WX0, WX1 + 1, 16):
+    rect(x - 1, WY0, x + 1, WY1, (70, 70, 74))
+rect(WX0, WY0 + 18, WX1, WY0 + 19, (70, 70, 74))
+rect(WX0, FLOOR_Y - 14, WX1, FLOOR_Y - 3, (214, 212, 204))
 # round white columns, one wrapped in yellow
 for cx, wrap in ((26, False), (206, True), (370, False)):
     rect(cx - 5, 0, cx + 5, 4, (214, 212, 204))                        # soffit disc, edge on
@@ -254,17 +271,17 @@ for _ in range(500):                                                   # dust an
 
 # ------------------------------------------------------------------ light: only the windows and the back doors
 yy, xx = np.mgrid[0:H, 0:W]
-light = np.full((H, W), 0.42)
-for a, b in ((WX0, WX1), (DX0, DX1)):
+light = np.full((H, W), 0.36)
+for a, b in ((WX0, WX1), (DX0, DX1)):                                  # a little daylight over the rubble
     c = (a + b) / 2
     hw = (b - a) / 2
-    d = np.abs(xx - c) / (hw + 70)
-    light += 0.5 * np.clip(1 - d, 0, 1) ** 1.6
-    # the light falls forward onto the floor in front of them, spreading as it comes
-    on = (yy >= FLOOR_Y) & (np.abs(xx - c) < hw + (yy - FLOOR_Y) * 0.9)
-    light[on] += 0.28
+    d = np.abs(xx - c) / (hw + 60)
+    light += 0.26 * np.clip(1 - d, 0, 1) ** 1.6
+    # it comes in high and falls well forward onto the floor, faint
+    on = (yy >= FLOOR_Y + 10) & (np.abs(xx - c + 4) < hw * 0.8 + (yy - FLOOR_Y) * 0.5)
+    light[on] = np.maximum(light[on], 0.5)
 light = np.minimum(light, 1.0)
-win = ((xx >= WX0) & (xx < WX1) & (yy >= WY0) & (yy < WY1)) | ((xx >= DX0) & (xx < DX1) & (yy >= DY0) & (yy < FLOOR_Y))
+win = ((xx >= WX0) & (xx < WX1) & (yy >= WY0) & (yy < WSLIV)) | ((xx >= DX0) & (xx < DX1) & (yy >= DY0) & (yy < DSLIV))
 light[win] = 1.0
 soft = light.copy()
 soft[:, 1:-1] = (light[:, :-2] + 2 * light[:, 1:-1] + light[:, 2:]) / 4
