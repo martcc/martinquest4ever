@@ -24,6 +24,7 @@ var _mode := "buy"             # or "sell"
 var keeper := ""               # what he's called over his lines ("DR. GODWIN")
 var keeper_lines: Dictionary = {}   # {"hello": [...], "thanks": [...], "poor": [...]}
 # the close-up: the room's background behind him, his breathing frames, the animated counter in front
+var portrait := "res://assets/gssm/godwin_portrait.png"
 var stage_bg := "res://assets/gssm/bg_godwin_class.png"
 var stage_art := "res://assets/enemies/godwin_stand.png"
 var stage_over := "res://assets/gssm/godwin_counter_over.png"
@@ -202,6 +203,14 @@ func _paint_right(ci: CanvasItem, lst: Array, cur: int) -> void:
 ## The room behind him, him breathing (his idle frames, 0.38 s each, as in the room), and the counter's
 ## animated layer in front (its experiments moving), all cut to stage_crop and blown up to fill r.
 func _paint_stage(ci: CanvasItem, r: Rect2) -> void:
+	# a painted close-up if there is one (Godwin's: a Diffus portrait in front of his whiteboard,
+	# pixelated, 4 breathing frames side by side, 0.38 s each)
+	var pt := UI.tex(portrait)
+	if pt:
+		var fw := pt.get_width() / 4.0
+		var f := int(Time.get_ticks_msec() / 380) % 4
+		ci.draw_texture_rect_region(pt, r, Rect2(f * fw, 0, fw, pt.get_height()))
+		return
 	var k := r.size.x / stage_crop.size.x
 	var bg := UI.tex(stage_bg)
 	if bg:
