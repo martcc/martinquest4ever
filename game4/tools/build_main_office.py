@@ -473,15 +473,36 @@ img[:, GIRLS0 - 0:GIRLS1 + 6] = img[:, BOYS0 - 6:BOYS1][:, ::-1]                
 _l = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 _dd = _ID.Draw(_l)
 _dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.75), _sw(0.1, 0.75)], fill=(110, 116, 128))   # the opening's reveal
-_dd.polygon([_sw(0.16, 0), _sw(0.88, 0), _sw(0.88, 0.71), _sw(0.16, 0.71)], fill=(150, 146, 132))  # the office inside, as through the window
-_dd.polygon([_sw(0.16, 0), _sw(0.88, 0), _sw(0.88, 0.1), _sw(0.16, 0.1)], fill=(118, 114, 104))   # its floor, running in
-_dd.polygon([_sw(0.2, 0.1), _sw(0.42, 0.1), _sw(0.42, 0.36), _sw(0.2, 0.36)], fill=(96, 84, 70))     # a desk inside
-_dd.polygon([_sw(0.26, 0.36), _sw(0.36, 0.36), _sw(0.36, 0.48), _sw(0.26, 0.48)], fill=(40, 40, 44))  # its monitor
-_dd.polygon([_sw(0.55, 0.1), _sw(0.68, 0.1), _sw(0.68, 0.5), _sw(0.55, 0.5)], fill=(90, 86, 80))     # filing cabinet
-_dd.line([_sw(0.55, 0.3), _sw(0.68, 0.3)], fill=(70, 66, 60))
-_dd.polygon([_sw(0.74, 0.1), _sw(0.84, 0.1), _sw(0.84, 0.2), _sw(0.74, 0.2)], fill=(110, 70, 50))    # a pot
-_dd.polygon([_sw(0.72, 0.2), _sw(0.86, 0.2), _sw(0.84, 0.42), _sw(0.74, 0.42)], fill=(70, 96, 64))   # its plant, dried out
-_dd.polygon([_sw(0.3, 0.56), _sw(0.62, 0.56), _sw(0.62, 0.66), _sw(0.3, 0.66)], fill=(170, 160, 120))  # notices on the far wall
+# through the doorway: the room inside, in the same perspective as everything else. Its back wall sits in
+# the glass's plane (foot at FLOOR_Y), its floor comes toward us under the opening, the desk and cabinet are
+# boxes against that wall, and we see their tops and the sides that face us
+_room = Image.new("RGB", (W, H), (150, 146, 132))
+_rd = _ID.Draw(_room)
+_rd.rectangle([0, FLOOR_Y, W, H], fill=(118, 114, 104))                # floor, in front of the back wall
+_rd.rectangle([0, FLOOR_Y, W, FLOOR_Y], fill=(84, 80, 72))             # where floor meets wall
+_rd.rectangle([0, FLOOR_Y - 3, W, FLOOR_Y - 1], fill=(110, 104, 92))   # skirting
+for yy in range(FLOOR_Y + 2, H, 3):                                    # floor tile lines, closer = further apart
+    _rd.line([(0, yy), (W, yy)], fill=(108, 104, 96))
+_ox0 = int(_sw(0.88, 0)[0]) - 30                                       # the room runs off to the left of the opening
+def _box(x0, x1, ybot, h, d, front, top, side):
+    """A box whose front face is at ybot (nearer = lower); depth d recedes up and to the left."""
+    _rd.polygon([(x0, ybot - h), (x1, ybot - h), (x1 - d, ybot - h - d), (x0 - d, ybot - h - d)], fill=top)
+    _rd.polygon([(x1, ybot - h), (x1, ybot), (x1 - d, ybot - d), (x1 - d, ybot - h - d)], fill=side)
+    _rd.rectangle([x0, ybot - h, x1 - 1, ybot - 1], fill=front)
+bx = int(_sw(0.5, 0)[0])
+_box(bx - 26, bx - 6, FLOOR_Y + 4, 8, 4, (96, 84, 70), (128, 114, 94), (76, 66, 54))        # a desk
+_box(bx - 20, bx - 13, FLOOR_Y - 4, 6, 2, (40, 40, 44), (70, 70, 76), (30, 30, 34))         # its monitor
+_box(bx - 4, bx + 4, FLOOR_Y + 2, 20, 3, (96, 92, 86), (124, 120, 112), (72, 70, 66))        # filing cabinet
+_rd.line([(bx - 4, FLOOR_Y - 9), (bx + 3, FLOOR_Y - 9)], fill=(70, 66, 60))
+_rd.rectangle([bx - 22, FLOOR_Y - 34, bx - 8, FLOOR_Y - 24], fill=(170, 160, 120))           # notices on the back wall
+_rd.rectangle([bx - 22, FLOOR_Y - 34, bx - 8, FLOOR_Y - 34], fill=(140, 130, 96))
+# the doorway itself: the room shows only through its opening
+_mask = Image.new("L", (W, H), 0)
+_ID.Draw(_mask).polygon([_sw(0.16, 0), _sw(0.88, 0), _sw(0.88, 0.71), _sw(0.16, 0.71)], fill=255)
+_l.paste(_room, (0, 0), _mask)
+# the wall's thickness, seen on the far jamb and the head of the opening
+_dd.polygon([_sw(0.84, 0), _sw(0.88, 0), _sw(0.88, 0.71), _sw(0.84, 0.71)], fill=(176, 196, 214))
+_dd.polygon([_sw(0.16, 0.67), _sw(0.88, 0.67), _sw(0.88, 0.71), _sw(0.16, 0.71)], fill=(120, 136, 152))
 WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 38, 74
 _dd.rectangle([WX0 - 2, WY0 - 2, WX1 + 1, WY1 + 1], fill=BLOND)
 _dd.rectangle([WX0, WY0, WX1 - 1, WY1 - 1], fill=(150, 146, 132))
