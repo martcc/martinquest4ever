@@ -393,7 +393,7 @@ func build_npcs() -> void:
 			_pass_ball(npcs[t["a"]], npcs[t["b"]], float(t.get("period", 0.96)), float(t.get("start", 0.32)))
 
 
-func _pass_ball(a: Node2D, b: Node2D, half: float, start: float) -> void:
+func _pass_ball(a: Node2D, b: Node2D, half: float, _start: float) -> void:
 	var ball := Sprite2D.new()   # tools/build_volleyball.py: 8 frames of a spin
 	ball.texture = load("res://assets/gssm/volleyball.png")
 	ball.hframes = 8
@@ -405,15 +405,41 @@ func _pass_ball(a: Node2D, b: Node2D, half: float, start: float) -> void:
 	var ha := a.position + Vector2(55, -150)    # her forearms
 	var hb := b.position + Vector2(-14, -215)   # his hands, overhead
 	ball.position = ha
+	# One round trip with no waiting: she bumps it at u = 0, he sets it back at u = half. Their
+	# "warmup" frames are driven from the same clock (not free-running), so each of them swings
+	# exactly once per pass, hitting (frame 2) as the ball arrives.
 	var tw := ball.create_tween().set_loops()
-	tw.tween_interval(start)
-	tw.tween_method(func(k: float) -> void:
-		ball.position = ha.lerp(hb, k) + Vector2(0, -130.0 * sin(PI * k))
-		ball.frame = int(k * 12.0) % 8, 0.0, 1.0, half)
-	tw.tween_method(func(k: float) -> void:
-		ball.position = hb.lerp(ha, k) + Vector2(0, -110.0 * sin(PI * k))
-		ball.frame = 7 - int(k * 12.0) % 8, 0.0, 1.0, half)
-	tw.tween_interval(half - start)
+	tw.tween_method(func(u: float) -> void:
+		if u < half:
+			var k := u / half
+			ball.position = ha.lerp(hb, k) + Vector2(0, -130.0 * sin(PI * k))
+			ball.frame = int(k * 12.0) % 8
+		else:
+			var k := (u - half) / half
+			ball.position = hb.lerp(ha, k) + Vector2(0, -110.0 * sin(PI * k))
+			ball.frame = 7 - int(k * 12.0) % 8
+		if ball.visible:
+			_bump_frame(a as AnimatedSprite2D, u, half)
+			_bump_frame(b as AnimatedSprite2D, u - half, half), 0.0, 2.0 * half, 2.0 * half)
+
+
+## Sets a passer's "warmup" frame from d, the time since their last touch of the ball (one round
+## trip is 2 * half): ready, arms coming up, contact, follow-through, ready again.
+## Leaves them alone once the story has them doing anything else.
+func _bump_frame(spr: AnimatedSprite2D, d: float, half: float) -> void:
+	if spr == null or not is_instance_valid(spr) or spr.animation != &"warmup":
+		return
+	if spr.is_playing():
+		spr.pause()
+	d = fposmod(d + half, 2.0 * half) - half   # -half..half around the touch
+	var f := 0
+	if d >= -0.30 and d < -0.12:
+		f = 1
+	elif d >= -0.12 and d < 0.14:
+		f = 2
+	elif d >= 0.14 and d < 0.30:
+		f = 3
+	spr.frame = f
 
 
 ## A glint over hidden things the party has found but not picked up. (No name tags over doors:
@@ -661,7 +687,7 @@ func _build_ui() -> void:
 	_bag.position = Vector2(18, HINT_BAR_Y + 4)
 	_bag.size = Vector2(200, 36)
 	_bag.add_theme_color_override("font_color", Color(0.95, 0.85, 0.5))
-	_bag.visible = false   # Martín: no running item count in the bar (the menu has the bag)
+	_bag.visible = false   # MartÃ­n: no running item count in the bar (the menu has the bag)
 	_ui.add_child(_bag)
 	_toast = _small_label("", 14)
 	_toast.position = Vector2(112, HINT_BAR_Y + 4)
