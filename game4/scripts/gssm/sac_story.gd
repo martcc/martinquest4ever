@@ -1654,9 +1654,9 @@ func _light_torch() -> void:
 const BED_PILE := [[232.0, 401.0, 1], [240.0, 407.0, 2], [228.0, 413.0, 3]]
 const BED_SCALE := 0.8
 const BED_TORCH := Vector2(432.0, 532.0)   # Sanjeev sets the torch down on the floor by the drawers
-const GOBLIN_TEX := "res://assets/gssm/nurse_office/goblin.png"   # 0-1 rummaging, 2-5 running
-const GOBLIN_W := 40
-const GOBLIN_H := 44
+const GOBLIN_TEX := "res://assets/gssm/nurse_office/goblin.png"   # tools/build_goblin.py: 0-2 rummaging, 3 startled, 4-7 running
+const GOBLIN_W := 39
+const GOBLIN_H := 52
 const GOBLIN_SCALE := 2.75
 const GOBLIN_AT := Vector2(330.0, 536.0)
 
@@ -1717,6 +1717,7 @@ func _nurse_bed() -> void:
 		goblin.position = GOBLIN_AT
 		level.add_child(goblin)
 		goblin.play(&"rummage")
+		goblin.flip_h = true   # going through their stuff, facing the cot
 	await rest.fade_in()
 	if robbed_before:
 		await get_tree().create_timer(0.6).timeout
@@ -1732,12 +1733,15 @@ func _nurse_bed() -> void:
 	lead.sprite.frame = 1
 	await get_tree().create_timer(0.35).timeout
 	await level.say_lines(LINES["nurse_hey"])
-	# He jumps, and bolts out the door.
-	goblin.play(&"run")
+	# The goblin jumps, looks back over the shoulder, and bolts out the door.
+	goblin.flip_h = false
+	goblin.play(&"startled")
 	var hop := create_tween()
 	hop.tween_property(goblin, "position:y", GOBLIN_AT.y - 40.0, 0.12).set_ease(Tween.EASE_OUT)
 	hop.tween_property(goblin, "position:y", GOBLIN_AT.y, 0.12).set_ease(Tween.EASE_IN)
 	await hop.finished
+	await get_tree().create_timer(0.25).timeout
+	goblin.play(&"run")
 	var door_x := 960.0
 	var run := create_tween()
 	run.tween_property(goblin, "position:x", door_x, (door_x - goblin.position.x) / 520.0)
@@ -1843,7 +1847,7 @@ func _goblin() -> AnimatedSprite2D:
 	var tex: Texture2D = load(GOBLIN_TEX)
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for spec in [[&"rummage", [0, 1], 4.0], [&"run", [2, 3, 4, 5], 12.0]]:
+	for spec in [[&"rummage", [0, 1, 2, 1], 5.0], [&"startled", [3], 1.0], [&"run", [4, 5, 6, 7], 11.0]]:
 		frames.add_animation(spec[0])
 		frames.set_animation_speed(spec[0], spec[2])
 		for k: int in spec[1]:
@@ -1854,6 +1858,6 @@ func _goblin() -> AnimatedSprite2D:
 	g.sprite_frames = frames
 	g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	g.scale = Vector2.ONE * GOBLIN_SCALE
-	g.offset = Vector2(0, -GOBLIN_H / 2.0 + 2.0)
+	g.offset = Vector2(0, -GOBLIN_H / 2.0 + 2.0)   # feet on the floor line
 	g.z_index = 4
 	return g
