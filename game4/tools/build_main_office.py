@@ -76,23 +76,28 @@ MORTAR = (178, 150, 130)
 WOOD = (92, 64, 40)
 GLASS = (226, 234, 232)
 
-# ------------------------------------------------------------------ ceiling: white, a raised coffer, dead can lights
-rect(0, 0, W, CEIL, (214, 214, 208))
-rect(0, CEIL - 1, W, CEIL, (170, 170, 166))
-rect(150, 2, 360, 6, (196, 196, 190))                                  # the coffer's lip
-rect(150, 6, 360, 7, (160, 160, 156))
-for x in range(6, W, 16):
-    rect(x, 9, x + 4, 12, (150, 150, 146))
-for x in range(170, 350, 26):
-    rect(x, 3, x + 10, 5, (178, 180, 182))                             # panel lights in the coffer, off
+# ------------------------------------------------------------------ ceiling: white panels, a raised coffer over the office
+rect(0, 0, W, CEIL, (220, 220, 214))
+for x in range(0, W, 12):
+    rect(x, 0, x + 1, CEIL - 2, (196, 196, 190))
+rect(0, 7, W, 8, (196, 196, 190))
+for x in range(4, W, 24):                                              # panel lights, dead
+    rect(x, 2, x + 9, 5, (186, 190, 194))
+    rect(x, 10, x + 9, 13, (186, 190, 194))
+rect(122, 0, 256, 3, (236, 236, 230))                                  # the coffer, stepping up
+rect(118, 3, 260, 5, (200, 200, 194))
+rect(0, CEIL - 2, W, CEIL, (176, 176, 170))
 
-# ------------------------------------------------------------------ walls
+# ------------------------------------------------------------------ walls: pale blue, royal blue upper walls over the offices
+ROYAL = (30, 52, 160)
 rect(0, CEIL, W, FLOOR_Y, BLUE)
-rect(0, CEIL, W, CEIL + 9, NAVY)                                       # navy band
-rect(0, CEIL + 9, W, CEIL + 10, (70, 90, 150))
-rect(0, FLOOR_Y - 3, W, FLOOR_Y, (50, 56, 74))
+for x0, x1 in ((0, 118), (348, W)):
+    rect(x0, CEIL, x1, CEIL + 26, ROYAL)
+    rect(x0, CEIL + 26, x1, CEIL + 27, (60, 80, 170))
+rect(118, CEIL, 348, CEIL + 4, (206, 210, 210))                        # white soffit edge elsewhere
+rect(0, FLOOR_Y - 3, W, FLOOR_Y, (60, 64, 80))
 for _ in range(900):
-    x, y = rnd.randrange(W), rnd.randrange(CEIL + 10, FLOOR_Y)
+    x, y = rnd.randrange(W), rnd.randrange(CEIL, FLOOR_Y)
     shade(x, y, x + 1, y + rnd.randrange(2, 6), rnd.uniform(0.95, 1.03))
 
 
@@ -113,98 +118,148 @@ def pilaster(x, w=9, y_top=CEIL):
     rect(x + w, y_top, x + w + 1, FLOOR_Y, (90, 42, 30))
 
 
-def office_door(x0, x1, room=(214, 196, 96)):
-    """An office doorway standing open on a lit room (0:20 in the tour)."""
-    rect(x0, 48, x1, FLOOR_Y, (84, 84, 88))
-    rect(x0 + 2, 50, x1 - 2, FLOOR_Y, room)
-    rect(x0 + 2, 50, x0 + 8, FLOOR_Y, (150, 160, 150))                 # the door, swung open
-    rect(x0 + 3, 56, x0 + 7, 80, (170, 190, 196))
-    rect(x1 - 12, 94, x1 - 3, 101, (60, 60, 66))                       # a chair in there
-    rect(x1 - 12, 101, x1 - 11, FLOOR_Y, (40, 40, 44))
-    rect(x1 - 4, 101, x1 - 3, FLOOR_Y, (40, 40, 44))
-    rect(x0 + 10, 62, x0 + 18, 72, (240, 236, 220))                    # a notice pinned up, blank
+BLOND = (206, 190, 150)                                                # the pale wood the glass offices are framed in
+BLOND_D = (170, 152, 112)
 
 
-# the front desk, left: the long wooden reception counter with its navy top
-rect(0, 78, 118, FLOOR_Y, WOOD)
-rect(0, 76, 118, 80, (36, 44, 70))
-rect(0, 80, 118, 81, (60, 70, 100))
-for x in range(4, 118, 9):
-    rect(x, 84, x + 1, FLOOR_Y - 3, (70, 48, 30))
-rect(116, 76, 120, FLOOR_Y, (70, 48, 30))
-rect(18, 62, 34, 74, (30, 30, 34))                                     # monitor, dead
-rect(19, 63, 33, 73, (44, 52, 60))
-rect(24, 74, 28, 77, (30, 30, 34))
-rect(52, 70, 66, 76, (226, 222, 210))                                  # papers, a phone
-rect(54, 68, 64, 70, (210, 206, 196))
-rect(80, 71, 90, 76, (40, 40, 44))
-rect(98, 66, 100, 76, (60, 120, 60))                                   # a dead plant
+def glass_office(x0, x1, inside):
+    """A glass-fronted office in pale wood frames (left of the lobby in the tour): glass above a waist
+    rail, solid panels below, a lit room seen through it."""
+    top = CEIL + 30
+    rect(x0, top, x1, FLOOR_Y, BLOND)
+    rect(x0 + 2, top + 2, x1 - 2, 86, inside)                          # the room through the glass
+    rect(x0 + 2, top + 2, x1 - 2, top + 3, BLOND_D)
+    bays = max(2, (x1 - x0) // 22)
+    for k in range(bays + 1):
+        bx = x0 + (x1 - x0 - 3) * k // bays
+        rect(bx, top, bx + 3, FLOOR_Y, BLOND)
+        rect(bx + 2, top, bx + 3, FLOOR_Y, BLOND_D)
+    rect(x0, 86, x1, 90, BLOND)                                        # the rail
+    rect(x0, 89, x1, 90, BLOND_D)
+    for k in range(bays):                                              # lower panels
+        bx0 = x0 + (x1 - x0 - 3) * k // bays + 5
+        bx1 = x0 + (x1 - x0 - 3) * (k + 1) // bays - 2
+        rect(bx0, 93, bx1, FLOOR_Y - 4, (196, 180, 140))
+    return top
+
+
+# far left, from the hallway: a glass office with a framed picture and a desk inside, the bench in front
+pilaster(0, 6)
+t = glass_office(10, 104, (214, 214, 196))
+rect(24, t + 8, 34, t + 20, (110, 90, 60))                             # a framed picture inside
+rect(26, t + 10, 32, t + 18, (170, 180, 150))
+rect(52, 74, 84, 78, (120, 96, 70))                                    # a desk, a monitor on it
+rect(58, 64, 70, 73, (30, 30, 34))
+rect(76, 70, 80, 86, (60, 60, 66))                                     # a chair back
+for x in range(30, 74, 2):                                             # glass sheen
+    if (x // 2) % 7 == 0:
+        line(x, t + 4, x + 8, t + 20, (236, 240, 236))
+rect(26, 96, 76, 100, (200, 170, 60))                                  # the bench, its patchwork cushions
+for k, x in enumerate(range(26, 76, 7)):
+    rect(x, 92, x + 6, 96, [(200, 60, 60), (60, 150, 80), (230, 200, 70), (70, 110, 190)][k % 4])
+for x in (27, 74):
+    rect(x, 100, x + 1, FLOOR_Y, (90, 70, 50))
+
+pilaster(110)                                                          # the brick column
+
+# THE MAIN OFFICE (the center of the lobby): the front counter, and behind it the office itself
+OX0, OX1 = 122, 252
+rect(OX0, CEIL + 4, OX1, FLOOR_Y, (164, 188, 206))                     # its back wall, a touch lighter
+for fx, fy in ((132, 40), (148, 44), (176, 40)):                       # framed pictures
+    rect(fx, fy, fx + 9, fy + 8, (60, 48, 36))
+    rect(fx + 1, fy + 1, fx + 8, fy + 7, rnd.choice([(170, 176, 150), (150, 160, 176), (190, 180, 160)]))
+rect(198, 44, 212, FLOOR_Y, (84, 84, 88))                              # its wooden door
+rect(199, 45, 211, FLOOR_Y, (156, 108, 62))
+rect(208, 74, 210, 76, (200, 196, 180))
+rect(218, 30, 250, FLOOR_Y, (110, 112, 116))                           # windows at the back of the office
+rect(220, 32, 248, FLOOR_Y, GLASS)
+for x in (227, 234, 241):
+    rect(x, 32, x + 1, FLOOR_Y, (110, 112, 116))
+rect(220, 56, 248, 57, (110, 112, 116))
+rect(140, 66, 172, 70, (110, 86, 60))                                  # desks behind the counter
+rect(186, 64, 216, 68, (110, 86, 60))
+for mx in (144, 160, 192, 206):                                        # monitors, all dead
+    rect(mx, 56, mx + 9, 64, (26, 26, 30))
+    rect(mx + 1, 57, mx + 8, 63, (40, 48, 56))
+    rect(mx + 4, 64, mx + 5, 66, (26, 26, 30))
+rect(168, 58, 172, 66, (150, 90, 60))                                  # a plant on the desk, dead
 for k in range(5):
-    line(99, 66, 95 + k * 2, 60 + (k % 2) * 2, (96, 110, 60))
-rect(96, 72, 102, 76, (150, 90, 60))
+    line(170, 58, 165 + k * 3, 48 + (k % 2) * 3, (100, 112, 64))
+rect(224, 60, 236, 70, (40, 40, 44))                                   # an office chair by the window
+rect(229, 70, 231, 76, (40, 40, 44))
+# the counter: dark wood panels, a raised navy ledge on top
+CT = FLOOR_Y - 30
+rect(OX0, CT, OX1, FLOOR_Y, WOOD)
+rect(OX0, CT - 4, OX1, CT, NAVY)                                       # navy counter top
+rect(OX0, CT - 4, OX1, CT - 3, (60, 80, 150))
+rect(OX0 + 4, CT - 9, OX1 - 30, CT - 4, (62, 42, 28))                  # the raised transaction ledge
+rect(OX0 + 4, CT - 11, OX1 - 30, CT - 9, NAVY)
+rect(OX0 + 4, CT - 11, OX1 - 30, CT - 10, (60, 80, 150))
+for x in range(OX0 + 2, OX1 - 4, 16):                                  # the panels in its front
+    rect(x, CT + 3, x + 13, FLOOR_Y - 4, (104, 74, 48))
+    rect(x, CT + 3, x + 13, CT + 4, (70, 48, 30))
+    rect(x + 12, CT + 3, x + 13, FLOOR_Y - 4, (70, 48, 30))
+rect(OX0, FLOOR_Y - 4, OX1, FLOOR_Y, (50, 36, 24))
+rect(150, CT - 14, 162, CT - 11, (226, 222, 210))                      # papers left on the ledge, a sign-in book
+rect(180, CT - 13, 190, CT - 11, (40, 40, 44))
 
-pilaster(128)                                                          # the brick column
-office_door(146, 176)
-
-# the banner hanging from the coffer, blank now
-rect(196, CEIL + 14, 246, CEIL + 28, (24, 128, 140))
-rect(196, CEIL + 14, 246, CEIL + 15, (60, 170, 180))
-line(198, 6, 198, CEIL + 14, (70, 70, 74))
-line(244, 6, 244, CEIL + 14, (70, 70, 74))
-rect(232, CEIL + 9, 240, CEIL + 13, (200, 60, 60))                     # the exit sign, dark
+# the banner hanging from the coffer (blank now), the exit sign
+rect(176, CEIL + 10, 232, CEIL + 24, (24, 128, 140))
+rect(176, CEIL + 10, 232, CEIL + 11, (60, 170, 180))
+line(180, 4, 180, CEIL + 10, (70, 70, 74))
+line(228, 4, 228, CEIL + 10, (70, 70, 74))
+rect(240, CEIL + 5, 248, CEIL + 9, (200, 60, 60))
 
 # the front entrance: glass wall with the double doors in it. The courtyard is out there; the pile of
 # bodies is pressed against the doors from outside.
-GX0, GX1, GY0 = 254, 342, 34
+GX0, GX1, GY0 = 258, 342, 30
 rect(GX0 - 2, GY0 - 2, GX1 + 2, FLOOR_Y, (96, 98, 102))
 rect(GX0, GY0, GX1, FLOOR_Y, GLASS)
-for _ in range(400):                                                   # the courtyard through the glass
+for _ in range(400):
     x, y = rnd.randrange(GX0, GX1), rnd.randrange(GY0 + 30, FLOOR_Y)
     px(x, y, rnd.choice([(170, 180, 150), (190, 196, 180), (150, 160, 140)]))
-for x in range(GX0, GX1 + 1, 11):
+for x in range(GX0, GX1 + 1, 12):
     rect(x - 1, GY0, x + 1, FLOOR_Y, (96, 98, 102))
 rect(GX0, GY0 + 22, GX1, GY0 + 24, (96, 98, 102))
-DX0, DX1 = 282, 310                                                    # the doors themselves
+DX0, DX1 = 282, 310
 rect(DX0 - 1, GY0 + 24, DX1 + 1, FLOOR_Y, (80, 82, 86))
 rect(DX0 + 1, GY0 + 26, DX1 - 1, FLOOR_Y, GLASS)
 rect((DX0 + DX1) // 2 - 1, GY0 + 24, (DX0 + DX1) // 2 + 1, FLOOR_Y, (80, 82, 86))
-rect(DX0 + 2, 80, DX1 - 2, 82, (150, 152, 156))                        # push bars
+rect(DX0 + 2, 80, DX1 - 2, 82, (150, 152, 156))
 for _ in range(26):                                                    # the bodies outside, pressed to the glass
     x = rnd.randrange(DX0 - 12, DX1 + 12)
     y = rnd.randrange(84, FLOOR_Y + 2)
     if y > 80 + abs(x - (DX0 + DX1) / 2) * 0.55:
         body_lump(x, y, 1.0, 0.75)
-for x in range(GX0, GX1 + 1, 11):                                      # (frames stay in front of them)
+for x in range(GX0, GX1 + 1, 12):                                      # (frames stay in front of them)
     rect(x - 1, 78, x + 1, FLOOR_Y, (96, 98, 102))
 rect(DX0 - 1, GY0 + 24, DX0 + 1, FLOOR_Y, (80, 82, 86))
 rect(DX1 - 1, GY0 + 24, DX1 + 1, FLOOR_Y, (80, 82, 86))
-line(DX0 + 4, GY0 + 30, DX0 + 10, GY0 + 46, (150, 156, 150))          # the glass cracked under the weight
+line(DX0 + 4, GY0 + 30, DX0 + 10, GY0 + 46, (150, 156, 150))
 line(DX0 + 10, GY0 + 46, DX0 + 6, GY0 + 52, (150, 156, 150))
 
 pilaster(348)
-# the clock, stopped; the bench with its yellow and red cushions; a potted plant
-rect(366, 28, 374, 36, (230, 230, 226))
-rect(365, 29, 375, 35, (230, 230, 226))
-px(370, 31, (30, 30, 34)); px(370, 30, (30, 30, 34)); px(371, 32, (30, 30, 34))
-rect(362, 96, 392, 100, (200, 170, 60))
-rect(362, 92, 377, 96, (180, 60, 50))
-rect(378, 92, 392, 96, (200, 170, 60))
-for x in (363, 390):
-    rect(x, 100, x + 1, FLOOR_Y, (60, 60, 64))
-rect(396, 96, 404, FLOOR_Y, (110, 80, 60))
-for k in range(7):
-    line(400, 96, 394 + k * 2, 80 + (k % 3) * 3, (60, 110, 60))
-
-# the way into the east hall: an opening, the hall running off into the dark
-EX0, EX1 = 408, 442
+# right: the clock, a bright poster, another glass office, then the way into the east hall
+rect(364, 22, 372, 30, (230, 230, 226))
+rect(363, 23, 373, 29, (230, 230, 226))
+px(368, 25, (30, 30, 34)); px(368, 24, (30, 30, 34)); px(369, 26, (30, 30, 34))
+t = glass_office(360, 402, (214, 214, 196))
+rect(372, t + 10, 390, t + 26, (60, 48, 36))                           # a colourful poster inside
+for k in range(6):
+    rect(373 + k * 3, t + 11, 376 + k * 3, t + 25, [(200, 60, 80), (230, 190, 60), (60, 150, 190), (120, 190, 90)][k % 4])
+rect(372, 100, 400, FLOOR_Y, (200, 170, 60))                           # a heap of yellow cushions on the floor
+for _ in range(30):
+    x, y = rnd.randrange(372, 400), rnd.randrange(98, FLOOR_Y)
+    rect(x, y, x + 3, y + 2, rnd.choice([(230, 200, 70), (200, 160, 50), (90, 160, 90)]))
+EX0, EX1 = 408, 440
 rect(EX0 - 2, 40, EX1 + 2, FLOOR_Y, (84, 84, 88))
-rect(EX0, 42, EX1, FLOOR_Y, (60, 64, 70))
-rect(EX0 + 8, 52, EX1 - 8, FLOOR_Y - 4, (96, 92, 64))                  # the far yellow wall down there
-rect(EX0, 42, EX0 + 8, FLOOR_Y, (82, 88, 98))
-rect(EX1 - 8, 42, EX1, FLOOR_Y, (70, 74, 84))
-for k in range(8):                                                     # its floor running away
+rect(EX0, 42, EX1, FLOOR_Y, (150, 156, 160))
+rect(EX0 + 8, 52, EX1 - 8, FLOOR_Y - 4, (200, 176, 70))                # the yellow wall at the end of the east hall
+rect(EX0, 42, EX0 + 8, FLOOR_Y, (172, 178, 184))
+rect(EX1 - 8, 42, EX1, FLOOR_Y, (140, 146, 152))
+for k in range(8):
     y = FLOOR_Y - 4 + k // 2
-    rect(EX0 + 8 - k, y, EX1 - 8 + k, y + 1, (140, 140, 136))
+    rect(EX0 + 8 - k, y, EX1 - 8 + k, y + 1, (200, 200, 196))
 pilaster(442, 6)
 
 # ------------------------------------------------------------------ floor: glossy white tile, grey bands, the navy mat
@@ -214,8 +269,10 @@ for y in range(FLOOR_Y, H):
 for _ in range(1400):
     x, y = rnd.randrange(W), rnd.randrange(FLOOR_Y, H)
     px(x, y, rnd.choice([(200, 200, 196), (222, 222, 218), (190, 190, 186)]))
-for y0, y1 in ((FLOOR_Y + 14, FLOOR_Y + 19), (FLOOR_Y + 30, FLOOR_Y + 33)):
-    rect(0, y0, W, y1, (60, 64, 72))
+for y0, y1 in ((FLOOR_Y + 15, FLOOR_Y + 21),):                       # the wide dark band across the lobby
+    rect(0, y0, W, y1, (70, 74, 82))
+    rect(0, y0 - 1, W, y0, (150, 150, 150))
+    rect(0, y1, W, y1 + 1, (150, 150, 150))
 for x in range(0, W + 40, 18):
     line(x, FLOOR_Y, x - 12, H, (200, 200, 196))
 rect(0, FLOOR_Y, W, FLOOR_Y + 2, (90, 92, 98))

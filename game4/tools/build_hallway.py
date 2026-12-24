@@ -427,6 +427,12 @@ def body(x, who, head_left=True):
 # Only Vishnu lies in this hall now, just before the caf opening (level x 2120). His corpse is its own
 # sprite, made separately, so the floor there is left clear. body() stays for stand-ins.
 
+# ------------------------------------------------------------------ the main office, seen from the hall
+# The hall's last stretch IS the start of the main office: copy its first columns from bg_rotunda.png
+# (tools/build_main_office.py; build that first) so the two line up when you walk through.
+_office = np.array(Image.open(ROOT / "assets" / "gssm" / "bg_rotunda.png").convert("RGB"), np.int16)
+img[:, LOBBY_X:] = _office[:, :W - LOBBY_X]
+
 # ------------------------------------------------------------------ light: daylight from the courtyard windows behind the camera
 # Ambient is dark (no power). Each window bay casts one clean slanted patch of light onto the floor and
 # up the wall and the rubble (no frame bars in it, Martin's call), with dark gaps between the bays.
