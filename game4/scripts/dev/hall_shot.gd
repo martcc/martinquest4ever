@@ -17,7 +17,7 @@ func _go() -> void:
 	await create_timer(2.5).timeout
 	var lvl := current_scene
 	var i := 0
-	for x in [300.0, 780.0, 1100.0, 1330.0, 1640.0, 1930.0, 2300.0, 2650.0]:
+	for x in [160.0, 700.0, 1250.0, 1600.0, 2120.0, 2400.0, 2620.0, 2700.0]:
 		lvl.player.position.x = x
 		for f in lvl.followers:
 			f.snap()

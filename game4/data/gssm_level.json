@@ -102,17 +102,14 @@
 		"west_hall": {
 			"name": "VISHNU HALLWAY", "width": 2816, "map": [0.22, 0.38],
 			"things": [
-				{"id": "gym_door", "kind": "door", "x": 150, "label": "GYM", "to": "gym:hall_door"},
-				{"id": "locker_door", "kind": "door", "x": 520, "label": "LOCKER ROOM", "to": "locker_room:door"},
-				{"id": "tobin", "kind": "body", "x": 780, "label": "TOBIN", "lines": [["player", "Tobin. He's dead."]]},
-				{"id": "lab_door", "kind": "door", "x": 1040, "label": "COMPUTER LAB", "to": "computer_lab:door"},
-				{"id": "varun", "kind": "body", "x": 1330, "label": "VARUN", "lines": [["player", "Varun. Dead too."]]},
-				{"id": "robotics_door", "kind": "door", "x": 1620, "label": "ROBOTICS", "to": "robotics:door"},
-				{"id": "vishnu", "kind": "body", "x": 1930, "label": "VISHNU", "lines": [["player", "Vishnu is in here. Dead too."]]},
-				{"id": "caf_door", "kind": "door", "x": 2260, "label": "CAF", "to": "caf:door"},
-				{"id": "ceiling", "kind": "hidden", "x": 2480, "dc": 14, "label": "LOOSE CEILING TILE", "items": [["Power Cell", 1]],
+				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
+				{"id": "ceiling", "kind": "hidden", "x": 1000, "dc": 14, "label": "LOOSE CEILING TILE", "items": [["Power Cell", 1]],
 					"lines": [["player", "There's a [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]},
-				{"id": "rotunda_door", "kind": "door", "x": 2680, "label": "ROTUNDA", "to": "rotunda:west_door"}
+				{"id": "nurse_door", "kind": "inspect", "x": 1600, "label": "NURSE'S OFFICE",
+					"lines": [["player", "[PLACEHOLDER: the nurse's office. Martin to write.]"]]},
+				{"id": "vishnu", "kind": "body", "x": 2120, "label": "VISHNU", "lines": [["player", "Vishnu is in here. Dead too."]]},
+				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
+				{"id": "rotunda_door", "kind": "door", "x": 2760, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:west_door"}
 			]
 		},
 		"rotunda": {

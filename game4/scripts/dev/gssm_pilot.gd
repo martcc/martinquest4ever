@@ -8,7 +8,7 @@ extends Node
 ##                                                       menus: Ben's LONGBOW / ARROWS until he runs out,
 ##                                                       prints every hit, then the arrows recovered
 ## Wakes up as Sanjeev, checks the pile, walks into the gym, fights the battle by always picking
-## the first move and target, then walks the Vishnu hallway and loots the locker room.
+## the first move and target, then walks the Vishnu hallway and loots the caf.
 
 var plan := "gssm"
 var shots := ""
@@ -113,19 +113,15 @@ func _run() -> void:
 	await _tap(KEY_E)
 	await _wait(1.2)
 	await _shot("west_hall")
-	await _walk_to("locker_door")
+	# The hallway's rooms are buried now except the caf: loot its tray.
+	await _walk_to("caf_door")
 	await _tap(KEY_E)
 	await _wait(1.2)
-	await _shot("locker_room")
-	await _walk_to("locker")
+	await _shot("caf")
+	await _walk_to("tray")
 	await _tap(KEY_E)
 	await _settle(true)
-	# Walking up to the bench is enough to spot what's under it; E picks it up.
-	await _walk_to("bench")
-	await _wait(0.4)
-	await _tap(KEY_E)
-	await _settle(true)
-	await _shot("locker_room_after")
+	await _shot("caf_after")
 	print("[pilot] silver %d, items %s" % [RPG.silver, RPG.items])
 	await _tap(KEY_TAB)
 	await _wait(0.4)
