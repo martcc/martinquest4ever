@@ -946,6 +946,20 @@ q = np.array(Image.fromarray(rgb, "RGB").quantize(colors=64, method=Image.Quanti
 out_fg = np.dstack([q, np.where(fg[..., 3] > 0, 255, 0).astype(np.uint8)])
 _keep = (_pile_fg[..., 3] > 0) & np.all(fg[..., :3] == _pile_fg[..., :3], axis=2)
 out_fg[_keep, :3] = _pile_fg[_keep, :3]                                  # the pile, ungraded, as in the courtyard
+# so many dead at the desk they overflow it (Martin): bodies banked up against both ends and draped over
+# its front edge, in front of the party like the desk. Far ones first. (name, x, foot y, mirrored)
+from PIL import ImageOps as _IO
+OVERFLOW = [("bodies_a_05", 212, 128, False), ("bodies_b_05", 358, 127, True), ("bodies_b_04", 194, 140, True),
+            ("bodies_a_04", 382, 136, True), ("bodies_a_03", 226, 139, False), ("bodies_b_01", 362, 140, True),
+            ("bodies_a_01", 266, 134, True), ("bodies_b_04", 298, 138, False), ("bodies_b_02", 176, 153, False),
+            ("bodies_b_03", 390, 153, True), ("bodies_a_02", 214, 155, True), ("bodies_a_01", 342, 155, False)]
+_ofg = Image.fromarray(out_fg.astype(np.uint8), "RGBA")
+for name, bx, by, mir in OVERFLOW:
+    sp = Image.open(ROOT / "assets" / "gssm" / "office_bodies" / f"{name}.png").convert("RGBA")
+    if mir:
+        sp = _IO.mirror(sp)
+    _ofg.alpha_composite(sp, (bx, by - sp.height))
+out_fg = np.array(_ofg)
 out_fg[out_fg[..., 3] == 0, :3] = 0
 dest = ROOT / "assets" / "gssm" / "fg_rotunda.png"
 Image.fromarray(out_fg, "RGBA").save(dest)
