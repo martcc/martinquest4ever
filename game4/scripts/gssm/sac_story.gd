@@ -1603,12 +1603,12 @@ func _torch_lit() -> bool:
 const TORCHLIGHT_SHADER := """
 shader_type canvas_item;
 uniform vec2 from = vec2(0.12, 1.0);
-uniform float strength = 0.9;
+uniform float strength = 1.2;
 uniform float flick = 1.0;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	float d = distance(UV * vec2(1.78, 1.0), from * vec2(1.78, 1.0));
-	float l = clamp(1.0 - d / 1.35, 0.0, 1.0);
+	float l = clamp(1.0 - d / 1.6, 0.0, 1.0);
 	l = l * l * strength * flick;
 	c.rgb *= vec3(1.0) + l * vec3(1.25, 0.72, 0.3);
 	c.rgb += l * vec3(0.05, 0.022, 0.0);
