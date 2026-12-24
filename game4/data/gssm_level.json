@@ -117,8 +117,9 @@
 			]
 		},
 		"rotunda": {
-			"name": "MAIN OFFICE", "width": 2816, "map": [0.5, 0.2],
-			"decals": [{"tex": "res://assets/gssm/rotunda_cavein.png"}, {"tex": "res://assets/gssm/rotunda_cavein_front.png", "front": true}],
+			"name": "MAIN OFFICE", "width": 2816, "dark": true, "map": [0.5, 0.2],
+			"decals": [{"tex": "res://assets/gssm/rotunda_cavein.png"}, {"tex": "res://assets/gssm/rotunda_cavein_front.png", "front": true},
+				{"tex": "res://assets/gssm/rotunda_dark.png", "front": true, "dark_mask": true, "_note": "pitch black (tools/build_rotunda_dark.py); Sanjeev's torch lights a ring through it"}],
 			"things": [
 				{"id": "west_door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
 				{"id": "office_door", "kind": "door", "x": 456, "label": "OFFICE", "to": "side_office:door"},
