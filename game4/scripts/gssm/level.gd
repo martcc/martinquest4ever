@@ -402,12 +402,15 @@ func _build_marks() -> void:
 		c.queue_free()
 	_glints.clear()
 	_edges.clear()
+	_door_glows.clear()
 	for t: Dictionary in area["things"]:
 		# "after": a flag that has to be set first (the gym's way on only glows once the fight is won)
 		if t.has("edge") and (not t.has("after") or RPG.has_flag(t["after"])):
 			_add_edge_exit(t)
 		if t["kind"] == "hidden" and _seen(t) and not _done(t):
 			_add_glint(t)
+		if t.get("door_glow", false):
+			_add_door_glow(t)
 		if t.get("flies", false):
 			var fl := FLIES.new()
 			fl.position = Vector2(float(t["x"]) + 40.0, GROUND_Y - 90)
@@ -472,10 +475,50 @@ func _add_edge_exit(t: Dictionary) -> void:
 	_edges.append({"thing": t, "glow": glow, "box": box, "left": left, "at_door": at_door})
 
 
+## "door_glow": a faint blue light round a door drawn in the room that isn't an exit (the nurse's
+## office). Same look as an "at_door" exit but much weaker, so it's there without taking over the room.
+var _door_glows: Array[Dictionary] = []
+const DOOR_GLOW_MAX := 0.85
+
+
+func _add_door_glow(t: Dictionary) -> void:
+	var grad := Gradient.new()
+	var c := Color(0.3, 0.55, 1.0)
+	if t.has("glow"):
+		c = Color(t["glow"][0], t["glow"][1], t["glow"][2])
+	grad.set_color(0, Color(c, 0.8))
+	grad.set_color(1, Color(c, 0.0))
+	grad.add_point(0.4, Color(c, 0.25))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.width = 128
+	tex.height = 128
+	tex.fill_from = Vector2(0.5, 0.6)
+	tex.fill_to = Vector2(1.0, 0.6)
+	var glow := TextureRect.new()
+	glow.texture = tex
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.size = Vector2(360, 400)
+	glow.position = Vector2(float(t["x"]) - 180.0, GROUND_Y - 150.0 - 0.6 * 400.0)
+	glow.material = CanvasItemMaterial.new()
+	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD   # lights the dark hall a little
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.modulate.a = 0.0
+	_marks.add_child(glow)
+	_door_glows.append({"thing": t, "glow": glow})
+
+
 func _update_edges(delta: float) -> bool:
 	var px := player.position.x
 	var width := float(area["width"])
 	var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 350.0)
+	var slow := 0.8 + 0.2 * sin(Time.get_ticks_msec() / 900.0)
+	for g: Dictionary in _door_glows:
+		if not is_instance_valid(g["glow"]):
+			continue
+		var gd := absf(px - float(g["thing"]["x"]))
+		g["glow"].modulate.a = DOOR_GLOW_MAX * slow * (0.45 + 0.55 * (1.0 - smoothstep(100.0, EDGE_GLOW_DISTANCE, gd)))
 	for e: Dictionary in _edges:
 		var d: float = px if e["left"] else width - px
 		if e["at_door"]:
