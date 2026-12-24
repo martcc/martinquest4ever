@@ -1,4 +1,5 @@
-"""Draws assets/gssm/bg_west_hall.png: the collapsed Vishnu hallway, 704 x 150 pixel art (shown 4x, 2816 wide).
+"""Draws assets/gssm/source/bg_west_hall_704.png: the collapsed Vishnu hallway, 704 x 150 pixel art (shown 4x, 2816 wide).
+Then run tools/join_hall_office.py, which joins it to the main office as one room (bg_west_hall.png, 1332 wide).
 Built from the school's tour video ("The Candid GSSM": the hall at 0:21-0:25, the caf at 1:35-1:50, the
 lobby at 2:14-2:22) and Martin's caf photos, all in
 MartinQuest4Ever_Handoff/2_project_files/hallway/video_ref.
@@ -18,7 +19,7 @@ Things in data/gssm_level.json line up with it (bg x = level x / 4): gym edge 17
 ceiling tile 250, nurse's office 400, Vishnu's spot 530 (his own sprite), caf opening 586, main office 670.
 Run from game4/:  python tools/build_hallway.py
 The torchlit version (normal light, shown in a circle round Sanjeev's torch):
-  HALL_AMBIENT=1 HALL_SUN=1 HALL_DEST=assets/gssm/bg_west_hall_lit.png python tools/build_hallway.py
+  HALL_AMBIENT=1 HALL_SUN=1 HALL_DEST=assets/gssm/source/bg_west_hall_lit_704.png python tools/build_hallway.py
 """
 import os
 from pathlib import Path
@@ -491,7 +492,7 @@ for x in range(PF0 - 8, PF0):
 out = np.clip(img * light[..., None] * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)
 
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-dest = Path(os.environ.get("HALL_DEST", ROOT / "assets" / "gssm" / "bg_west_hall.png"))
+dest = Path(os.environ.get("HALL_DEST", ROOT / "assets" / "gssm" / "source" / "bg_west_hall_704.png"))
 np.save(os.environ.get("HALL_LIGHT_OUT", "/tmp/hall_light.npy"), light) if os.environ.get("HALL_LIGHT_OUT") else None
 im.save(dest)
 print("wrote", dest)

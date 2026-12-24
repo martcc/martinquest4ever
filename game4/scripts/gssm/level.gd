@@ -86,6 +86,7 @@ var _near_friend: Follower = null
 var _searched: Dictionary = {}
 var dice: CanvasLayer
 var _glints: Dictionary = {}
+var _block_said := false
 ## Exits at the very edge of an area ("edge": "left"/"right" in the level file): a pulsing glow
 ## on that side of the screen, and the place's name on a black box that fades in as you get close.
 var _edges: Array[Dictionary] = []
@@ -755,7 +756,8 @@ func _add_glint(t: Dictionary) -> void:
 	g.add_theme_color_override("font_color", Color(1, 0.95, 0.6))
 	g.add_theme_color_override("font_outline_color", Color(0.3, 0.2, 0))
 	g.add_theme_constant_override("outline_size", 6)
-	g.position = Vector2(t["x"] - 10, GROUND_Y - 36)
+	# "glint_y": where it twinkles, if not on the floor (the caf's loose change sits on the tables)
+	g.position = Vector2(t["x"] - 10, float(t.get("glint_y", GROUND_Y - 36)))
 	_marks.add_child(g)
 	_glints[t["id"]] = g
 
@@ -962,6 +964,15 @@ func _process(delta: float) -> void:
 		_prompt_name.visible = false
 		return
 	var px := player.position.x
+	# "block" with "lines": walking up to where you can't go on says why (once, until you walk away)
+	var blk: Dictionary = area.get("block", {})
+	if blk.has("lines") and not RPG.has_flag(String(blk.get("unless", ""))):
+		if px < float(blk["x"]) - 150.0:
+			_block_said = false
+		elif px >= float(blk["x"]) - 4.0 and not _block_said:
+			_block_said = true
+			_say_block(blk)
+			return
 	var best := USE_DISTANCE
 	for t: Dictionary in area["things"]:
 		if not _present(t):
@@ -1031,6 +1042,12 @@ func _verb(t: Dictionary) -> String:
 		"blocked":
 			return "LOOK AT "
 	return "INSPECT "
+
+
+func _say_block(blk: Dictionary) -> void:
+	_begin()
+	await say_lines(blk["lines"])
+	_end()
 
 
 func _fire_trigger(t: Dictionary) -> void:
