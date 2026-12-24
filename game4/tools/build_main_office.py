@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H = 500, 150                                                        # wide enough that the two dorm sides mirror each other
+W, H = 560, 150                                                        # wide enough that the two dorm sides mirror each other
 CEIL, FLOOR_Y = 16, 112
 rnd = random.Random(20)
 nrng = np.random.default_rng(20)
@@ -81,10 +81,10 @@ GLASS = (226, 234, 232)
 # with the front doors in it (centre), the window onto the GIRLS' elevator lobby (right). The front desk
 # stands in the middle of the floor in front of the big window: it's drawn on its own layer
 # (fg_rotunda.png) in front of the party, so they walk behind it.
-BOYS0, BOYS1 = 16, 173                                # runs right up to the back hallway's cage
-WIN0 = 60                                                              # the elevator window starts here; a small office before it
-MID0, MID1 = 170, 330
-GIRLS0, GIRLS1 = 327, 484
+BOYS0, BOYS1 = 16, 203                                # runs right up to the back hallway's cage
+WIN0 = 98                                                              # the elevator window starts here; a small office before it
+MID0, MID1 = 200, 360
+GIRLS0, GIRLS1 = 357, 544
 MIDC = (MID0 + MID1) // 2
 
 # ------------------------------------------------------------------ ceiling: white panels, a raised coffer over the middle
@@ -188,49 +188,6 @@ def elevator_window(x0, x1, door_side=1):
 
 pilaster(0, 10)                                                        # flush with the hallway's last pier: one pillar
 elevator_window(WIN0, BOYS1, 1)                                        # the boys' side
-# a small office between the pillar and the stairs: its door sits in a recess, on the recess's side wall
-# (facing inward, like the security doors), and a strip window looks into it
-from PIL import ImageDraw as _ID
-OF0, OF1 = BOYS0, WIN0                                                 # its front wall
-rect(OF0, 27, OF1, FLOOR_Y, (176, 196, 214))                           # pale wall, the cage's top line
-rect(OF0, 27, OF1, 29, BLOND)                                          # steel trim, level with the glass frames
-rect(OF0, FLOOR_Y - 3, OF1, FLOOR_Y, (60, 64, 76))                     # base
-_l = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
-_dd = _ID.Draw(_l)
-AX0, AX1, AY0 = OF0 + 3, OF0 + 23, 40                                  # the recess opening
-BX0, BY0, BY1 = AX0 + 13, AY0 + 7, FLOOR_Y - 6                         # its back wall (seen through it)
-_dd.rectangle([AX0, AY0, AX1 - 1, FLOOR_Y - 1], fill=(70, 74, 84))     # dark inside
-_dd.polygon([(AX0, AY0), (AX1 - 1, AY0), (AX1 - 1, BY0), (BX0, BY0)], fill=(150, 156, 164))      # its ceiling
-_dd.polygon([(AX0, FLOOR_Y - 1), (AX1 - 1, FLOOR_Y - 1), (AX1 - 1, BY1), (BX0, BY1)], fill=(120, 118, 112))  # its floor
-_dd.rectangle([BX0, BY0, AX1 - 1, BY1], fill=(120, 136, 152))           # back wall, facing us
-_dd.polygon([(AX0, AY0), (BX0, BY0), (BX0, BY1), (AX0, FLOOR_Y - 1)], fill=(150, 168, 186))      # left side wall, facing in
-# the wood door on that side wall, in perspective
-def _sw(f, v):                                                         # f: 0 front .. 1 back, v: 0 floor .. 1 top
-    x = AX0 + (BX0 - AX0) * f
-    top = AY0 + (BY0 - AY0) * f
-    bot = (FLOOR_Y - 1) + (BY1 - (FLOOR_Y - 1)) * f
-    return (x, bot - (bot - top) * v)
-_dd.polygon([_sw(0.12, 0), _sw(0.88, 0), _sw(0.88, 0.86), _sw(0.12, 0.86)], fill=(84, 86, 94))    # frame
-_dd.polygon([_sw(0.18, 0), _sw(0.82, 0), _sw(0.82, 0.82), _sw(0.18, 0.82)], fill=(128, 88, 54))   # wood leaf
-for g in (0.34, 0.5, 0.66):                                            # grain
-    _dd.line([_sw(g, 0.02), _sw(g, 0.8)], fill=(112, 76, 46))
-_dd.polygon([_sw(0.26, 0.48), _sw(0.74, 0.48), _sw(0.74, 0.74), _sw(0.26, 0.74)], fill=(110, 76, 46))  # upper panel
-_dd.polygon([_sw(0.26, 0.1), _sw(0.74, 0.1), _sw(0.74, 0.36), _sw(0.26, 0.36)], fill=(110, 76, 46))   # lower panel
-_dd.polygon([_sw(0.22, 0.38), _sw(0.3, 0.38), _sw(0.3, 0.42), _sw(0.22, 0.42)], fill=(190, 180, 140))  # knob
-_dd.rectangle([AX0 - 2, AY0 - 2, AX1 + 1, AY0 - 1], fill=BLOND)       # the recess's steel trim
-_dd.rectangle([AX0 - 2, AY0 - 2, AX0 - 1, FLOOR_Y - 1], fill=BLOND)
-_dd.rectangle([AX1, AY0 - 2, AX1 + 1, FLOOR_Y - 1], fill=BLOND)
-# the strip window: a band of glass at eye level, the office dim inside
-WX0, WX1, WY0, WY1 = AX1 + 5, OF1 - 3, 50, 62
-_dd.rectangle([WX0 - 2, WY0 - 2, WX1 + 1, WY1 + 1], fill=BLOND)
-_dd.rectangle([WX0, WY0, WX1 - 1, WY1 - 1], fill=(150, 146, 132))
-for yy in range(WY0, WY1, 2):                                          # half-drawn blinds
-    if yy < WY0 + 6:
-        _dd.line([(WX0, yy), (WX1 - 1, yy)], fill=(186, 182, 170))
-_dd.rectangle([WX0 + 2, WY1 - 4, WX0 + 7, WY1 - 1], fill=(90, 86, 80))  # a filing cabinet's top, a monitor
-_dd.rectangle([WX1 - 7, WY1 - 6, WX1 - 3, WY1 - 2], fill=(40, 40, 44))
-_dd.line([(WX0 + 3, WY0 + 1), (WX0 + 7, WY1 - 2)], fill=(214, 216, 210))    # glass sheen
-img[:] = np.array(_l, dtype=np.int16)
 # the middle: a long hallway going back from the lobby (Martin's note), the front doors small at its far end.
 # One-point perspective: the opening in the back wall (O) narrows to the far end wall (I).
 CAGE_T = 0.34
@@ -442,11 +399,6 @@ rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 17, (24, 128, 140))
 rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 7, (60, 170, 180))
 line(MIDC - 26, 4, MIDC - 26, CEIL + 6, (70, 70, 74))
 line(MIDC + 26, 4, MIDC + 26, CEIL + 6, (70, 70, 74))
-img[:, GIRLS0:GIRLS1] = img[:, BOYS0:BOYS1][:, ::-1]                   # the girls' side: the boys' side mirrored
-pilaster(490, 6)
-rect(404, CEIL + 4, 412, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
-px(408, CEIL + 7, (30, 30, 34)); px(408, CEIL + 6, (30, 30, 34)); px(409, CEIL + 8, (30, 30, 34))
-
 # ------------------------------------------------------------------ floor: glossy white tile, grey bands, the navy mat
 TILE = np.array([214, 214, 210])
 for y in range(FLOOR_Y, H):
@@ -464,6 +416,53 @@ rect(0, FLOOR_Y, W, FLOOR_Y + 2, (90, 92, 98))
 rect(DX0 - 10, FLOOR_Y + 3, DX1 + 10, FLOOR_Y + 12, (26, 36, 80))                # navy mat at the front doors
 for x, y in ((40, FLOOR_Y + 8), (190, FLOOR_Y + 24), (380, FLOOR_Y + 10)):   # reflections of the glass
     rect(x, y, x + 10, y + 1, (236, 236, 232))
+
+# the office block: a solid box standing out in front of the glass, from the pillar to the glass box. We see its
+# front (with a strip window) and, since we look from the middle of the room, its side wall running back to the
+# glass, where its wood door is, facing in
+from PIL import ImageDraw as _ID
+OB0, OB1 = BOYS0 - 6, WIN0 - 16                                        # its front face
+OB_BOT = FLOOR_Y + 10                                                  # it stands nearer us, so its foot is lower
+OT = CEIL - 5                                                          # its top, nearer us so a little higher
+_l = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+_dd = _ID.Draw(_l)
+_dd.polygon([(OB1, OT), (WIN0, CEIL), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(80, 84, 92))   # its shadow side... base
+_dd.polygon([(OB1, OT), (WIN0, CEIL), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(150, 168, 188))  # side wall, facing in
+_dd.polygon([(OB1, OB_BOT - 3), (WIN0, FLOOR_Y - 2), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(60, 64, 76))  # its base
+_dd.rectangle([OB0, OT, OB1 - 1, OB_BOT - 1], fill=(176, 196, 214))   # the front, pale
+_dd.rectangle([OB0, OT, OB1 - 1, OT + 12], fill=ROYAL)               # royal blue band, as over the glass
+_dd.rectangle([OB0, OB_BOT - 4, OB1 - 1, OB_BOT - 1], fill=(60, 64, 76)) # base
+_dd.line([(OB1 - 1, OT), (OB1 - 1, OB_BOT - 1)], fill=(206, 220, 232))   # the lit corner
+# the wood door on the side wall, in perspective
+def _sw(f, v):                                                         # f: 0 front .. 1 back, v: 0 floor .. 1 top
+    x = OB1 + (WIN0 - OB1) * f
+    top = OT + (CEIL - OT) * f
+    bot = OB_BOT + (FLOOR_Y - OB_BOT) * f
+    return (x, bot - (bot - top) * v)
+_dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.75), _sw(0.1, 0.75)], fill=(84, 86, 94))    # frame
+_dd.polygon([_sw(0.18, 0), _sw(0.85, 0), _sw(0.85, 0.72), _sw(0.18, 0.72)], fill=(128, 88, 54))  # wood leaf
+for g in (0.36, 0.52, 0.68):
+    _dd.line([_sw(g, 0.02), _sw(g, 0.7)], fill=(112, 76, 46))
+_dd.polygon([_sw(0.28, 0.42), _sw(0.76, 0.42), _sw(0.76, 0.64), _sw(0.28, 0.64)], fill=(110, 76, 46))
+_dd.polygon([_sw(0.28, 0.08), _sw(0.76, 0.08), _sw(0.76, 0.32), _sw(0.28, 0.32)], fill=(110, 76, 46))
+_dd.polygon([_sw(0.22, 0.34), _sw(0.3, 0.34), _sw(0.3, 0.38), _sw(0.22, 0.38)], fill=(190, 180, 140))  # knob
+# the strip window across the front: a band of glass at eye level, the office dim inside
+WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 50, 60
+_dd.rectangle([WX0 - 2, WY0 - 2, WX1 + 1, WY1 + 1], fill=BLOND)
+_dd.rectangle([WX0, WY0, WX1 - 1, WY1 - 1], fill=(150, 146, 132))
+for yy in range(WY0, WY0 + 5, 2):                                      # blinds, half down
+    _dd.line([(WX0, yy), (WX1 - 1, yy)], fill=(186, 182, 170))
+for mx in range(WX0 + 16, WX1, 16):                                    # mullions
+    _dd.line([(mx, WY0), (mx, WY1 - 1)], fill=BLOND)
+_dd.rectangle([WX0 + 3, WY1 - 4, WX0 + 10, WY1 - 1], fill=(90, 86, 80))   # a filing cabinet, a monitor, a lamp
+_dd.rectangle([WX0 + 22, WY1 - 6, WX0 + 27, WY1 - 2], fill=(40, 40, 44))
+_dd.rectangle([WX1 - 10, WY1 - 5, WX1 - 8, WY1 - 1], fill=(60, 60, 64))
+_dd.line([(WX0 + 30, WY0 + 1), (WX0 + 34, WY1 - 2)], fill=(214, 216, 210))  # glass sheen
+img[:] = np.array(_l, dtype=np.int16)
+img[:, GIRLS0 - 0:GIRLS1 + 6] = img[:, BOYS0 - 6:BOYS1][:, ::-1]                   # the girls' side: the boys' side mirrored
+pilaster(550, 6)
+rect(464, CEIL + 4, 472, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
+px(468, CEIL + 7, (30, 30, 34)); px(468, CEIL + 6, (30, 30, 34)); px(469, CEIL + 8, (30, 30, 34))
 
 # ------------------------------------------------------------------ the pile, in the middle of the office
 PX = MIDC                                                              # drawn here only to be lifted into the desk
