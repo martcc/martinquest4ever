@@ -5,9 +5,9 @@ Martin (2026-12-24): "a classroom converted into a little inn and Mrs. Bunn is t
 grandma with cookies." Freestyled: she's papered the walls in a soft yellow floral, put up a wood chair rail,
 laid a big braided rug over the tile and strung fairy lights across the drop ceiling. Her teacher's desk is the
 front desk, with a lace runner, a plate of cookies, the cookie jar, a guest book, a brass bell and an oil lamp,
-and a board of room keys on the wall behind it. The chalkboard is her sign: BUNN'S INN, with a chalk bed and a
-cookie. The "rooms" are cots with patchwork quilts on the right, each behind a bedsheet curtain on a rope.
-A rocking chair with a knitting basket by the door, a window with gingham curtains on the right wall, a kettle.
+and a board of room keys on the wall behind it. The whiteboard is her sign: BUNN'S INN in marker, with a bed and a
+cookie. The two "rooms" are cots with patchwork quilts on the right, each behind a bedsheet curtain on a rope.
+A bunny in a wire cage in the corner. A rocking chair with a knitting basket by the door, a window with gingham curtains on the right wall, a kettle.
 Warm and lived in: the cosiest room in the school, but still the school (cracks, a stain, dust).
 The way out is the door in the left wall, the same wooden door with the navy frame as in Godwin's.
 Also writes assets/gssm/bunn_desk_over.png: the desk alone, drawn over Mrs. Bunn (she stands behind it).
@@ -162,17 +162,17 @@ for x in range(RX0, RX1):
 # ------------------------------------------------------------------ the chalkboard: her sign
 CX0, CX1, CY0, CY1 = 94, 150, 50, 80
 CM = (CX0 + CX1) // 2
-rect(CX0 - 2, CY0 - 2, CX1 + 2, CY1 + 2, (120, 80, 44)); rect(CX0 - 2, CY1 + 1, CX1 + 2, CY1 + 2, (90, 58, 30))
-rect(CX0, CY0, CX1, CY1, (44, 70, 56))
-for _ in range(90):                                                   # old smudges of rubbed-out lessons
+rect(CX0 - 1, CY0 - 1, CX1 + 1, CY1 + 1, (176, 178, 180))                  # a whiteboard (Martin): aluminium frame
+rect(CX0, CY0, CX1, CY1, (240, 240, 236))
+for _ in range(60):                                                   # ghosts of old lessons not quite wiped off
     x, y = rnd.randrange(CX0, CX1), rnd.randrange(CY0, CY1)
-    px(x, y, (58, 86, 70))
+    px(x, y, (220, 222, 224))
 F3 = {"B": ["110", "101", "110", "101", "110"], "U": ["101", "101", "101", "101", "111"], "N": ["1001", "1101", "1011", "1001", "1001"],
       "S": ["011", "100", "010", "001", "110"], "I": ["111", "010", "010", "010", "111"], "'": ["010", "010", "000", "000", "000"],
       "R": ["110", "101", "110", "101", "101"], "O": ["010", "101", "101", "101", "010"], "M": ["10001", "11011", "10101", "10001", "10001"],
       "C": ["011", "100", "100", "100", "011"], "K": ["101", "101", "110", "101", "101"], "E": ["111", "100", "110", "100", "111"],
       "F": ["111", "100", "110", "100", "100"], "5": ["111", "100", "110", "001", "110"], " ": ["000"] * 5, "!": ["010", "010", "010", "000", "010"]}
-CHALK = (236, 236, 226)
+CHALK = (40, 60, 170)                  # marker: blue, black and red
 
 
 def chalk_text(s, x, y, col=CHALK):
@@ -192,23 +192,24 @@ def text_w(s):
 
 title = "BUNN'S INN"
 chalk_text(title, CM - text_w(title) // 2, CY0 + 3)
-line(CM - text_w(title) // 2, CY0 + 9, CM + text_w(title) // 2, CY0 + 9, (200, 200, 190))
-# a chalk bed (a little four-poster with a pillow and zzz) and "ROOM 5", a chalk cookie and "COOKIES FREE!"
+line(CM - text_w(title) // 2, CY0 + 9, CM + text_w(title) // 2, CY0 + 9, (200, 50, 60))
+# a marker bed (a little four-poster with a pillow and zzz) and "ROOM 5", a chalk cookie and "COOKIES!"
 bx_, by_ = 99, 66
 line(bx_, by_ + 6, bx_ + 12, by_ + 6, CHALK); line(bx_, by_ + 2, bx_, by_ + 8, CHALK); line(bx_ + 12, by_ + 4, bx_ + 12, by_ + 8, CHALK)
-rect(bx_ + 1, by_ + 3, bx_ + 4, by_ + 5, CHALK); line(bx_ + 4, by_ + 4, bx_ + 11, by_ + 4, (200, 210, 200))
+rect(bx_ + 1, by_ + 3, bx_ + 4, by_ + 5, CHALK); line(bx_ + 4, by_ + 4, bx_ + 11, by_ + 4, (110, 130, 200))
 px(bx_ + 6, by_ - 1, CHALK); px(bx_ + 8, by_ - 2, CHALK); px(bx_ + 10, by_ - 3, CHALK)
-chalk_text("ROOM 5", 116, 67)
+chalk_text("ROOM 5", 116, 67, (36, 36, 40))
 for y in range(72, 79):                                               # the cookie, with chips
-    for x in range(100, 107):
-        if (x - 103) ** 2 + (y - 75) ** 2 <= 10:
-            px(x, y, (220, 196, 150) if (x - 103) ** 2 + (y - 75) ** 2 > 4 else CHALK)
-for (x, y) in ((102, 74), (104, 76), (103, 73)):
-    px(x, y, (44, 70, 56))
-chalk_text("COOKIES", 112, 74, (250, 210, 200))
-px(141, 74, (250, 230, 150)); px(141, 75, (250, 230, 150)); px(141, 76, (250, 230, 150)); px(141, 78, (250, 230, 150))
-rect(CX0 + 4, CY1, CX1 - 4, CY1 + 1, (210, 206, 196))                 # the chalk tray, a stub of chalk on it
-px(CX0 + 10, CY1 - 1, (250, 250, 240)); px(CX0 + 11, CY1 - 1, (250, 250, 240))
+    for x in range(96, 103):
+        if (x - 99) ** 2 + (y - 75) ** 2 <= 10:
+            px(x, y, (150, 100, 50) if (x - 99) ** 2 + (y - 75) ** 2 > 4 else (200, 150, 90))
+for (x, y) in ((98, 74), (100, 76), (99, 73)):
+    px(x, y, (60, 36, 20))
+chalk_text("COOKIES", 121, 74, (200, 50, 60))                      # (right of where her head comes up)
+rect(CX0 + 2, CY1 + 1, CX1 - 2, CY1 + 3, (168, 170, 172))              # the marker tray: markers and an eraser
+for mx_, mc in ((CX0 + 8, (40, 60, 170)), (CX0 + 13, (200, 50, 60)), (CX0 + 18, (36, 36, 40))):
+    rect(mx_, CY1, mx_ + 4, CY1 + 1, (236, 236, 236)); px(mx_, CY1, mc)
+rect(CX1 - 14, CY1, CX1 - 8, CY1 + 2, (44, 44, 46))
 
 # ------------------------------------------------------------------ the key board behind the desk: room keys on hooks, a couple out
 KB0, KB1 = 70, 90
@@ -281,7 +282,23 @@ def cot(x0, x1, top, h, seed):
 
 
 cot(160, 194, 101, 8, 3)                                              # room 1, against the back wall
-cot(196, 228, 116, 10, 8)                                             # room 2, along the right wall, nearer
+cot(200, 228, 106, 8, 8)                                              # room 2, along the right wall
+# a wire pet cage in the front-right corner (Martin: "one cage in the corner"): a bunny in it, of course
+GX0, GX1, GY0, GY1 = 198, 226, 116, 139
+rect(GX0, GY1 - 3, GX1, GY1, (60, 60, 66))                             # the plastic tray base
+rect(GX0 + 1, GY0 + 8, GX1 - 1, GY1 - 3, (92, 80, 70))                  # shadowy inside
+for (hx, hy) in ((GX0 + 4, GY1 - 5), (GX0 + 9, GY1 - 4), (GX1 - 6, GY1 - 5)):
+    line(hx, hy, hx + 4, hy - 1, (210, 190, 110))                       # hay
+rect(GX0 + 8, GY1 - 11, GX0 + 18, GY1 - 4, (236, 232, 224)); rect(GX0 + 16, GY1 - 14, GX0 + 21, GY1 - 8, (236, 232, 224))   # the bunny
+rect(GX0 + 17, GY1 - 19, GX0 + 18, GY1 - 14, (236, 232, 224)); rect(GX0 + 19, GY1 - 18, GX0 + 20, GY1 - 14, (226, 220, 212))  # ears
+px(GX0 + 19, GY1 - 12, (200, 60, 80)); px(GX0 + 8, GY1 - 8, (250, 250, 250))
+rect(GX1 - 8, GY1 - 6, GX1 - 4, GY1 - 3, (90, 150, 200))                 # water bowl
+for x in range(GX0, GX1 + 1, 3):
+    line(x, GY0 + 6, x, GY1 - 3, (176, 180, 186))                       # the wire bars
+for y in (GY0 + 6, GY0 + 14, GY1 - 4):
+    line(GX0, y, GX1, y, (176, 180, 186))
+line(GX0 + 2, GY0 + 3, GX1 + 2, GY0 + 3, (150, 154, 160)); line(GX0, GY0 + 6, GX0 + 2, GY0 + 3, (150, 154, 160)); line(GX1, GY0 + 6, GX1 + 2, GY0 + 3, (150, 154, 160))   # top
+line(GX0 + 12, GY0 + 3, GX0 + 16, GY0 + 1, (150, 154, 160)); line(GX0 + 16, GY0 + 1, GX0 + 20, GY0 + 3, (150, 154, 160))   # handle
 # the rope and the sheets hung on it: one pulled back at the front of room 1, one between the rooms
 line(152, 34, 228, 40, (150, 130, 100))
 for (c0, c1, ytop, ybot, col) in ((153, 159, 34, 112, (196, 214, 236)), (191, 199, 37, 124, (236, 210, 214))):
@@ -339,18 +356,19 @@ for x in range(KX0 + 4, KX1 - 4):                                      # the lac
     drop = 3 if (x - KX0) % 4 in (1, 2) else 2
     rect(x, KT, x + 1, KF + drop, (246, 242, 232) if x % 2 else (226, 220, 206))
 # on top: the cookie jar, a plate of cookies, the guest book, the bell, the oil lamp
-rect(89, 88, 96, 100, (200, 220, 226)); rect(90, 89, 95, 99, (220, 236, 240)); rect(89, 86, 96, 88, (200, 90, 90)); px(92, 85, (200, 90, 90))
-for (cx, cy) in ((91, 97), (93, 95), (92, 92), (94, 98)):
+# (all of it clear of where she stands, x 105..121, so nothing hides her hands)
+rect(87, 88, 94, 100, (200, 220, 226)); rect(88, 89, 93, 99, (220, 236, 240)); rect(87, 86, 94, 88, (200, 90, 90)); px(90, 85, (200, 90, 90))
+for (cx, cy) in ((89, 97), (91, 95), (90, 92), (92, 98)):
     rect(cx, cy, cx + 2, cy + 1, (170, 120, 70))
-rect(99, 98, 111, 100, (246, 246, 246)); rect(100, 100, 110, 101, (200, 200, 204))   # plate
-for (cx, cy) in ((100, 96), (103, 96), (106, 96), (102, 94), (105, 94), (108, 97)):
+rect(95, 98, 104, 100, (246, 246, 246)); rect(96, 100, 103, 101, (200, 200, 204))   # plate
+for (cx, cy) in ((95, 96), (98, 96), (101, 96), (97, 94), (100, 94)):
     rect(cx, cy, cx + 3, cy + 2, (120, 76, 44)); px(cx + 1, cy, (236, 220, 200))   # chocolate cookies, a drizzle on each
-rect(113, 98, 123, 100, (246, 240, 224)); rect(118, 98, 119, 100, (180, 170, 150))   # the guest book, open
-for gx in (114, 116, 120, 122):
+rect(122, 98, 130, 100, (246, 240, 224)); rect(126, 98, 127, 100, (180, 170, 150))   # the guest book, open
+for gx in (123, 125, 128, 129):
     px(gx, 98, (90, 90, 110))
-line(122, 97, 125, 94, (40, 40, 60))                                   # its pen
-rect(127, 98, 131, 100, (214, 176, 80)); px(129, 97, (240, 210, 120))   # the bell
-LX, LY = 135, 86                                                       # the oil lamp: the room's light
+line(129, 97, 131, 95, (40, 40, 60))                                   # its pen
+rect(131, 98, 134, 100, (214, 176, 80)); px(132, 97, (240, 210, 120))   # the bell
+LX, LY = 137, 86                                                       # the oil lamp: the room's light
 rect(LX - 2, 97, LX + 3, 100, (176, 140, 60)); rect(LX - 1, 95, LX + 2, 97, (196, 160, 70))
 for y in range(86, 95):
     w_ = 2 if y in (86, 87, 94) else 3
