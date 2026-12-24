@@ -867,6 +867,80 @@ def whiteboard_drawings(c, B0, BT, B1, BB):
     c.rect(mx + 3, my + 3, mx + 4, my + 5, INK_SOFT)
 
 
+def decay_board(c, B0, BT, B1, BB):
+    """Years after the end: the board's gone yellow-grey and grimy, the ink has faded, wiped smears,
+    water ran down it from the ceiling and left tide lines, dust along the top, a crack, the frame dented
+    and rusted at the corners, a chunk of the surface laminate peeled off showing the brown board."""
+    r = c.rnd
+    reg = c.img[BT:BB, B0:B1].astype(np.float32)
+    lum = reg.mean(-1, keepdims=True)
+    paper = lum > 200
+    # yellowed and grimy: the white goes to a dull ivory-grey, darker toward the bottom and the edges
+    yy, xx = np.mgrid[BT:BB, B0:B1]
+    edge = np.minimum.reduce([xx - B0, B1 - 1 - xx, yy - BT, BB - 1 - yy]).astype(np.float32)
+    grime = 0.86 - 0.08 * ((yy - BT) / (BB - BT)) - 0.07 * np.clip(1 - edge / 6, 0, 1)
+    yellow = np.array([1.0, 0.97, 0.86])
+    reg = np.where(paper, reg * grime[..., None] * yellow, reg)
+    # the ink faded: pull every mark part way back toward the board
+    board = np.array([206, 200, 178], np.float32)
+    reg = np.where(paper, reg, reg * 0.72 + board * 0.28)
+    c.img[BT:BB, B0:B1] = np.clip(reg, 0, 255).astype(np.int16)
+    # wiped smears: big soft greyish arcs where someone dragged a dry eraser
+    for _ in range(9):
+        sx, sy = r.randint(B0 + 4, B1 - 24), r.randint(BT + 4, BB - 10)
+        w, h = r.randint(12, 26), r.randint(4, 8)
+        for y in range(sy, sy + h):
+            for x in range(sx, sx + w):
+                if r.random() < 0.7:
+                    c.shade(x, y, x + 1, y + 1, r.uniform(0.9, 0.96))
+    # water stains: tide lines dripping down from the top edge
+    for _ in range(6):
+        x = r.choice([r.randint(B0 + 4, B0 + 24), r.randint(B0 + 68, B1 - 4)])   # never over the dragon
+        ln = r.randint(8, 30)
+        for y in range(BT, min(BB, BT + ln)):
+            x += r.choice([0, 0, 0, 1, -1]) if y > BT + 3 else 0
+            c.shade(x - 1, y, x + 2, y + 1, 0.94)
+            if y % 3:
+                c.px(x, y, _shade((178, 162, 126), 1.0 if y % 2 else 0.96))
+        c.shade(x - 3, BT + ln - 2, x + 4, BT + ln + 1, 0.86)          # a brown tide mark where it stopped
+        c.px(x - 2, BT + ln, (140, 118, 86)); c.px(x + 2, BT + ln, (140, 118, 86))
+    # mildew speckle in the corners and along the bottom
+    for _ in range(260):
+        x = r.choice([r.randint(B0, B0 + 14), r.randint(B1 - 14, B1 - 1), r.randint(B0, B1 - 1)])
+        y = r.randint(BB - 6, BB - 1) if r.random() < 0.6 else r.randint(BT, BB - 1)
+        if r.random() < 0.5:
+            c.px(x, y, r.choice([(118, 120, 96), (98, 100, 84), (140, 136, 110)]))
+    # dust settled along the top edge of the frame and the tray
+    for x in range(B0 - 2, B1 + 2):
+        if r.random() < 0.7:
+            c.px(x, BT - 2, (196, 190, 174))
+        if r.random() < 0.5:
+            c.px(x, BB + 1, (180, 174, 160))
+    # a crack running across the board from the lower right corner
+    x, y = B1 - 3, BB - 2
+    while x > B1 - 34 and y > BT + 8:
+        c.px(x, y, (92, 88, 78))
+        if r.random() < 0.5:
+            c.px(x, y + 1, (170, 164, 146))
+        x -= 1
+        if r.random() < 0.45:
+            y -= 1
+    # the laminate peeled off in one place, the brown hardboard under it showing
+    px0, py0 = B0 + 112, BT + 1
+    for y in range(py0, py0 + 9):
+        for x in range(px0, px0 + 12 - (y - py0)):
+            c.px(x, y, (128, 98, 66) if (x + y) % 4 else (112, 84, 56))
+    for k in range(10):
+        c.px(px0 + 12 - k, py0 + k - 1, (236, 232, 214))               # the curled edge of the peel
+        c.px(px0 + 12 - k, py0 + k, (170, 164, 146))
+    # frame: rust bleeding from the corners, the top rail dented, a screw gone
+    for cx, cy in ((B0 - 2, BT - 2), (B1, BT - 2), (B0 - 2, BB), (B1, BB)):
+        for _ in range(10):
+            c.px(cx + r.randint(0, 2), cy + r.randint(0, 2), r.choice([(140, 92, 60), (120, 74, 48), (160, 116, 80)]))
+    c.rect(B0 + 60, BT - 2, B0 + 68, BT - 1, (120, 122, 126))
+    c.rect(B0 + 61, BT - 1, B0 + 67, BT, (150, 152, 156))
+
+
 # =================================================================== 4. the blue room (Martin's photos)
 BLUE = (150, 178, 202)
 
@@ -929,9 +1003,17 @@ def blue_room():
     for x, col in ((60, (30, 30, 34)), (64, (180, 40, 40)), (120, (30, 60, 160)), (126, (40, 40, 40))):
         c.rect(x, BB + 1, x + 4, BB + 2, col)                              # markers in the tray
     c.rect(150, BB, 156, BB + 2, (40, 40, 40))                             # the eraser
+    # ghosts of years of old marker that never fully wiped off, under what's on it now
+    for _ in range(26):
+        gx, gy = r.randint(B0 + 2, B1 - 20), r.randint(BT + 2, BB - 4)
+        for row in range(r.randint(1, 4)):
+            xx = gx
+            while xx < gx + r.randint(8, 24) and gy + row * 3 < BB - 1:
+                ww = r.randint(1, 3)
+                c.rect(xx, gy + row * 3, xx + ww, gy + row * 3 + 1, r.choice([(214, 214, 208), (208, 210, 214), (220, 206, 204)]))
+                xx += ww + 1
     whiteboard_drawings(c, B0, BT, B1, BB)
-    for x0 in range(B0 + 20, B1 - 10, 37):                                 # streaks where it was wiped
-        c.shade(x0, BT + 2, x0 + 14, BT + 6, 0.97)
+    decay_board(c, B0, BT, B1, BB)
     # wall bits: switch plates, outlets, a fire alarm pull, a thermostat
     for x, y, w, h, col in ((204, 66, 4, 6, (176, 176, 168)), (220, 62, 6, 6, (160, 160, 150)),
                             (172, 98, 4, 5, (196, 186, 150)), (182, 98, 3, 5, (196, 186, 150)),
