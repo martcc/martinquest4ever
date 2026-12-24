@@ -134,6 +134,19 @@ func set_mana(id: String, value: int) -> void:
 	save()
 
 
+## STAMINA left: carries over between fights too (progress[id]["sta_used"]). After a fight you get back
+## half of what's missing (rounded up, battle.gd); a long rest fills it.
+func sta_now(id: String) -> int:
+	var full := pool(stat(id, "stamina"))
+	return clampi(full - int(_prog(id).get("sta_used", 0)), 0, full)
+
+
+func set_stamina(id: String, value: int) -> void:
+	var full := pool(stat(id, "stamina"))
+	_prog(id)["sta_used"] = clampi(full - value, 0, full)
+	save()
+
+
 ## HP left: like MANA it carries over between fights and outside them (progress[id]["hp_lost"]);
 ## a long rest brings it back. Never below 1 out of a fight.
 func hp_now(id: String) -> int:
@@ -147,11 +160,12 @@ func set_hp(id: String, value: int) -> void:
 	save()
 
 
-## Long rest: everyone's HP and MANA back to full.
+## Long rest: everyone's HP, MANA and STAMINA back to full.
 func rest() -> void:
 	for id: String in stats["party"]:
 		_prog(id)["mana_used"] = 0
 		_prog(id)["hp_lost"] = 0
+		_prog(id)["sta_used"] = 0
 	save()
 
 

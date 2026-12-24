@@ -125,6 +125,7 @@ const LINES := {
 		["sanjeev", "Why don’t I just light this torch."],
 	],
 	"nurse_rest_ask": [["player", "Should we rest for a little bit?"]],
+	"nurse_too_pissed": [["player", "We lost all our shit. I’m too pissed off to sleep."]],
 	"nurse_rest_no": [["ben", "We can rest later, we’re on borrowed time."]],
 	"nurse_hey": [["player", "HEY!"]],
 	"nurse_what": [["other", "What happened?"]],
@@ -1746,6 +1747,9 @@ const GOBLIN_AT := Vector2(330.0, 536.0)
 ## fills everyone's bars, and the first time they wake up to a goblin going through their stuff. He
 ## runs off with the bag (RPG.steal_bag: kept in RPG.stolen to get back from him later).
 func _nurse_bed() -> void:
+	if RPG.has_flag("nurse/robbed"):
+		await level.say_lines(LINES["nurse_too_pissed"])   # no more sleeping here after the goblin
+		return
 	await level.say_lines(LINES["nurse_rest_ask"])
 	if not await level.dice.ask("SHORT REST?", ""):
 		await level.say_lines(LINES["nurse_rest_no"])
@@ -1851,12 +1855,14 @@ func _nurse_bed() -> void:
 	var others: Array = []
 	others.append_array(level.followers)
 	await _off_the_bed(others)
-	_pick_torch_back_up(torch)   # Sanjeev grabs the torch off the floor again
-	torch = null
 	for f: PartyMember in others:
 		f.face(1)
+	# Sanjeev walks over to the torch on the floor, crouches and picks it back up (Martin: no teleport)
+	await _fetch_torch(torch)
+	torch = null
 	# the leader comes back over from the door (it's dark over there)
-	await _walk_to(lead, 560.0)
+	if lead.id != "sanjeev":
+		await _walk_to(lead, 560.0)
 	lead.face(-1)
 	var other_id: String = others[0].id if others.size() > 0 else "ben"
 	var what: Array = [[other_id, LINES["nurse_what"][0][1]]]
@@ -1912,6 +1918,27 @@ func _set_torch_down() -> Node2D:
 	level.fx_layer.add_child(n)
 	level.extra_lights.append({"node": fl, "r": level.TORCH_REACH})
 	return n
+
+
+## Sanjeev walks to the torch he set down by the drawers, crouches, takes it and stands back up.
+func _fetch_torch(torch: Node2D) -> void:
+	if torch == null:
+		return
+	var san := _member("sanjeev")
+	if san == null:
+		_pick_torch_back_up(torch)
+		return
+	var side := -1 if san.position.x > BED_TORCH.x else 1
+	var stand_x := BED_TORCH.x - side * 55.0   # his free hand reaches ~20 sheet px (x2.75) ahead of his feet
+	await _walk_to(san, stand_x)
+	san.face(side)
+	san.sprite.play(&"crouch")
+	await san.sprite.animation_finished
+	_pick_torch_back_up(torch)
+	await get_tree().create_timer(0.25).timeout
+	san.sprite.play_backwards(&"crouch")
+	await san.sprite.animation_finished
+	san.sprite.play(&"idle")
 
 
 func _pick_torch_back_up(torch: Node2D) -> void:

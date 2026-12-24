@@ -677,7 +677,7 @@ func _setup() -> void:
 	_refresh()
 
 
-## A party member's fighting numbers: full STAMINA, HP and MANA as they were left.
+## A party member's fighting numbers: HP, MANA and STAMINA as they were left.
 func _member_stats(id: String) -> Dictionary:
 	var hp := RPG.pool(RPG.stat(id, "hp"))
 	var sta := RPG.pool(RPG.stat(id, "stamina"))
@@ -685,7 +685,7 @@ func _member_stats(id: String) -> Dictionary:
 	return {"id": id, "name": RPG.member(id)["name"], "hp": RPG.hp_now(id), "max": hp,
 		"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
 		"spd": RPG.stat(id, "stamina"),
-		"mana": RPG.mana_now(id), "mana_max": RPG.pool_of(id, "mana"), "stamina": sta, "sta_max": sta,
+		"mana": RPG.mana_now(id), "mana_max": RPG.pool_of(id, "mana"), "stamina": RPG.sta_now(id), "sta_max": sta,
 		"down": false, "guard": false, "shield": 0, "zap": null}
 
 
@@ -3130,6 +3130,9 @@ func _victory() -> void:
 	for p in party:
 		RPG.set_mana(p["id"], int(p["mana"]))
 		RPG.set_hp(p["id"], int(p["hp"]))   # HP carries over too (a knocked-out member comes to with 1)
+		# STAMINA carries over, but catching your breath after the fight gives back half of what's missing
+		var sta_missing := int(p["sta_max"]) - int(p["stamina"])
+		RPG.set_stamina(p["id"], int(p["stamina"]) + (sta_missing + 1) / 2)
 	_say("VICTORY!" if NIGHT else "VICTORY!   +%d XP" % xp)
 	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s, loot %s" % [round_no, 0 if NIGHT else xp, ups, found])
 	var song: AudioStreamPlayer = null
