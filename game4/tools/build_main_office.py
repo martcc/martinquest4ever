@@ -242,36 +242,6 @@ for y in range(OY0, FLOOR_Y):
             if y > bot - 2 * (1 - t) - 1:
                 col = (50, 54, 66)
             img[y, x] = col
-# the security door: the only door in the hallway, set in the glass cage on each side
-for t0 in (0.18,):
-    for side in (-1, 1):
-        def at(t):
-            if side < 0:
-                x = OX0 + (IX0 - OX0) * t
-            else:
-                x = OX1 - 1 + (IX1 - (OX1 - 1)) * t
-            top = OY0 + (IY0 - OY0) * t
-            bot = FLOOR_Y + (IY1 - FLOOR_Y) * t
-            return x, top, bot
-        xa, ta, ba = at(t0)
-        xb, tb, bb = at(t0 + 0.08)
-        for k in range(int(abs(xb - xa)) + 1):
-            f = k / max(1, abs(xb - xa))
-            x = int(xa + (xb - xa) * f)
-            top = ta + (tb - ta) * f
-            bot = ba + (bb - ba) * f
-            dt = top + (bot - top) * 0.25
-            sh = 1.0 - 0.3 * t0
-            rect(x, dt, x + 1, bot, tuple(int(v * sh) for v in (128, 132, 138)))        # the security door, steel
-            rect(x, dt + (bot - dt) * 0.1, x + 1, dt + (bot - dt) * 0.42, (196, 204, 208))  # wired glass
-            if k % 2 == 0:
-                rect(x, dt + (bot - dt) * 0.1, x + 1, dt + (bot - dt) * 0.42, (168, 176, 180))
-            rect(x, bot - (bot - dt) * 0.08, x + 1, bot, (100, 104, 110))               # kick plate
-        # the card reader on the glass frame just before the door (where you tapped in)
-        xr, tr, br = at(t0 - 0.03)
-        ym = tr + (br - tr) * 0.42
-        rect(int(xr) - 1, ym, int(xr) + 2, ym + 5, (24, 24, 28))
-        px(int(xr), int(ym) + 3, (120, 40, 40))
 # the far end: the front doors, glass, daylight, the bodies pressed against them outside
 rect(IX0, IY0, IX1, IY1, (96, 98, 102))
 rect(IX0 + 1, IY0 + 1, IX1 - 1, IY1, GLASS)
@@ -379,6 +349,44 @@ for s in (-1, 1):
     box(lo, hi, 0.03, 0.13, ta, tb, SOFA)                              # the seat
     box(lo, hi, 0.03, 0.19, tb - 0.02, tb, SOFA)                       # far arm
     box(lo, hi, 0.03, 0.19, ta, ta + 0.02, SOFA)                       # near arm
+
+# the security door, the only door in the hallway, set in the glass cage on each side; and the card
+# reader beside it where you tapped in, standing proud of the frame so it reads
+def wall_quad(s, ta, tb, ya, yb, col, off=0.0):
+    x = s * (1.0 - off)
+    poly([P(x, ya, ta), P(x, ya, tb), P(x, yb, tb), P(x, yb, ta)], col)
+
+
+DT0, DT1, DH = 0.12, 0.3, 0.76
+for s in (-1, 1):
+    k = 1.0 - 0.3 * DT0
+    st = lambda c, m=1.0: tone(c, k * m)
+    wall_quad(s, DT0 - 0.014, DT1 + 0.014, 0.0, DH + 0.035, st((92, 96, 104)))      # the heavy frame
+    wall_quad(s, DT0 - 0.006, DT1 + 0.006, 0.0, DH + 0.01, st((60, 62, 68)))        # its shadowed reveal
+    wall_quad(s, DT0, DT1, 0.0, DH, st((142, 148, 156)))                            # the door leaf, steel
+    wall_quad(s, DT0, DT1, DH - 0.03, DH, st((176, 182, 188)))                      # light catching its top
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.14, 0.34, st((128, 134, 142)))         # lower panel, pressed in
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.34, 0.35, st((170, 176, 182)))
+    wall_quad(s, DT0 + 0.03, DT1 - 0.03, 0.44, 0.68, st((70, 74, 80)))              # the window's rubber seal
+    wall_quad(s, DT0 + 0.034, DT1 - 0.034, 0.45, 0.67, (176, 182, 172))             # wired glass, the lobby beyond
+    for j in range(1, 4):                                                           # the wire mesh
+        tt = DT0 + 0.034 + (DT1 - DT0 - 0.068) * j / 4
+        wall_quad(s, tt, tt + 0.003, 0.45, 0.67, (140, 146, 140))
+    for yy in (0.51, 0.57, 0.63):
+        wall_quad(s, DT0 + 0.034, DT1 - 0.034, yy, yy + 0.006, (140, 146, 140))
+    wall_quad(s, DT0, DT1, 0.0, 0.08, st((112, 116, 124)))                          # kick plate
+    wall_quad(s, DT0, DT1, 0.08, 0.087, st((168, 172, 178)))
+    # pull handle: a bar standing off the door on the side nearest us
+    hx0, hx1 = (min(s * 1.0, s * 0.965), max(s * 1.0, s * 0.965))
+    box(hx0, hx1, 0.33, 0.44, DT0 + 0.012, DT0 + 0.02, (60, 62, 68))
+    # the card reader: a chunky black box on the frame, a pale tap pad and a red light
+    rx0, rx1 = (min(s * 1.0, s * 0.93), max(s * 1.0, s * 0.93))
+    RT0, RT1 = DT0 - 0.06, DT0 - 0.032
+    box(rx0, rx1, 0.4, 0.58, RT0, RT1, (40, 42, 48))
+    wall_quad(s, RT0 + 0.004, RT1 - 0.004, 0.42, 0.52, (120, 128, 140), off=0.07)  # tap pad, facing the hall
+    wall_quad(s, RT0 + 0.008, RT1 - 0.008, 0.45, 0.49, (156, 164, 176), off=0.07)
+    wall_quad(s, RT0 + 0.008, RT1 - 0.008, 0.545, 0.575, (200, 50, 46), off=0.07)  # its light, still red
+    poly([P(rx0, 0.4, RT0), P(rx1, 0.4, RT0), P(rx1, 0.58, RT0), P(rx0, 0.58, RT0)], (58, 60, 68))   # face to us
 
 img[:] = np.array(_layer, dtype=np.int16)
 # the blank banner, hung at the mouth of the hallway
