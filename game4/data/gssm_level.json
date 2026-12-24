@@ -236,8 +236,7 @@
 					"lines": [["player", "Nurse Patty always had the round peppermints that were sweet."], ["player", "Not those nasty ass cylindrical ones."]]},
 				{"id": "drawers", "kind": "loot", "x": 376, "label": "METAL DRAWERS",
 					"items": [["Small Health Potion", 3], ["Medium Health Potion", 1], ["Nausea Tablets", 1]]},
-				{"id": "bed", "kind": "inspect", "x": 276, "label": "BED",
-					"lines": [["player", "[PLACEHOLDER: the nurse's bed. Martin to write.]"]]},
+				{"id": "bed", "kind": "inspect", "x": 276, "label": "BED", "verb": "REST", "story": "nurse_bed"},
 				{"id": "curtain", "kind": "inspect", "x": 176, "label": "CURTAIN",
 					"lines": [["player", "[PLACEHOLDER: the curtain. Martin to write.]"]]}
 			]

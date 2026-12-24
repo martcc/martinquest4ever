@@ -265,8 +265,9 @@ func set_torch(on: bool, light: bool) -> void:
 		_torch_light.color = Color(1.0, 0.72, 0.42)
 		_torch_light.blend_mode = Light2D.BLEND_MODE_ADD
 		sprite.add_child(_torch_light)
-		sprite.frame_changed.connect(_place_flame)
-		sprite.animation_changed.connect(_place_flame)
+		if not sprite.frame_changed.is_connected(_place_flame):   # set_torch(false) then (true) again
+			sprite.frame_changed.connect(_place_flame)
+			sprite.animation_changed.connect(_place_flame)
 		# the flame's own flicker, on its own clock (a follower's _process doesn't call ours)
 		var tw := _flame.create_tween().set_loops()
 		tw.tween_method(_flicker, 0.0, 1.0, 0.6)

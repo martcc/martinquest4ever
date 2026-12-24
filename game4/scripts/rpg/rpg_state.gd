@@ -15,6 +15,9 @@ var level: Dictionary = {}
 ## Item name -> count. Silver is kept separately.
 var items: Dictionary = {}
 var silver := 0
+## What the goblin took off the party while they slept in the nurse's office (item -> count, and
+## "Silver"), to get back from him later.
+var stolen: Dictionary = {}
 ## Party member id -> {"level", "xp", "points" (not spent yet), "spent": {stat: points}}.
 var progress: Dictionary = {}
 ## Six stats, in points (0 to 20 each), in the order the stat shape draws them: red HP and DEFENSE,
@@ -259,6 +262,27 @@ func use_item(item_name: String) -> bool:
 	return true
 
 
+## Everything in the bag goes to the goblin (and into `stolen`), except the torch Sanjeev is holding.
+func steal_bag() -> void:
+	for item: String in items.keys():
+		if item == "Torch":
+			continue
+		stolen[item] = int(stolen.get(item, 0)) + int(items[item])
+		items.erase(item)
+	if silver > 0:
+		stolen["Silver"] = int(stolen.get("Silver", 0)) + silver
+		silver = 0
+	save()
+
+
+## Getting it all back off the goblin.
+func return_stolen() -> void:
+	for item: String in stolen:
+		add_item(item, int(stolen[item]))
+	stolen = {}
+	save()
+
+
 func set_place(area_id: String, x: float) -> void:
 	area = area_id
 	area_x = x
@@ -276,6 +300,7 @@ func reset() -> void:
 func clear() -> void:
 	items = {"Arrow": START_ARROWS}
 	silver = 0
+	stolen = {}
 	progress = {}
 	flags = {"ben/arrows": true}
 	area = ""
@@ -289,6 +314,7 @@ func save() -> void:
 func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("bag", "items", items)
 	cfg.set_value("bag", "silver", silver)
+	cfg.set_value("bag", "stolen", stolen)
 	cfg.set_value("party", "progress", progress)
 	cfg.set_value("world", "flags", flags)
 	cfg.set_value("world", "area", area)
@@ -298,6 +324,7 @@ func write_to(cfg: ConfigFile) -> void:
 func read_from(cfg: ConfigFile) -> void:
 	items = cfg.get_value("bag", "items", {})
 	silver = cfg.get_value("bag", "silver", 0)
+	stolen = cfg.get_value("bag", "stolen", {})
 	progress = cfg.get_value("party", "progress", {})
 	flags = cfg.get_value("world", "flags", {})
 	area = cfg.get_value("world", "area", "")
