@@ -534,18 +534,17 @@ _id.rectangle([0, FLOOR_Y - 1, W, FLOOR_Y + 1], fill=(90, 92, 96))    # skirting
 for yy in range(FLOOR_Y + 5, H, 4):
     _id.line([(0, yy), (W, yy)], fill=(96, 98, 100))
 # CCTV monitors on the back wall, all dead
-for i, mx in enumerate((OB0 + 10, OB0 + 26)):
+for i, mx in enumerate((OB0 + 62, OB0 + 78)):
     _id.rectangle([mx, 34, mx + 13, 44], fill=(34, 36, 40)); _id.rectangle([mx + 1, 35, mx + 12, 43], fill=(48, 54, 60))
     _id.line([(mx + 2, 36), (mx + 5, 36)], fill=(70, 78, 86))
-_id.rectangle([OB0 + 8, 46, OB0 + 41, 47], fill=(80, 82, 86))         # their shelf
+_id.rectangle([OB0 + 60, 46, OB0 + 93, 47], fill=(80, 82, 86))         # their shelf
 # the badge: a gold shield on a dark wood plaque
-bxp = OB0 + 52
-_id.rectangle([bxp - 2, 28, bxp + 17, 52], fill=(70, 46, 30)); _id.rectangle([bxp - 2, 28, bxp + 17, 28], fill=(104, 72, 48))
-_id.polygon([(bxp + 2, 32), (bxp + 13, 32), (bxp + 15, 38), (bxp + 13, 44), (bxp + 8, 49), (bxp + 7, 49), (bxp + 2, 44), (bxp, 38)], fill=(236, 190, 56))
-_id.polygon([(bxp + 7, 35), (bxp + 9, 39), (bxp + 13, 39), (bxp + 10, 42), (bxp + 11, 46), (bxp + 7, 43), (bxp + 4, 46), (bxp + 5, 42), (bxp + 2, 39), (bxp + 6, 39)], fill=(255, 228, 120))
-_id.point([(bxp + 7, 40), (bxp + 8, 40)], fill=(176, 130, 30))
-_id.line([(bxp + 2, 32), (bxp + 13, 32)], fill=(255, 236, 150))# the gun safe: a tall dark steel box against the back wall, dial and handle on its door
-gx0, gx1, gtop = OB0 + 66, OB0 + 86, 40
+bxp = OB0 + 46
+_id.rectangle([bxp - 1, 34, bxp + 8, 45], fill=(70, 46, 30)); _id.rectangle([bxp - 1, 34, bxp + 8, 34], fill=(104, 72, 48))
+_id.polygon([(bxp + 1, 36), (bxp + 6, 36), (bxp + 7, 39), (bxp + 4, 43), (bxp + 3, 43), (bxp, 39)], fill=(236, 190, 56))
+_id.point([(bxp + 3, 38), (bxp + 4, 38), (bxp + 3, 39), (bxp + 4, 39)], fill=(255, 228, 120))
+_id.line([(bxp + 1, 36), (bxp + 6, 36)], fill=(255, 236, 150))# the gun safe: a tall dark steel box against the back wall, dial and handle on its door
+gx0, gx1, gtop = OB0 + 8, OB0 + 28, 40
 _id.polygon([(gx1, gtop), (gx1 + 4, gtop - 3), (gx1 + 4, FLOOR_Y - 2), (gx1, FLOOR_Y + 1)], fill=(42, 44, 50))   # side
 _id.polygon([(gx0, gtop), (gx0 + 4, gtop - 3), (gx1 + 4, gtop - 3), (gx1, gtop)], fill=(84, 88, 96))             # top
 _id.rectangle([gx0, gtop, gx1, FLOOR_Y + 1], fill=(58, 62, 70))
@@ -555,7 +554,7 @@ for k in range(3):                                                     # its spo
     _id.line([(gx0 + 10, gtop + 26), (gx0 + 10 + (k - 1) * 4, gtop + 30 - abs(k - 1) * 4)], fill=(176, 178, 182))
 _id.line([(gx0 + 4, gtop + 10), (gx0 + 4, FLOOR_Y - 8)], fill=(48, 50, 56))   # hinge edge
 # the desk in front of it: a steel desk, its top and front, a radio and a logbook on it
-dx0, dx1, dtop = OB0 + 46, OB0 + 96, FLOOR_Y - 10
+dx0, dx1, dtop = OB0 + 3, OB0 + 50, FLOOR_Y - 10
 _id.polygon([(dx0, dtop), (dx0 + 4, dtop - 4), (dx1 + 4, dtop - 4), (dx1, dtop)], fill=(150, 154, 160))
 _id.polygon([(dx1, dtop), (dx1 + 4, dtop - 4), (dx1 + 4, FLOOR_Y + 6), (dx1, FLOOR_Y + 10)], fill=(70, 74, 82))
 _id.rectangle([dx0, dtop, dx1, FLOOR_Y + 10], fill=(96, 102, 112))
@@ -564,9 +563,9 @@ _id.rectangle([dx0 + 8, dtop - 8, dx0 + 12, dtop - 3], fill=(30, 30, 34)); _id.l
 _id.rectangle([dx0 + 20, dtop - 4, dx0 + 30, dtop - 3], fill=(40, 60, 110))
 _id.rectangle([dx0 + 34, dtop - 6, dx0 + 40, dtop - 3], fill=(200, 196, 186))   # a coffee cup... and papers
 # the guard's chair, pushed back, in front of the desk
-_id.rectangle([OB0 + 22, FLOOR_Y - 18, OB0 + 30, FLOOR_Y], fill=(34, 34, 40))
-_id.rectangle([OB0 + 20, FLOOR_Y, OB0 + 32, FLOOR_Y + 3], fill=(40, 40, 46))
-_id.line([(OB0 + 26, FLOOR_Y + 3), (OB0 + 26, FLOOR_Y + 8)], fill=(28, 28, 32))
+_id.rectangle([OB0 + 64, FLOOR_Y - 18, OB0 + 72, FLOOR_Y], fill=(34, 34, 40))
+_id.rectangle([OB0 + 62, FLOOR_Y, OB0 + 74, FLOOR_Y + 3], fill=(40, 40, 46))
+_id.line([(OB0 + 68, FLOOR_Y + 3), (OB0 + 68, FLOOR_Y + 8)], fill=(28, 28, 32))
 # the glass: everything inside seen through a faint blue-grey tint
 _ia = np.array(_in, dtype=np.float32) * 0.86 + np.array([170, 196, 212], np.float32) * 0.14
 _in = Image.fromarray(np.clip(_ia, 0, 255).astype(np.uint8))
