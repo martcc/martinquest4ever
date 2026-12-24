@@ -40,7 +40,7 @@ FLOOR = (226, 228, 224)
 TILE, TBAR = (214, 214, 208), (176, 176, 170)
 GYPSUM = (222, 218, 206)
 DOORS = [112, 216, 320, 424]          # door centres (bg px)
-DW, DT = 24, 46                       # door leaf width, door top (tall: ~1.3x the party, as in the video)
+DW, DT = 34, 46                       # door leaf width, door top (tall: ~1.3x the party, as in the video)
 ST0, ST1, STT = 500, 564, 30          # the stair opening in the back wall
 VX, VY = 532.0, 56.0                  # vanishing point for the stairs and the end wall
 EX = 600.0                            # the hall's end wall plane (back-plane px)
@@ -72,6 +72,8 @@ def mat_color(mat, u, v, w, h, seed):
         return _shade(WOOD if int(v) % 4 else WOOD_D, g)
     if mat == "steel":                    # the navy door frames / a beam
         return _shade(NAVY if v > 1 else (70, 84, 140), g)
+    if mat == "shadow":
+        return (40, 40, 44)
     if mat == "concrete":
         return _shade((136, 134, 128), g * (0.88 if n % 5 == 0 else 1.0))
     return _shade((120, 120, 118), g)
@@ -296,6 +298,118 @@ def left_end(c):
         c.rect(x, y, x + r.randint(1, 3), y + 1, r.choice([(150, 146, 136), (120, 116, 108), (110, 86, 60)]))
 
 
+# ------------------------------------------------------------------ the two wrecked doors
+def piece(c, x, y, w, h, ang, mat, k=1.0):
+    """One piece of wreckage with its own shadow under it, so a pile reads as separate pieces."""
+    slab(c, x + 1, y + 1.5, w, h, ang, "shadow", k)
+    slab(c, x, y, w, h, ang, mat, k)
+
+
+def dust(c, cx, cy, rx, ry, k=0.25):
+    """Pale plaster dust settled on the floor in a wide low fan."""
+    for y in range(max(FLOOR_Y, int(cy - ry)), min(H, int(cy + ry))):
+        for x in range(max(0, int(cx - rx)), min(c.W, int(cx + rx))):
+            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            if d < 1 and noise(x, y, 11) < (1 - d) * 1.1:
+                a = k * (1 - d)
+                c.img[y, x] = np.clip(c.img[y, x] * (1 - a) + np.array([214, 210, 198]) * a, 0, 255)
+
+
+def ceiling_panel(c, top, bot, missing):
+    """A section of the drop ceiling still hanging in its bent grid: a quad from the top edge (two points)
+    to the bottom edge, tiles in rows, some fallen out (the wall and door behind show, darker)."""
+    (ax, ay), (bx, by) = top
+    (cx, cy), (dx, dy) = bot
+    for v in np.linspace(0, 1, 120):
+        lx, ly = ax + (cx - ax) * v, ay + (cy - ay) * v
+        rx, ry = bx + (dx - bx) * v, by + (dy - by) * v
+        n = int(max(abs(rx - lx), 1) * 2)
+        for u in np.linspace(0, 1, n):
+            x, y = int(lx + (rx - lx) * u), int(ly + (ry - ly) * u)
+            gu, gv = u * 3, v * 5                                   # 3 x 5 tiles
+            if (int(gu), int(gv)) in missing:
+                continue
+            if min(gu % 1, 1 - gu % 1) < 0.05 or min(gv % 1, 1 - gv % 1) < 0.04:
+                col = (150, 152, 152)
+            else:
+                col = _shade(TILE, (0.8 + 0.15 * v) * (0.94 + 0.08 * noise(x, y, 7)))
+                if noise(x, y, 3) < 0.05:
+                    col = (150, 136, 112)                           # water stain
+            c.px(x, y, col)
+
+
+def collapse_door1(c):
+    r = c.rnd
+    cx = DOORS[0]
+    x0, x1 = cx - DW // 2 - 4, cx + DW // 2 + 4
+    # the hole in the ceiling: the void, a joist and a duct, wires
+    c.rect(x0 - 10, 0, x1 + 10, CEIL + 3, (24, 22, 22))
+    c.rect(x0 - 10, 3, x1 + 10, 6, (70, 70, 72))                    # a joist above
+    c.rect(x0 + 2, 7, x0 + 22, 12, (120, 124, 128))                 # a bent duct
+    c.rect(x0 + 2, 11, x0 + 22, 12, (80, 82, 86))
+    for gx in range(x0 - 6, x1 + 8, 6):                             # snapped bulkhead edge
+        c.rect(gx, CEIL + 1, gx + 3, CEIL + 3 + r.randint(0, 4), (132, 156, 178))
+    for wx in (x1 + 2, x1 + 6):
+        c.line(wx, 6, wx + r.randint(-3, 3), 34 + r.randint(0, 10), (30, 30, 30))
+    # the ceiling section, still hanging from the right, its free end down on the floor before the door
+    ceiling_panel(c, ((x1 + 8, CEIL + 3), (x1 - 22, CEIL + 4)), ((x0 + 22, FLOOR_Y + 6), (x0 - 12, FLOOR_Y - 4)),
+                  {(1, 1), (0, 3), (2, 2)})
+    # a light fixture hanging on its wires
+    c.line(x0 - 4, CEIL + 3, x0 - 8, 44, (30, 30, 30))
+    c.line(x0 + 8, CEIL + 3, x0 + 10, 50, (30, 30, 30))
+    for t in range(4):
+        c.line(x0 - 9, 44 + t, x0 + 11, 50 + t, (196, 198, 200) if t < 3 else (120, 124, 128))
+    # the pile in front: big flat pieces lying low, others leaning on the door, dark gaps between
+    dust(c, cx, FLOOR_Y + 14, 52, 16)
+    pts = []
+    for _ in range(26):
+        x = r.gauss(cx, 16)
+        y = FLOOR_Y + r.uniform(-14, 14)
+        pts.append((y, x))
+    pts.sort()
+    for y, x in pts:
+        low = y > FLOOR_Y
+        mat = r.choice(["tile", "tile", "tile", "wall", "base", "concrete", "floor"])
+        w, h = (r.randint(12, 22), r.randint(3, 5)) if low else (r.randint(8, 16), r.randint(5, 10))
+        ang = r.uniform(-0.18, 0.18) if low else r.uniform(-0.9, 0.9)
+        piece(c, x, y, w, h, ang, mat, 0.95 if low else 0.82)
+    for _ in range(70):                                             # crumbs and tile chips around it
+        x, y = int(r.gauss(cx, 26)), r.randint(FLOOR_Y + 2, H - 6)
+        c.rect(x, y, x + r.randint(1, 3), y + 1, r.choice([(200, 200, 194), (150, 150, 146), (120, 140, 160), (110, 86, 60)]))
+
+
+def crushed_door3(c):
+    r = c.rnd
+    cx = DOORS[2]
+    x0, x1 = cx - DW // 2, cx + DW // 2
+    # the hole the beam came through, the header bent down by it, the leaf buckled inward under it
+    c.rect(x0 - 26, 0, x0 - 4, CEIL + 3, (24, 22, 22))
+    c.rect(x0 - 26, CEIL + 1, x0 - 4, CEIL + 3, (100, 120, 140))
+    for y in range(DT - 4, DT + 6):                                  # bent header
+        c.line(x0 - 4, y, x1 + 4, y + int((y - DT + 4) * 0.4) + 3, NAVY_D if y < DT + 2 else (36, 26, 18))
+    for y in range(DT + 6, FLOOR_Y):                                 # the leaf pushed in along a crease
+        crease = x0 + (y - DT) * 0.45
+        c.rect(int(crease), y, x1, y + 1, _shade(WOOD, 0.62))
+        c.px(int(crease), y, (220, 170, 120))
+    c.rect(x0, DT + 6, x1, DT + 9, (16, 14, 14))                     # the gap the leaf tore from
+    # the beam: a steel I-beam, flange light on top, web in shadow, from the ceiling to the floor
+    A, B = (x0 - 22, 2), (x1 + 14, FLOOR_Y + 8)
+    for t in range(9):
+        col = (150, 158, 172) if t == 0 else ((92, 100, 116) if t < 2 else ((58, 62, 74) if t < 7 else (34, 36, 44)))
+        c.line(A[0] + t, A[1], B[0] + t, B[1], col)
+    for k in range(6):                                               # rust and rivets on it
+        t = r.uniform(0.1, 0.9)
+        x, y = A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t
+        c.px(int(x), int(y) + 1, (120, 80, 56))
+    # what it brought down: a smaller pile at its foot and against the door, dust
+    dust(c, cx + 10, FLOOR_Y + 12, 40, 12)
+    pts = sorted((FLOOR_Y + r.uniform(-10, 12), r.gauss(cx + 12, 12)) for _ in range(16))
+    for y, x in pts:
+        low = y > FLOOR_Y
+        piece(c, x, y, r.randint(8, 18), r.randint(3, 7), r.uniform(-0.6, 0.6) if not low else r.uniform(-0.15, 0.15),
+              r.choice(["concrete", "concrete", "tile", "wall", "steel"]), 0.9 if low else 0.8)
+
+
 # ------------------------------------------------------------------ the whole hall
 def build():
     c = Canvas(W, 61)
@@ -410,22 +524,8 @@ def build():
         c.px(x, int(ybot), (150, 152, 150))
     c.rect(int(EX), CEIL + 3, int(EX) + 1, FLOOR_Y, (186, 206, 222))   # the corner, lit edge
     # (the left end is a cut-off: the hall runs off the screen, E at the edge goes back to the blue room)
-    # damage: door 1 buried under the ceiling, door 3 crushed under a fallen beam
-    x0, x1 = DOORS[0] - DW // 2 - 14, DOORS[0] + DW // 2 + 16
-    for _ in range(60):                                                 # the hole above it, dark, with hanging grid
-        pass
-    c.rect(x0 + 4, 0, x1 - 4, CEIL + 3, (26, 24, 24))
-    for gx in range(x0 + 8, x1 - 6, 11):
-        c.line(gx, 0, gx + r.randint(-4, 4), CEIL + 10, (150, 152, 152))
-    c.line(x0 + 6, CEIL + 2, x0 + 20, CEIL + 16, (120, 120, 116))      # a hanging duct edge
-    heap(c, x0 - 18, x1 + 18, DT + 24, FLOOR_Y + 16, 80,
-         ["tile", "tile", "wall", "wall", "concrete", "concrete", "base", "floor", "wood"])
-    x0, x1 = DOORS[2] - DW // 2 - 10, DOORS[2] + DW // 2 + 10
-    c.line(x0 - 2, DT - 6, x1 + 2, DT + 2, NAVY_D)                      # the header bent down
-    for t in range(4):                                                   # a steel beam down across the door
-        c.line(x0 - 8, 30 + t, x1 + 12, 86 + t, (78, 86, 104) if t else (130, 140, 160))
-    heap(c, x0 - 8, x1 + 10, DT + 34, FLOOR_Y + 12, 50,
-         ["wall", "concrete", "concrete", "tile", "wood", "wood", "base"])
+    collapse_door1(c)
+    crushed_door3(c)
     # debris along the floor, dirt tracked in from the blue room
     for _ in range(200):
         x, y = r.randrange(W), r.randrange(FLOOR_Y + 2, H)
