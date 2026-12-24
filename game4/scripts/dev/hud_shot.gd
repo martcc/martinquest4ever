@@ -111,6 +111,20 @@ func _go() -> void:
 	bt._picked.emit(-1)
 	await process_frame
 	bt._choosing = ""
+	# 7d. Coach's stat lesson: the three charts with the MAGIC tab previewed under his line
+	bt._current = jo
+	var tb: CanvasLayer = load("res://scripts/ui/talk_box.gd").new()
+	tb.layer = 20
+	root.add_child(tb)
+	await process_frame
+	tb.say("COACH O'CONNOR", Color(0.9, 0.75, 0.3), "At 0 INT there's no boost, and every point you upgrade adds 10% more damage.", 1.0, "coach")
+	bt._show_charts(true)
+	bt._set_highlight("blue:int+magic")
+	await create_timer(2.5).timeout
+	await _shot("7d_charts_lesson")
+	bt._show_charts(false)
+	bt._set_highlight("")
+	tb.queue_free()
 	# 8. victory
 	# (autopilot stays on: the victory screen would close itself, so it waits on create_timer instead)
 	bt._victory_screen([["Silver", 2, ""], ["Banana", 1, ""], ["Arrow", 1, "(recovered)"]])
