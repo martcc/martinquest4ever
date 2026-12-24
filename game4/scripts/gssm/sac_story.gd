@@ -288,10 +288,16 @@ func _crawl_in(who: String, rx: float, after: Array = []) -> void:
 	await level.go_to("tunnel", "gym_exit", true)
 
 
-## Back out in the gym after the office, journal read but the robotics room still locked: the one
-## who went in tells the other two (p1/p2 = the two who stayed, in party order). Plays once.
+## Back out in the gym after the office: the one who went in tells the other two (p1/p2 = the two
+## who stayed, in party order). Plays once. Two versions:
+##   - the usual one: desk pages read, the robotics room still locked;
+##   - the whole journal: the first trip in came after the key, so they opened the back room and
+##     read Vishnu's pages too (see _gym_return_full).
 func _gym_return() -> void:
-	if not RPG.has_flag("office/papers_a") or RPG.has_flag("office/door_open") or RPG.has_flag("gym/return_talk"):
+	if RPG.has_flag("gym/return_talk"):
+		return
+	var full := RPG.has_flag("office/papers_b")
+	if not full and (not RPG.has_flag("office/papers_a") or RPG.has_flag("office/door_open")):
 		return
 	RPG.set_flag("gym/return_talk")
 	var who := tunnel_who()
@@ -313,6 +319,10 @@ func _gym_return() -> void:
 	if w:
 		w.face_towards(_member(p1).position.x)
 	var found := RPG.has_flag("parshall_office/stash")
+	if full:
+		await level.say_lines(_gym_return_full(who, p1, p2, lead, found))
+		_hold(false)
+		return
 	var lines: Array = [
 		[p1, "So, what did you find?"],
 		[who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")],
@@ -334,6 +344,42 @@ func _gym_return() -> void:
 	await level.say_lines(lines)
 	_hold(false)
 
+
+## DRAFT (Claude, waiting on Martín's OK or rewrite): the debrief when the one who went in also read
+## Vishnu's pages in the back room. Same opening as the usual one; instead of "it was locked" and
+## "keep an eye out for that key", it's Vishnu's name, the escape and where they went.
+## The Warden's cuts and "wronged him" come from the desk pages: skipped if those weren't read.
+func _gym_return_full(who: String, p1: String, p2: String, lead: String, found: bool) -> Array:
+	var lines: Array = [
+		[p1, "So, what did you find?"],
+		[who, "The tunnel led to Dr. Parshall’s office, " + ("I found some supplies and there were some pages from a journal scattered everywhere." if found else "there were some pages from a journal scattered everywhere.")],
+		[who, "The rest of it was locked in the robotics room, but the key got me in."],
+		[who, "It was Vishnu’s journal."],
+		[p2, "Vishnu? He was here?"],
+		[who, "He talks about a guy they call [b]“the Warden.”[/b] I think he imprisoned everyone in the school and began torturing them."],
+	]
+	if RPG.has_flag("office/papers_a"):
+		lines.append_array([
+			[who, "It was talking about how he kept cut wounds open on all the women, this guy is seriously demented."],
+			[p2, "Why would someone do that?"],
+			[p1, "There’s lots of sick freaks out there, it could just be some psychopath."],
+			[who, "I’m not sure about that. Vishnu said that the day he arrived, he rounded up the people he felt “wronged him.”"],
+			[who, "This might be personal."],
+			[p1, "…"],
+			[p1, "If he has something against this school, could he have something against us?"],
+			[p1, "Is he the one who brought us here?"],
+			[who, "I don’t know. But the last page was about an escape."],
+		])
+	else:
+		lines.append([who, "The last page was about an escape."])
+	lines.append_array([
+		[who, "They were going to sneak out at night, carrying the women."],
+		[who, "He said if anyone was reading it, it meant they made it out… and that we should leave while we still can."],
+		[p2, "Then where did they go?"],
+		[lead, "If they got away from the Warden, they’d know more about this place than anyone. We have to find them."],
+		["sanjeev", "That would explain why it’s so quiet. But if everyone got out, why are we still here?"],
+	])
+	return lines
 
 ## The gym: Mabel, standing around with her hands behind her back, spots the party: "!" over her
 ## head, a little hop, and she runs over to the leader. Martin is still writing the rest; the scene
