@@ -16,7 +16,7 @@ Documents/MartinQuest4Ever_work/sanjeev_torch_anims/, see SOURCES.md there):
  2. cut.py: rembg isnet cut-out of the 4 figures per sheet.
  3. build.py: each figure fitted to the matching frame of sanjeev_anims.png (one scale per sheet, feet on
     row 97), pixelated with pix.py's recipe and a shared 48-colour palette; torch anchors from the hi-res cut.
- 4. Handoff tools despeck / outliers / headblue, dfix (back D repainted on walk and crouch-walk),
+ 4. Handoff tools despeck / outliers / headblue (the back D is the rendered one, no painted letter),
     finalize.py, check_frames.py (every frame on magenta and green).
 
 Run from game4/ to copy a rebuilt sheet in:  python tools/build_sanjeev_torch.py [work folder]
