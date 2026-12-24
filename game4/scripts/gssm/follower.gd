@@ -23,7 +23,7 @@ func _physics_process(delta: float) -> void:
 	if leader == null or controllable:
 		super(delta)
 		return
-	var target := leader.position.x - leader.facing * gap
+	var target := maxf(leader.position.x - leader.facing * gap, min_x)   # never into a small room's end wall
 	var diff := target - position.x
 	var lead_crouching := leader.sprite.animation in [&"crouch", &"crouch_idle", &"crouch_walk"]
 	var crouch := lead_crouching and sprite.sprite_frames.has_animation(&"crouch")
@@ -56,7 +56,7 @@ func _physics_process(delta: float) -> void:
 ## Puts the follower straight in place behind the leader (after a door).
 func snap() -> void:
 	if leader:
-		position.x = leader.position.x - leader.facing * gap
+		position.x = maxf(leader.position.x - leader.facing * gap, min_x)
 		face(leader.facing)
 		_leader_last_x = leader.position.x
 		_walking = false

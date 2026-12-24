@@ -206,6 +206,8 @@ func _enter_area(id: String, x: float) -> void:
 	_fg.texture = load(fg_path) if ResourceLoader.exists(fg_path) else null
 	_camera.limit_right = int(width)
 	player.min_x = float(area.get("min_x", 50.0))   # a small room can start further in (the boys' side office)
+	for f in followers:
+		f.min_x = player.min_x
 	player.max_x = width - 50.0
 	_apply_block()
 	player.position = Vector2(clampf(x, player.min_x + 10.0, width - 60.0), GROUND_Y)
