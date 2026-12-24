@@ -3165,7 +3165,7 @@ func _victory_screen(found: Array, song: AudioStreamPlayer = null) -> void:
 		var n := int(f[1])
 		var info: Dictionary = RPG.stats["items"].get(item, {})
 		var icon := "silver" if item == "Silver" else String(info.get("icon", ""))
-		var shown := item.to_upper() + (" (FOUND AGAIN)" if String(f[2]) != "" else "")
+		var shown := item.to_upper() + (" (RECOVERED)" if String(f[2]) != "" else "")
 		v.found.append([icon, shown, "x%d" % n])
 	add_child(v)
 	_say("")
