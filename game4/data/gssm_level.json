@@ -253,6 +253,7 @@
 		"side_office": {
 			"name": "OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.45, 0.2],
 			"decals": [
+				{"tex": "res://assets/gssm/side_office_fallen_door.png", "x": 112, "y": 117, "_note": "the office door, bashed in by the Warden, lying on the floor by the way out (tools/build_side_office_extras.py)"},
 				{"tex": "res://assets/gssm/side_office_gun_gone.png", "x": 58, "y": 128, "if": "side_office/gun", "_note": "plain floor over the pistol once it's picked up"}
 			],
 			"things": [
@@ -260,6 +261,11 @@
 					"lines": [["player", "His pistol... it's [b]EMPTY[/b]."]]},
 				{"id": "body", "kind": "inspect", "x": 360, "label": "BODY", "story": "greyson_body"},
 				{"id": "lockbox", "kind": "inspect", "x": 504, "label": "LOCKED BOX", "story": "greyson_lockbox"},
+				{"id": "note", "kind": "inspect", "x": 616, "label": "NOTE", "verb": "READ", "story": "greyson_note"},
+				{"id": "cabinet", "kind": "hidden", "x": 730, "label": "FILE CABINET", "verb": "SEARCH", "item": "Silver", "glint_y": 380,
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[16, 1, [["player", "There's some loose change in one of the drawers! I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "There's some loose change in one of the drawers! I found [b]2 Silver Coins[/b]!"]]]]},
 				{"id": "door", "kind": "door", "x": 800, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:office_door"}
 			]
 		},
