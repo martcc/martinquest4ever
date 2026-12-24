@@ -20,6 +20,9 @@ Also writes assets/gssm/godwin_counter_over.png: the counter and what's on it al
 Run from game4/:  python tools/build_godwin_shop.py
 """
 from pathlib import Path
+import os
+import subprocess
+import sys
 import random
 import numpy as np
 from PIL import Image
@@ -31,6 +34,10 @@ BX0, BX1, BY0, BY1 = 60, 196, 44, 112  # the back wall
 RX0, RX1 = 28, 228                     # the room is only this wide: black bars either side
 rnd = random.Random(41)
 img = np.zeros((H, W, 3), np.int16)
+# The experiments move (Martin: "make the experiments have breathing animations"). The room is drawn once
+# per phase (0..NPH-1); what changes between phases goes into the animated counter layer.
+NPH = 8
+PHASE = int(os.environ.get("GODWIN_PHASE", "0"))
 
 WALL = (226, 220, 200)                 # the real room's cream walls (Martin's photo)
 WAIN = (204, 198, 178)
@@ -359,8 +366,10 @@ for y in range(L1[0] - 14, L1[0] - 3):
         d2 = (x - 71.5) ** 2 + (y - (L1[0] - 9)) ** 2
         if d2 <= 30:
             px(x, y, (60, 30, 90) if d2 > 20 else (90, 50, 130))
-for i in range(5):
-    line(71, L1[0] - 9, 71 + [-5, -3, 3, 5, 0][i], L1[0] - 9 + [-2, 4, -4, 2, -5][i], (230, 140, 255))
+for i in range(5):                                                      # the filaments crawl round the glass
+    a_ = (i / 5 + PHASE / NPH * 0.4 + 0.07 * ((i * 3 + PHASE) % 4)) * 2 * np.pi
+    line(71, L1[0] - 9, 71 + round(5 * np.cos(a_)), L1[0] - 9 + round(4.6 * np.sin(a_)),
+         (230, 140, 255) if (i + PHASE) % 3 else (250, 190, 255))
 px(71, L1[0] - 9, (255, 240, 255)); px(72, L1[0] - 9, (255, 220, 255))
 rect(68, L1[0] - 3, 76, L1[0], (30, 30, 34))
 # the student desks, shoved into a heap against the left wall
@@ -385,6 +394,11 @@ rect(203, 92, 211, 94, (54, 86, 156)); rect(210, 88, 211, 94, (54, 86, 156))
 line(216, 99, 223, 106, (150, 154, 158))                               # a bent leg sticking out
 
 # ------------------------------------------------------------------ the counter: a black-topped lab bench across the middle
+# a crate of bananas on the floor in front of the left shelves (moved off the counter so Godwin stands in the middle)
+rect(72, 116, 88, 126, (170, 130, 80)); line(72, 121, 88, 121, (130, 96, 56)); rect(72, 125, 88, 126, (110, 80, 46))
+for (bx, by) in ((74, 114), (79, 113), (83, 114), (76, 112), (81, 111), (85, 112)):
+    line(bx, by, bx + 4, by + 1, (255, 236, 90)); px(bx, by - 1, (90, 70, 30)); px(bx + 1, by + 1, (230, 196, 50))
+rect(84, 119, 88, 123, (240, 238, 226)); px(85, 120, (196, 200, 206))  # its price tag
 _pre_counter = img.copy()                                              # (for the layer in front of Godwin, below)
 KX0, KX1, KT, KF, KB = 92, 166, 100, 104, 126
 for y in range(KT, KF):
@@ -403,7 +417,7 @@ rect(134, 101, 146, 103, (18, 18, 20))
 rect(139, 84, 141, 101, (190, 194, 198)); rect(139, 84, 147, 86, (190, 194, 198)); rect(146, 86, 148, 89, (190, 194, 198))
 px(139, 84, (236, 240, 244)); px(140, 92, (236, 240, 244)); rect(137, 96, 143, 97, (200, 40, 40))
 # on the counter: the lantern, a cash tin, a crate of bananas, a bucket of arrows, a bell
-LX, LY = 124, 88
+LX, LY = 111, 74                                                        # on top of the cash register
 rect(LX - 3, LY, LX + 3, LY + 1, (40, 60, 40))                          # lantern cap
 rect(LX - 3, LY + 1, LX + 3, LY + 10, (252, 232, 170)); rect(LX - 2, LY + 2, LX + 2, LY + 9, (255, 248, 210))
 rect(LX - 3, LY + 10, LX + 3, LY + 12, (40, 60, 40))
@@ -416,16 +430,17 @@ for kx in range(108, 117, 2):
 rect(105, 100, 119, 103, (150, 144, 126)); rect(107, 101, 117, 102, (60, 56, 50))
 for kx in (108, 111, 114, 116):
     px(kx, 101, (210, 214, 220))                                        # silver coins in the drawer
-for (bx, by) in ((97, 94), (101, 93), (99, 92), (96, 96)):              # bananas spilling over a crate
-    line(bx, by, bx + 4, by + 1, (240, 210, 60)); px(bx, by - 1, (90, 70, 30))
-rect(94, 96, 104, 100, (170, 130, 80)); line(94, 98, 104, 98, (130, 96, 56))
-rect(99, 99, 103, 102, (240, 238, 226)); px(100, 100, (196, 200, 206))  # its price tag
-# Newton's cradle, by the lantern
-rect(128, 97, 136, 99, (30, 30, 32)); line(128, 89, 128, 97, (170, 170, 176)); line(136, 89, 136, 97, (170, 170, 176))
-line(128, 89, 136, 89, (170, 170, 176))
-for i, bx in enumerate((130, 132, 134)):
-    line(bx, 89, bx, 94, (120, 120, 124)); px(bx, 95, (220, 224, 230))
-line(129, 89, 127, 93, (120, 120, 124)); px(126, 94, (220, 224, 230))   # one ball swung out
+# Newton's cradle at the left end of the counter, swinging: one end ball out, back, the other end out
+CR = 93
+rect(CR, 97, CR + 8, 99, (30, 30, 32)); line(CR, 89, CR, 97, (170, 170, 176)); line(CR + 8, 89, CR + 8, 97, (170, 170, 176))
+line(CR, 89, CR + 8, 89, (170, 170, 176))
+_sw = [2, 1, 0, -1, -2, -1, 0, 1][PHASE]                                # >0: the left ball is out, <0: the right one
+for i, bx in enumerate((CR + 2, CR + 4, CR + 6)):
+    if (i == 0 and _sw > 0) or (i == 2 and _sw < 0):
+        dx = -_sw if i == 0 else -_sw
+        line(bx, 89, bx + dx, 94 - abs(_sw) // 2, (120, 120, 124)); px(bx + dx, 95 - abs(_sw) // 2, (220, 224, 230))
+    else:
+        line(bx, 89, bx, 94, (120, 120, 124)); px(bx, 95, (220, 224, 230))
 # the e/m apparatus (Martin: the giant glass ball that glowed green when the electrons hit): a big glass bulb
 # between two copper Helmholtz coils, on a black base with dials, its beam bent into a glowing green circle
 EX, EY = 156, 84
@@ -439,9 +454,15 @@ for y in range(EY - 10, EY + 11):                                       # the gl
         d2 = (x - EX) ** 2 + (y - EY) ** 2
         if d2 <= 90:
             px(x, y, (52, 66, 70) if d2 < 70 else (120, 150, 156))
+_pulse = [0.0, 0.35, 0.7, 1.0, 0.7, 0.35, 0.0, -0.2][PHASE]               # the beam brightens and fades
+_beam = tuple(int(min(255, c * (0.82 + 0.25 * _pulse))) for c in (150, 255, 190))
 for i in range(64):                                                     # the beam: a glowing green-cyan circle
     a_ = i / 64 * 2 * np.pi
-    px(EX + 1 + round(5 * np.cos(a_)), EY + round(5 * np.sin(a_)), (150, 255, 190))
+    px(EX + 1 + round(5 * np.cos(a_)), EY + round(5 * np.sin(a_)), _beam)
+    if _pulse >= 0.7:                                                   # at its brightest a halo inside and out
+        for r_ in (4, 6):
+            q_ = (EX + 1 + round(r_ * np.cos(a_)), EY + round(r_ * np.sin(a_)))
+            px(*q_, (70, 140, 110) if _pulse < 1 else (90, 180, 130))
 line(EX - 4, EY + 7, EX - 4, EY + 4, (150, 255, 190))                   # out of the electron gun at the bottom
 rect(EX - 1, EY + 6, EX + 2, EY + 10, (90, 90, 96))                     # the gun's neck
 px(EX - 6, EY - 6, (230, 250, 250)); px(EX - 5, EY - 7, (230, 250, 250))   # glint on the glass
@@ -451,7 +472,7 @@ for dx in (-9, -3, 3, 9):
 rect(EX - 1, EY + 10, EX + 2, EY + 13, (60, 60, 64))
 rect(EX + 5, EY + 13, EX + 11, EY + 16, (240, 238, 226)); px(EX + 7, EY + 14, (196, 200, 206))   # NOT FOR SALE? a tag anyway
 # a little service bell at the left end
-rect(93, 101, 98, 103, (210, 190, 100)); px(95, 100, (230, 210, 120))
+rect(131, 101, 136, 103, (210, 190, 100)); px(133, 100, (230, 210, 120))
 _counter_mask = (img != _pre_counter).any(-1)                          # the counter and everything on it
 # the hanging sign over the counter: a piece of cardboard on two strings with OPEN in marker
 SX0, SX1, SY0, SY1 = 108, 148, 33, 43
@@ -479,7 +500,11 @@ for y in range(80, 94):
             k = 1 - 0.5 * ((x - VG + 3) ** 2 + (y - 84) ** 2) / 120
             px(x, y, tuple(int(c * max(0.45, k)) for c in (220, 224, 230)))
 px(VG - 3, 84, (255, 255, 255)); px(VG - 2, 83, (255, 255, 255))
-line(VG + 4, 80, VG + 7, 76, (180, 220, 255)); line(VG + 7, 76, VG + 6, 73, (180, 220, 255))   # a little spark
+_sp = [((4, 80), (7, 76), (6, 73)), None, ((-4, 81), (-7, 78), (-9, 74)), ((-4, 81), (-6, 77)), None,
+       ((5, 82), (9, 79), (10, 75)), None, ((4, 80), (7, 76))][PHASE]           # a little spark, now and then
+if _sp:
+    for (a0, b0), (a1, b1) in zip(_sp, _sp[1:]):
+        line(VG + a0, b0, VG + a1, b1, (180, 220, 255))
 rect(VG - 6, 124, VG + 7, 125, (90, 88, 84))
 rect(VG + 6, 114, VG + 10, 117, (240, 238, 226)); px(VG + 8, 115, (196, 200, 206))   # price tag on a string
 
@@ -497,11 +522,12 @@ dg = np.hypot((xx - EX) / 26.0, (yy - EY) / 22.0)
 gl = np.clip(1 - dg, 0, 1) ** 1.5
 img[:] = np.clip(img * (1 + gl[..., None] * np.array([-0.1, 0.25, 0.08])), 0, 255).astype(np.int16)
 dp = np.hypot((xx - 71.5) / 12.0, (yy - 86) / 10.0)                    # the plasma globe's purple
-gp = np.clip(1 - dp, 0, 1)
+gp = np.clip(1 - dp, 0, 1) * [0.8, 1.0, 1.15, 0.95, 0.85, 1.1, 1.0, 0.9][PHASE]
 img[:] = np.clip(img * (1 + gp[..., None] * np.array([0.12, -0.05, 0.2])), 0, 255).astype(np.int16)
+_beam2 = tuple(int(min(255, c * (0.84 + 0.22 * _pulse))) for c in (170, 255, 200))
 for i in range(64):
     a_ = i / 64 * 2 * np.pi
-    px(EX + 1 + round(5 * np.cos(a_)), EY + round(5 * np.sin(a_)), (170, 255, 200))
+    px(EX + 1 + round(5 * np.cos(a_)), EY + round(5 * np.sin(a_)), _beam2)
 
 # ------------------------------------------------------------------ decay
 def stain(x, y0, w, ln):
@@ -526,10 +552,13 @@ for (x, y, w_, h_, col) in ((70, 132, 6, 2, (200, 196, 182)), (176, 136, 5, 2, (
     rect(x, y + h_, x + w_, y + h_ + 1, (100, 96, 88))
 
 out = np.clip(img, 0, 255).astype(np.uint8)
+if PHASE:
+    np.savez(os.environ["GODWIN_DUMP"], out=out, mask=_counter_mask)
+    sys.exit(0)
 q = np.array(Image.fromarray(out, "RGB").quantize(colors=112, method=Image.Quantize.MEDIANCUT,
                                                   dither=Image.Dither.NONE).convert("RGB"))
 for x0_, y0_, x1_, y1_ in ((92, 70, 172, 104), (62, 72, 92, 104), (ST0, STT, ST1 + 1, STB + 1), (CB1 - 5, CBT, CB1 + 1, CBT + 8),
-                           (62, 46, 86, 64), (170, 46, 195, 65), (SX0, SY0, SX1 + 4, SY1), (44, 72, 66, 126), (166, 72, 198, 120)):    # the goods keep their own colours
+                           (62, 46, 86, 64), (170, 46, 195, 65), (SX0, SY0, SX1 + 4, SY1), (44, 72, 66, 126), (166, 72, 198, 120), (70, 108, 90, 127)):    # the goods keep their own colours
     q[y0_:y1_, x0_:x1_] = out[y0_:y1_, x0_:x1_]
 q[:, :RX0] = 0
 q[:, RX1:] = 0
@@ -539,10 +568,26 @@ src = ROOT / "assets" / "gssm" / "source"
 src.mkdir(exist_ok=True)
 Image.fromarray(out, "RGB").save(src / "godwin_shop_src.png")
 # the counter and what's on it, alone: drawn over Dr. Godwin (he stands behind it) but behind the party
-over = np.zeros((H, W, 4), np.uint8)
-over[..., :3] = q
-over[..., 3] = np.where(_counter_mask, 255, 0)
-over[:, :RX0] = 0
-over[:, RX1:] = 0
-Image.fromarray(over, "RGBA").save(ROOT / "assets" / "gssm" / "godwin_counter_over.png")
+# Its frames side by side, NPH of them: everything the phases change (the cradle, the beam, the globe, the
+# spark) is in it too, so the experiments move while the rest of the room stays the still background.
+phases = [(out, _counter_mask)]
+for k in range(1, NPH):
+    dump = f"/tmp/godwin_phase{k}.npz"
+    subprocess.run([sys.executable, __file__], env={**os.environ, "GODWIN_PHASE": str(k), "GODWIN_DUMP": dump}, check=True)
+    z = np.load(dump)
+    phases.append((z["out"], z["mask"]))
+moving = np.zeros((H, W), bool)
+for o, m in phases:
+    moving |= (o != out).any(-1)
+strip = np.zeros((H, W * NPH, 4), np.uint8)
+for k, (o, m) in enumerate(phases):
+    fr = q.copy()
+    fr[moving] = o[moving]
+    a = (m | moving | _counter_mask)
+    a[:, :RX0] = False
+    a[:, RX1:] = False
+    strip[:, k * W:(k + 1) * W, :3] = fr
+    strip[:, k * W:(k + 1) * W, 3] = np.where(a, 255, 0)
+Image.fromarray(strip, "RGBA").save(ROOT / "assets" / "gssm" / "godwin_counter_over.png")
+print("moving pixels:", int(moving.sum()))
 print("wrote", dest, "and godwin_counter_over.png")

@@ -530,6 +530,14 @@ func build_npcs() -> void:
 			ov.centered = false
 			ov.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			ov.scale = Vector2.ONE * SCALE
+			# "over_frames": the layer is a strip of that many frames side by side, looped at "over_fps"
+			# (Godwin's experiments move: the cradle swings, the e/m beam pulses, the globe and spark flicker)
+			if t.has("over_frames"):
+				ov.hframes = int(t["over_frames"])
+				var otw := ov.create_tween().set_loops()
+				for f in ov.hframes:
+					otw.tween_callback(ov.set.bind("frame", f))
+					otw.tween_interval(1.0 / float(t.get("over_fps", 8.0)))
 			_party.add_child(ov)
 			_party.move_child(ov, 1)
 			npcs[t["id"] + "_over"] = ov
@@ -1119,6 +1127,9 @@ func _open_shop(t: Dictionary) -> void:
 	var shop = SHOP_MENU.new()
 	shop.title = String(t.get("shop_title", "SHOP"))
 	shop.goods = t["shop"]
+	shop.keeper = String(t.get("label", ""))
+	shop.keeper_lines = t.get("keeper_lines", {})
+	shop.buys = t.get("buys", [])
 	add_child(shop)
 	await shop.closed
 	await get_tree().process_frame

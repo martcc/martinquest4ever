@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev only: Dr. Godwin's shop. A shot of the room with the party at the counter, then the shop
-## screen (scrolled, after a buy, and after a buy you can't afford).
+## screen (scrolled, after a buy, after a buy you can't afford, and after a sale).
 ##   godot --path game4 -s res://scripts/dev/shop_shot.gd -- --shots=DIR
 func _initialize() -> void:
 	_go.call_deferred()
@@ -35,6 +35,9 @@ func _go() -> void:
 	var shop = load("res://scripts/ui/shop_menu.gd").new()
 	shop.title = String(t["shop_title"])
 	shop.goods = t["shop"]
+	shop.keeper = String(t["label"])
+	shop.keeper_lines = t["keeper_lines"]
+	shop.buys = t["buys"]
 	root.add_child(shop)
 	await _shot(out, "shop_menu")
 	shop._index = 1
@@ -43,4 +46,8 @@ func _go() -> void:
 	shop._index = 5
 	shop._buy()
 	await _shot(out, "shop_too_poor")
+	shop._mode = "sell"
+	shop._index = 0
+	shop._sell()
+	await _shot(out, "shop_sold")
 	quit()

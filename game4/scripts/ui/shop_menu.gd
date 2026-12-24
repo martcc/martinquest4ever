@@ -2,9 +2,15 @@ extends CanvasLayer
 ## A shop (Dr. Godwin's, for now), in the NIGHT SHIFT look like the TAB menu. Opened from a thing in
 ## the level with "shop": [[item, price], ...] (data/gssm_level.json), prices in Silver Coins.
 ## Right: the shopkeeper's goods, each with its icon and price; W/S scrolls them.
-## Left: the picked item big, with what it does and how many you already have.
+## Left (Martin: "like in Undertale, on the left the guy selling you the stuff"): the shopkeeper behind
+## his counter, breathing, close up, and what he just said under him; then the picked item, what it does
+## and how many you already have. He talks when you come in, when you buy and when you can't pay
+## ("keeper_lines" in the level data: hello / thanks / poor, a random one of each).
 ## Underneath the goods: your silver, and a line that says what just happened.
-## E buys one, Q / Esc / TAB leaves. Stock never runs out.
+## A/D switches between BUY and SELL (Martin: "have a menu for SELLING stuff to him"). SELL lists your
+## bag: what he takes ("buys" in the level data: [[item, silver], ...]) with what he pays, and the rest
+## greyed out (keys, notes, quest things: he won't take them).
+## E buys or sells one, Q / Esc / TAB leaves. Stock never runs out.
 
 signal closed
 
@@ -13,6 +19,18 @@ const ROWS := 9
 
 var title := "SHOP"
 var goods: Array = []          # [[item name, price], ...]
+var buys: Array = []           # [[item name, what he pays], ...]
+var _mode := "buy"             # or "sell"
+var keeper := ""               # what he's called over his lines ("DR. GODWIN")
+var keeper_lines: Dictionary = {}   # {"hello": [...], "thanks": [...], "poor": [...]}
+# the close-up: the room's background behind him, his breathing frames, the animated counter in front
+var stage_bg := "res://assets/gssm/bg_godwin_class.png"
+var stage_art := "res://assets/enemies/godwin_stand.png"
+var stage_over := "res://assets/gssm/godwin_counter_over.png"
+var stage_crop := Rect2(91, 60, 76, 52)      # of the 256 x 150 room
+var stage_feet := Vector2(128, 117.5)        # where he stands in it (room pixels)
+var _say := ""
+var _say_t0 := 0
 var _index := 0
 var _note := ""
 var _note_col := Color.WHITE
@@ -33,6 +51,31 @@ func _ready() -> void:
 	_cv.draw.connect(_paint)
 	add_child(_cv)
 	_desc_t0 = Time.get_ticks_msec()
+	_talk("hello")
+
+
+## He says a random one of his lines of that kind, typed out.
+func _talk(kind: String) -> void:
+	var opts: Array = keeper_lines.get(kind, [])
+	if opts.is_empty():
+		return
+	_say = String(opts[randi() % opts.size()])
+	_say_t0 = Time.get_ticks_msec()
+
+
+## The list on the right: [[item, price], ...]; in SELL a price of -1 means he won't take it.
+func _list() -> Array:
+	if _mode == "buy":
+		return goods
+	var pays := {}
+	for b in buys:
+		pays[String(b[0])] = int(b[1])
+	var out: Array = []
+	for it: String in RPG.items:
+		if int(RPG.items[it]) > 0:
+			out.append([it, pays.get(it, -1)])
+	out.sort_custom(func(a, b): return int(a[1] >= 0) > int(b[1] >= 0))
+	return out
 
 
 func _info(item: String) -> Dictionary:
@@ -44,23 +87,37 @@ func _info(item: String) -> Dictionary:
 func _paint() -> void:
 	var ci := _cv
 	ci.draw_rect(Rect2(0, 0, 1024, 600), Color(0.01, 0.01, 0.03, 0.82))
-	if goods.is_empty():
-		return
-	var cur := clampi(_index, 0, goods.size() - 1)
-	var item: String = goods[cur][0]
+	var lst := _list()
+	var cur := clampi(_index, 0, maxi(0, lst.size() - 1))
+	var item: String = lst[cur][0] if not lst.is_empty() else ""
 	var info := _info(item)
 
-	# left: the picked item, big
+	# left: the shopkeeper close up, what he says, then the picked item
 	var d := Rect2(14, 16, 400, 568)
 	UI.panel(ci, T, d)
-	var ir := Rect2(d.position.x + 16, d.position.y + 16, d.size.x - 32, 200)
-	UI.inset(ci, T, ir)
-	UI.icon(ci, String(info.get("icon", "")), ir.get_center().x - 64, ir.get_center().y - 64, 64, 2.0)
+	var st := Rect2(d.position.x + 16, d.position.y + 16, d.size.x - 32, 246)
+	UI.inset(ci, T, st)
+	_paint_stage(ci, st.grow(-4))
 	var x := d.position.x + 22
-	var y := ir.end.y + 16
-	for ln in UI.lines(T, item.to_upper(), d.size.x - 44, int(T["head_fs"])):
-		UI.head(ci, T, x, y, ln)
+	var y := st.end.y + 12
+	if keeper != "":
+		UI.text(ci, T, x, y, keeper, T["small_fs"], T["label"])
+	var shown := _say.substr(0, int((Time.get_ticks_msec() - _say_t0) / 1000.0 * 45.0))
+	var sy := y + 22
+	for ln in UI.lines(T, shown, d.size.x - 44):
+		UI.text(ci, T, x, sy, ln, 0, T["text"])
+		sy += 24
+	y += 96
+	ci.draw_rect(Rect2(x, y - 8, d.size.x - 44, 2), T["dim"] * Color(1, 1, 1, 0.5))
+	if item == "":
+		UI.text(ci, T, x, y + 4, "NOTHING TO SELL.", 0, T["dim"])
+		_paint_right(ci, lst, cur)
+		return
+	UI.icon(ci, String(info.get("icon", "")), x, y + 2, 16, 2.0)
+	for ln in UI.lines(T, item.to_upper(), d.size.x - 90, int(T["head_fs"])):
+		UI.head(ci, T, x + 44, y + 4, ln)
 		y += 28
+	y += 6
 	var tag := "NOT FOR FIGHTS"
 	var tc: Color = T["dim"]
 	match info.get("battle", ""):
@@ -75,37 +132,60 @@ func _paint() -> void:
 				tag = "AMMO: BEN'S LONGBOW"
 				tc = Color(1, 0.8, 0.5)
 	UI.text(ci, T, x, y + 4, tag, T["small_fs"], tc)
-	UI.scroll_text(ci, T, Rect2(x, y + 36, d.size.x - 44, d.end.y - y - 100),
+	UI.scroll_text(ci, T, Rect2(x, y + 30, d.size.x - 44, d.end.y - y - 80),
 		Array(UI.lines(T, String(info.get("desc", "")), d.size.x - 44)), 0, T["text"], 24.0,
 		(Time.get_ticks_msec() - _desc_t0) / 1000.0)
 	var have := int(RPG.items.get(item, 0))
 	UI.text(ci, T, x, d.end.y - 44, "YOU HAVE", T["small_fs"], T["dim"])
 	UI.text(ci, T, x, d.end.y - 46, "x%d" % have, 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, d.size.x - 44)
 
-	# right: the goods
+	_paint_right(ci, lst, cur)
+
+
+## Right: the BUY / SELL tabs and the list; under it your silver, what just happened and the keys.
+func _paint_right(ci: CanvasItem, lst: Array, cur: int) -> void:
 	var r := Rect2(422, 16, 588, 448)
 	UI.panel(ci, T, r)
 	var inner: float = T["inner"]
 	UI.head(ci, T, r.position.x + inner + 10, r.position.y + inner + 6, title, T["label"])
-	var first := clampi(cur - ROWS / 2, 0, maxi(0, goods.size() - ROWS))
-	for row in mini(ROWS, goods.size() - first):
+	var tx := r.end.x - inner - 14
+	for tab in ["SELL", "BUY"]:
+		var tw := UI.width(T, String(tab))
+		tx -= tw + 24
+		var on: bool = String(tab).to_lower() == _mode
+		var tr := Rect2(tx - 10, r.position.y + inner + 2, tw + 20, 30)
+		if on:
+			UI.select(ci, T, tr)
+		UI.text(ci, T, tx, r.position.y + inner + 6, tab, 0, T["sel_text"] if on else T["dim"])
+	var first := clampi(cur - ROWS / 2, 0, maxi(0, lst.size() - ROWS))
+	for row in mini(ROWS, lst.size() - first):
 		var i := first + row
-		var it: String = goods[i][0]
-		var price := int(goods[i][1])
+		var it: String = lst[i][0]
+		var price := int(lst[i][1])
 		var rr := Rect2(r.position.x + 12, r.position.y + 50 + row * 42, r.size.x - 24, 40)
 		var sel := i == cur
 		if sel:
 			UI.select(ci, T, rr)
-		var afford := RPG.silver >= price
+		var ok := RPG.silver >= price if _mode == "buy" else price >= 0
 		UI.icon(ci, String(_info(it).get("icon", "")), rr.position.x + 8, rr.position.y + 4, 16, 2.0)
-		var col: Color = T["sel_text"] if sel else (T["text"] if afford else T["dim"])
-		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, it.to_upper(), 0, col)
+		var col: Color = T["sel_text"] if sel else (T["text"] if ok else T["dim"])
+		var nm := it.to_upper()
+		if _mode == "sell":
+			nm += "  x%d" % int(RPG.items.get(it, 0))
+		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, nm, 0, col)
+		if price < 0:
+			var nw := UI.width(T, "WON'T BUY", T["small_fs"])
+			UI.text(ci, T, rr.end.x - 14 - nw, rr.position.y + 10, "WON'T BUY", T["small_fs"], T["dim"])
+			continue
 		var pw := UI.width(T, str(price))
-		UI.text(ci, T, rr.end.x - 14 - pw, rr.position.y + 8, str(price), 0, T["accent"] if afford else T["bad"])
+		var pc: Color = T["accent"] if ok else T["bad"]
+		if _mode == "sell":
+			pc = T["good"]
+		UI.text(ci, T, rr.end.x - 14 - pw, rr.position.y + 8, str(price), 0, pc)
 		UI.icon(ci, "silver", rr.end.x - 54 - pw, rr.position.y + 4, 16, 2.0)
 	if first > 0:
 		UI.tri(ci, r.get_center().x, r.position.y + 44, 6, T["dim"], false)
-	if first + ROWS < goods.size():
+	if first + ROWS < lst.size():
 		UI.tri(ci, r.get_center().x, r.end.y - 12, 6, T["dim"])
 
 	# under it: your silver, what just happened, the keys
@@ -116,7 +196,31 @@ func _paint() -> void:
 	UI.text(ci, T, b.position.x, b.position.y + 20, str(RPG.silver), 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 20)
 	if _note != "" and Time.get_ticks_msec() - _note_t < 2500:
 		UI.text(ci, T, b.position.x + 18, b.position.y + 54, _note, 0, _note_col)
-	UI.text(ci, T, b.position.x + 18, b.end.y - 30, "W/S  BROWSE      E  BUY      Q  LEAVE", T["small_fs"], T["dim"])
+	UI.text(ci, T, b.position.x + 18, b.end.y - 30, "W/S  BROWSE     A/D  BUY / SELL     E  %s     Q  LEAVE" % _mode.to_upper(), T["small_fs"], T["dim"])
+
+
+## The room behind him, him breathing (his idle frames, 0.38 s each, as in the room), and the counter's
+## animated layer in front (its experiments moving), all cut to stage_crop and blown up to fill r.
+func _paint_stage(ci: CanvasItem, r: Rect2) -> void:
+	var k := r.size.x / stage_crop.size.x
+	var bg := UI.tex(stage_bg)
+	if bg:
+		ci.draw_texture_rect_region(bg, r, stage_crop)
+	var art := UI.tex(stage_art)
+	if art:
+		var f := int(Time.get_ticks_msec() / 380) % 4
+		var s := k * 0.6875                      # his 2.75 in a room shown at 4
+		var pos := r.position + (stage_feet - stage_crop.position) * k + Vector2(-48, -98) * s
+		var dst := Rect2(pos, Vector2(96, 100) * s)
+		var cut := dst.intersection(r)             # his legs go below the counter: keep him inside the frame
+		var src := Rect2(f * 96 + (cut.position.x - dst.position.x) / s, (cut.position.y - dst.position.y) / s,
+			cut.size.x / s, cut.size.y / s)
+		ci.draw_texture_rect_region(art, cut, src)
+	var ov := UI.tex(stage_over)
+	if ov:
+		var n := int(ov.get_width() / 256)
+		var g := int(Time.get_ticks_msec() / 143) % maxi(1, n)
+		ci.draw_texture_rect_region(ov, r, Rect2(stage_crop.position + Vector2(g * 256, 0), stage_crop.size))
 
 
 # ------------------------------------------------------------------ input
@@ -124,17 +228,26 @@ func _paint() -> void:
 func _process(delta: float) -> void:
 	_age += delta
 	_cv.queue_redraw()
-	if goods.is_empty():
-		return
-	if _just(&"move_up") or _just(&"ui_up"):
-		_index = wrapi(_index - 1, 0, goods.size())
+	var n := _list().size()
+	if _just(&"move_left") or _just(&"move_right") or _just(&"ui_left") or _just(&"ui_right"):
+		_mode = "sell" if _mode == "buy" else "buy"
+		_index = 0
 		_desc_t0 = Time.get_ticks_msec()
-	elif _just(&"crouch") or _just(&"ui_down"):
-		_index = wrapi(_index + 1, 0, goods.size())
+		Game.play_select()
+		if _mode == "sell":
+			_talk("sell")
+	elif n > 0 and (_just(&"move_up") or _just(&"ui_up")):
+		_index = wrapi(_index - 1, 0, n)
 		_desc_t0 = Time.get_ticks_msec()
-	elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
+	elif n > 0 and (_just(&"crouch") or _just(&"ui_down")):
+		_index = wrapi(_index + 1, 0, n)
+		_desc_t0 = Time.get_ticks_msec()
+	elif n > 0 and (_just(&"confirm") or _just(&"interact") or _just(&"ui_accept")):
 		if _age > 0.25:
-			_buy()
+			if _mode == "buy":
+				_buy()
+			else:
+				_sell()
 	elif _just(&"back") or _just(&"ui_cancel"):
 		_leave()
 
@@ -146,12 +259,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _buy() -> void:
+	_index = clampi(_index, 0, goods.size() - 1)
 	var item: String = goods[_index][0]
 	var price := int(goods[_index][1])
 	_note_t = Time.get_ticks_msec()
 	if RPG.silver < price:
 		_note = "NOT ENOUGH SILVER."
 		_note_col = T["bad"]
+		_talk("poor")
 		return
 	RPG.silver -= price
 	RPG.add_item(item, 1)          # (saves)
@@ -159,6 +274,28 @@ func _buy() -> void:
 	Game.log_beat("shop: bought %s for %d" % [item, price])
 	_note = "BOUGHT 1 %s." % item.to_upper()
 	_note_col = T["good"]
+	_talk("thanks")
+
+
+func _sell() -> void:
+	var lst := _list()
+	_index = clampi(_index, 0, lst.size() - 1)
+	var item: String = lst[_index][0]
+	var price := int(lst[_index][1])
+	_note_t = Time.get_ticks_msec()
+	if price < 0:
+		_note = "HE WON'T BUY THAT."
+		_note_col = T["bad"]
+		_talk("nobuy")
+		return
+	RPG.use_item(item)
+	RPG.add_item("Silver", price)  # (saves)
+	Game.play_select()
+	Game.log_beat("shop: sold %s for %d" % [item, price])
+	_note = "SOLD 1 %s FOR %d SILVER." % [item.to_upper(), price]
+	_note_col = T["good"]
+	_talk("sold")
+	_index = clampi(_index, 0, maxi(0, _list().size() - 1))
 
 
 func _leave() -> void:
