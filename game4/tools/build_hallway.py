@@ -149,18 +149,25 @@ def cafeteria():
     rect(x0 + 26, CAF_TOP + 13, x0 + 33, FLOOR_Y - 4, (210, 208, 200)) # white round column
     rect(x0 + 31, CAF_TOP + 13, x0 + 33, FLOOR_Y - 4, (170, 168, 160))
     rect(x0, FLOOR_Y - 4, x1, FLOOR_Y + 2, (200, 196, 186))            # terrazzo floor inside
-    for tx, ty, flip in ((x0 + 36, FLOOR_Y - 10, False),):   # (brick half wall + tipped table removed, Martin)
-        if flip:                                                       # a table on its side
-            rect(tx, ty - 8, tx + 3, ty + 4, (130, 134, 138))
-            line(tx + 3, ty - 6, tx + 9, ty - 6, (40, 40, 44))
-            line(tx + 3, ty + 2, tx + 9, ty + 2, (40, 40, 44))
-        else:                                                          # grey table, black chairs
-            rect(tx, ty, tx + 20, ty + 2, (150, 154, 158))
-            rect(tx + 2, ty + 2, tx + 3, ty + 10, (40, 40, 44))
-            rect(tx + 17, ty + 2, tx + 18, ty + 10, (40, 40, 44))
-            for cx in (tx + 22,):                                      # (the left chair removed, Martin)
-                rect(cx, ty - 4, cx + 2, ty + 10, (28, 28, 32))
-                rect(cx, ty + 3, cx + 5, ty + 4, (28, 28, 32))
+    # rows of grey tables (Martin: "it's a cafeteria"). Back rows are smaller, higher and a touch
+    # paler; the front one with its single chair is the one he liked, kept as it was.
+    def table(tx, foot, w, legh, top, leg):
+        ty = foot - legh - 2
+        rect(tx, ty, tx + w, ty + 2, top)
+        rect(tx + 1, ty + 2, tx + 2, foot, leg)
+        rect(tx + w - 2, ty + 2, tx + w - 1, foot, leg)
+    for tx in (x0 + 4, x0 + 17):                                        # far row
+        table(tx, FLOOR_Y - 3, 11, 5, (168, 170, 172), (70, 70, 74))
+    for tx in (x0 + 10,):                                               # middle row
+        table(tx, FLOOR_Y - 1, 14, 6, (158, 162, 166), (54, 54, 58))
+    table(x0 + 1, FLOOR_Y + 2, 18, 8, (150, 154, 158), (40, 40, 44))    # front row
+    tx, ty = x0 + 36, FLOOR_Y - 10                                      # the front table he liked
+    rect(tx, ty, tx + 20, ty + 2, (150, 154, 158))
+    rect(tx + 2, ty + 2, tx + 3, ty + 10, (40, 40, 44))
+    rect(tx + 17, ty + 2, tx + 18, ty + 10, (40, 40, 44))
+    cx = tx + 22                                                        # one chair (the left one removed, Martin)
+    rect(cx, ty - 4, cx + 2, ty + 10, (28, 28, 32))
+    rect(cx, ty + 3, cx + 5, ty + 4, (28, 28, 32))
     rect(x0 - 1, CAF_TOP - 3, x1 + 1, CAF_TOP, (84, 84, 88))           # the opening's frame
 
 
