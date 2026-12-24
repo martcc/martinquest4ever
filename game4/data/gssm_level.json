@@ -278,9 +278,20 @@
 			]
 		},
 		"bunn_room": {
-			"name": "MRS. BUNN'S CLASSROOM", "width": 1024, "room": "classroom", "map": [0.7, 0.4],
+			"name": "BUNN'S INN", "width": 1024, "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
+			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the chalkboard says BUNN'S INN, cots with patchwork quilts behind bedsheet curtains on the right, a braided rug, fairy lights. Talking to her offers a rest for 5 silver. Out is the door in the left wall.",
 			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"}
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"},
+				{"id": "bunn_npc", "kind": "npc", "x": 452, "y": 470, "actor": "bunn", "over": "res://assets/gssm/bunn_desk_over.png"},
+				{"id": "bunn", "kind": "inspect", "x": 372, "label": "MRS. BUNN", "verb": "TALK TO",
+					"lines": [["bunn", "Oh, look at you! Come in, come in. You poor things look exhausted."],
+						["bunn", "A bed for the night is 5 silver. The cookies are on the house."]],
+					"inn": 5,
+					"inn_after": [["bunn", "Rise and shine! I saved you some cookies."]],
+					"inn_poor": [["bunn", "Oh, honey, you're a little short. Come back when you've got 5 silver."]],
+					"inn_no": [["bunn", "Suit yourself, sweetie. The bed's not going anywhere."]]},
+				{"id": "chalkboard", "kind": "inspect", "x": 520, "label": "CHALKBOARD", "lines": [["player", "BUNN'S INN. Room 5. Cookies!"]]},
+				{"id": "beds", "kind": "inspect", "x": 760, "label": "BEDS", "lines": [["player", "Real pillows. Real quilts. I almost forgot what those were."]]}
 			]
 		},
 		"godwin_class": {

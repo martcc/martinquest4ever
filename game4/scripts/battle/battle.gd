@@ -103,6 +103,7 @@ const ENEMY_ART := {
 	},
 	# Dr. Godwin, the shopkeeper in his physics room (assets/enemies/source/godwin): facing the camera,
 	# hands together in front of his leather apron, breathing. Stands behind his counter, not a fighter.
+	"bunn": {"scale": 2.75, "height": 60.0, "anims": {"idle": ["res://assets/enemies/bunn_stand.png", 96, [0, 1, 2, 3], 1000.0 / 420.0, true]}},
 	"godwin": {
 		"scale": 2.75, "height": 71.0,
 		"anims": {

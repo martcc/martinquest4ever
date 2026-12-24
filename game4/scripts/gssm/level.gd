@@ -36,9 +36,12 @@ const NPC_INFO := {
 	"mabel": {"name": "MABEL", "color": Color(0.86, 0.42, 0.62), "pitch": 1.15},
 	"coach": {"name": "COACH O'CONNOR", "color": Color(0.78, 0.24, 0.2), "pitch": 0.6},
 	"kevius": {"name": "KEVIUS", "color": Color(0.92, 0.56, 0.18), "pitch": 0.75},
+	"godwin": {"name": "DR. GODWIN", "color": Color(0.72, 0.5, 0.3), "pitch": 0.7},
+	"bunn": {"name": "MRS. BUNN", "color": Color(0.36, 0.74, 0.8), "pitch": 1.1},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.
-const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius"}
+const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius",
+	"DR. GODWIN": "godwin", "MRS. BUNN": "bunn"}
 ## Plays on a loop through every fight. BATTLE_MUSIC_DB is how loud: lower is quieter (keep it under the hits and whistles).
 const BATTLE_MUSIC := preload("res://assets/audio/infinite_darkness.ogg")
 const BATTLE_MUSIC_DB := -20.0
@@ -1154,6 +1157,31 @@ func _open_shop(t: Dictionary) -> void:
 	_refresh_bag()
 
 
+## An inn ("inn": price in silver, in the level file): after the keeper's lines, REST HERE? If you
+## take it and can pay, the silver goes, everyone sleeps (the SHORT REST screen, RPG.rest()) and
+## "inn_after" plays; "inn_poor" if you can't pay, "inn_no" if you'd rather not.
+func _inn(t: Dictionary) -> void:
+	var price := int(t["inn"])
+	if not await dice.ask("REST HERE?", "%d SILVER  (YOU HAVE %d)" % [price, RPG.silver]):
+		await say_lines(t.get("inn_no", []))
+		return
+	if RPG.silver < price:
+		await say_lines(t.get("inn_poor", []))
+		return
+	RPG.silver -= price
+	Game.log_beat("gssm: inn rest for %d silver" % price)
+	var order: Array = [player.id]
+	for f in followers:
+		order.append(f.id)
+	var rest := RestScreen.new()
+	add_child(rest)
+	await rest.play(order)
+	RPG.rest()
+	_refresh_bag()
+	await rest.fade_in()
+	await say_lines(t.get("inn_after", []))
+
+
 func _begin() -> void:
 	busy = true
 	player.controllable = false
@@ -1197,6 +1225,8 @@ func _use(t: Dictionary) -> void:
 			await say_lines(t.get("lines", []))
 			if t.has("shop"):
 				await _open_shop(t)
+			if t.has("inn"):
+				await _inn(t)
 			if t.has("check"):
 				await _skill_check(t)
 		"loot", "hidden":
