@@ -813,6 +813,7 @@ for _ in range(300):
     y = crnd.randint(_htop(max(CX0, min(CX1 - 1, x))), CY1)
     chunks.append((y, x))
 chunks.sort()
+_pre = img.copy()
 _cl = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)); _cd = _ID.Draw(_cl)
 for (y, x) in chunks:
     w, h = crnd.randint(4, 11), crnd.randint(3, 6)
@@ -823,6 +824,7 @@ for (y, x) in chunks:
     _cd.polygon([(x, y), (x + w, y + sk), (x + w - 1, y + sk + 2), (x + 1, y + 2)], fill=base)   # its lit top
     _cd.line([(x - 1, y + h + 1), (x + w + 1, y + h)], fill=(44, 42, 40))       # the crevice under it
 img[:] = np.array(_cl, dtype=np.int16)
+img[:, :CX0] = _pre[:, :CX0]; img[:, CX1:] = _pre[:, CX1:]; img[CY1:] = _pre[CY1:]   # the heap stays inside the room
 for x in range(CX0, CX1):                                               # keep the heap inside its profile
     img[CY0:max(CY0, _htop(x) - 2), x] = (_keep[CY0:max(CY0, _htop(x) - 2), x] * 0.5).astype(np.int16)
 # the roof slab, broken off and lying across the heap from the top right down to the left
