@@ -290,7 +290,8 @@ func _place_flame() -> void:
 		return
 	var entry: Variant = ART[id].get(String(sprite.animation))
 	var shown: bool = sprite.animation in TORCH_ANIMS and entry is Array and entry.size() <= 3
-	_flame.visible = false   # the flame is drawn in the frames now; this node only places the light
+	_flame.visible = shown   # level.gd lights the dark round a visible flame (the torch's ring)
+	_flame.self_modulate.a = 0.0   # but the fire itself is drawn in the frames now (no lag)
 	if not shown:
 		return
 	var list: Array = entry[0]
