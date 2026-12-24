@@ -664,6 +664,153 @@ def main_hall():
     return c
 
 
+# =================================================================== the whiteboard (Martin's photo, 2026-12-24)
+# Martin's own whiteboard photo (MartinQuest4Ever_work/whiteboard_dragon/raw/whiteboard_photo.png), redrawn in
+# pixels: the dragon in a T-shirt with a crewmate on it, jeans rolled at the cuffs, clawed hands and feet,
+# sunglasses floating over his head, one arm raised toward a little speech note. Around it: a flowchart on the
+# left, a sad face, the horned creature in a T-pose up top, the crewmate-cat with the round face, a heart
+# scribble, a squiggle graph, a tiny mushroom, and the trig on the right (3 sin(2x-6) = 1 and the rest).
+# No people from the photo.
+INK = (40, 44, 58)
+INK_SOFT = (120, 124, 136)
+INK_FAINT = (176, 180, 188)
+INK_BLUE = (60, 86, 170)
+INK_RED = (176, 72, 76)
+INK_GREEN = (60, 140, 80)
+
+# the dragon, redrawn from the photo at board size (board pixels, 33 x 57, top left = 0, 0)
+DRAGON = [
+    [(12, 6), (8, 4), (4, 4)], [(11, 8), (7, 7), (3, 8)], [(12, 7), (9, 6)],              # horns swept back
+    [(12, 6), (15, 5), (20, 5), (23, 6), (26, 8), (26, 9)],                              # brow to snout tip
+    [(26, 9), (22, 11), (17, 11)], [(19, 9), (24, 9)],                                   # jaw, mouth
+    [(12, 6), (12, 9), (13, 12)],                                                        # back of the head
+    [(13, 12), (13, 15)], [(17, 11), (18, 14)],                                          # neck
+    [(13, 15), (15, 16), (18, 15)],                                                      # collar
+    [(13, 15), (8, 16), (5, 19), (4, 22), (7, 24), (9, 23)],                             # left shoulder, sleeve
+    [(18, 15), (22, 16), (25, 20), (26, 24), (23, 25)],                                  # right shoulder, sleeve
+    [(9, 23), (9, 34)], [(23, 25), (23, 34)], [(9, 34), (23, 34)],                       # shirt sides, hem
+    [(5, 24), (4, 40)], [(8, 25), (7, 40)],                                              # left arm hanging
+    [(4, 40), (2, 43)], [(5, 41), (5, 44)], [(7, 40), (8, 43)],                          # clawed hand
+    [(25, 25), (27, 32), (31, 24), (31, 21)], [(23, 27), (26, 31), (29, 24), (29, 21)],  # right arm, raised
+    [(29, 21), (28, 19)], [(30, 21), (30, 18)], [(31, 21), (32, 19)],                    # its claws
+    [(9, 35), (23, 35)],                                                                 # belt
+    [(9, 35), (9, 51)], [(23, 35), (23, 51)],                                            # jeans, outside
+    [(15, 39), (16, 39)], [(15, 39), (14, 51)], [(16, 39), (17, 51)],                    # inside legs
+    [(10, 36), (12, 37)], [(22, 36), (20, 37)],                                          # pockets
+    [(8, 49), (14, 49)], [(17, 49), (24, 49)], [(8, 51), (14, 51)], [(17, 51), (24, 51)],  # rolled cuffs
+    [(8, 49), (8, 51)], [(24, 49), (24, 51)],
+    [(9, 52), (6, 55)], [(13, 52), (14, 55)], [(6, 55), (14, 55)],                       # left foot
+    [(17, 52), (16, 55)], [(23, 52), (26, 55)], [(16, 55), (26, 55)],                    # right foot
+]
+DRAGON_DOTS = [(18, 7), (24, 7),                                                         # eye, nostril
+               (6, 56), (9, 56), (12, 56), (14, 56), (16, 56), (19, 56), (22, 56), (26, 56)]   # toe claws
+DRAGON_RECTS = [(13, 0, 20, 1), (13, 1, 16, 3), (17, 1, 20, 3)]                          # the floating shades
+
+
+def whiteboard_drawings(c, B0, BT, B1, BB):
+    r = c.rnd
+
+    def poly(pts, col, ox, oy, s):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            c.line(round(ox + x0 * s), round(oy + y0 * s), round(ox + x1 * s), round(oy + y1 * s), col)
+
+    def scrawl(x, y, n_rows, w, col, gap=3):          # handwriting too small to read
+        for row in range(n_rows):
+            xx = x + r.randint(0, 2)
+            yy = y + row * gap
+            end = x + w - r.randint(0, w // 3)
+            while xx < end and yy < BB - 1:
+                ww = r.randint(1, 3)
+                c.rect(xx, yy, xx + ww, yy + 1, col)
+                if r.random() < 0.35:
+                    c.px(xx + r.randint(0, ww), yy - 1, col)
+                xx += ww + 1
+
+    # --- left: the flowchart: little boxes joined by arrows, notes beside them
+    fx = B0 + 4
+    for i, (bx, by) in enumerate(((fx + 8, BT + 6), (fx + 8, BT + 18), (fx + 8, BT + 30), (fx + 8, BT + 42))):
+        c.rect(bx, by, bx + 9, by + 1, INK_SOFT); c.rect(bx, by + 4, bx + 9, by + 5, INK_SOFT)
+        c.rect(bx, by, bx + 1, by + 5, INK_SOFT); c.rect(bx + 8, by, bx + 9, by + 5, INK_SOFT)
+        c.rect(bx + 2, by + 2, bx + 7, by + 3, INK_FAINT)
+        if i < 3:
+            c.line(bx + 4, by + 5, bx + 4, by + 11, INK_SOFT)
+            c.px(bx + 3, by + 10, INK_SOFT); c.px(bx + 5, by + 10, INK_SOFT)
+    c.line(fx + 17, BT + 8, fx + 24, BT + 8, INK_SOFT)
+    c.line(fx + 17, BT + 20, fx + 24, BT + 14, INK_SOFT)
+    scrawl(fx - 2, BT + 2, 3, 9, INK_SOFT)
+    scrawl(fx + 18, BT + 3, 2, 10, INK_SOFT)
+    scrawl(fx - 2, BT + 40, 4, 8, INK_FAINT)
+    c.rect(fx, BT + 24, fx + 1, BT + 29, INK_GREEN)                    # the green marker stroke
+    # a little house up top, like the photo's
+    c.line(fx + 26, BT + 4, fx + 28, BT + 2, INK_SOFT); c.line(fx + 28, BT + 2, fx + 30, BT + 4, INK_SOFT)
+    c.rect(fx + 26, BT + 4, fx + 31, BT + 7, INK_SOFT); c.rect(fx + 27, BT + 5, fx + 30, BT + 6, (238, 240, 238))
+    # the sad face, by the dragon's hand
+    sx, sy = fx + 21, BT + 32
+    for k in range(14):
+        a = k / 14 * 2 * np.pi
+        c.px(sx + round(3 * np.cos(a)), sy + round(4 * np.sin(a)), INK_SOFT)
+    c.px(sx - 1, sy - 1, INK); c.px(sx + 1, sy - 1, INK)
+    c.line(sx - 1, sy + 2, sx + 1, sy + 2, INK_SOFT); c.px(sx - 2, sy + 3, INK_SOFT); c.px(sx + 2, sy + 3, INK_SOFT)
+    c.line(sx - 2, sy - 3, sx + 2, sy - 4, INK_SOFT)                   # hair
+    # --- the dragon, big and clear
+    ox, oy = B0 + 30, BT + 1
+    for pts in DRAGON:
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            c.line(ox + x0, oy + y0, ox + x1, oy + y1, INK)
+    for x, y in DRAGON_DOTS:
+        c.px(ox + x, oy + y, INK)
+    for x0, y0, x1, y1 in DRAGON_RECTS:
+        c.rect(ox + x0, oy + y0, ox + x1, oy + y1, INK)
+    # the crewmate on his shirt: body, visor, backpack, two stubby legs
+    c.rect(ox + 12, oy + 21, ox + 17, oy + 22, INK); c.rect(ox + 12, oy + 21, ox + 13, oy + 28, INK)
+    c.rect(ox + 16, oy + 21, ox + 17, oy + 28, INK); c.rect(ox + 14, oy + 23, ox + 18, oy + 25, INK_SOFT)
+    c.rect(ox + 11, oy + 23, ox + 12, oy + 27, INK); c.rect(ox + 12, oy + 28, ox + 14, oy + 29, INK)
+    c.rect(ox + 15, oy + 28, ox + 17, oy + 29, INK); c.rect(ox + 14, oy + 26, ox + 15, oy + 29, INK)
+    # the little note he's reaching for
+    scrawl(ox + 26, oy + 12, 2, 9, INK_SOFT)
+    # --- top middle: the horned creature in a T-pose
+    hx, hy = B0 + 82, BT + 3
+    c.line(hx - 3, hy, hx - 1, hy + 2, INK_SOFT); c.line(hx + 7, hy, hx + 5, hy + 2, INK_SOFT)      # horns
+    c.rect(hx - 1, hy + 2, hx + 6, hy + 3, INK_SOFT); c.rect(hx - 1, hy + 2, hx, hy + 8, INK_SOFT)
+    c.rect(hx + 5, hy + 2, hx + 6, hy + 8, INK_SOFT); c.rect(hx - 1, hy + 8, hx + 6, hy + 9, INK_SOFT)
+    c.px(hx + 1, hy + 4, INK); c.px(hx + 4, hy + 4, INK); c.line(hx + 1, hy + 6, hx + 4, hy + 6, INK_SOFT)
+    c.line(hx - 10, hy + 11, hx + 15, hy + 11, INK_SOFT)                 # arms out
+    c.line(hx + 2, hy + 9, hx + 2, hy + 18, INK_SOFT)
+    c.line(hx + 2, hy + 18, hx, hy + 24, INK_FAINT); c.line(hx + 2, hy + 18, hx + 5, hy + 24, INK_FAINT)
+    # the crewmate-cat with the round face
+    kx, ky = B0 + 96, BT + 14
+    c.px(kx, ky, INK_SOFT); c.px(kx + 6, ky, INK_SOFT)
+    c.rect(kx, ky + 1, kx + 7, ky + 2, INK_SOFT); c.rect(kx, ky + 1, kx + 1, ky + 14, INK_SOFT)
+    c.rect(kx + 6, ky + 1, kx + 7, ky + 14, INK_SOFT)
+    for k in range(10):
+        a = k / 10 * 2 * np.pi
+        c.px(kx + 3 + round(2 * np.cos(a)), ky + 5 + round(2 * np.sin(a)), INK_SOFT)
+    c.px(kx + 2, ky + 4, INK); c.px(kx + 4, ky + 4, INK)
+    c.rect(kx + 1, ky + 13, kx + 3, ky + 16, INK_SOFT); c.rect(kx + 4, ky + 13, kx + 6, ky + 16, INK_SOFT)
+    # a squiggle graph, a heart scribble, z = y^2
+    gx, gy = B0 + 82, BT + 36
+    c.line(gx, gy + 6, gx + 20, gy + 6, INK_FAINT)
+    for k in range(18):
+        c.px(gx + 1 + k, gy + 3 + round(2 * np.sin(k / 2.5)), INK_SOFT)
+    scrawl(gx - 2, gy + 10, 1, 8, INK_SOFT)
+    for k in range(16):
+        t = k / 16 * 2 * np.pi
+        hx_, hy_ = 16 * np.sin(t) ** 3, -(13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t))
+        c.px(B0 + 116 + round(hx_ / 4), BT + 40 + round(hy_ / 4), INK_RED)
+    c.line(B0 + 113, BT + 37, B0 + 119, BT + 43, INK_RED)
+    # --- right: the trig, in rows, a boxed answer at the bottom, a tiny mushroom
+    tx = B0 + 124
+    scrawl(tx, BT + 3, 4, 30, INK_FAINT)
+    scrawl(tx + 4, BT + 18, 5, 26, INK, gap=4)
+    c.rect(tx + 6, BT + 40, tx + 34, BT + 41, INK_SOFT); c.rect(tx + 6, BT + 40, tx + 7, BT + 47, INK_SOFT)
+    scrawl(tx + 9, BT + 43, 1, 22, INK)
+    scrawl(tx - 8, BT + 48, 1, 16, INK_SOFT)
+    mx, my = B1 - 8, BB - 7
+    c.rect(mx, my, mx + 5, my + 1, INK_SOFT); c.px(mx - 1, my + 1, INK_SOFT); c.px(mx + 5, my + 1, INK_SOFT)
+    c.rect(mx - 1, my + 2, mx + 6, my + 3, INK_SOFT); c.rect(mx + 1, my + 3, mx + 2, my + 5, INK_SOFT)
+    c.rect(mx + 3, my + 3, mx + 4, my + 5, INK_SOFT)
+
+
 # =================================================================== 4. the blue room (Martin's photos)
 BLUE = (150, 178, 202)
 
@@ -718,40 +865,15 @@ def blue_room():
     c.rect(9, 47, 10, FLOOR_Y, (90, 42, 30))
     c.rect(13, 60, 23, FLOOR_Y, (176, 124, 66))                            # a wood door over there
     c.rect(3, FLOOR_Y - 3, 23, FLOOR_Y, (24, 24, 30))
-    # the long whiteboard: aluminium frame, marker tray, old scribbles (no words)
-    B0, B1, BT, BB = 34, 196, 44, 84
+    # the long whiteboard: aluminium frame, marker tray, and what's drawn on it in Martin's photo
+    B0, B1, BT, BB = 34, 196, 32, 90
     c.rect(B0 - 2, BT - 2, B1 + 2, BB + 2, (176, 180, 186))
     c.rect(B0, BT, B1, BB, (238, 240, 238))
     c.rect(B0 - 2, BB + 2, B1 + 2, BB + 4, (150, 154, 160))
     for x, col in ((60, (30, 30, 34)), (64, (180, 40, 40)), (120, (30, 60, 160)), (126, (40, 40, 40))):
         c.rect(x, BB + 1, x + 4, BB + 2, col)                              # markers in the tray
     c.rect(150, BB, 156, BB + 2, (40, 40, 40))                             # the eraser
-    for _ in range(8):                                                     # notes in rows, too small to read
-        sx, sy = r.randint(B0 + 4, B1 - 30), r.randint(BT + 3, BB - 16)
-        ink = r.choice([(90, 90, 96), (90, 90, 96), (170, 90, 90), (100, 120, 180)])
-        for row in range(r.randint(2, 5)):
-            y = sy + row * 3
-            x = sx + r.randint(0, 3)
-            for _ in range(r.randint(4, 9)):
-                w = r.randint(1, 3)
-                if y < BB - 2:
-                    c.rect(x, y, x + w, y + 1, ink)
-                    if r.random() < 0.4:
-                        c.px(x + r.randint(0, w), y - 1, ink)
-                x += w + 1
-    for k in range(10):                                                    # a stick figure doodle
-        pass
-    c.line(110, 56, 110, 66, (90, 90, 96))
-    c.rect(108, 52, 113, 56, (238, 240, 238))
-    for k in range(8):
-        a = k / 8 * 2 * np.pi
-        c.px(110 + round(2 * np.cos(a)), 54 + round(2 * np.sin(a)), (90, 90, 96))
-    c.line(110, 66, 107, 72, (90, 90, 96))
-    c.line(110, 66, 113, 72, (90, 90, 96))
-    c.line(106, 60, 114, 59, (90, 90, 96))
-    for k in range(16):                                                    # a doodled circle, like the photo's
-        a = k / 16 * 2 * np.pi
-        c.px(178 + int(7 * np.cos(a)), 62 + int(6 * np.sin(a)), (70, 70, 76))
+    whiteboard_drawings(c, B0, BT, B1, BB)
     for x0 in range(B0 + 20, B1 - 10, 37):                                 # streaks where it was wiped
         c.shade(x0, BT + 2, x0 + 14, BT + 6, 0.97)
     # wall bits: switch plates, outlets, a fire alarm pull, a thermostat
