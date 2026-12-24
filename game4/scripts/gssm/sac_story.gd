@@ -136,6 +136,20 @@ const LINES := {
 		["sanjeev", "…"],
 		["ben", "I guess it was kinda stupid to let our guard down like that."],
 	],
+	# The main office, in the torchlight: the first body shows, then they walk up to the pile.
+	"office_pile_see": [["sanjeev", "What’s that…"]],
+	"office_pile": [
+		["joseph", "It’s…"],
+		["joseph", "It’s everyone… everyone is here…"],
+		["joseph", "Tobin, Varun, Bennett…."],
+		["ben", "They didn’t make it…"],
+		["ben", "The escape plan didn’t work."],
+		["ben", "Vishnu wasn’t the only one. No one got out of this school."],
+		["sanjeev", "This is too much. I don’t understand why everyone is here."],
+		["sanjeev", "I don’t understand why WE’RE here."],
+		["ben", "We need to find the spell to remove the lock on Mabel and Kevius’ memories."],
+		["ben", "Whatever did this, I have a feeling it won’t hesitate to do the same thing to us."],
+	],
 	# Finding Vishnu: plays once, the first time the leader is right over him (or looks at him first).
 	"vishnu_find": [
 		["sanjeev", "No…"],
@@ -190,6 +204,8 @@ const PAGES_B := [
 
 const WHITEBOARD := preload("res://assets/gssm/closeup_whiteboard.png")
 const VISHNU_CLOSEUP := preload("res://assets/gssm/closeup_vishnu.png")
+## Where the leader stops, right in front of the main office's pile of bodies (west_hall, x 2512 + office x).
+const PILE_FRONT_X := 3380.0
 ## Plays while the party finds Vishnu: "What is Left" by Seka (CC0, opengameart.org/content/sad-scene-music-what-is-left).
 const SAD_MUSIC := preload("res://assets/audio/what_is_left.ogg")
 const SAD_MUSIC_DB := -12.0
@@ -266,6 +282,9 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["hall_dark"])
 		"vishnu_body":
 			await _vishnu_body()
+		"office_pile":
+			if not RPG.has_flag("west_hall/pile_talk"):
+				await _office_pile()
 		"vishnu_find":
 			if not RPG.has_flag("west_hall/vishnu_seen"):
 				await _vishnu_find()
@@ -1379,6 +1398,19 @@ func _vishnu_body() -> void:
 		return
 	RPG.set_flag("west_hall/vishnu_done")   # (saves from before the flies went quiet)
 	await level.say_lines(LINES["vishnu_body"])   # just the line, no close-up
+
+
+## Into the dark main office: Sanjeev spots the first body at the edge of the torchlight, then the
+## leader walks everyone up to the front of the pile (the others follow) and they talk.
+func _office_pile() -> void:
+	RPG.set_flag("west_hall/pile_talk")
+	await level.say_lines(LINES["office_pile_see"])
+	await _walk_to(level.player, PILE_FRONT_X)
+	await get_tree().create_timer(0.8).timeout   # the others catch up
+	level.player.face(1)
+	for f in level.followers:
+		f.face(1)
+	await level.say_lines(LINES["office_pile"])
 
 
 ## The first time: Sanjeev breaks down and the sad music starts, a few words in the hallway, then the
