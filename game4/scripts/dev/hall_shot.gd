@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev only: opens the Vishnu hallway (gym fight won) and saves screenshots with the party standing
-## at several spots along it.   godot --path game4 -s res://scripts/dev/hall_shot.gd -- --shots=DIR [--xs=1300,1450]
+## at several spots along it.   godot --path game4 -s res://scripts/dev/hall_shot.gd -- --shots=DIR [--xs=1300,1450] [--area=caf]
 func _initialize() -> void:
 	_go.call_deferred()
 
@@ -8,12 +8,15 @@ func _initialize() -> void:
 func _go() -> void:
 	var out := "/tmp"
 	var save := "gssm_west_hall"
+	var area := ""
 	var xs := [160.0, 700.0, 1250.0, 1600.0, 2120.0, 2400.0, 2620.0, 2700.0]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			out = a.get_slice("=", 1)
 		if a.begins_with("--save="):   # another test point, e.g. --save=gssm_free_roam
 			save = a.get_slice("=", 1)
+		if a.begins_with("--area="):   # shoot another area instead, e.g. --area=caf
+			area = a.get_slice("=", 1)
 		if a.begins_with("--xs="):   # e.g. --xs=1300,1450
 			xs = Array(a.get_slice("=", 1).split(",")).map(func(s): return float(s))
 	var game := root.get_node("Game")
@@ -22,6 +25,9 @@ func _go() -> void:
 	game.change_scene(game.chapter_scene(), 0.1, -1.0)
 	await create_timer(2.5).timeout
 	var lvl := current_scene
+	if area != "":
+		lvl._enter_area(area, xs[0])
+		await create_timer(1.5).timeout
 	var i := 0
 	for x in xs:
 		lvl.player.position.x = x

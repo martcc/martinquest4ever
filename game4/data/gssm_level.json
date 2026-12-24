@@ -109,14 +109,14 @@
 				{"id": "nurse_door", "kind": "inspect", "x": 1600, "label": "NURSE'S OFFICE", "door_glow": true, "rim": [1544, 192, 1656, 448],
 					"lines": [["player", "[PLACEHOLDER: the nurse's office. Martin to write.]"]]},
 				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "story": "vishnu_body"},
-				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
+				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "door_glow": true, "rim": [2224, 136, 2464, 448], "to": "caf:door"},
 				{"id": "rotunda_door", "kind": "door", "x": 2760, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "rotunda:west_door"}
 			]
 		},
 		"rotunda": {
 			"name": "MAIN OFFICE", "width": 1792, "map": [0.5, 0.2],
 			"things": [
-				{"id": "west_door", "kind": "door", "x": 140, "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
+				{"id": "west_door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
 				{"id": "pile", "kind": "inspect", "x": 1060, "label": "ANOTHER PILE",
 					"lines": [["player", "Another pile of bodies, right in the middle of the main office."]],
 					"check": {"skill": "investigation", "dc": 13,
@@ -124,7 +124,7 @@
 						"fail": [["player", "Just bodies. I don't want to dig through that."]]}},
 				{"id": "front_doors", "kind": "blocked", "x": 1184, "label": "FRONT DOORS",
 					"lines": [["player", "The courtyard doors. The pile outside is holding them shut."]]},
-				{"id": "east_door", "kind": "door", "x": 1660, "label": "EAST HALL", "to": "east_hall:rotunda_door"}
+				{"id": "east_door", "kind": "door", "x": 1700, "label": "EAST HALL", "to": "east_hall:rotunda_door"}
 			]
 		},
 		"east_hall": {
@@ -178,12 +178,14 @@
 			]
 		},
 		"caf": {
-			"name": "THE CAF", "width": 1024, "room": "caf", "map": [0.22, 0.22],
+			"name": "THE CAF", "width": 1536, "room": "caf", "map": [0.22, 0.22],
 			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:caf_door"},
-				{"id": "bennett", "kind": "body", "x": 560, "label": "BENNETT", "lines": [["player", "Bennett, slumped across a table. Dead."]]},
-				{"id": "tray", "kind": "loot", "x": 820, "label": "LUNCH TRAY", "items": [["Banana", 2]],
-					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]}
+				{"id": "door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:caf_door"},
+				{"id": "bennett", "kind": "body", "x": 640, "label": "BENNETT", "lines": [["player", "Bennett, slumped across a table. Dead."]]},
+				{"id": "tray", "kind": "loot", "x": 828, "label": "LUNCH TRAY", "items": [["Banana", 2]],
+					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]},
+				{"id": "back_doors", "kind": "blocked", "x": 1372, "label": "BACK DOORS",
+					"lines": [["player", "[PLACEHOLDER: the caf's back doors, chained shut. Martin to write.]"]]}
 			]
 		},
 		"volley_shop": {
