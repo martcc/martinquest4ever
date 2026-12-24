@@ -1243,28 +1243,65 @@ def blue_room_west():
         c.rect(x, fy - int(3 * s), x + 1, fy, (32, 40, 86))
         c.rect(x, fy, x + 1, fy + 2, (64, 70, 90))
 
-    # 3. the doorway up the stairs, in the stairwell's side: steps climbing away, every tread heaped
-    SA, SB, SH = 1.04, 1.32, 50.0                                  # depths, height (back-plane px)
+    # 3. the doorway up the stairs, in the stairwell's side. Through it you look INTO the stairwell
+    # (ray-cast through the block): the flight climbs away from the doorway toward the end wall, risers
+    # facing you, and rubble fills it, banked up high at the doorway, thinner up the steps, the top dark.
+    SA, SB, SH = 1.02, 1.34, 54.0                                  # depths, height (back-plane px)
+    STEP, RISE = 0.045, 6.0                                          # the flight climbs toward the back wall
+    def stair_top(px, s):
+        k = int((SB - 0.02 - s) / STEP) + 1
+        return BF if s > SB - 0.02 else BF - RISE * k
+    def smooth(a, b):                                             # cheap smooth noise in (px, s)
+        return 0.5 + 0.25 * np.sin(a * 0.9 + b * 37.0) + 0.25 * np.sin(a * 0.43 - b * 61.0 + 1.3)
+    def rubble_top(px, s):
+        mound = 16.0 * np.exp(-((s - (SB - 0.02)) / 0.05) ** 2)  # banked at the foot of the flight
+        cover = max(0.0, 12.0 * smooth(px * 0.4, s * 0.6) - 5.5)   # and lying in heaps on the treads
+        return min(stair_top(px, s) - cover, BF - mound)
     for x in range(int(XF1), int(SX1) + 1):
+        s0 = (x - VX) / (SX1 - VX)
+        if not (SA <= s0 <= SB):
+            continue
+        for y in range(0, H):
+            py0 = VY + (y - VY) / s0
+            if not (BF - SH <= py0 <= BF):
+                continue
+            col, prev_px, prev_py, s, prev_s = None, SX1, py0, s0, s0
+            while s > 0.95:
+                s -= 0.0015
+                px = VX + (x - VX) / s
+                py = VY + (y - VY) / s
+                dist = (SX1 - px) / (SX1 - EX)                     # 0 at the doorway, 1 at the end wall
+                lit = max(0.3, 1.0 - 0.35 * dist - 0.9 * (SB - s) / (SB - 1.0) * max(0.0, (BF - py) / (BF - BC) - 0.15))
+                if py >= rubble_top(px, s):
+                    n = (int(px / 3) * 92821 ^ int(py / 3) * 68917 ^ int(s * 60) * 40503) % 97 / 97.0
+                    base = [(150, 146, 136), (138, 134, 126), (124, 120, 112), (160, 158, 150), (150, 146, 136),
+                            (130, 110, 92), (128, 150, 170)][int(n * 7)]
+                    top = py - rubble_top(px, s) < 1.2           # lit tops, shadowed undersides
+                    col = _shade(base, lit * (1.12 if top else 0.8 + 0.15 * n)); break
+                if py >= stair_top(px, s):
+                    riser = stair_top(prev_px, prev_s) != stair_top(px, s)
+                    col = _shade((126, 132, 144) if riser else (206, 206, 198), lit)
+                    if not riser and abs(stair_top(px, s + 0.004) - stair_top(px, s)) > 0.01:
+                        col = _shade((236, 236, 230), lit)            # the nosing
+                    break
+                if px <= EX:
+                    col = _shade((96, 118, 140), lit * 0.8); break   # the stairwell's far wall
+                if s <= 1.0:
+                    col = _shade((104, 128, 150), lit * 0.85); break  # its back wall
+                if py <= BC:
+                    col = _shade((70, 74, 80), lit * 0.6); break      # its ceiling
+                prev_px, prev_py, prev_s = px, py, s
+            if col is None:
+                col = (30, 30, 34)
+            c.px(x, y, col)
+    for x in range(int(XF1), int(SX1) + 1):                       # the casing round the opening
         for y in range(0, H):
             s, py = on_x_plane(SX1, x, y)
-            if not (SA <= s <= SB and BF - SH <= py <= BF):
-                continue
-            a, b = (s - SA) / (SB - SA), (BF - py) / SH
-            f = (b * 7 + a * 2) % 1
-            if b * 7 + a * 2 > 6.2:
-                col = (34, 34, 38)                                  # up there it's dark
-            elif f < 0.2:
-                col = (200, 200, 194)                               # a nosing
-            elif f < 0.45:
-                col = (104, 110, 122)                               # riser
-            else:
-                col = r.choice([(150, 146, 136), (128, 124, 116), (110, 100, 88), (96, 92, 86)])
-            c.px(x, y, _shade(col, 0.8 - 0.25 * a))
-            if abs(b - (0.2 + 0.7 * (1 - a))) < 0.03 and a > 0.1:
-                c.px(x, y, (150, 156, 162))                         # the rail going up
-            if abs(s - SA) < 0.012 or abs(s - SB) < 0.012 or abs(py - (BF - SH)) < 1.2:
-                c.px(x, y, (196, 200, 204))                         # casing
+            if SA - 0.015 <= s <= SB + 0.015 and BF - SH - 1.5 <= py <= BF:
+                if abs(s - SA) < 0.015 or abs(s - SB) < 0.015 or py < BF - SH:
+                    c.px(x, y, (196, 200, 204))
+                elif abs(s - SB) < 0.03:
+                    c.px(x, y, (84, 104, 126))                    # the jamb's thickness, near side
 
     # 4. the offices: wooden double doors on the end wall, nearer than the stairwell
     OA, OB, OH = 1.48, 1.8, 46.0
