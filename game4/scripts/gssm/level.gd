@@ -205,10 +205,10 @@ func _enter_area(id: String, x: float) -> void:
 	var fg_path := "res://assets/gssm/fg_%s.png" % id
 	_fg.texture = load(fg_path) if ResourceLoader.exists(fg_path) else null
 	_camera.limit_right = int(width)
-	player.min_x = 50.0
+	player.min_x = float(area.get("min_x", 50.0))   # a small room can start further in (the boys' side office)
 	player.max_x = width - 50.0
 	_apply_block()
-	player.position = Vector2(clampf(x, 60.0, width - 60.0), GROUND_Y)
+	player.position = Vector2(clampf(x, player.min_x + 10.0, width - 60.0), GROUND_Y)
 	# "crouch" areas (the tunnel): the ceiling is too low to stand, so it's crouched the whole way
 	player.force_crouch = area.get("crouch", false)
 	if _keys_hint:

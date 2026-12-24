@@ -1,12 +1,13 @@
-"""Draws assets/gssm/bg_side_office.png: the small office by the boys' side of the main office lobby,
-256 x 150 pixel art (shown 4x, 1024 wide). You walk in through the open doorway in its side wall
-(the right edge here, back out to the lobby).
+"""Draws assets/gssm/bg_side_office.png: the small office on the boys' side of the main office lobby,
+256 x 150 pixel art (shown 4x, 1024 wide). You walk in through the doorway in its right-hand wall.
 
-A cramped admin office: beige walls, a desk with a monitor and a chair, two filing cabinets, a shelf of
-binders, a notice board (no text), a stopped clock, a dried-out plant, papers on the floor. Lit
-normally for now, like the lobby. No text anywhere.
+Martin: it follows the lobby outside (pale blue walls, the royal-blue band, white ceiling panels, glossy white
+tile, the same grime and decay), it's small, and it holds only a desk and a chair. Someone shot themself here:
+their brain is splattered up the left wall, over the chair they were sitting in.
 
-Things in data/gssm_level.json (bg x = level x / 4): the doorway out at the right edge.
+Drawn as a small box seen from its open front (one-point perspective), so the side walls close it in. The
+party can't walk into the left end (area "min_x" in data/gssm_level.json).
+No text anywhere.
 Run from game4/:  python tools/build_side_office.py
 """
 from pathlib import Path
@@ -16,9 +17,16 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 256, 150
-CEIL, FLOOR_Y = 22, 112
+VX, VY = 128, 66                       # vanishing point
+BX0, BX1, BY0, BY1 = 64, 196, 28, 96   # the back wall
 rnd = random.Random(61)
+nrng = np.random.default_rng(61)
 img = np.zeros((H, W, 3), np.int16)
+
+BLUE = (150, 178, 202)
+ROYAL = (30, 52, 160)
+TILE = np.array([214, 214, 210])
+STEEL = (150, 152, 156)
 
 
 def rect(x0, y0, x1, y1, col):
@@ -29,107 +37,255 @@ def rect(x0, y0, x1, y1, col):
 
 
 def px(x, y, col):
+    x, y = int(x), int(y)
     if 0 <= x < W and 0 <= y < H:
         img[y, x] = col
 
 
-def box(x0, x1, ybot, h, d, front, top=None, side=None):
-    """A solid box against the back wall: front face, its top, and the right side (we look from the right of it)."""
-    top = top or tuple(min(255, int(c * 1.25)) for c in front)
-    side = side or tuple(int(c * 0.72) for c in front)
-    for k in range(d):
-        rect(x0 - k, ybot - h - k - 1, x1 - k, ybot - h - k, top)
-        rect(x1 - k, ybot - h - k, x1 - k + 1, ybot - k, side)
-    rect(x0, ybot - h, x1, ybot, front)
+def line(x0, y0, x1, y1, col):
+    n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+    for i in range(n):
+        t = i / max(1, n - 1)
+        px(round(x0 + (x1 - x0) * t), round(y0 + (y1 - y0) * t), col)
 
 
-# ceiling: acoustic tiles, one dead light panel
-rect(0, 0, W, CEIL, (206, 204, 196))
-for x in range(0, W, 20):
-    rect(x, 0, x + 1, CEIL, (176, 174, 168))
-for y in range(0, CEIL, 10):
-    rect(0, y, W, y + 1, (176, 174, 168))
-rect(80, 6, 140, 12, (226, 228, 224)); rect(80, 11, 140, 12, (170, 172, 170))
-rect(0, CEIL - 2, W, CEIL, (150, 148, 140))
-# back wall, beige, with a skirting
-rect(0, CEIL, W, FLOOR_Y, (182, 174, 152))
-rect(0, FLOOR_Y - 4, W, FLOOR_Y, (110, 104, 92))
-# floor: worn tile
-rect(0, FLOOR_Y, W, H, (150, 146, 136))
-for y in range(FLOOR_Y + 3, H, 6):
-    rect(0, y, W, y + 1, (132, 128, 118))
-for x in range(0, W, 14):
-    rect(x, FLOOR_Y, x + 1, H, (138, 134, 124))
-# the left end of the room: a corner, the side wall turning toward us
-for x in range(0, 10):
-    k = (10 - x) / 10
-    rect(x, CEIL - int(6 * k), x + 1, FLOOR_Y + int(10 * k), (160, 152, 132))
-# a shelf of binders
-rect(18, 40, 66, 42, (110, 84, 60))
-rect(18, 62, 66, 64, (110, 84, 60))
-for i, x in enumerate(range(20, 64, 4)):
-    col = [(40, 60, 120), (120, 40, 40), (40, 90, 60), (60, 60, 64)][i % 4]
-    rect(x, 30 + (i % 3), x + 3, 40, col)
-    if i % 5 != 2:
-        rect(x, 52 + (i % 2), x + 3, 62, col)
-rect(52, 54, 60, 62, (70, 70, 76))                                     # one fallen over
-# two filing cabinets
-for cx in (22, 40):
-    box(cx, cx + 16, FLOOR_Y + 2, 40, 3, (110, 112, 112))
-    for dy in (6, 16, 26, 36):
-        rect(cx + 2, FLOOR_Y + 2 - dy - 8, cx + 14, FLOOR_Y + 2 - dy - 7, (84, 86, 88))
-        rect(cx + 6, FLOOR_Y + 2 - dy - 5, cx + 10, FLOOR_Y + 2 - dy - 4, (60, 62, 64))
-rect(44, FLOOR_Y - 20, 56, FLOOR_Y - 13, (124, 126, 126))              # a drawer left open
-# the notice board, papers pinned on it (no text)
-rect(80, 34, 130, 66, (150, 112, 70)); rect(80, 34, 130, 35, (100, 74, 46))
-for _ in range(9):
-    x, y = rnd.randrange(82, 120), rnd.randrange(36, 56)
-    rect(x, y, x + rnd.randrange(6, 10), y + rnd.randrange(7, 11), rnd.choice([(232, 228, 214), (220, 214, 170), (200, 210, 226)]))
-    px(x + 2, y + 1, (180, 40, 40))
-# the clock, stopped
-rect(150, 30, 160, 40, (60, 60, 64)); rect(151, 31, 159, 39, (230, 228, 220))
-px(155, 32, (30, 30, 34)); px(155, 33, (30, 30, 34)); px(156, 35, (30, 30, 34)); px(157, 36, (30, 30, 34))
-# the desk, its monitor, keyboard, a mug, papers; the chair pushed back
-box(120, 186, FLOOR_Y + 6, 18, 5, (104, 86, 64))
-rect(124, FLOOR_Y - 12, 182, FLOOR_Y + 6, (84, 68, 50))                # kneehole shadow
-rect(126, FLOOR_Y - 10, 180, FLOOR_Y + 6, (60, 50, 40))
-box(136, 156, FLOOR_Y - 13, 14, 3, (40, 40, 44))                       # monitor
-rect(138, FLOOR_Y - 25, 154, FLOOR_Y - 15, (56, 60, 66))               # dead screen
-rect(144, FLOOR_Y - 13, 148, FLOOR_Y - 11, (40, 40, 44))
-rect(130, FLOOR_Y - 13, 152, FLOOR_Y - 12, (70, 70, 74))               # keyboard
-rect(166, FLOOR_Y - 16, 170, FLOOR_Y - 12, (220, 220, 214))            # mug
-rect(170, FLOOR_Y - 15, 171, FLOOR_Y - 13, (220, 220, 214))
-rect(158, FLOOR_Y - 13, 168, FLOOR_Y - 12, (232, 228, 214))            # papers
-box(190, 204, FLOOR_Y + 10, 8, 2, (50, 52, 60))                        # chair seat
-rect(192, FLOOR_Y - 14, 202, FLOOR_Y + 2, (44, 46, 54))                # its back
-rect(196, FLOOR_Y + 10, 198, FLOOR_Y + 16, (30, 30, 34))
-rect(190, FLOOR_Y + 16, 204, FLOOR_Y + 17, (30, 30, 34))
-# a dried-out plant in the corner by the door
-box(208, 220, FLOOR_Y + 3, 10, 2, (120, 74, 50))
-for _ in range(40):
-    x, y = rnd.randrange(204, 224), rnd.randrange(FLOOR_Y - 34, FLOOR_Y - 8)
-    if abs(x - 214) < (y - (FLOOR_Y - 36)) * 0.5:
-        px(x, y, rnd.choice([(96, 100, 60), (120, 110, 64), (84, 80, 50)]))
-# papers spilled on the floor
-for _ in range(12):
-    x, y = rnd.randrange(60, 220), rnd.randrange(FLOOR_Y + 8, H - 6)
-    rect(x, y, x + rnd.randrange(5, 9), y + 2, rnd.choice([(232, 228, 214), (220, 214, 170)]))
-# the doorway out, at the right: the side wall turning toward us with the opening onto the lobby
-rect(228, CEIL, W, FLOOR_Y, (166, 158, 136))
-rect(234, 40, 252, FLOOR_Y, (176, 196, 214))                           # the lobby, lit, beyond
-rect(234, FLOOR_Y - 8, 252, FLOOR_Y, (214, 214, 210))
-rect(232, 38, 234, FLOOR_Y, (90, 92, 98)); rect(252, 38, 254, FLOOR_Y, (90, 92, 98))
-rect(232, 38, 254, 40, (90, 92, 98))
-for x in range(234, 252):                                              # its floor running out to the lobby
-    rect(x, FLOOR_Y, x + 1, FLOOR_Y + 6, (190, 190, 184))
-# wear
-for _ in range(500):
-    x, y = rnd.randrange(W), rnd.randrange(CEIL, FLOOR_Y)
-    if img[y, x].sum() > 400:
-        img[y, x] = (img[y, x] * 0.92).astype(np.int16)
+def shade(x0, y0, x1, y1, k):
+    x0, x1 = max(0, int(x0)), min(W, int(x1))
+    y0, y1 = max(0, int(y0)), min(H, int(y1))
+    if x0 < x1 and y0 < y1:
+        img[y0:y1, x0:x1] = np.clip(img[y0:y1, x0:x1] * k, 0, 255)
+
+
+def depth(x):
+    """How much nearer than the back wall a side-wall column is (1 at the back corners)."""
+    return abs(x - VX) / (VX - BX0)
+
+
+def wy(x, y):
+    """A height on the back wall (y), carried along the side wall to column x."""
+    return VY + (y - VY) * max(1.0, depth(x))
+
+
+def side(x):
+    return x < BX0 or x >= BX1
+
+
+# ------------------------------------------------------------------ ceiling: white panels running back
+for y in range(0, BY0):
+    rect(0, y, W, y + 1, (220, 220, 214))
+for i in range(-14, 26):                                               # the panel seams, running to the back
+    bx = BX0 + i * 12
+    line(VX + (bx - VX) * (VY - 0) / (VY - BY0), 0, bx, BY0, (196, 196, 190))
+for yb in (BY0 - 1, 20, 10):                                           # and across
+    rect(0, yb, W, yb + 1, (196, 196, 190))
+for x0_, y0_ in ((92, 14), (148, 14)):                                 # panel lights, dead
+    rect(x0_, y0_, x0_ + 16, y0_ + 4, (186, 190, 194))
+    rect(x0_, y0_ + 4, x0_ + 16, y0_ + 5, (160, 164, 168))
+rect(BX0, BY0 - 2, BX1, BY0, (176, 176, 170))
+
+# ------------------------------------------------------------------ floor: the lobby's glossy white tile
+for y in range(BY1, H):
+    rect(0, y, W, y + 1, TILE * (0.92 + 0.08 * (y - BY1) / (H - BY1)))
+for _ in range(700):
+    px(rnd.randrange(W), rnd.randrange(BY1, H), rnd.choice([(200, 200, 196), (222, 222, 218), (190, 190, 186)]))
+for i in range(-20, 32):                                               # grout, running to the back
+    bx = BX0 + i * 11
+    line(bx, BY1, VX + (bx - VX) * (H - VY) / (BY1 - VY), H, (198, 198, 194))
+for yb in (BY1 + 5, BY1 + 13, BY1 + 26, BY1 + 46):                    # and across, wider as they come near
+    rect(0, yb, W, yb + 1, (198, 198, 194))
+
+# ------------------------------------------------------------------ walls: pale blue, the royal band along the top
+for x in range(W):
+    if side(x):
+        top, bot = wy(x, BY0), wy(x, BY1)
+        k = 0.86 if x < BX0 else 0.93                                  # the side walls catch less light
+    else:
+        top, bot, k = BY0, BY1, 1.0
+    for y in range(max(0, int(top)), min(H, int(bot))):
+        img[y, x] = [int(c * k) for c in BLUE]
+    for y in range(max(0, int(top)), min(H, int(wy(x, BY0 + 14)) if side(x) else BY0 + 14)):
+        img[y, x] = [int(c * k) for c in ROYAL]
+    by = wy(x, BY0 + 14) if side(x) else BY0 + 14
+    px(x, by, tuple(int(c * k) for c in (60, 80, 170)))
+    sk0 = wy(x, BY1 - 3) if side(x) else BY1 - 3
+    for y in range(max(0, int(sk0)), min(H, int(bot))):
+        img[y, x] = [int(c * k) for c in (60, 64, 80)]
+for x, c in ((BX0, (120, 140, 160)), (BX1 - 1, (170, 190, 210))):     # the back corners
+    rect(x, BY0, x + 1, BY1, c)
+for _ in range(600):
+    x, y = rnd.randrange(W), rnd.randrange(0, H)
+    if img[y, x, 2] > 100 and img[y, x, 0] < 170:
+        shade(x, y, x + 1, y + rnd.randrange(2, 6), rnd.uniform(0.95, 1.03))
+
+# ------------------------------------------------------------------ the doorway out, in the right wall: the lobby beyond
+for x in range(212, 238):
+    top, bot = wy(x, 44), wy(x, BY1)
+    rect(x, top, x + 1, bot, (176, 196, 214))                          # the lobby, lit
+    rect(x, wy(x, BY0 + 2), x + 1, wy(x, BY0 + 14), (34, 56, 162))     # its own royal band, across the way
+    rect(x, wy(x, BY1 - 8), x + 1, bot, (214, 214, 210))               # its floor
+for x in (210, 238):                                                   # the steel frame
+    rect(x, wy(x, 43), x + 2, wy(x, BY1), (112, 116, 122))
+for x in range(211, 240):
+    px(x, wy(x, 43), (112, 116, 122)); px(x, wy(x, 43) + 1, (90, 94, 100))
+
+# ------------------------------------------------------------------ the desk: a steel office desk, its monitor, the keyboard
+DX0, DX1, DT, DF, DB = 106, 172, 80, 86, 106                           # front face x, top back/front y, foot y
+for y in range(DT, DF):                                                # its top, seen from a little above
+    t = (y - DT) / (DF - DT)
+    rect(DX0 + 4 - 4 * t, y, DX1 - 4 + 4 * t, y + 1, (176, 178, 180))
+rect(DX0, DF, DX1, DF + 2, (110, 112, 116))                            # the lip
+rect(DX0, DF + 2, DX1, DB, STEEL)                                      # the front panel
+rect(DX0, DF + 2, DX0 + 22, DB, (138, 140, 144))                       # the drawer pedestal
+for yy in (DF + 7, DF + 13):
+    rect(DX0 + 1, yy, DX0 + 21, yy + 1, (100, 102, 106))
+    rect(DX0 + 9, yy - 3, DX0 + 13, yy - 2, (90, 92, 96))              # drawer pulls
+rect(DX0 + 9, DB - 4, DX0 + 13, DB - 3, (90, 92, 96))
+rect(DX0 + 22, DF + 2, DX0 + 23, DB, (104, 106, 110))
+rect(DX0, DB - 1, DX1, DB, (84, 86, 90))
+rect(DX0 - 1, DB, DX1 + 1, DB + 2, (150, 150, 146))                    # its shadow on the tile
+for x in range(DX0 - 1, DX1 + 1):
+    px(x, DB + 2, (176, 176, 172))
+rect(122, 62, 150, 82, (44, 44, 48))                                   # the monitor, a dead CRT
+rect(124, 64, 148, 79, (58, 62, 70))
+rect(126, 66, 136, 67, (80, 86, 96))                                   # a dull glint
+rect(132, 82, 140, 84, (44, 44, 48))
+rect(118, 84, 154, 86, (70, 70, 74))                                   # the keyboard
+for x in range(119, 153, 2):
+    px(x, 84, (96, 96, 100))
+rect(156, 82, 168, 85, (226, 222, 210))                                # papers, spattered
+for x, y in ((158, 83), (163, 82), (166, 84)):
+    px(x, y, (120, 16, 18))
+
+# ------------------------------------------------------------------ the chair: rolled back from the desk toward the left wall
+CX = 80
+rect(CX - 2, 98, CX + 14, 101, (40, 44, 58))                           # the seat
+rect(CX - 1, 97, CX + 13, 98, (56, 60, 76))
+rect(CX + 9, 74, CX + 15, 98, (36, 40, 54))                            # its back, turned a little
+rect(CX + 10, 75, CX + 14, 96, (48, 52, 68))
+rect(CX + 5, 101, CX + 7, 108, (30, 30, 34))                           # the post
+line(CX - 4, 110, CX + 6, 107, (30, 30, 34))                           # the star base
+line(CX + 6, 107, CX + 16, 110, (30, 30, 34))
+line(CX + 6, 107, CX + 6, 111, (30, 30, 34))
+for wx_ in (CX - 4, CX + 6, CX + 16):
+    rect(wx_ - 1, 110, wx_ + 1, 112, (22, 22, 24))
+rect(CX - 3, 99, CX + 2, 100, (110, 12, 16))                           # blood run off the seat's edge
+
+# ------------------------------------------------------------------ the brain, up the left wall
+_pre_blood = img.copy()
+BLOOD = [(120, 12, 16), (98, 8, 12), (140, 20, 22), (78, 6, 10)]
+MATTER = [(186, 146, 142), (160, 118, 116), (204, 170, 160), (138, 96, 98)]
+SX, SY = 42, 60                                                        # where it hit, about a seated head's height
+on_wall = lambda x, y: x < BX0 and wy(x, BY0) <= y < wy(x, BY1 - 3)
+for _ in range(240):                                                   # the spray: dense in the middle, flung out and up
+    a = nrng.normal(-0.5, 1.4)
+    r = abs(nrng.normal(0, 9)) + nrng.exponential(4)
+    x, y = SX + r * np.cos(a) * 0.8, SY + r * np.sin(a)
+    col = rnd.choice(BLOOD)
+    n = 1 if r < 8 else rnd.randint(1, 3)                              # far drops streak outward
+    for k in range(n):
+        xx, yy = x + k * np.cos(a) * 0.8, y + k * np.sin(a)
+        if on_wall(xx, yy):
+            px(xx, yy, col)
+for _ in range(130):                                                   # the wet core
+    x, y = SX + nrng.normal(0, 2.6), SY + nrng.normal(0, 2.2)
+    if on_wall(x, y):
+        px(x, y, rnd.choice(BLOOD[:2] + [(60, 4, 8)]))
+for _ in range(30):                                                    # pieces of brain stuck to it
+    a = nrng.normal(-0.4, 1.1)
+    r = abs(nrng.normal(0, 6)) + 1
+    x, y = int(SX + r * np.cos(a)), int(SY + r * np.sin(a))
+    w, h = rnd.randint(2, 4), rnd.randint(1, 3)
+    if on_wall(x, y) and on_wall(x + w, y + h):
+        col = rnd.choice(MATTER)
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                if rnd.random() < 0.85:
+                    px(xx, yy, col)
+        px(x + rnd.randrange(w), y, (214, 186, 176))                  # wet highlight
+        px(x + rnd.randrange(w), y + h, (92, 8, 12))                  # blood under it
+for _ in range(5):                                                     # bits of bone
+    x, y = SX + nrng.normal(0, 5), SY + nrng.normal(0, 4)
+    if on_wall(x, y):
+        px(x, y, (226, 216, 200))
+px(SX - 1, SY, (24, 10, 10))                                           # the bullet hole
+for _ in range(11):                                                    # running down the wall
+    x = int(SX + nrng.normal(0, 4.5))
+    y = int(SY + abs(nrng.normal(0, 3)))
+    ln = rnd.randint(6, 34)
+    col = rnd.choice(BLOOD[:2])
+    for k in range(ln):
+        if on_wall(x, y + k):
+            px(x, y + k, col)
+    if on_wall(x, y + ln):
+        px(x, y + ln, (70, 4, 8))
+        px(x, y + ln + 1, (70, 4, 8))
+# the pool under the chair, and a smear where something was dragged out the door
+for y in range(106, 116):
+    for x in range(56, 98):
+        d = ((x - 74) / 22) ** 2 + ((y - 110) / 5.5) ** 2
+        if d < 1 - nrng.uniform(0, 0.25):
+            px(x, y, (86, 6, 10) if d > 0.55 else (70, 4, 8))
+for i in range(60):
+    x = 98 + i * 2
+    y = 112 + int(3 * np.sin(i / 7))
+    if rnd.random() < 0.7:
+        rect(x, y, x + 2, y + 1 + (i % 5 == 0), (96, 14, 16) if i % 3 else (110, 26, 26))
+# the gun, where it fell
+rect(60, 116, 67, 118, (34, 34, 38)); rect(60, 118, 62, 120, (34, 34, 38)); px(66, 116, (70, 70, 74))
+
+_blood = np.any(img != _pre_blood, axis=2)                             # kept out of the palette squeeze
+# ------------------------------------------------------------------ decay, as in the lobby
+drnd = random.Random(404)
+gk = np.ones((H, W), np.float32)                                       # grime
+for _ in range(26):
+    cx_, cy_ = drnd.randrange(W), drnd.randrange(0, BY1 + 10)
+    r = drnd.randint(5, 14)
+    y0_, y1_, x0_, x1_ = max(0, cy_ - r), min(H, cy_ + r), max(0, cx_ - 2 * r), min(W, cx_ + 2 * r)
+    yy, xx = np.mgrid[y0_:y1_, x0_:x1_]
+    d = ((xx - cx_) / (2.0 * r)) ** 2 + ((yy - cy_) / float(r)) ** 2
+    gk[y0_:y1_, x0_:x1_] *= 1 - 0.08 * np.clip(1 - d, 0, 1)
+img[:] = (img * (0.93 * gk)[..., None]).astype(np.int16)
+for y in range(BY1 - 6, BY1):                                          # dirt along the back wall's foot
+    img[y, BX0:BX1] = (img[y, BX0:BX1] * (0.97 - 0.012 * (y - BY1 + 6))).astype(np.int16)
+
+
+def stain(x, y0, w, ln):
+    for yy in range(y0, y0 + ln):
+        f = (yy - y0) / ln
+        ww = max(1, int(w * (1 - 0.5 * f)))
+        for xx in range(x - ww, x + ww + 1):
+            if 0 <= xx < W and 0 <= yy < H:
+                e = abs(xx - x) / (ww + 0.5)
+                k = 1 - 0.16 * (1 - f) * (1 - e * e)
+                img[yy, xx] = (img[yy, xx] * np.array([k, k * 0.96, k * 0.86])).astype(np.int16)
+
+
+stain(180, BY0, 4, 40)                                                 # a leak down the back wall
+stain(206, int(wy(206, BY0)), 4, 46)
+for x in range(160, 182):                                              # a hole in the ceiling, cables hanging out
+    top_ = drnd.randint(2, 4); bot_ = 14 - drnd.randint(0, 3)
+    rect(x, top_, x + 1, bot_, (40, 38, 36))
+    if drnd.random() < 0.5:
+        px(x, bot_, (150, 148, 140))
+rect(163, 4, 179, 6, (80, 82, 84))
+for c, (x0c, ln) in enumerate(((164, 14), (176, 22))):
+    for i in range(ln):
+        px(x0c + int(2 * np.sin(i / 4.0 + c)), 12 + i, (34, 34, 38))
+for _ in range(70):                                                    # bits of ceiling and plaster on the floor
+    x = int(drnd.gauss(172, 18)); y = int(drnd.gauss(BY1 + 10, 4))
+    if BY1 + 1 <= y < H - 10 and not (DX0 - 2 <= x < DX1 + 2 and y < DB + 3):
+        w, h = drnd.randint(1, 3), 1
+        rect(x, y, x + w, y + h, drnd.choice([(204, 202, 194), (184, 182, 174), (150, 146, 140), (110, 108, 104)]))
+        rect(x, y + h, x + w, y + h + 1, (96, 94, 90))
+for _ in range(120):
+    x, y = rnd.randrange(W), rnd.randrange(BY1 + 2, H)
+    if img[y, x, 0] > 150:
+        px(x, y, rnd.choice([(170, 168, 162), (140, 138, 132)]))
 
 out = np.clip(img * 0.92 * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)
-im = Image.fromarray(out, "RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+q = np.array(Image.fromarray(out, "RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"))
+q[_blood] = out[_blood]
+im = Image.fromarray(q, "RGB")
 dest = ROOT / "assets" / "gssm" / "bg_side_office.png"
 im.save(dest)
 print("wrote", dest)
