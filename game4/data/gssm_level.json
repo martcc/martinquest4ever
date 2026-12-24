@@ -135,6 +135,12 @@
 				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:east_door"},
 				{"id": "dug_talk", "kind": "trigger", "x": 320, "story": "dug_tunnel", "unless": "dirt_tunnel/dug_talk"},
 				{"id": "rumble", "kind": "trigger", "x": 1400, "x_range": [900, 2300], "chance": 0.6, "story": "rumble"},
+				{"id": "thief", "kind": "npc", "x": 1760, "actor": "goblin", "face": 1, "anim": "dance", "unless": "dirt_tunnel/thief", "_note": "the goblin from the nurse's office, dancing with the stolen sack (faces away from the party coming in)"},
+				{"id": "thief_seen", "kind": "trigger", "x": 1450, "story": "goblin_thief", "unless": "dirt_tunnel/thief"},
+				{"id": "guard_1", "kind": "npc", "x": 2700, "actor": "goblin", "face": -1, "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
+				{"id": "guard_2", "kind": "npc", "x": 2790, "actor": "goblin", "face": -1, "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
+				{"id": "guard_3", "kind": "npc", "x": 2880, "actor": "goblin", "face": -1, "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
+				{"id": "guards_seen", "kind": "trigger", "x": 2440, "story": "goblin_guards", "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
 				{"id": "hall_end", "kind": "door", "x": 3100, "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
 			]
 		},
@@ -155,7 +161,12 @@
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The stairs are full of rubble, no way up.]"]]},
 				{"id": "tunnel_end", "kind": "door", "x": 1950, "edge": "right", "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
 				{"id": "glass_doors", "kind": "blocked", "x": 1844, "label": "GLASS DOORS",
-					"lines": [["player", "The courtyard doors. The bodies are piled up against them from the outside."], ["player", "[PLACEHOLDER: Martin's line for seeing the pile from inside.]"]]}
+					"lines": [["player", "The courtyard doors. The bodies are piled up against them from the outside."], ["player", "[PLACEHOLDER: Martin's line for seeing the pile from inside.]"]]},
+				{"id": "tied_up", "kind": "trigger", "x": 1975, "dir": "left", "story": "blue_room_tied", "if": "dirt_tunnel/thief", "unless": "goblins/rescued", "_note": "the leader who chased the thief sits tied up at sac_story TIED_X (put back every visit)"},
+				{"id": "captor_1", "kind": "npc", "x": 880, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
+				{"id": "captor_2", "kind": "npc", "x": 1110, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
+				{"id": "captor_3", "kind": "npc", "x": 1190, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
+				{"id": "ambush", "kind": "trigger", "x": 1300, "dir": "left", "story": "goblin_ambush", "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"}
 			]
 		},
 		"east_hall": {

@@ -254,9 +254,21 @@
 			"icon": "whistle",
 			"desc": "Coach O'Connor's shiny silver whistle. He said he cast a mind binding spell through it."
 		},
-		"Pistol": {"icon": "pistol", "battle": "damage", "power": 8, "desc": "Greyson's pistol. It's EMPTY, but it's heavy. Throw it at someone for 8 DMG.", "desc_loaded": "Greyson's pistol, with {n} rounds from the security office's gun safe. [PLACEHOLDER: shooting it.] For now it's still thrown for 8 DMG."},
-		"Staff Key": {"icon": "key", "desc": "A staff key. It should open the locked box in Greyson's office. [PLACEHOLDER: from Dr. Monkey.]"},
-		"RA Keycard": {"icon": "key", "desc": "An RA's keycard. It opens the doors to the boys' dorm. [PLACEHOLDER: Martin to write.]"},
+		"Pistol": {
+			"icon": "pistol",
+			"battle": "damage",
+			"power": 8,
+			"desc": "Greyson's pistol. It's EMPTY, but it's heavy. Throw it at someone for 8 DMG.",
+			"desc_loaded": "Greyson's pistol, with {n} rounds from the security office's gun safe. [PLACEHOLDER: shooting it.] For now it's still thrown for 8 DMG."
+		},
+		"Staff Key": {
+			"icon": "key",
+			"desc": "A staff key. It should open the locked box in Greyson's office. [PLACEHOLDER: from Dr. Monkey.]"
+		},
+		"RA Keycard": {
+			"icon": "key",
+			"desc": "An RA's keycard. It opens the doors to the boys' dorm. [PLACEHOLDER: Martin to write.]"
+		},
 		"Torch": {
 			"icon": "torch",
 			"desc": "An old torch from the nurse's office: a stick with an oil-soaked rag wrapped round the end. [PLACEHOLDER: Martin to write.]"
@@ -356,6 +368,23 @@
 				}
 			],
 			"xp": 12
+		},
+		"goblin": {
+			"name": "GOBLIN",
+			"token": "goblin",
+			"hp": 6,
+			"atk": 0,
+			"def": 0,
+			"stamina": 6,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "STAB",
+					"power": 1
+				}
+			],
+			"xp": 3,
+			"_about": "The dirt tunnel goblins: a little dagger, weak hits (STAB: 1 BASE, ATK 0 = 1 DMG; any ATK above 0 rounds up to 2, and three of them stabbing for 2 each before you move was too much for two people) but very fast (STAMINA 6), so they always go first."
 		}
 	},
 	"battles": {
@@ -586,6 +615,45 @@
 					]
 				]
 			}
+		},
+		"tunnel_goblins": {
+			"enemies": [
+				"goblin",
+				"goblin",
+				"goblin"
+			],
+			"bg": "res://assets/gssm/bg_dirt_tunnel.png",
+			"bg_x": 1600,
+			"_about": "The three guarding the end of the dirt tunnel. Only the two still here fight: the leader ran after the thief (level.present_ids).",
+			"loot": [
+				[
+					"Silver",
+					3
+				]
+			],
+			"floor": [
+				0.33,
+				0.25,
+				0.18
+			],
+			"boards": false,
+			"court": false
+		},
+		"blue_room_goblins": {
+			"enemies": [
+				"goblin",
+				"goblin",
+				"goblin"
+			],
+			"bg": "res://assets/gssm/bg_blue_room.png",
+			"bg_x": 1000,
+			"_about": "The ambush in the blue room: the leader is tied up, the two left fight the three that dropped down behind them.",
+			"floor": [
+				0.6,
+				0.61,
+				0.6
+			],
+			"court": false
 		}
 	},
 	"leveling": {

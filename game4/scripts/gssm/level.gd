@@ -106,6 +106,7 @@ const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
 ## "solo" areas (the tunnel, Dr. Parshall's office): only whoever went into the tunnel is there.
 var _solo := ""
+var _away := ""   # who is off the party right now (SAC_STORY.away_who)
 ## The bottom-right key hint (no "S CROUCH" where you're crouched anyway).
 var _keys_hint: Label
 ## While set, the camera follows this instead of the player (story scenes).
@@ -203,6 +204,14 @@ func _ready() -> void:
 
 func _make_party(solo := "") -> void:
 	var me: String = Game.player_character if Game.PARTY.has(Game.player_character) else Game.PARTY[0]
+	# someone off the party for a while (the leader who ran after the goblin thief in the dirt
+	# tunnel): the next one along leads until they're back
+	_away = SAC_STORY.away_who()
+	if me == _away:
+		for id: String in Game.PARTY:
+			if id != _away:
+				me = id
+				break
 	if solo != "":
 		me = solo
 	_solo = solo
@@ -211,7 +220,7 @@ func _make_party(solo := "") -> void:
 	player.name = me.capitalize()
 	var prev: PartyMember = player
 	for id: String in Game.PARTY:
-		if id == me or solo != "":
+		if id == me or solo != "" or id == _away:
 			continue
 		var f := Follower.new()
 		f.id = id
@@ -224,12 +233,43 @@ func _make_party(solo := "") -> void:
 	_party.add_child(player)  # drawn in front
 
 
+## Builds the party again where the leader stands (after someone leaves it or comes back), facing
+## the same way, followers lined up behind.
+func rebuild_party(at := Vector2.INF) -> void:
+	if at == Vector2.INF:
+		at = player.position
+	var facing := player.facing
+	for m in [player] + followers:
+		m.queue_free()
+	followers.clear()
+	_make_party(_solo)
+	player.position = at
+	player.face(facing)
+	player.min_x = _room_left() + 50.0
+	player.max_x = float(area["width"]) - 50.0
+	_apply_block()
+	for f in followers:
+		f.min_x = player.min_x
+		f.snap()
+		f.position.y = GROUND_Y
+	player.controllable = not busy
+	refresh_torch()
+
+
+## Who's here and can fight: the leader first, then the followers.
+func present_ids() -> Array:
+	var ids: Array = [player.id]
+	for f in followers:
+		ids.append(f.id)
+	return ids
+
+
 func _enter_area(id: String, x: float) -> void:
 	area_id = id
 	area = RPG.level["areas"][id]
 	# Who's here: everyone, or just the one who crawled into the tunnel.
 	var solo: String = SAC_STORY.tunnel_who() if area.get("solo", false) else ""
-	if solo != _solo:
+	if solo != _solo or SAC_STORY.away_who() != _away:
 		var facing := player.facing
 		for m in [player] + followers:
 			m.queue_free()
