@@ -860,7 +860,11 @@ func _use(t: Dictionary) -> void:
 	Game.log_beat("gssm: use %s (%s)" % [t["id"], t["kind"]])
 	match t["kind"]:
 		"door":
-			await _go_through(t)
+			# "hold_until": a flag the door waits for; until then "hold_lines" play and you stay put
+			if t.has("hold_until") and not RPG.has_flag(String(t["hold_until"])):
+				await say_lines(t.get("hold_lines", []))
+			else:
+				await _go_through(t)
 		"inspect":
 			if t.get("scene", "") == "pile":
 				var scene := PILE_SCENE.new()
