@@ -17,7 +17,7 @@ navy steel frames, concrete) plus dirt. No people, no text anywhere.
 
 Draws assets/gssm/bg_teacher_hall.png, 640 x 150, shown 4x (level x = bg x * 4). Party ~52 px tall,
 feet at y 134, back wall meets the floor at y 112. Things in data/gssm_level.json line up with it:
-  blue doors 40, door 1 112, Godwin 216, door 3 320, Mrs. Bunn 424, stairs 532.
+  blue doors 40 (on the left end wall), door 1 112, Godwin 216, door 3 320, Mrs. Bunn 424, stairs 532.
 Also writes the unscaled full-res render to assets/gssm/source/teacher_hall_src.png (before quantize).
 Run from game4/:  python tools/build_teacher_hall.py
 """
@@ -112,7 +112,7 @@ def heap(c, x0, x1, peak_y, bottom, n, mats, seed_dirt=True):
         for x in range(int(x0), int(x1)):
             for y in range(max(0, int(top(x))), bottom):
                 d = noise(x, y, 5)
-                col = EARTH[int(d * len(EARTH)) % len(EARTH)] if d > 0.35 else (118, 114, 106)
+                col = EARTH[int(d * len(EARTH)) % len(EARTH)] if d > 0.72 else ((150, 148, 142) if d > 0.4 else (122, 120, 114))
                 c.px(x, y, _shade(col, 0.82 + 0.15 * d))
     mk = lambda x, y: x0 - 1 <= x <= x1 + 1 and y >= top(x) - 3 and y < bottom + 2
     pts = []
@@ -121,7 +121,7 @@ def heap(c, x0, x1, peak_y, bottom, n, mats, seed_dirt=True):
         pts.append((r.uniform(top(x), bottom), x))
     pts.sort()
     for y, x in pts:
-        slab(c, x, y, r.randint(7, 16), r.randint(3, 8), r.uniform(-0.7, 0.7), r.choice(mats),
+        slab(c, x, y, r.randint(9, 20), r.randint(4, 9), r.uniform(-0.7, 0.7), r.choice(mats),
              0.95 - 0.25 * max(0.0, (bottom - y) / 60), mk)
 
 
@@ -229,6 +229,73 @@ def stairs(c, light):
     c.rect(ST0 - 4, STT - 4, ST1 + 4, STT - 3, (70, 84, 140))
 
 
+# ------------------------------------------------------------------ the left end wall with the blue doors
+LX, VXL = 72.0, 150.0                 # the end wall's plane; the vanishing point the left end is seen from
+
+
+def left_end(c):
+    """The hall's left end wall, facing down the hall (its normal along x), in one-point perspective
+    like the right end. The decayed blue double doors back to the blue room are set in it: one leaf shut,
+    paint flaking, its window smashed; the other hanging open on a broken hinge, the blue room beyond."""
+    r = c.rnd
+    S0, S1 = 1.12, 1.78                                   # the doors' near/far edges in depth along the wall
+    SM = (S0 + S1) / 2
+    for x in range(0, int(LX) + 1):
+        s = (VXL - x) / (VXL - LX)
+        ytop, ybot = VY + (CEIL + 3 - VY) * s, VY + (FLOOR_Y - VY) * s
+        ytile = VY + (10 - VY) * s
+        for y in range(0, H):
+            py = VY + (y - VY) / s                         # height on the back-wall scale
+            if y < ytile:
+                col = _shade(TILE, 0.88)
+            elif y < ytop:
+                col = _shade((132, 156, 178), 0.9)
+            elif y >= ybot:
+                continue                                    # floor stays as drawn
+            elif y >= ybot - 4 * s:
+                col = NAVY
+            else:
+                col = _shade(BLUE_D, 0.93 + 0.07 * noise(x, y))
+                frame = (S0 - 0.05 <= s <= S1 + 0.05) and DT - 4 <= py
+                inside = S0 <= s <= S1 and py >= DT
+                if frame and not inside:
+                    col = (150, 154, 160)                   # steel frame
+                elif inside and s < SM:                     # the shut leaf
+                    col = (40, 70, 150) if noise(x, y, 9) > 0.12 else (120, 80, 56)
+                    if DT + 5 <= py <= DT + 22 and S0 + 0.05 <= s <= SM - 0.05:
+                        col = (36, 40, 48) if noise(x, y, 4) > 0.2 else (190, 200, 206)   # smashed window
+                    if DT + 30 <= py <= DT + 32:
+                        col = (190, 192, 196)               # push bar
+                    if s > SM - 0.025:
+                        col = (26, 46, 104)                 # the meeting edge
+                elif inside:                                # the open half: the blue room beyond
+                    col = (150, 176, 200)                   # the blue room's wall across the way
+                    if DT + 14 <= py <= DT + 40 and s < S1 - 0.12:
+                        col = (226, 228, 224)               # the end of its whiteboard
+                    if py > FLOOR_Y - 10:
+                        col = (32, 40, 86) if py < FLOOR_Y - 6 else (206, 204, 196)
+                    if py < DT + 4:
+                        col = (206, 206, 200)
+            c.px(x, y, col)
+    c.line(int(LX), CEIL + 3, int(LX), FLOOR_Y, (110, 132, 156))        # the corner
+    # the floor in front of the end wall: plain tile, a navy band along the end wall's foot
+    for x in range(0, int(LX) + 30):
+        s_ = (VXL - x) / (VXL - LX)
+        yb = VY + (FLOOR_Y - VY) * s_
+        for y in range(max(FLOOR_Y, int(yb)), H):
+            k = 0.88 + 0.12 * (y - FLOOR_Y) / (H - FLOOR_Y)
+            if x < LX or y < FLOOR_Y + 5 + (x - LX) * 0 :
+                pass
+            if x < LX:
+                c.px(x, y, _shade(FLOOR, k))
+    for y in range(FLOOR_Y, H):                              # the band along the end wall, in perspective
+        x_band = LX + 8 - (y - FLOOR_Y) * 0.55
+        c.rect(int(x_band), y, int(x_band) + 4, y + 1, NAVY)
+    for _ in range(90):                                     # grit at the sill
+        x, y = r.randint(0, int(LX) + 20), r.randint(FLOOR_Y + 14, H - 1)
+        c.rect(x, y, x + r.randint(1, 3), y + 1, r.choice([(150, 146, 136), (120, 116, 108), (110, 86, 60)]))
+
+
 # ------------------------------------------------------------------ the whole hall
 def build():
     c = Canvas(W, 61)
@@ -273,7 +340,7 @@ def build():
         c.rect(0, y, W, y + 1, (200, 202, 198))
     c.rect(0, FLOOR_Y + 5, W, FLOOR_Y + 9, NAVY)                      # the band along the wall
     c.rect(0, FLOOR_Y + 9, W, FLOOR_Y + 10, NAVY_D)
-    for sx in (60, 268, 476):                                          # crossing stripes, skewed into depth
+    for sx in (176, 372, 476):                                          # crossing stripes, skewed into depth
         for y in range(FLOOR_Y, H):
             k = (y - FLOOR_Y) * 0.34
             c.rect(sx - k, y, sx + 7 - k * 0.7, y + 1, NAVY)
@@ -281,26 +348,6 @@ def build():
         for x in range(30, W, 72):
             if r.random() < 0.6:
                 c.rect(x + (y % 5), y, x + 8 + (y % 5), y + 1, (238, 240, 238))
-    # the inside of the blue double doors, back to the blue room (left end)
-    D0, D1, DM = 14, 66, 40
-    c.rect(D0 - 3, DT - 3, D1 + 3, FLOOR_Y, (150, 154, 160))
-    c.rect(D0, DT, DM, FLOOR_Y, (40, 70, 150))
-    c.rect(D0, DT, D0 + 1, FLOOR_Y, (70, 100, 180))
-    c.rect(DM - 2, DT, DM, FLOOR_Y, (26, 46, 104))
-    c.rect(D0 + 4, DT + 5, DM - 5, DT + 22, (150, 154, 160))
-    c.rect(D0 + 5, DT + 6, DM - 6, DT + 21, (120, 140, 160))           # the blue room through the glass
-    c.line(D0 + 5, DT + 6, DM - 6, DT + 15, (200, 210, 214))
-    c.rect(D0 + 2, DT + 30, DM - 3, DT + 32, (190, 192, 196))
-    c.rect(DM, DT, D1, FLOOR_Y, (138, 164, 188))                       # open leaf: the blue room beyond
-    c.rect(DM, DT, D1, DT + 4, (206, 206, 200))
-    c.rect(DM, FLOOR_Y - 4, D1, FLOOR_Y, (32, 40, 86))
-    c.rect(DM + 8, DT + 14, D1, DT + 40, (226, 228, 224))             # the end of the whiteboard
-    for y in range(DT + 1, FLOOR_Y + 3):                               # the open leaf swung toward us
-        t = (y - DT) / (FLOOR_Y - DT)
-        c.rect(D1 - 6 - int(3 * t), y + int(2 * t), D1 - int(1 * t), y + 1 + int(2 * t), (34, 60, 130))
-    for _ in range(120):
-        x, y = r.randint(D0, DM - 2), r.randint(DT, FLOOR_Y - 1)
-        c.px(x, y, r.choice([(130, 120, 110), (120, 80, 56), (24, 40, 92), (96, 62, 40)]))
     # the four classroom doors
     for i, cx in enumerate(DOORS):
         x0, x1 = door_frame(c, cx)
@@ -336,7 +383,7 @@ def build():
         for x in range(155, 186):
             e = ((x - 170) / 15) ** 2 + ((y - 56) / (8 + (x - 155) * 0.08)) ** 2 + 0.25 * np.sin(x * 0.9 + y)
             if e < 1:
-                c.px(x, y, [(110, 170, 70), (150, 190, 80), (90, 140, 60), (196, 206, 90)][int(noise(x, y) * 4)])
+                c.px(x, y, [(70, 168, 40), (120, 190, 50), (50, 130, 40), (190, 210, 60)][int(noise(x, y) * 4)])
     c.rect(158, 66, 168, 69, (200, 200, 196))                          # the inset boxes in the corner
     c.rect(176, 66, 186, 69, (200, 200, 196))
     c.rect(151, 41, 189, 45, (60, 80, 150))
@@ -362,6 +409,7 @@ def build():
                 c.px(x, y, NAVY)
         c.px(x, int(ybot), (150, 152, 150))
     c.rect(int(EX), CEIL + 3, int(EX) + 1, FLOOR_Y, (186, 206, 222))   # the corner, lit edge
+    left_end(c)
     # damage: door 1 buried under the ceiling, door 3 crushed under a fallen beam
     x0, x1 = DOORS[0] - DW // 2 - 14, DOORS[0] + DW // 2 + 16
     for _ in range(60):                                                 # the hole above it, dark, with hanging grid
@@ -370,7 +418,7 @@ def build():
     for gx in range(x0 + 8, x1 - 6, 11):
         c.line(gx, 0, gx + r.randint(-4, 4), CEIL + 10, (150, 152, 152))
     c.line(x0 + 6, CEIL + 2, x0 + 20, CEIL + 16, (120, 120, 116))      # a hanging duct edge
-    heap(c, x0 - 14, x1 + 14, DT + 10, FLOOR_Y + 16, 90,
+    heap(c, x0 - 18, x1 + 18, DT + 24, FLOOR_Y + 16, 80,
          ["tile", "tile", "wall", "wall", "concrete", "concrete", "base", "floor", "wood"])
     x0, x1 = DOORS[2] - DW // 2 - 10, DOORS[2] + DW // 2 + 10
     c.line(x0 - 2, DT - 6, x1 + 2, DT + 2, NAVY_D)                      # the header bent down
@@ -400,7 +448,7 @@ def build():
     src = np.clip(c.img.astype(np.float32) * soft[..., None], 0, 255).astype(np.uint8)
     (OUT / "source").mkdir(exist_ok=True)
     Image.fromarray(src, "RGB").save(OUT / "source" / "teacher_hall_src.png")
-    c.save("bg_teacher_hall.png", soft, colors=128)
+    c.save("bg_teacher_hall.png", soft, colors=200)
     return c
 
 
