@@ -5,9 +5,9 @@ Martin (2026-12-24): "a classroom converted into a little inn and Mrs. Bunn is t
 grandma with cookies." Freestyled: she's papered the walls in a soft yellow floral, put up a wood chair rail,
 laid a big braided rug over the tile and strung fairy lights across the drop ceiling. Her teacher's desk is the
 front desk, with a lace runner, a plate of cookies, the cookie jar, a guest book, a brass bell and an oil lamp,
-and a board of room keys on the wall behind it. The whiteboard is her sign: BUNN'S INN in marker, with a bed and a
-cookie. The two "rooms" are cots with patchwork quilts on the right, each behind a bedsheet curtain on a rope.
-A bunny in a wire cage in the corner. A rocking chair with a knitting basket by the door, a window with gingham curtains on the right wall, a kettle.
+and a sampler and a clock on the wall behind it. The whiteboard is her sign: BUNN'S INN, 1 SILVER A NIGHT. One room (Martin): two cots with patchwork quilts on the right, and in the corner by the door a dog crate big
+enough for a person (the third guest sleeps in it: Martin's joke is that it's Sanjeev). A window with gingham
+curtains on the right wall.
 Warm and lived in: the cosiest room in the school, but still the school (cracks, a stain, dust).
 The way out is the door in the left wall, the same wooden door with the navy frame as in Godwin's.
 Also writes assets/gssm/bunn_desk_over.png: the desk alone, drawn over Mrs. Bunn (she stands behind it).
@@ -171,7 +171,9 @@ F3 = {"B": ["110", "101", "110", "101", "110"], "U": ["101", "101", "101", "101"
       "S": ["011", "100", "010", "001", "110"], "I": ["111", "010", "010", "010", "111"], "'": ["010", "010", "000", "000", "000"],
       "R": ["110", "101", "110", "101", "101"], "O": ["010", "101", "101", "101", "010"], "M": ["10001", "11011", "10101", "10001", "10001"],
       "C": ["011", "100", "100", "100", "011"], "K": ["101", "101", "110", "101", "101"], "E": ["111", "100", "110", "100", "111"],
-      "F": ["111", "100", "110", "100", "100"], "5": ["111", "100", "110", "001", "110"], " ": ["000"] * 5, "!": ["010", "010", "010", "000", "010"]}
+      "F": ["111", "100", "110", "100", "100"], "1": ["01", "11", "01", "01", "01"], "L": ["100", "100", "100", "100", "111"],
+      "V": ["101", "101", "101", "101", "010"], "A": ["010", "101", "111", "101", "101"], "G": ["011", "100", "101", "101", "011"],
+      "H": ["101", "101", "111", "101", "101"], "T": ["111", "010", "010", "010", "010"], "5": ["111", "100", "110", "001", "110"], " ": ["000"] * 5, "!": ["010", "010", "010", "000", "010"]}
 CHALK = (40, 60, 170)                  # marker: blue, black and red
 
 
@@ -193,34 +195,13 @@ def text_w(s):
 title = "BUNN'S INN"
 chalk_text(title, CM - text_w(title) // 2, CY0 + 3)
 line(CM - text_w(title) // 2, CY0 + 9, CM + text_w(title) // 2, CY0 + 9, (200, 50, 60))
-# a marker bed (a little four-poster with a pillow and zzz) and "ROOM 5", a chalk cookie and "COOKIES!"
-bx_, by_ = 99, 66
-line(bx_, by_ + 6, bx_ + 12, by_ + 6, CHALK); line(bx_, by_ + 2, bx_, by_ + 8, CHALK); line(bx_ + 12, by_ + 4, bx_ + 12, by_ + 8, CHALK)
-rect(bx_ + 1, by_ + 3, bx_ + 4, by_ + 5, CHALK); line(bx_ + 4, by_ + 4, bx_ + 11, by_ + 4, (110, 130, 200))
-px(bx_ + 6, by_ - 1, CHALK); px(bx_ + 8, by_ - 2, CHALK); px(bx_ + 10, by_ - 3, CHALK)
-chalk_text("ROOM 5", 116, 67, (36, 36, 40))
-for y in range(72, 79):                                               # the cookie, with chips
-    for x in range(96, 103):
-        if (x - 99) ** 2 + (y - 75) ** 2 <= 10:
-            px(x, y, (150, 100, 50) if (x - 99) ** 2 + (y - 75) ** 2 > 4 else (200, 150, 90))
-for (x, y) in ((98, 74), (100, 76), (99, 73)):
-    px(x, y, (60, 36, 20))
-chalk_text("COOKIES", 121, 74, (200, 50, 60))                      # (right of where her head comes up)
+# under it, in black: what a night costs (Martin: "1 silver a night")
+for ln_, yy_ in (("1 SILVER", 63), ("A NIGHT", 70)):
+    chalk_text(ln_, CM - text_w(ln_) // 2, yy_, (36, 36, 40))
 rect(CX0 + 2, CY1 + 1, CX1 - 2, CY1 + 3, (168, 170, 172))              # the marker tray: markers and an eraser
 for mx_, mc in ((CX0 + 8, (40, 60, 170)), (CX0 + 13, (200, 50, 60)), (CX0 + 18, (36, 36, 40))):
     rect(mx_, CY1, mx_ + 4, CY1 + 1, (236, 236, 236)); px(mx_, CY1, mc)
 rect(CX1 - 14, CY1, CX1 - 8, CY1 + 2, (44, 44, 46))
-
-# ------------------------------------------------------------------ the key board behind the desk: room keys on hooks, a couple out
-KB0, KB1 = 70, 90
-rect(KB0, 56, KB1, 74, (150, 100, 58)); rect(KB0, 56, KB1, 57, (176, 124, 76)); rect(KB0, 73, KB1, 74, (110, 72, 40))
-for r_, ky in enumerate((60, 67)):
-    for i, kx in enumerate(range(KB0 + 3, KB1 - 2, 5)):
-        px(kx, ky, (200, 200, 190))                                    # the hook
-        if (r_, i) in ((0, 1), (1, 3)):
-            continue                                                  # guests have those
-        px(kx, ky + 1, (214, 176, 80)); px(kx, ky + 2, (214, 176, 80)); px(kx - 1, ky + 3, (190, 150, 60)); px(kx + 1, ky + 3, (190, 150, 60))
-        px(kx, ky + 4, (240, 228, 200))                                # the paper number tag
 
 # ------------------------------------------------------------------ right of the sign: a cross-stitch heart sampler and a clock
 rect(166, 54, 184, 70, (140, 92, 54)); rect(167, 55, 183, 69, (240, 232, 214))
@@ -281,33 +262,8 @@ def cot(x0, x1, top, h, seed):
     rect(x0 + 8, top + h - 1, x1, top + h, (150, 110, 90))
 
 
-cot(160, 194, 101, 8, 3)                                              # room 1, against the back wall
-cot(200, 228, 106, 8, 8)                                              # room 2, along the right wall
-# a wire pet cage in the front-right corner (Martin: "one cage in the corner"): a bunny in it, of course
-GX0, GX1, GY0, GY1 = 198, 226, 116, 139
-rect(GX0, GY1 - 3, GX1, GY1, (60, 60, 66))                             # the plastic tray base
-rect(GX0 + 1, GY0 + 8, GX1 - 1, GY1 - 3, (92, 80, 70))                  # shadowy inside
-for (hx, hy) in ((GX0 + 4, GY1 - 5), (GX0 + 9, GY1 - 4), (GX1 - 6, GY1 - 5)):
-    line(hx, hy, hx + 4, hy - 1, (210, 190, 110))                       # hay
-rect(GX0 + 8, GY1 - 11, GX0 + 18, GY1 - 4, (236, 232, 224)); rect(GX0 + 16, GY1 - 14, GX0 + 21, GY1 - 8, (236, 232, 224))   # the bunny
-rect(GX0 + 17, GY1 - 19, GX0 + 18, GY1 - 14, (236, 232, 224)); rect(GX0 + 19, GY1 - 18, GX0 + 20, GY1 - 14, (226, 220, 212))  # ears
-px(GX0 + 19, GY1 - 12, (200, 60, 80)); px(GX0 + 8, GY1 - 8, (250, 250, 250))
-rect(GX1 - 8, GY1 - 6, GX1 - 4, GY1 - 3, (90, 150, 200))                 # water bowl
-for x in range(GX0, GX1 + 1, 3):
-    line(x, GY0 + 6, x, GY1 - 3, (176, 180, 186))                       # the wire bars
-for y in (GY0 + 6, GY0 + 14, GY1 - 4):
-    line(GX0, y, GX1, y, (176, 180, 186))
-line(GX0 + 2, GY0 + 3, GX1 + 2, GY0 + 3, (150, 154, 160)); line(GX0, GY0 + 6, GX0 + 2, GY0 + 3, (150, 154, 160)); line(GX1, GY0 + 6, GX1 + 2, GY0 + 3, (150, 154, 160))   # top
-line(GX0 + 12, GY0 + 3, GX0 + 16, GY0 + 1, (150, 154, 160)); line(GX0 + 16, GY0 + 1, GX0 + 20, GY0 + 3, (150, 154, 160))   # handle
-# the rope and the sheets hung on it: one pulled back at the front of room 1, one between the rooms
-line(152, 34, 228, 40, (150, 130, 100))
-for (c0, c1, ytop, ybot, col) in ((153, 159, 34, 112, (196, 214, 236)), (191, 199, 37, 124, (236, 210, 214))):
-    for x in range(c0, c1):
-        fold = 0.86 + 0.14 * ((x - c0) % 3 == 1)
-        rect(x, ytop + 1, x + 1, ybot, tuple(int(v * fold) for v in col))
-    for x in range(c0, c1, 2):
-        px(x, ytop, (220, 220, 220))                                   # clothes pegs
-rect(159, 34, 161, 40, (196, 214, 236))                               # a fold of it caught on the rope
+cot(160, 194, 101, 8, 3)                                              # bed 1, against the back wall
+cot(200, 228, 106, 8, 8)                                              # bed 2, along the right wall
 
 # ------------------------------------------------------------------ the braided rag rug over the tile, in the middle of the room
 for y in range(BY1 + 6, H):
@@ -320,27 +276,29 @@ for y in range(BY1 + 6, H):
                 col = tuple(int(v * 0.85) for v in col)
             img[y, x] = col
 
-# ------------------------------------------------------------------ the rocking chair by the door, her knitting basket
-RC = 52
-line(RC - 6, 124, RC + 8, 124, (110, 70, 40)); line(RC - 7, 123, RC - 6, 124, (110, 70, 40)); line(RC + 8, 124, RC + 9, 123, (110, 70, 40))   # runner
-line(RC - 4, 124, RC - 4, 112, (140, 92, 54)); line(RC + 6, 124, RC + 6, 113, (140, 92, 54))
-rect(RC - 5, 111, RC + 7, 113, (160, 108, 64))                        # seat
-rect(RC - 4, 108, RC + 4, 111, (200, 90, 90))                          # a cushion
-for sx in (RC - 4, RC - 1, RC + 2):
-    line(sx, 111, sx - 2, 96, (140, 92, 54))                           # the spindle back, leaning
-line(RC - 6, 96, RC + 1, 96, (160, 108, 64))
-rect(RC - 3, 100, RC + 1, 106, (120, 170, 210))                        # a shawl over the back
-rect(RC + 10, 119, RC + 17, 125, (176, 136, 80)); line(RC + 10, 121, RC + 17, 121, (140, 100, 56))   # basket
-for (yx, yy, yc) in ((RC + 12, 118, (200, 60, 70)), (RC + 15, 118, (90, 130, 200))):
-    rect(yx - 1, yy - 1, yx + 2, yy + 1, yc)
-line(RC + 13, 116, RC + 16, 112, (210, 210, 210))                       # a knitting needle
-
-# ------------------------------------------------------------------ the little table by the desk: a kettle on a hot plate, teacups
-rect(68, 104, 82, 106, (150, 100, 60)); rect(69, 106, 70, 118, (120, 76, 44)); rect(80, 106, 81, 118, (120, 76, 44))
-rect(70, 102, 76, 104, (40, 40, 44))                                   # hot plate
-rect(71, 96, 76, 102, (190, 196, 204)); rect(72, 95, 75, 96, (160, 166, 174)); line(76, 98, 78, 97, (160, 166, 174))   # kettle
-px(70, 98, (160, 166, 174)); px(73, 94, (40, 40, 44))
-rect(78, 102, 81, 104, (246, 246, 240)); px(81, 103, (246, 246, 240))   # a cup
+# ------------------------------------------------------------------ the cage: a dog crate big enough for a person, in the corner by the
+# door (Martin: "it should be human sized. the joke will be that sanjeev has to sleep in the cage"), a pillow,
+# a blanket and a dog bowl in it, its door hanging open
+GX0, GX1, GY0, GY1 = 52, 84, 80, 124
+rect(GX0, GY1 - 2, GX1, GY1, (60, 60, 66))                             # the tray it stands in
+rect(GX0 + 1, GY0 + 1, GX1, GY1 - 2, (64, 52, 42))                     # dark inside
+rect(GX0 + 3, GY1 - 8, GX0 + 12, GY1 - 4, (246, 246, 240)); rect(GX0 + 3, GY1 - 4, GX0 + 12, GY1 - 3, (200, 200, 196))   # pillow
+rect(GX0 + 10, GY1 - 6, GX1 - 2, GY1 - 2, (110, 140, 190))              # a rumpled blanket
+for bx in range(GX0 + 12, GX1 - 2, 4):
+    px(bx, GY1 - 5, (80, 104, 150))
+rect(GX1 - 9, GY1 - 4, GX1 - 4, GY1 - 2, (200, 60, 60)); rect(GX1 - 8, GY1 - 4, GX1 - 5, GY1 - 3, (130, 40, 40))   # the dog bowl
+for x in range(GX0, GX1 + 1, 3):
+    line(x, GY0, x, GY1 - 2, (200, 204, 210))                          # the bars
+for y in (GY0 + 14, GY0 + 28):
+    line(GX0, y, GX1, y, (200, 204, 210))
+line(GX0, GY0, GX1, GY0, (196, 200, 206)); line(GX0, GY1 - 2, GX1, GY1 - 2, (196, 200, 206))
+line(GX0, GY0, GX0, GY1 - 2, (196, 200, 206)); line(GX1, GY0, GX1, GY1 - 2, (196, 200, 206))
+DX0, DX1 = GX0 + 8, GX1 - 8                                             # its door, in the front: a heavier frame and a latch
+for x in (DX0, DX0 + 1, DX1 - 1, DX1):
+    line(x, GY0 + 4, x, GY1 - 4, (236, 238, 242))
+line(DX0, GY0 + 4, DX1, GY0 + 4, (236, 238, 242)); line(DX0, GY1 - 4, DX1, GY1 - 4, (236, 238, 242))
+rect(DX1 - 3, GY0 + 18, DX1 + 2, GY0 + 22, (214, 176, 80))
+line(GX0 + 14, GY0 - 2, GX0 + 18, GY0 - 4, (150, 154, 160)); line(GX0 + 18, GY0 - 4, GX0 + 22, GY0 - 2, (150, 154, 160))   # carry handle
 
 # ------------------------------------------------------------------ the front desk: her teacher's desk, a lace runner, everything on it
 _pre_desk = img.copy()
@@ -405,7 +363,7 @@ line(60, 140, 70, 134, (150, 150, 146)); line(70, 134, 74, 136, (150, 150, 146))
 out = np.clip(img, 0, 255).astype(np.uint8)
 q = np.array(Image.fromarray(out, "RGB").quantize(colors=112, method=Image.Quantize.MEDIANCUT,
                                                   dither=Image.Dither.NONE).convert("RGB"))
-for x0_, y0_, x1_, y1_ in ((84, 82, 142, 126), (CX0 - 2, CY0 - 2, CX1 + 3, CY1 + 3), (64, 92, 84, 120)):   # keep their own colours
+for x0_, y0_, x1_, y1_ in ((84, 82, 142, 126), (CX0 - 2, CY0 - 2, CX1 + 3, CY1 + 3), (50, 76, 92, 126)):   # keep their own colours
     q[y0_:y1_, x0_:x1_] = out[y0_:y1_, x0_:x1_]
 for (x, y, c) in BULBS:
     q[y, x] = c
