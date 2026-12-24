@@ -147,7 +147,7 @@ const LINES := {
 		["sanjeev", "What is this?"],
 		["sanjeev", "Why are we here?"],
 		["sanjeev", "Oh god, Vishnu…"],
-		["ben", "His body had started metabolizing himself long before that injury."],
+		["ben", "His body had started metabolizing itself long before that injury."],
 		["ben", "If someone wanted to kill him, they wouldn’t have had to go this far."],
 		["ben", "Whoever did this, they bashed in his face to rub salt in the wound."],
 		["ben", "I would say it was to send a message- but there’s no one else here."],
