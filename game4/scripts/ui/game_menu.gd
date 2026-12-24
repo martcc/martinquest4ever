@@ -3,12 +3,13 @@ extends CanvasLayer
 ## scene), in the NIGHT SHIFT look (menu option A). There's no XP: levels come from story moments.
 ## - PARTY: four rows (an empty one shows where the fourth member goes), each with portrait, level,
 ##   HP / STA / MANA and a small stat shape; a pulsing note when they have points to spend.
-##   U opens their page: the big stat shape with icons at the tips (W/S walks around it, the picked
-##   stat is spelled out underneath) and their moves. With points to spend, D puts a point in the
-##   picked stat, A takes it back out; the shape outlines where it's going in gold. U confirms.
+##   E opens their page: the big stat shape with icons at the tips (W/S walks around it, the picked
+##   stat is spelled out underneath) and their moves. With points to spend, A/D walks the stats,
+##   W puts a point in the picked stat, S takes it back out; the shape outlines where it's going in
+##   gold. E confirms.
 ## - ITEMS: what's in the bag; the picked one big, with what it does and how many you have.
 ## Down the right: the tabs, silver and arrows, where you are and the keys.
-## A/D switches tabs, W/S moves, U opens, I/Esc/TAB goes back or closes.
+## A/D switches tabs, W/S moves, E opens, Q/Esc/TAB goes back or closes.
 
 signal closed
 ## Coach's walkthrough (sac_story.gd) listens to these.
@@ -161,13 +162,13 @@ func _place() -> String:
 func _keys() -> Array:
 	if _page != "":
 		if RPG.points_of(_page) > 0 and _upgrade_on:
-			return ["W/S  STAT", "D  ADD   A  REMOVE", "E  LEVEL UP"] + ([] if tutorial else ["Q  BACK OUT"])
+			return ["A/D  STAT", "W  ADD   S  REMOVE", "E  LEVEL UP"] + ([] if tutorial else ["Q  BACK OUT"])
 		if RPG.points_of(_page) > 0:
 			return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "E  UPGRADE"] + ([] if tutorial else ["Q  BACK"])
-		return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "I  BACK"]
+		return ["W/S  " + ("MOVE" if _on_moves else "STAT"), "A/D  STATS / MOVES", "Q  BACK"]
 	if _tab == 0:
 		return ["W/S  MOVE", "E  OPEN", "A/D  TAB", "Q / TAB  CLOSE"]
-	return ["W/S  MOVE", "A/D  TAB", "I / TAB  CLOSE"]
+	return ["W/S  MOVE", "A/D  TAB", "Q / TAB  CLOSE"]
 
 
 ## A gauge that turns its labels white on the selection bar.
@@ -475,7 +476,7 @@ func _draw_levelup(id: String, left: int) -> void:
 	UI.text(ci, T, r.position.x + 20, y, "WHAT CHANGES", T["small_fs"], T["dim"])
 	y += 28
 	if _pending.is_empty():
-		UI.para(ci, T, r.position.x + 20, y, "Nothing yet. Pick a stat with W/S and press D to put a point in.", r.size.x - 40, T["small_fs"], T["text"], 22)
+		UI.para(ci, T, r.position.x + 20, y, "Nothing yet. Pick a stat with A/D and press W to put a point in.", r.size.x - 40, T["small_fs"], T["text"], 22)
 	for k: String in RPG.STATS:
 		var a := int(_pending.get(k, 0))
 		if a <= 0:
@@ -567,14 +568,20 @@ func _process(_delta: float) -> void:
 	_cv.queue_redraw()
 	if tutorial and allow.is_empty():
 		return
+	# spending points: W/S add and remove, A/D walk the stats
+	var spending := _page != "" and _upgrade_on and RPG.points_of(_page) > 0
 	if _just(&"move_up") or _just(&"ui_up"):
-		_move(-1)
+		if spending: _spend(1)
+		else: _move(-1)
 	elif _just(&"crouch") or _just(&"ui_down"):
-		_move(1)
+		if spending: _spend(-1)
+		else: _move(1)
 	elif _just(&"move_left") or _just(&"ui_left"):
-		_side(-1)
+		if spending: _move(-1)
+		else: _side(-1)
 	elif _just(&"move_right") or _just(&"ui_right"):
-		_side(1)
+		if spending: _move(1)
+		else: _side(1)
 	elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
 		_ok()
 	elif _just(&"back") or _just(&"ui_cancel"):
@@ -607,29 +614,33 @@ func _move(d: int) -> void:
 
 func _side(d: int) -> void:
 	if _page != "":
-		if RPG.points_of(_page) <= 0 or not _upgrade_on:
-			if not tutorial:
-				_on_moves = not _on_moves
-				Game.play_select()
-				_redraw()
-			return
-		var k: String = RPG.STATS[_stat_index]
-		var used := 0
-		for s in _pending:
-			used += int(_pending[s])
-		if d > 0 and used < RPG.points_of(_page) and RPG.stat(_page, k) + int(_pending.get(k, 0)) < RPG.MAX_POINTS and not RPG.locked(_page, k):
-			_pending[k] = int(_pending.get(k, 0)) + 1
-		elif d < 0 and int(_pending.get(k, 0)) > 0:
-			_pending[k] = int(_pending[k]) - 1
-			if _pending[k] == 0:
-				_pending.erase(k)
-		Game.play_select()
-		_redraw()
+		if not tutorial:
+			_on_moves = not _on_moves
+			Game.play_select()
+			_redraw()
 		return
 	if tutorial:
 		return
 	_tab = wrapi(_tab + d, 0, 2)
 	_index = 0
+	Game.play_select()
+	_redraw()
+
+
+## W puts a point in the picked stat, S takes one back out.
+func _spend(d: int) -> void:
+	if tutorial and not ("spend" in allow):
+		return
+	var k: String = RPG.STATS[_stat_index]
+	var used := 0
+	for s in _pending:
+		used += int(_pending[s])
+	if d > 0 and used < RPG.points_of(_page) and RPG.stat(_page, k) + int(_pending.get(k, 0)) < RPG.MAX_POINTS and not RPG.locked(_page, k):
+		_pending[k] = int(_pending.get(k, 0)) + 1
+	elif d < 0 and int(_pending.get(k, 0)) > 0:
+		_pending[k] = int(_pending[k]) - 1
+		if _pending[k] == 0:
+			_pending.erase(k)
 	Game.play_select()
 	_redraw()
 
