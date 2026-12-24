@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H = 448, 150
+W, H = 500, 150                                                        # wide enough that the two dorm sides mirror each other
 CEIL, FLOOR_Y = 16, 112
 rnd = random.Random(20)
 nrng = np.random.default_rng(20)
@@ -83,7 +83,7 @@ GLASS = (226, 234, 232)
 # (fg_rotunda.png) in front of the party, so they walk behind it.
 BOYS0, BOYS1 = 16, 173                                # runs right up to the back hallway's cage
 MID0, MID1 = 170, 330
-GIRLS0, GIRLS1 = 327, 432
+GIRLS0, GIRLS1 = 327, 484
 MIDC = (MID0 + MID1) // 2
 
 # ------------------------------------------------------------------ ceiling: white panels, a raised coffer over the middle
@@ -400,10 +400,10 @@ rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 17, (24, 128, 140))
 rect(MIDC - 30, CEIL + 6, MIDC + 30, CEIL + 7, (60, 170, 180))
 line(MIDC - 26, 4, MIDC - 26, CEIL + 6, (70, 70, 74))
 line(MIDC + 26, 4, MIDC + 26, CEIL + 6, (70, 70, 74))
-elevator_window(GIRLS0, GIRLS1, -1)                                    # the girls' side
-pilaster(438, 10)
-rect(368, CEIL + 4, 376, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
-px(372, CEIL + 7, (30, 30, 34)); px(372, CEIL + 6, (30, 30, 34)); px(373, CEIL + 8, (30, 30, 34))
+img[:, GIRLS0:GIRLS1] = img[:, BOYS0:BOYS1][:, ::-1]                   # the girls' side: the boys' side mirrored
+pilaster(490, 6)
+rect(404, CEIL + 4, 412, CEIL + 12, (230, 230, 226))                   # the clock, on the royal blue
+px(408, CEIL + 7, (30, 30, 34)); px(408, CEIL + 6, (30, 30, 34)); px(409, CEIL + 8, (30, 30, 34))
 
 # ------------------------------------------------------------------ floor: glossy white tile, grey bands, the navy mat
 TILE = np.array([214, 214, 210])

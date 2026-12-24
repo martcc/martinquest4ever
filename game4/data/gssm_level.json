@@ -114,7 +114,7 @@
 			]
 		},
 		"rotunda": {
-			"name": "MAIN OFFICE", "width": 1792, "map": [0.5, 0.2],
+			"name": "MAIN OFFICE", "width": 2000, "map": [0.5, 0.2],
 			"things": [
 				{"id": "west_door", "kind": "door", "x": 140, "edge": "left", "title": "VISHNU HALLWAY", "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
 				{"id": "pile", "kind": "inspect", "x": 416, "label": "ANOTHER PILE",
@@ -124,7 +124,7 @@
 						"fail": [["player", "Just bodies. I don't want to dig through that."]]}},
 				{"id": "front_doors", "kind": "blocked", "x": 1000, "label": "FRONT DOORS",
 					"lines": [["player", "The courtyard doors. The pile outside is holding them shut."]]},
-				{"id": "east_door", "kind": "door", "x": 1700, "edge": "right", "title": "EAST HALL", "label": "EAST HALL", "to": "east_hall:rotunda_door"}
+				{"id": "east_door", "kind": "door", "x": 1900, "edge": "right", "title": "EAST HALL", "label": "EAST HALL", "to": "east_hall:rotunda_door"}
 			]
 		},
 		"east_hall": {
