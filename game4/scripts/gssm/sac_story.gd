@@ -9,6 +9,7 @@ extends Node
 ##   whiteboard    the cat cafe menu close-up
 ##   office_door   locked until you have Coach O'Connor's key
 ##   papers_a/b    the diary pages on either side of the door
+##   vishnu_body   Vishnu's corpse in the hallway: his close-up, the whine, the sting the first time
 ## "player" in a line is whoever you play; in the tunnel and the office that's whoever went in.
 ## Whoever went in is remembered as the flag "gym/tunnel_<id>".
 
@@ -83,6 +84,7 @@ const LINES := {
 	"office_enter_joseph": [["joseph", "Bro… what happened to the school?", "joseph_old"]],
 	"office_enter": [["player", "This seems to be the only place this tunnel leads. I guess the stairs to the SAC (under which Katherine Feng gave Adam head) aren’t an option."]],
 	"door_locked": [["player", "I need a key to open this? I don’t remember Dr. Parshall having a lock on this door?"]],
+	"vishnu_body": [["player", "Vishnu is in here. Dead too."]],   # PLACEHOLDER: Martin to write
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
 		["player", "There are loose pages all over from some sort of diary?"],
@@ -111,6 +113,9 @@ const PAGES_B := [
 ]
 
 const WHITEBOARD := preload("res://assets/gssm/closeup_whiteboard.png")
+const VISHNU_CLOSEUP := preload("res://assets/gssm/closeup_vishnu.png")
+## High suspense whine under the Vishnu close-up (same as under Dr. Sris).
+const UNEASY := preload("res://assets/sfx/uneasy.wav")
 const RUMBLE := preload("res://assets/sfx/rumble.wav")
 const JOURNAL := preload("res://scripts/ui/journal.gd")
 
@@ -160,6 +165,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["office_enter"])
 		"whiteboard":
 			await _closeup(WHITEBOARD, LINES["whiteboard"])
+		"vishnu_body":
+			await _vishnu_body()
 		"office_door":
 			await _office_door()
 		"papers_a":
@@ -1259,6 +1266,29 @@ func _office_door() -> void:
 		level._refresh_bag()
 		return
 	await level.say_lines(LINES["door_locked"])
+
+
+## Vishnu, slumped against the hallway wall just before the caf: he never got out. His close-up
+## cuts in like Dr. Sris's, with the whine under it and the sting the first time.
+func _vishnu_body() -> void:
+	var first := not RPG.has_flag("west_hall/vishnu_seen")
+	RPG.set_flag("west_hall/vishnu_seen")
+	var whine := AudioStreamPlayer.new()
+	whine.stream = UNEASY
+	whine.volume_db = -6.0
+	add_child(whine)
+	whine.play()
+	if first:
+		var boom := AudioStreamPlayer.new()
+		boom.stream = REVEAL
+		boom.volume_db = -2.0
+		add_child(boom)
+		get_tree().create_timer(0.9).timeout.connect(boom.play)
+		boom.finished.connect(boom.queue_free)
+	await _closeup(VISHNU_CLOSEUP, LINES["vishnu_body"])
+	var fade := create_tween()
+	fade.tween_property(whine, "volume_db", -60.0, 0.4)
+	fade.tween_callback(whine.queue_free)
 
 
 ## A picture cuts in over everything (like the Dr. Sris close-up), the lines play over it, cut back.
