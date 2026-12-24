@@ -1995,18 +1995,23 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		cn.position = Vector2(COACH_CORNER[0], COACH_CORNER[1])
 		cn.scale = Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * COACH_CORNER[2] / ENEMY_TO_PARTY
 		cn.play(&"idle")
-	# the door rattles: short hard shakes, three quick bursts (about a second in all)
+	# the door rattles: five bursts that build, each one longer and harder, the pauses between them
+	# getting shorter (about four seconds in all), until it gives
 	var sfx := AudioStreamPlayer.new()
 	add_child(sfx)
 	var home := chain.position
 	var lock_home := lock.position if lock else Vector2.ZERO
-	for burst in 3:
+	var shakes := [6, 6, 8, 10, 14]
+	var gaps := [0.55, 0.45, 0.35, 0.25, 0.15]
+	var force := [0.6, 0.8, 1.0, 1.2, 1.5]
+	for burst in shakes.size():
 		# three different takes of the doors slamming against the chain
-		sfx.stream = load("res://assets/sfx/chain_rattle%s.wav" % ["", "_2", "_3"][burst])
+		sfx.stream = load("res://assets/sfx/chain_rattle%s.wav" % ["", "_2", "_3", "_2", ""][burst])
 		sfx.pitch_scale = randf_range(0.94, 1.04)
+		sfx.volume_db = linear_to_db(clampf(float(force[burst]), 0.6, 1.0))
 		sfx.play()
-		for i in 5:
-			var jig := Vector2(randf_range(-5, 5), randf_range(-2, 2))
+		for i in int(shakes[burst]):
+			var jig := Vector2(randf_range(-5, 5), randf_range(-2, 2)) * float(force[burst])
 			chain.position = home + jig
 			if lock:
 				lock.position = lock_home + jig * 1.4
@@ -2014,28 +2019,31 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		chain.position = home
 		if lock:
 			lock.position = lock_home
-		await _wait(0.12)
+		await _wait(float(gaps[burst]))
+	sfx.volume_db = 0.0
 	# it bursts open: the chain flies off, the doorway is dark
 	sfx.stream = load("res://assets/sfx/door_bust.wav")
 	sfx.pitch_scale = 1.0
 	sfx.play()
 	hole.visible = true
 	var fly := create_tween().set_parallel()
-	fly.tween_property(chain, "position", home + Vector2(30, 90), 0.35)
-	fly.tween_property(chain, "rotation", 0.6, 0.35)
-	fly.tween_property(chain, "modulate:a", 0.0, 0.35)
+	fly.tween_property(chain, "position", home + Vector2(30, 90), 0.6)
+	fly.tween_property(chain, "rotation", 0.6, 0.6)
+	fly.tween_property(chain, "modulate:a", 0.0, 0.6).set_delay(0.15)
 	if lock:
 		# the padlock snaps off and drops to the floor with the chain
-		fly.tween_property(lock, "position", lock_home + Vector2(-20, 150), 0.35).set_ease(Tween.EASE_IN)
-		fly.tween_property(lock, "rotation", -1.2, 0.35)
-		fly.tween_property(lock, "modulate:a", 0.0, 0.35)
+		fly.tween_property(lock, "position", lock_home + Vector2(-20, 150), 0.6).set_ease(Tween.EASE_IN)
+		fly.tween_property(lock, "rotation", -1.2, 0.6)
+		fly.tween_property(lock, "modulate:a", 0.0, 0.6).set_delay(0.15)
 	await _rumble()
+	if fly.is_running():
+		await fly.finished
 	chain.queue_free()
 	parts["chain"] = null
 	if lock:
 		lock.queue_free()
 		parts["lock"] = null
-	await _wait(0.3)
+	await _wait(0.6)
 	# Anne Hacket, still herself, walks out of the dark and down onto the floor, fading in
 	var art: Dictionary = ENEMY_ART[id]
 	var t := _enemy_sprite(art)
