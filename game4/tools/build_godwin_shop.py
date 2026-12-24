@@ -199,7 +199,8 @@ rect(CB1 - 3, CBT + 8, CB1 - 1, CBB, (176, 140, 80)); rect(CB1 - 3, CBT + 8, CB1
 # ------------------------------------------------------------------ the sticker, giant (Martin): "I <3 Physics!" above the whiteboards
 # In the photo it's a little white sticker: a black "I", a red heart, "Physics!" in bold blue italic.
 # Here it's blown up into a banner-sized sticker right over the boards, peeling a little at one corner.
-ST0, ST1, STT, STB = 74, 182, 46, 62
+STW = 84
+ST0, ST1, STT, STB = VX - STW // 2, VX + STW // 2, 46, 62          # centred on the back wall
 rect(ST0 + 1, STT + 1, ST1 + 1, STB + 1, (150, 146, 132))              # its shadow on the wall
 rect(ST0, STT, ST1, STB, (250, 250, 248))
 for x, y in ((ST0, STT), (ST1 - 1, STT), (ST0, STB - 1), (ST1 - 1, STB - 1)):
@@ -227,34 +228,78 @@ def glyph(rows, x0, y0, col, slant=0.0):
 
 
 TY = STT + 3
-glyph(GLYPH["I"], ST0 + 5, TY, (20, 20, 24))
-glyph(HEART, ST0 + 11, TY, (214, 28, 44))
-px(ST0 + 13, TY + 1, (250, 150, 160)); px(ST0 + 12, TY + 2, (250, 150, 160))
-x = ST0 + 26
-for ch in "Physics!":
+WORD = "Physics!"
+gap = lambda ch: 2 if ch in "Pi!" else 1
+word_w = sum(len(GLYPH[c][0]) + gap(c) for c in WORD) - gap(WORD[-1]) + 3
+total = 6 + 3 + 11 + 4 + word_w
+x = VX - total // 2                                                    # the whole line centred on the sticker
+glyph(GLYPH["I"], x, TY, (20, 20, 24))
+x += 6 + 3
+glyph(HEART, x, TY, (214, 28, 44))
+px(x + 2, TY + 1, (250, 150, 160)); px(x + 1, TY + 2, (250, 150, 160))
+x += 11 + 4
+for ch in WORD:
     g = GLYPH[ch]
     glyph(g, x, TY, (24, 64, 170), slant=0.3)
-    glyph(g, x + 1, TY, (24, 64, 170), slant=0.3) if ch in "P!" else None
-    x += len(g[0]) + (2 if ch in "Pi!" else 1)
+    x += len(g[0]) + gap(ch)
 # the corner peeling off
 rect(ST1 - 4, STB - 3, ST1, STB, (178, 176, 160)); px(ST1 - 4, STB - 3, (250, 250, 248)); px(ST1 - 3, STB - 2, (236, 236, 230))
 
-# ------------------------------------------------------------------ space posters on the side walls (the photo's NASA / telescope posters), pictures only
-def side_poster(xa, xb, ya, yb, seed):
-    prnd = random.Random(seed)
-    side_quad(xa, xb, ya, yb, (24, 20, 34))
-    for x in range(xa, xb):
-        for y in range(int(wy(x, ya)) + 1, int(wy(x, yb)) - 1):
-            r_ = prnd.random()
-            if r_ < 0.06:
-                px(x, y, (230, 226, 240))
-            elif r_ < 0.2:
-                px(x, y, prnd.choice([(120, 60, 90), (60, 90, 120), (150, 110, 60)]))
-        px(x, int(wy(x, ya)), (190, 186, 176)); px(x, int(wy(x, yb)) - 1, (190, 186, 176))
+# ------------------------------------------------------------------ the posters from the photo, pictures only: two on the back wall
+# either side of the sticker, the Eagle Nebula on the right side wall
+def frame_poster(x0, y0, x1, y1):
+    rect(x0 + 1, y0 + 1, x1 + 1, y1 + 1, (160, 154, 136))              # shadow
+    rect(x0, y0, x1, y1, (18, 16, 26))
+    for cx, cy in ((x0, y0), (x1 - 1, y0), (x0, y1 - 1), (x1 - 1, y1 - 1)):
+        px(cx, cy, (200, 200, 204))                                     # pins
 
 
-side_poster(198, 214, 50, 74, 3)        # right wall: the nebula
-side_poster(216, 226, 52, 74, 4)        # and the telescope one, past it
+# the James Webb telescope: gold hexagon mirror segments over a dark red-grey nebula, the silver sunshield below
+JW = (64, 47, 84, 63)
+frame_poster(*JW)
+prnd = random.Random(11)
+for x in range(JW[0] + 1, JW[2] - 1):
+    for y in range(JW[1] + 1, JW[3] - 1):
+        r_ = prnd.random()
+        px(x, y, (70, 34, 40) if r_ < 0.3 else ((40, 30, 44) if r_ < 0.8 else (110, 70, 70)))
+for cx, cy in ((70, 52), (73, 50), (76, 52), (70, 55), (73, 54), (76, 55), (73, 57)):   # the gold hexes
+    rect(cx - 1, cy - 1, cx + 2, cy + 1, (212, 170, 70)); px(cx, cy - 1, (250, 220, 130))
+for i in range(6):                                                    # the sunshield layers
+    line(66 + i, 61 - i // 2, 82, 58 + i // 3, (150 + i * 12, 150 + i * 12, 160 + i * 10))
+rect(76, 48, 83, 49, (230, 230, 236)); rect(78, 50, 83, 51, (180, 180, 190))   # the title bar, a white smear of type
+# the Nobel owl: "the two faces of light", a dark poster with an owl's two big orange eyes in the middle
+OW = (172, 47, 193, 64)
+frame_poster(*OW)
+for x in range(OW[0] + 1, OW[2] - 1):
+    for y in range(OW[1] + 1, OW[3] - 1):
+        px(x, y, (36, 34, 44) if (x + y) % 5 else (52, 48, 58))
+for ex in (179, 185):
+    rect(ex, 54, ex + 3, 57, (232, 140, 30)); px(ex + 1, 55, (20, 14, 10)); px(ex + 1, 54, (255, 220, 120))
+line(178, 52, 181, 53, (80, 70, 60)); line(188, 52, 185, 53, (80, 70, 60))    # brows
+for y in (49, 50):
+    rect(174, y, 191, y + 1, (180, 168, 140) if y == 49 else (120, 110, 96))  # its serif title
+for x in range(174, 192, 2):
+    px(x, 60, (150, 150, 150)); px(x, 62, (120, 120, 120))            # columns of tiny print
+rect(174, 59, 177, 63, (200, 180, 160)); rect(187, 59, 190, 63, (200, 180, 160))   # the laureates' photos
+# the Eagle Nebula, on the right side wall: green-teal sky, the brown pillars, stars
+NX0, NX1 = 199, 222
+side_quad(NX0, NX1, 48, 76, (18, 22, 30))
+for x in range(NX0 + 1, NX1 - 1):
+    y0n, y1n = int(wy(x, 48)) + 1, int(wy(x, 76)) - 1
+    for y in range(y0n, y1n):
+        t = (y - y0n) / max(1, y1n - y0n)
+        r_ = prnd.random()
+        col = (40 + 30 * t, 90 - 20 * t, 90 - 10 * t) if r_ < 0.7 else (70, 110, 100)
+        px(x, y, tuple(int(c) for c in col))
+    for pc, w_ in ((NX0 + 6, 3), (NX0 + 12, 2), (NX0 + 17, 2)):         # the pillars, rising from the bottom
+        if pc <= x < pc + w_:
+            top = y0n + (y1n - y0n) * (0.35 if pc == NX0 + 6 else 0.55)
+            rect(x, top, x + 1, y1n, (120, 76, 50)); px(x, top, (220, 180, 120))
+    if prnd.random() < 0.5:
+        px(x, prnd.randint(y0n, y1n - 1), (240, 240, 250))
+    px(x, y0n - 1, (196, 190, 176)); px(x, y1n, (196, 190, 176))
+for x in range(NX0 + 1, NX0 + 9):                                       # "EARTH" in big white letters, a smear
+    rect(x, int(wy(x, 70)), x + 1, int(wy(x, 73)), (220, 220, 214) if x % 2 else (140, 150, 150))
 
 # ------------------------------------------------------------------ the door: the way back to the hallway, in the left wall, ajar
 DA, DB_, DTOP = 30, 47, 50
@@ -281,7 +326,7 @@ L1 = shelf_unit(62, 90, 94, 120)
 L2 = shelf_unit(168, 196, 94, 120)
 srnd = random.Random(19)
 # left unit: jars, potion bottles, a stack of power cells
-for x in range(66, 88, 4):                                             # top shelf: lab bottles of red potion
+for x in range(79, 88, 4):                                             # top shelf: lab bottles of red potion
     rect(x, L1[0] - 6, x + 3, L1[0], (186, 60, 66)); rect(x + 1, L1[0] - 8, x + 2, L1[0] - 6, (200, 200, 196))
     px(x, L1[0] - 5, (236, 160, 160))
 for x in range(66, 88, 5):                                             # middle shelf: big medium potions
@@ -296,9 +341,28 @@ for x in range(170, 192, 4):
     rect(x, L2[0] - 6, x + 3, L2[0] - 5, (90, 90, 96))
 for x in range(170, 192, 2):                                           # old textbooks
     rect(x, L2[1] - srnd.randint(6, 8), x + 2, L2[1], srnd.choice([(150, 50, 50), (50, 80, 140), (60, 120, 70), (190, 160, 70)]))
-rect(170, L2[2] - 6, 180, L2[2], (170, 160, 140)); rect(182, L2[2] - 4, 192, L2[2], (100, 120, 140))   # boxes
+rect(170, L2[2] - 6, 178, L2[2], (110, 116, 120))                  # a bucket of arrows
+for ax in range(171, 178, 2):
+    line(ax, L2[2] - 6, ax + 1, L2[2] - 13, (180, 150, 100)); px(ax + 1, L2[2] - 14, (210, 210, 210))
+rect(182, L2[2] - 4, 192, L2[2], (100, 120, 140))   # a box
 
-# ------------------------------------------------------------------ the student desks, shoved into a heap against the left wall
+# price tags hanging off every shelf (Martin: it has to read as a shop): a white tag with a silver coin on it
+for (x0_, x1_, levels) in ((62, 90, L1), (168, 196, L2)):
+    for yy in levels[1:]:
+        for tx in range(x0_ + 3, x1_ - 3, 7):
+            rect(tx, yy + 3, tx + 4, yy + 6, (240, 238, 226)); px(tx + 1, yy + 4, (196, 200, 206)); px(tx + 2, yy + 4, (160, 166, 172))
+            px(tx + 2, yy + 2, (90, 90, 90))
+# a plasma globe on the left unit's top (it still glows: it's on a battery now)
+for y in range(L1[0] - 14, L1[0] - 3):
+    for x in range(66, 78):
+        d2 = (x - 71.5) ** 2 + (y - (L1[0] - 9)) ** 2
+        if d2 <= 30:
+            px(x, y, (60, 30, 90) if d2 > 20 else (90, 50, 130))
+for i in range(5):
+    line(71, L1[0] - 9, 71 + [-5, -3, 3, 5, 0][i], L1[0] - 9 + [-2, 4, -4, 2, -5][i], (230, 140, 255))
+px(71, L1[0] - 9, (255, 240, 255)); px(72, L1[0] - 9, (255, 220, 255))
+rect(68, L1[0] - 3, 76, L1[0], (30, 30, 34))
+# the student desks, shoved into a heap against the left wall
 def desk(x, y, flip=False):
     """A one-piece school desk, side on: tan top, chrome legs, blue plastic seat and back."""
     rect(x, y, x + 14, y + 2, (196, 170, 120)); rect(x, y + 2, x + 14, y + 3, (140, 116, 80))
@@ -342,14 +406,79 @@ rect(LX - 3, LY, LX + 3, LY + 1, (40, 60, 40))                          # lanter
 rect(LX - 3, LY + 1, LX + 3, LY + 10, (252, 232, 170)); rect(LX - 2, LY + 2, LX + 2, LY + 9, (255, 248, 210))
 rect(LX - 3, LY + 10, LX + 3, LY + 12, (40, 60, 40))
 line(LX - 2, LY - 2, LX + 2, LY - 2, (60, 70, 60)); px(LX - 2, LY - 1, (60, 70, 60)); px(LX + 2, LY - 1, (60, 70, 60))
-rect(110, 95, 120, 100, (110, 120, 130)); rect(110, 95, 120, 96, (150, 160, 170)); px(115, 97, (230, 210, 120))   # cash tin
-for (bx, by) in ((97, 94), (101, 93), (99, 92), (104, 95), (96, 96)):   # bananas spilling over a crate
+# the cash register: an old beige one, its drawer open with coins in it
+rect(106, 90, 118, 100, (196, 188, 166)); rect(106, 90, 118, 91, (220, 214, 194))
+rect(107, 86, 117, 90, (160, 152, 130)); rect(108, 87, 116, 89, (40, 70, 50)); px(110, 88, (120, 230, 140))   # the little display
+for kx in range(108, 117, 2):
+    px(kx, 93, (90, 86, 76)); px(kx, 95, (90, 86, 76))
+rect(105, 100, 119, 103, (150, 144, 126)); rect(107, 101, 117, 102, (60, 56, 50))
+for kx in (108, 111, 114, 116):
+    px(kx, 101, (210, 214, 220))                                        # silver coins in the drawer
+for (bx, by) in ((97, 94), (101, 93), (99, 92), (96, 96)):              # bananas spilling over a crate
     line(bx, by, bx + 4, by + 1, (240, 210, 60)); px(bx, by - 1, (90, 70, 30))
-rect(94, 96, 108, 100, (170, 130, 80)); line(94, 98, 108, 98, (130, 96, 56))
-rect(150, 92, 156, 100, (110, 116, 120)); rect(150, 92, 156, 93, (150, 156, 160))   # the bucket of arrows
-for ax in range(151, 156, 2):
-    line(ax, 92, ax - 1 + (ax % 3), 82, (180, 150, 100)); px(ax - 1 + (ax % 3), 81, (200, 200, 200))
-rect(158, 97, 164, 100, (210, 190, 100)); rect(160, 96, 162, 97, (230, 210, 120))   # a little service bell
+rect(94, 96, 104, 100, (170, 130, 80)); line(94, 98, 104, 98, (130, 96, 56))
+rect(99, 99, 103, 102, (240, 238, 226)); px(100, 100, (196, 200, 206))  # its price tag
+# Newton's cradle, by the lantern
+rect(128, 97, 136, 99, (30, 30, 32)); line(128, 89, 128, 97, (170, 170, 176)); line(136, 89, 136, 97, (170, 170, 176))
+line(128, 89, 136, 89, (170, 170, 176))
+for i, bx in enumerate((130, 132, 134)):
+    line(bx, 89, bx, 94, (120, 120, 124)); px(bx, 95, (220, 224, 230))
+line(129, 89, 127, 93, (120, 120, 124)); px(126, 94, (220, 224, 230))   # one ball swung out
+# the e/m apparatus (Martin: the giant glass ball that glowed green when the electrons hit): a big glass bulb
+# between two copper Helmholtz coils, on a black base with dials, its beam bent into a glowing green circle
+EX, EY = 156, 84
+for y in range(EY - 14, EY + 15):                                       # the coils: a copper ring seen nearly face on
+    for x in range(EX - 15, EX + 16):
+        d2 = ((x - EX) / 1.0) ** 2 + ((y - EY) / 1.0) ** 2
+        if 12.0 ** 2 <= d2 <= 14.2 ** 2:
+            px(x, y, (196, 120, 60) if (x + y) % 3 else (150, 86, 40))
+for y in range(EY - 10, EY + 11):                                       # the glass bulb
+    for x in range(EX - 10, EX + 11):
+        d2 = (x - EX) ** 2 + (y - EY) ** 2
+        if d2 <= 90:
+            px(x, y, (52, 66, 70) if d2 < 70 else (120, 150, 156))
+for i in range(64):                                                     # the beam: a glowing green-cyan circle
+    a_ = i / 64 * 2 * np.pi
+    px(EX + 1 + round(5 * np.cos(a_)), EY + round(5 * np.sin(a_)), (150, 255, 190))
+line(EX - 4, EY + 7, EX - 4, EY + 4, (150, 255, 190))                   # out of the electron gun at the bottom
+rect(EX - 1, EY + 6, EX + 2, EY + 10, (90, 90, 96))                     # the gun's neck
+px(EX - 6, EY - 6, (230, 250, 250)); px(EX - 5, EY - 7, (230, 250, 250))   # glint on the glass
+rect(EX - 13, EY + 13, EX + 14, EY + 17, (26, 26, 30))                  # the base, with dials
+for dx in (-9, -3, 3, 9):
+    rect(EX + dx, EY + 14, EX + dx + 2, EY + 16, (200, 200, 190))
+rect(EX - 1, EY + 10, EX + 2, EY + 13, (60, 60, 64))
+rect(EX + 5, EY + 13, EX + 11, EY + 16, (240, 238, 226)); px(EX + 7, EY + 14, (196, 200, 206))   # NOT FOR SALE? a tag anyway
+# a little service bell at the left end
+rect(93, 101, 98, 103, (210, 190, 100)); px(95, 100, (230, 210, 120))
+# the hanging sign over the counter: a piece of cardboard on two strings with OPEN in marker
+SX0, SX1, SY0, SY1 = 108, 148, 33, 43
+line(112, 21, 112, SY0, (110, 100, 90)); line(144, 21, 144, SY0, (110, 100, 90))
+rect(SX0, SY0, SX1, SY1, (176, 140, 92)); rect(SX0, SY1 - 1, SX1, SY1, (140, 108, 70))
+OPEN = {"O": ["01110", "11011", "11011", "11011", "11011", "01110"], "P": ["11110", "11011", "11011", "11110", "11000", "11000"],
+        "E": ["11111", "11000", "11110", "11000", "11000", "11111"], "N": ["10001", "11001", "11101", "10111", "10011", "10001"]}
+ox = 112
+for ch in "OPEN":
+    for r_, row in enumerate(OPEN[ch]):
+        for c_, v in enumerate(row):
+            if v == "1":
+                px(ox + c_, SY0 + 2 + r_, (30, 30, 34))
+    ox += 6
+rect(ox + 1, SY0 + 2, ox + 6, SY0 + 8, (200, 204, 210)); px(ox + 2, SY0 + 3, (240, 240, 244)); px(ox + 4, SY0 + 6, (150, 154, 160))   # a coin drawn after it
+
+# the Van de Graaff generator on the floor by the door: a tall clear column on a black base, the silver dome on top
+VG = 54
+rect(VG - 5, 118, VG + 6, 124, (30, 30, 34)); rect(VG - 5, 118, VG + 6, 119, (60, 60, 66))
+rect(VG - 1, 92, VG + 2, 118, (180, 200, 210)); rect(VG, 92, VG + 1, 118, (220, 230, 236))
+for y in range(80, 94):
+    for x in range(VG - 8, VG + 9):
+        d2 = (x - VG) ** 2 + ((y - 87) * 1.1) ** 2
+        if d2 <= 52:
+            k = 1 - 0.5 * ((x - VG + 3) ** 2 + (y - 84) ** 2) / 120
+            px(x, y, tuple(int(c * max(0.45, k)) for c in (220, 224, 230)))
+px(VG - 3, 84, (255, 255, 255)); px(VG - 2, 83, (255, 255, 255))
+line(VG + 4, 80, VG + 7, 76, (180, 220, 255)); line(VG + 7, 76, VG + 6, 73, (180, 220, 255))   # a little spark
+rect(VG - 6, 124, VG + 7, 125, (90, 88, 84))
+rect(VG + 6, 114, VG + 10, 117, (240, 238, 226)); px(VG + 8, 115, (196, 200, 206))   # price tag on a string
 
 # ------------------------------------------------------------------ a stool behind the counter for him
 rect(122, 108, 134, 110, (70, 70, 76))
@@ -361,6 +490,15 @@ lk = 0.42 + 0.72 * np.clip(1 - d, 0, 1) ** 1.3
 warm = np.clip(1 - d, 0, 1)[..., None] * np.array([1.08, 1.0, 0.82]) + (1 - np.clip(1 - d, 0, 1))[..., None]
 img[:] = np.clip(img * lk[..., None] * warm, 0, 255).astype(np.int16)
 rect(LX - 2, LY + 2, LX + 2, LY + 9, (255, 250, 220))
+dg = np.hypot((xx - EX) / 26.0, (yy - EY) / 22.0)
+gl = np.clip(1 - dg, 0, 1) ** 1.5
+img[:] = np.clip(img * (1 + gl[..., None] * np.array([-0.1, 0.25, 0.08])), 0, 255).astype(np.int16)
+dp = np.hypot((xx - 71.5) / 12.0, (yy - 86) / 10.0)                    # the plasma globe's purple
+gp = np.clip(1 - dp, 0, 1)
+img[:] = np.clip(img * (1 + gp[..., None] * np.array([0.12, -0.05, 0.2])), 0, 255).astype(np.int16)
+for i in range(64):
+    a_ = i / 64 * 2 * np.pi
+    px(EX + 1 + round(5 * np.cos(a_)), EY + round(5 * np.sin(a_)), (170, 255, 200))
 
 # ------------------------------------------------------------------ decay
 def stain(x, y0, w, ln):
@@ -387,7 +525,8 @@ for (x, y, w_, h_, col) in ((70, 132, 6, 2, (200, 196, 182)), (176, 136, 5, 2, (
 out = np.clip(img, 0, 255).astype(np.uint8)
 q = np.array(Image.fromarray(out, "RGB").quantize(colors=112, method=Image.Quantize.MEDIANCUT,
                                                   dither=Image.Dither.NONE).convert("RGB"))
-for x0_, y0_, x1_, y1_ in ((94, 80, 162, 101), (64, 60, 90, 104), (ST0, STT, ST1 + 1, STB + 1), (CB1 - 5, CBT, CB1 + 1, CBT + 8)):    # the goods keep their own colours
+for x0_, y0_, x1_, y1_ in ((92, 70, 172, 104), (62, 72, 92, 104), (ST0, STT, ST1 + 1, STB + 1), (CB1 - 5, CBT, CB1 + 1, CBT + 8),
+                           (62, 46, 86, 64), (170, 46, 195, 65), (SX0, SY0, SX1 + 4, SY1), (44, 72, 66, 126), (166, 72, 198, 120)):    # the goods keep their own colours
     q[y0_:y1_, x0_:x1_] = out[y0_:y1_, x0_:x1_]
 q[:, :RX0] = 0
 q[:, RX1:] = 0
