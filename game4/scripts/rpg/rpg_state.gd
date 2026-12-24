@@ -262,12 +262,10 @@ func use_item(item_name: String) -> bool:
 	return true
 
 
-## Everything in the bag goes to the goblin (and into `stolen`), except key items and the torch
-## Sanjeev is holding.
+## Everything in the bag goes to the goblin (and into `stolen`), except the torch Sanjeev is holding.
 func steal_bag() -> void:
 	for item: String in items.keys():
-		var info: Dictionary = stats.get("items", {}).get(item, {})
-		if item == "Torch" or info.get("key", false) or "Key" in item:
+		if item == "Torch":
 			continue
 		stolen[item] = int(stolen.get(item, 0)) + int(items[item])
 		items.erase(item)
