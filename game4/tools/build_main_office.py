@@ -369,10 +369,13 @@ for s in (-1, 1):
     st = lambda c, m=1.0: tone(c, k * m)
     wall_quad(s, DT0 - 0.014, DT1 + 0.014, 0.0, DH + 0.035, st((92, 96, 104)))      # the heavy frame
     wall_quad(s, DT0 - 0.006, DT1 + 0.006, 0.0, DH + 0.01, st((60, 62, 68)))        # its shadowed reveal
-    wall_quad(s, DT0, DT1, 0.0, DH, st((142, 148, 156)))                            # the door leaf, steel
-    wall_quad(s, DT0, DT1, DH - 0.03, DH, st((176, 182, 188)))                      # light catching its top
-    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.14, 0.34, st((128, 134, 142)))         # lower panel, pressed in
-    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.34, 0.35, st((170, 176, 182)))
+    wall_quad(s, DT0, DT1, 0.0, DH, st((128, 88, 54)))                              # the door leaf, wood
+    for j in range(6):                                                              # the grain
+        tg = DT0 + (DT1 - DT0) * (j + 0.5) / 6
+        wall_quad(s, tg, tg + 0.004, 0.0, DH, st((112, 76, 46)))
+    wall_quad(s, DT0, DT1, DH - 0.03, DH, st((158, 114, 74)))                       # light catching its top
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.14, 0.34, st((110, 76, 46)))           # lower panel, pressed in
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.34, 0.35, st((150, 108, 68)))
     wall_quad(s, DT0 + 0.03, DT1 - 0.03, 0.44, 0.68, st((70, 74, 80)))              # the window's rubber seal
     wall_quad(s, DT0 + 0.034, DT1 - 0.034, 0.45, 0.67, (176, 182, 172))             # wired glass, the lobby beyond
     for j in range(1, 4):                                                           # the wire mesh
