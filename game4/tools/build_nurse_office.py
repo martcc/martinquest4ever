@@ -1,5 +1,5 @@
 """Draws assets/gssm/bg_nurse_office.png: the nurse's office off the Vishnu hallway, 256 x 150 pixel art
-(shown 4x, 1024 wide). The way back out to the hallway is the open door in its right wall (the game's glowing blue exit).
+(shown 4x, 1024 wide). The way back out to the hallway is the shut door in its right wall (the game's glowing blue exit).
 
 Martin: a small room with nurse stuff. A bed, a little curtain, the desk, a jar with peppermints in it, and a
 metal drawer next to the bed. Nurse theme, but a SCHOOL nurse's room, not too professional like a hospital.
@@ -362,35 +362,31 @@ for x in range(CU0, CU1):
         if img[y, x, 2] > 120:
             img[y, x] = (img[y, x] * (0.78 + 0.02 * (CUB - y))).astype(np.int16)
 
-# ------------------------------------------------------------------ the door: the way in and out, in the side wall (Martin), open,
-# the dark hallway beyond. Drawn on the left wall here, so it ends up on the right once mirrored. The door
-# itself, the same wooden door as from the hallway side (narrow window, cross), stands open against the wall.
-DA, DB_, DTOP = 31, 47, 50                                             # opening columns, top height (back-wall units)
-HALL = (58, 56, 52)
+# ------------------------------------------------------------------ the door: the way in and out, in the side wall (Martin), shut.
+# The same wooden door as from the hallway side: grooves low down, a cross, and the narrow window slit, the
+# only way any light gets in (Martin). Drawn on the left wall here, so it ends up on the right once mirrored.
+DA, DB_, DTOP = 31, 47, 50                                             # door columns, top height (back-wall units)
+SLIT = (36, 39, 56, 76)                                                # its window: columns, heights
 for x in range(DA, DB_):
     top, bot = int(wy(x, DTOP)), int(wy(x, BY1))
-    rect(x, top, x + 1, bot, HALL)                                      # the hallway across, in the dark
-    rect(x, int(wy(x, BY1 - 14)), x + 1, bot, (78, 74, 66))            # its floor
-    rect(x, int(wy(x, 64)), x + 1, int(wy(x, 66)), (70, 66, 60))       # far wall trim
-for x in range(DB_ - 2, DB_):                                          # the inside of the jamb, on the far side
-    rect(x, int(wy(x, DTOP)), x + 1, int(wy(x, BY1)), (126, 112, 88))
-for x in range(DA - 2, DB_ + 1):                                       # the frame, along the top
-    rect(x, int(wy(x, DTOP - 2)), x + 1, int(wy(x, DTOP)), (110, 96, 74))
-rect(DA - 2, int(wy(DA - 2, DTOP - 2)), DA, int(wy(DA - 2, BY1)), (110, 96, 74))   # near side of the frame
-for x in range(DB_ + 1, DB_ + 12):                                     # the door, swung open flat against the wall
-    top, bot = int(wy(x, DTOP + 1)), int(wy(x, BY1 - 1))
     rect(x, top, x + 1, bot, (142, 84, 50))
     if x % 3 == 0:
         rect(x, int(wy(x, 92)), x + 1, bot, (120, 70, 42))             # the grooves low on it
-for x in range(DB_ + 3, DB_ + 5):                                      # its narrow window
-    rect(x, int(wy(x, 56)), x + 1, int(wy(x, 76)), (30, 34, 36))
-for x in range(DB_ + 7, DB_ + 10):                                     # the cross on it, as on the hallway side
+for x in range(SLIT[0], SLIT[1]):                                      # the slit: the hallway's weak daylight
+    rect(x, int(wy(x, SLIT[2])), x + 1, int(wy(x, SLIT[3])), (150, 156, 150))
+for x in range(SLIT[0] - 1, SLIT[1] + 1):                              # its frame
+    px(x, int(wy(x, SLIT[2] - 1)), (96, 56, 34)); px(x, int(wy(x, SLIT[3])), (96, 56, 34))
+rect(SLIT[0] - 1, int(wy(SLIT[0] - 1, SLIT[2])), SLIT[0], int(wy(SLIT[0] - 1, SLIT[3])), (96, 56, 34))
+for x in range(41, 45):                                                # the cross
     rect(x, int(wy(x, 60)), x + 1, int(wy(x, 61)), (96, 54, 36))
-rect(DB_ + 8, int(wy(DB_ + 8, 58)), DB_ + 9, int(wy(DB_ + 8, 63)), (96, 54, 36))
-rect(DB_ + 11, int(wy(DB_ + 11, DTOP + 1)), DB_ + 12, int(wy(DB_ + 11, BY1 - 1)), (96, 58, 36))   # its edge
-for x in range(DA, DB_):                                               # a little light falling in on the tile
-    for y in range(int(wy(x, BY1)), min(H, int(wy(x, BY1)) + 6)):
-        img[y, x] = np.clip(img[y, x] * 1.06, 0, 255)
+rect(42, int(wy(42, 57)), 43, int(wy(42, 65)), (96, 54, 36))
+rect(44, int(wy(44, 88)), 45, int(wy(44, 89)) + 1, (200, 190, 150))   # the knob
+for x in range(DA - 2, DB_ + 2):                                       # the frame round it
+    rect(x, int(wy(x, DTOP - 2)), x + 1, int(wy(x, DTOP)), (110, 96, 74))
+for x in (DA - 2, DA - 1, DB_, DB_ + 1):
+    rect(x, int(wy(x, DTOP)), x + 1, int(wy(x, BY1)), (110, 96, 74))
+for x in range(DA, DB_):                                               # the crack of light under it
+    px(x, int(wy(x, BY1)) - 1, (120, 120, 112))
 
 # ------------------------------------------------------------------ the light: only the window, falling down-right across the floor
 lk = np.ones((H, W), np.float32) * 0.78
@@ -474,3 +470,59 @@ im = Image.fromarray(q, "RGB")
 dest = ROOT / "assets" / "gssm" / "bg_nurse_office.png"
 im.save(dest)
 print("wrote", dest)
+
+# ------------------------------------------------------------------ the dark (Martin): the room is pitch black but for the hallway's weak
+# daylight through the door's window slit, a thin beam slanting down onto the floor where the torch lies.
+# A black layer in front of the party ("front" decal), its alpha = how dark each pixel is, so the party is
+# dark too and lights up when they step into the beam. Gone once the torch is lit ("nurse/lit").
+# Worked out in the mirrored picture (door on the right).
+mx = lambda x: W - 1 - x                                               # pre-mirror column -> picture column
+light = np.zeros((H, W), np.float32)
+yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+# the slit itself, and the line of light under the door
+for x in range(SLIT[0], SLIT[1]):
+    light[int(wy(x, SLIT[2])):int(wy(x, SLIT[3])), mx(x)] = 0.85
+for x in range(DA, DB_):
+    light[int(wy(x, BY1)) - 1, mx(x)] = 0.6
+    light[int(wy(x, BY1)), mx(x)] = 0.25
+# the patch on the floor: a long thin streak running from near the door down-left across the tile
+PATCH = [(206, 125), (199, 125), (160, 139), (171, 139)]               # (x, y) corners, near the door first
+def inside(poly, x, y):
+    n, c = len(poly), np.zeros_like(x, bool)
+    for i in range(n):
+        x1, y1 = poly[i]; x2, y2 = poly[(i + 1) % n]
+        cond = ((y1 > y) != (y2 > y)) & (x < (x2 - x1) * (y - y1) / (y2 - y1 + 1e-9) + x1)
+        c ^= cond
+    return c
+patch = inside(PATCH, xx, yy).astype(np.float32)
+# soft edges: blur it a little at 1 px (a 3x3 box, twice)
+for _ in range(2):
+    pp = np.pad(patch, 1, mode="edge")
+    patch = sum(pp[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
+t_along = np.clip((206 - xx) / 46.0, 0, 1)                             # dimmer the further it falls
+light = np.maximum(light, patch * (0.78 - 0.28 * t_along))
+# the beam through the air, slit to streak: faint, a little dust in it
+sx0, sx1 = mx(SLIT[1] - 1), mx(SLIT[0])
+sy0, sy1 = wy(SLIT[0], SLIT[2]), wy(SLIT[0], SLIT[3])
+beam = inside([(sx0, sy0), (sx1 + 1, sy0), (171, 139), (160, 139)], xx, yy) & (yy < 139)   # the slit's top edge falls furthest
+beam |= inside([(sx0, sy1), (sx1 + 1, sy1), (206, 125), (199, 125)], xx, yy)
+beam |= inside([(sx0, sy0), (sx0, sy1), (199, 125), (160, 139)], xx, yy)
+drng = np.random.default_rng(3)
+dust = (drng.random((H, W)) < 0.03) * 0.06
+light = np.maximum(light, beam * (0.05 + dust))
+light = np.maximum(light, 0.035)                                       # pitch black, but not a flat void
+dark = np.zeros((H, W, 4), np.uint8)
+dark[..., :3] = (4, 4, 7)
+dark[..., 3] = np.clip((1 - light) * 255, 0, 255).astype(np.uint8)
+dark[:, :RX0, 3] = 0                                                   # the black bars are black anyway
+dark[:, RX1:, 3] = 0
+Image.fromarray(dark, "RGBA").save(ROOT / "assets" / "gssm" / "nurse_dark.png")
+# once Sanjeev lights the torch: firelight, still dim at the edges
+lit = np.zeros((H, W, 4), np.uint8)
+lit[..., :3] = (10, 6, 4)
+d_c = np.hypot((xx - 128) / 120.0, (yy - 110) / 90.0)
+lit[..., 3] = np.clip((0.25 + 0.45 * np.clip(d_c, 0, 1)) * 255, 0, 255).astype(np.uint8)
+lit[:, :RX0, 3] = 0
+lit[:, RX1:, 3] = 0
+Image.fromarray(lit, "RGBA").save(ROOT / "assets" / "gssm" / "nurse_lit.png")
+print("wrote nurse_dark.png, nurse_lit.png")

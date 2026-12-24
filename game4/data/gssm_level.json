@@ -221,9 +221,15 @@
 		},
 		"nurse_office": {
 			"name": "NURSE'S OFFICE", "width": 1024, "bounds": [112, 912], "map": [0.24, 0.32],
-			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Out is the open door in the right wall: the glowing right edge, as in the side office (an at_door glow would spill into the black bar). Every line here is a placeholder for the story thread.",
+			"decals": [
+				{"tex": "res://assets/gssm/nurse_office/torch.png", "x": 172, "y": 127, "unless": "nurse_office/torch"},
+				{"tex": "res://assets/gssm/nurse_dark.png", "front": true, "unless": "nurse/lit"},
+				{"tex": "res://assets/gssm/nurse_lit.png", "front": true, "if": "nurse/lit"}
+			],
+			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party) but for the hallway light through the door's window slit, which falls on the torch on the floor. Picking it up runs the story hook nurse_torch (sets nurse/torch); lighting it sets nurse/lit, which swaps the dark for firelight (nurse_lit.png). Out is the open door in the right wall: the glowing right edge, as in the side office (an at_door glow would spill into the black bar). Every line here is a placeholder for the story thread.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 960, "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
+				{"id": "torch", "kind": "loot", "x": 736, "label": "TORCH", "verb": "PICK UP", "items": [["Torch", 1]], "story": "nurse_torch"},
 				{"id": "desk", "kind": "inspect", "x": 724, "label": "DESK",
 					"lines": [["player", "[PLACEHOLDER: the nurse's desk. Martin to write.]"]]},
 				{"id": "peppermints", "kind": "inspect", "x": 640, "label": "PEPPERMINT JAR",

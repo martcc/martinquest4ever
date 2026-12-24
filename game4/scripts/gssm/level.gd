@@ -1037,6 +1037,8 @@ func _use(t: Dictionary) -> void:
 				got.append("%dx %s" % [int(it[1]), LOOT_NAMES.get(it[0], it[0])])
 			_show_loot(got)
 			_refresh_bag()
+			if t.has("story"):   # something happens once it's picked up (the nurse's office torch)
+				await _run_story(String(t["story"]), t)
 		_:
 			await say_lines(t.get("lines", []))
 	_end()

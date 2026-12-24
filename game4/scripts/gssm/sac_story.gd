@@ -170,6 +170,13 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["office_enter"])
 		"whiteboard":
 			await _closeup(WHITEBOARD, LINES["whiteboard"])
+		"nurse_torch":
+			# Picking up the torch in the pitch-black nurse's office (after the loot pop-up). Story thread:
+			# Sanjeev lights it here; set "nurse/lit" and call level.refresh_decals() to swap the dark for firelight.
+			RPG.set_flag("nurse/torch")
+			await level.say_lines([["sanjeev", "[PLACEHOLDER: Sanjeev lights the torch. Story thread to write.]"]])
+			RPG.set_flag("nurse/lit")
+			level.refresh_decals()
 		"hall_dark":
 			RPG.set_flag("west_hall/dark_talk")
 			await level.say_lines(LINES["hall_dark"])
