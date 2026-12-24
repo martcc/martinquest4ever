@@ -148,11 +148,8 @@ def cafeteria():
     rect(x0 + 6, CAF_TOP + 36, x0 + 30, CAF_TOP + 37, (60, 60, 64))
     rect(x0 + 26, CAF_TOP + 13, x0 + 33, FLOOR_Y - 4, (210, 208, 200)) # white round column
     rect(x0 + 31, CAF_TOP + 13, x0 + 33, FLOOR_Y - 4, (170, 168, 160))
-    rect(x0 + 2, FLOOR_Y - 16, x0 + 22, FLOOR_Y - 4, BRICK)            # brick half wall
-    for y in range(FLOOR_Y - 16, FLOOR_Y - 4, 3):
-        rect(x0 + 2, y, x0 + 22, y + 1, (178, 150, 130))
     rect(x0, FLOOR_Y - 4, x1, FLOOR_Y + 2, (200, 196, 186))            # terrazzo floor inside
-    for tx, ty, flip in ((x0 + 36, FLOOR_Y - 10, False), (x0 + 12, FLOOR_Y - 6, True)):
+    for tx, ty, flip in ((x0 + 36, FLOOR_Y - 10, False),):   # (brick half wall + tipped table removed, Martin)
         if flip:                                                       # a table on its side
             rect(tx, ty - 8, tx + 3, ty + 4, (130, 134, 138))
             line(tx + 3, ty - 6, tx + 9, ty - 6, (40, 40, 44))
