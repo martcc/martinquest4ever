@@ -129,22 +129,23 @@ def pilaster(x, w=9, y_top=CEIL):
     rect(x + w, y_top, x + w + 1, FLOOR_Y, (90, 42, 30))
 
 
+WTOP = 44                                                              # top of the elevator windows
 BLOND = (168, 172, 176)                                                # brushed steel frames (Martin: not wood)
 BLOND_D = (122, 126, 132)
 
 
 def elevator_window(x0, x1, door_side=1):
     """A big window in steel frames onto a small lobby: one dorm elevator, and the stair door."""
-    top = 27                                                           # level with the back hallway's glass cage
+    top = WTOP                                                         # under the royal band: a room sized to the party (Martin)
     rect(x0, top, x1, FLOOR_Y, BLOND)
     ix0, ix1, iy0, iy1 = x0 + 3, x1 - 3, top + 3, FLOOR_Y - 2         # glass nearly to the floor, so the rooms' floor meets the door bottoms
     rect(ix0, iy0, ix1, iy1, (196, 192, 176))                          # the elevator lobby's back wall
     rect(ix0, iy1 - 5, ix1, iy1, (150, 146, 136))                      # its floor
     # one big elevator on the inner side (toward the middle), the stair door right beside it on the outer side
     cs, ce = ix0, ix1
-    EW, SW = 36, 34
+    EW, SW = 26, 24                                                    # the party is the ruler (Martin): ~47 px tall in front
     ex = ce - EW - 8 if door_side > 0 else cs + 4
-    et = iy1 - 5 - 57                                                  # openings as tall as the security doors (about 54 px)
+    et = iy1 - 5 - 40                                                  # a little shorter than the party: they're further back
     rect(ex - 3, et, ex + EW + 3, iy1 - 5, (120, 120, 118))            # the elevator's steel surround
     rect(ex, et + 3, ex + EW, iy1 - 5, (170, 174, 176))                # its doors
     rect(ex + EW // 2 - 1, et + 3, ex + EW // 2 + 1, iy1 - 5, (110, 112, 114))
@@ -152,24 +153,24 @@ def elevator_window(x0, x1, door_side=1):
         rect(ex + k + 2, et + 5, ex + k + 3, iy1 - 8, (186, 190, 192))
     rect(ex + 3, et + 4, ex + 4, iy1 - 7, (200, 204, 206))
     rect(ex + EW // 2 + 2, et + 4, ex + EW // 2 + 3, iy1 - 7, (200, 204, 206))
-    rect(ex + 10, et - 2, ex + EW - 10, et + 1, (40, 40, 44))          # floor indicator, dead
+    rect(ex + 8, et - 2, ex + EW - 8, et + 1, (40, 40, 44))          # floor indicator, dead
     bx = ex + EW + 5 if door_side < 0 else ex - 9                      # call buttons on the wall beside it
-    rect(bx, et + 22, bx + 5, et + 32, (120, 120, 118))
-    px(bx + 2, et + 25, (230, 230, 220)); px(bx + 2, et + 29, (230, 230, 220))
-    sx0 = ex - SW - 22 if door_side > 0 else ex + EW + 12              # the stair door, close by on the outer side
+    rect(bx, et + 16, bx + 4, et + 23, (120, 120, 118))
+    px(bx + 1, et + 18, (230, 230, 220)); px(bx + 1, et + 21, (230, 230, 220))
+    sx0 = ex - SW - 16 if door_side > 0 else ex + EW + 12              # the stair door, close by on the outer side
     sx1 = sx0 + SW
     rect(sx0 - 3, et, sx1 + 3, iy1 - 5, (110, 112, 116))               # its steel frame
     rect(sx0, et + 3, sx1, iy1 - 5, (52, 54, 58))                      # the dark stairwell beyond
     nst = 10
     for k in range(nst):                                               # stairs climbing away in there
-        sy = iy1 - 8 - k * 4
+        sy = iy1 - 8 - k * 3
         rect(sx0 + 2 + k * 2, sy, sx1, sy + 1, (100, 102, 106))
-        rect(sx0 + 2 + k * 2, sy + 1, sx0 + 4 + k * 2, sy + 4, (76, 78, 82))
+        rect(sx0 + 2 + k * 2, sy + 1, sx0 + 4 + k * 2, sy + 3, (76, 78, 82))
     line(sx0 + 3, iy1 - 13, sx1 - 2, et + 10, (150, 152, 156))         # handrail
     line(sx0 + 3, iy1 - 14, sx0 + 3, iy1 - 7, (150, 152, 156))
-    rect(sx1, et + 3, sx1 + 10, iy1 - 5, (150, 154, 158))              # the door, swung open toward us
-    rect(sx1 + 2, et + 8, sx1 + 7, et + 24, (200, 210, 214))           # its little wired window
-    rect(sx1 + 7, et + 34, sx1 + 10, et + 36, (90, 92, 96))            # push bar
+    rect(sx1, et + 3, sx1 + 7, iy1 - 5, (150, 154, 158))               # the door, swung open toward us
+    rect(sx1 + 2, et + 6, sx1 + 5, et + 16, (200, 210, 214))           # its little wired window
+    rect(sx1 + 5, et + 23, sx1 + 7, et + 25, (90, 92, 96))             # push bar
     bays = max(2, (x1 - x0) // 28)
     for k in range(bays + 1):                                          # the frames
         bx = x0 + (x1 - x0 - 3) * k // bays
@@ -364,7 +365,7 @@ def wall_quad(s, ta, tb, ya, yb, col, off=0.0):
     poly([P(x, ya, ta), P(x, ya, tb), P(x, yb, tb), P(x, yb, ta)], col)
 
 
-DT0, DT1, DH = 0.12, 0.3, 0.76
+DT0, DT1, DH = 0.12, 0.25, 0.58                                        # door ~ the party's height (Martin)
 for s in (-1, 1):
     k = 1.0 - 0.3 * DT0
     st = lambda c, m=1.0: tone(c, k * m)
@@ -375,23 +376,23 @@ for s in (-1, 1):
         tg = DT0 + (DT1 - DT0) * (j + 0.5) / 6
         wall_quad(s, tg, tg + 0.004, 0.0, DH, st((112, 76, 46)))
     wall_quad(s, DT0, DT1, DH - 0.03, DH, st((158, 114, 74)))                       # light catching its top
-    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.44, 0.68, st((110, 76, 46)))         # upper panel, pressed in
-    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.68, 0.69, st((150, 108, 68)))
-    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.14, 0.34, st((110, 76, 46)))           # lower panel, pressed in
-    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.34, 0.35, st((150, 108, 68)))
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.33, 0.52, st((110, 76, 46)))         # upper panel, pressed in
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.52, 0.53, st((150, 108, 68)))
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.11, 0.26, st((110, 76, 46)))           # lower panel, pressed in
+    wall_quad(s, DT0 + 0.012, DT1 - 0.012, 0.26, 0.27, st((150, 108, 68)))
     wall_quad(s, DT0, DT1, 0.0, 0.08, st((112, 116, 124)))                          # kick plate
     wall_quad(s, DT0, DT1, 0.08, 0.087, st((168, 172, 178)))
     # pull handle: a bar standing off the door on the side nearest us
     hx0, hx1 = (min(s * 1.0, s * 0.965), max(s * 1.0, s * 0.965))
-    box(hx0, hx1, 0.33, 0.44, DT0 + 0.012, DT0 + 0.02, (60, 62, 68))
+    box(hx0, hx1, 0.25, 0.34, DT0 + 0.012, DT0 + 0.02, (60, 62, 68))
     # the card reader: a chunky black box on the frame, a pale tap pad and a red light
     rx0, rx1 = (min(s * 1.0, s * 0.93), max(s * 1.0, s * 0.93))
     RT0, RT1 = DT0 - 0.06, DT0 - 0.032
-    box(rx0, rx1, 0.4, 0.58, RT0, RT1, (40, 42, 48))
-    wall_quad(s, RT0 + 0.004, RT1 - 0.004, 0.42, 0.52, (120, 128, 140), off=0.07)  # tap pad, facing the hall
-    wall_quad(s, RT0 + 0.008, RT1 - 0.008, 0.45, 0.49, (156, 164, 176), off=0.07)
-    wall_quad(s, RT0 + 0.008, RT1 - 0.008, 0.545, 0.575, (200, 50, 46), off=0.07)  # its light, still red
-    poly([P(rx0, 0.4, RT0), P(rx1, 0.4, RT0), P(rx1, 0.58, RT0), P(rx0, 0.58, RT0)], (58, 60, 68))   # face to us
+    box(rx0, rx1, 0.31, 0.44, RT0, RT1, (40, 42, 48))
+    wall_quad(s, RT0 + 0.004, RT1 - 0.004, 0.32, 0.4, (120, 128, 140), off=0.07)  # tap pad, facing the hall
+    wall_quad(s, RT0 + 0.008, RT1 - 0.008, 0.34, 0.37, (156, 164, 176), off=0.07)
+    wall_quad(s, RT0 + 0.008, RT1 - 0.008, 0.415, 0.435, (200, 50, 46), off=0.07)  # its light, still red
+    poly([P(rx0, 0.31, RT0), P(rx1, 0.31, RT0), P(rx1, 0.44, RT0), P(rx0, 0.44, RT0)], (58, 60, 68))   # face to us
 
 img[:] = np.array(_layer, dtype=np.int16)
 # the blank banner, hung at the mouth of the hallway
@@ -429,20 +430,21 @@ for x, y in ((40, FLOOR_Y + 8), (190, FLOOR_Y + 24), (380, FLOOR_Y + 10)):   # r
 from PIL import ImageDraw as _ID
 OB0, OB1 = BOYS0 - 6, WIN0 - 16                                        # its front face
 OB_BOT = FLOOR_Y + 10                                                  # it stands nearer us, so its foot is lower
-OT = CEIL - 5                                                          # its top, nearer us so a little higher
+OT = OB_BOT - 66                                                       # its top: a room scaled to the party (Martin), door ~1.1x them
+BACK_T = FLOOR_Y - 57                                                  # the top of its side wall where it meets the glass
 _l = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 _dd = _ID.Draw(_l)
-_dd.polygon([(OB1, OT), (WIN0, CEIL), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(80, 84, 92))   # its shadow side... base
-_dd.polygon([(OB1, OT), (WIN0, CEIL), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(150, 168, 188))  # side wall, facing in
+_dd.polygon([(OB1, OT), (WIN0, BACK_T), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(80, 84, 92))   # its shadow side... base
+_dd.polygon([(OB1, OT), (WIN0, BACK_T), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(150, 168, 188))  # side wall, facing in
 _dd.polygon([(OB1, OB_BOT - 3), (WIN0, FLOOR_Y - 2), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(60, 64, 76))  # its base
 _dd.rectangle([OB0, OT, OB1 - 1, OB_BOT - 1], fill=(176, 196, 214))   # the front, pale
-_dd.rectangle([OB0, OT, OB1 - 1, OT + 12], fill=ROYAL)               # royal blue band, as over the glass
+_dd.rectangle([OB0, OT, OB1 - 1, OT + 5], fill=ROYAL)               # royal blue band, as over the glass
 _dd.rectangle([OB0, OB_BOT - 4, OB1 - 1, OB_BOT - 1], fill=(60, 64, 76)) # base
 _dd.line([(OB1 - 1, OT), (OB1 - 1, OB_BOT - 1)], fill=(206, 220, 232))   # the lit corner
 # the wood door on the side wall, in perspective
 def _sw(f, v):                                                         # f: 0 front .. 1 back, v: 0 floor .. 1 top
     x = OB1 + (WIN0 - OB1) * f
-    top = OT + (CEIL - OT) * f
+    top = OT + (BACK_T - OT) * f
     bot = OB_BOT + (FLOOR_Y - OB_BOT) * f
     return (x, bot - (bot - top) * v)
 _dd.polygon([_sw(0.1, 0), _sw(0.92, 0), _sw(0.92, 0.75), _sw(0.1, 0.75)], fill=(84, 86, 94))    # frame
@@ -453,10 +455,10 @@ _dd.polygon([_sw(0.28, 0.42), _sw(0.76, 0.42), _sw(0.76, 0.64), _sw(0.28, 0.64)]
 _dd.polygon([_sw(0.28, 0.08), _sw(0.76, 0.08), _sw(0.76, 0.32), _sw(0.28, 0.32)], fill=(110, 76, 46))
 _dd.polygon([_sw(0.22, 0.34), _sw(0.3, 0.34), _sw(0.3, 0.38), _sw(0.22, 0.38)], fill=(190, 180, 140))  # knob
 # the strip window across the front: a band of glass at eye level, the office dim inside
-WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 50, 60
+WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 74, 82
 _dd.rectangle([WX0 - 2, WY0 - 2, WX1 + 1, WY1 + 1], fill=BLOND)
 _dd.rectangle([WX0, WY0, WX1 - 1, WY1 - 1], fill=(150, 146, 132))
-for yy in range(WY0, WY0 + 5, 2):                                      # blinds, half down
+for yy in range(WY0, WY0 + 3, 2):                                      # blinds, half down
     _dd.line([(WX0, yy), (WX1 - 1, yy)], fill=(186, 182, 170))
 for mx in range(WX0 + 16, WX1, 16):                                    # mullions
     _dd.line([(mx, WY0), (mx, WY1 - 1)], fill=BLOND)
@@ -467,7 +469,7 @@ _dd.line([(WX0 + 30, WY0 + 1), (WX0 + 34, WY1 - 2)], fill=(214, 216, 210))  # gl
 img[:] = np.array(_l, dtype=np.int16)
 def front_pillar(x, w):
     """A brick pillar standing flush with the office blocks' fronts: same top, same foot."""
-    pilaster(x, w, OT)
+    pilaster(x, w, CEIL - 5)
     hh = OB_BOT - (FLOOR_Y - 4)
     img[FLOOR_Y - 4:OB_BOT, x:x + w] = img[FLOOR_Y - 4 - hh:FLOOR_Y - 4, x:x + w]
     rect(x, OB_BOT - 4, x + w, OB_BOT, (60, 64, 76))
@@ -499,8 +501,8 @@ bx = int(_sw(0.5, 0)[0])
 _box(bx - 26, bx - 6, FLOOR_Y + 4, 8, 4, (96, 84, 70), (128, 114, 94), (76, 66, 54))        # a desk
 _box(bx - 4, bx + 4, FLOOR_Y + 2, 20, 3, (96, 92, 86), (124, 120, 112), (72, 70, 66))        # filing cabinet
 _rd.line([(bx - 4, FLOOR_Y - 9), (bx + 3, FLOOR_Y - 9)], fill=(70, 66, 60))
-_rd.rectangle([bx - 22, FLOOR_Y - 34, bx - 8, FLOOR_Y - 24], fill=(170, 160, 120))           # notices on the back wall
-_rd.rectangle([bx - 22, FLOOR_Y - 34, bx - 8, FLOOR_Y - 34], fill=(140, 130, 96))
+_rd.rectangle([bx - 20, FLOOR_Y - 30, bx - 10, FLOOR_Y - 23], fill=(170, 160, 120))           # notices on the back wall
+_rd.rectangle([bx - 20, FLOOR_Y - 30, bx - 10, FLOOR_Y - 30], fill=(140, 130, 96))
 # the doorway itself: the room shows only through its opening
 _mask = Image.new("L", (W, H), 0)
 _ID.Draw(_mask).polygon([_sw(0.16, 0), _sw(0.88, 0), _sw(0.88, 0.71), _sw(0.16, 0.71)], fill=255)
@@ -508,10 +510,10 @@ _l.paste(_room, (0, 0), _mask)
 # the wall's thickness, seen on the far jamb and the head of the opening
 _dd.polygon([_sw(0.84, 0), _sw(0.88, 0), _sw(0.88, 0.71), _sw(0.84, 0.71)], fill=(176, 196, 214))
 _dd.polygon([_sw(0.16, 0.67), _sw(0.88, 0.67), _sw(0.88, 0.71), _sw(0.16, 0.71)], fill=(120, 136, 152))
-WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 38, 74
+WX0, WX1, WY0, WY1 = OB0 + 6, OB1 - 6, 68, 96
 _dd.rectangle([WX0 - 2, WY0 - 2, WX1 + 1, WY1 + 1], fill=BLOND)
 _dd.rectangle([WX0, WY0, WX1 - 1, WY1 - 1], fill=(150, 146, 132))
-for yy in range(WY0, WY0 + 11, 2):                                     # blinds, part way down
+for yy in range(WY0, WY0 + 7, 2):                                     # blinds, part way down
     _dd.line([(WX0, yy), (WX1 - 1, yy)], fill=(186, 182, 170))
 for mx in range(WX0 + 16, WX1, 16):
     _dd.line([(mx, WY0), (mx, WY1 - 1)], fill=BLOND)
@@ -520,7 +522,7 @@ _dd.line([(WX0 + 3, WY1 - 7), (WX0 + 12, WY1 - 7)], fill=(70, 66, 60))
 _dd.rectangle([WX0 + 24, WY1 - 6, WX0 + 50, WY1 - 1], fill=(96, 84, 70))   # a desk, a box on it, a chair
 _dd.rectangle([WX0 + 30, WY1 - 8, WX0 + 34, WY1 - 6], fill=(120, 124, 128))   # a small locked box on the desk (no computer: Martin)
 _dd.rectangle([WX0 + 54, WY1 - 10, WX0 + 60, WY1 - 1], fill=(50, 52, 60))
-_dd.rectangle([WX1 - 12, WY0 + 14, WX1 - 4, WY0 + 22], fill=(170, 160, 120))  # a notice board
+_dd.rectangle([WX1 - 12, WY0 + 8, WX1 - 4, WY0 + 14], fill=(170, 160, 120))  # a notice board
 _dd.line([(WX0 + 30, WY0 + 1), (WX0 + 38, WY1 - 2)], fill=(214, 216, 210))  # glass sheen
 _dd.line([(WX1 - 30, WY0 + 1), (WX1 - 24, WY1 - 2)], fill=(214, 216, 210))
 img[:] = np.array(_l, dtype=np.int16)
@@ -538,25 +540,25 @@ _id.rectangle([0, FLOOR_Y - 1, W, FLOOR_Y + 1], fill=(90, 92, 96))    # skirting
 for yy in range(FLOOR_Y + 5, H, 4):
     _id.line([(0, yy), (W, yy)], fill=(96, 98, 100))
 # CCTV monitors on the back wall, all dead
-for i, mx in enumerate((OB0 + 62, OB0 + 78)):
-    _id.rectangle([mx, 34, mx + 13, 44], fill=(34, 36, 40)); _id.rectangle([mx + 1, 35, mx + 12, 43], fill=(48, 54, 60))
-    _id.line([(mx + 2, 36), (mx + 5, 36)], fill=(70, 78, 86))
-_id.rectangle([OB0 + 60, 46, OB0 + 93, 47], fill=(80, 82, 86))         # their shelf
+for i, mx in enumerate((OB0 + 62, OB0 + 73)):
+    _id.rectangle([mx, 74, mx + 9, 80], fill=(34, 36, 40)); _id.rectangle([mx + 1, 75, mx + 8, 79], fill=(48, 54, 60))
+    _id.line([(mx + 2, 76), (mx + 4, 76)], fill=(70, 78, 86))
+_id.rectangle([OB0 + 60, 81, OB0 + 84, 82], fill=(80, 82, 86))         # their shelf
 # the badge: a gold shield on a dark wood plaque
 bxp = OB0 + 46
-_id.rectangle([bxp - 1, 34, bxp + 8, 45], fill=(70, 46, 30)); _id.rectangle([bxp - 1, 34, bxp + 8, 34], fill=(104, 72, 48))
-_id.polygon([(bxp + 1, 36), (bxp + 6, 36), (bxp + 7, 39), (bxp + 4, 43), (bxp + 3, 43), (bxp, 39)], fill=(236, 190, 56))
-_id.point([(bxp + 3, 38), (bxp + 4, 38), (bxp + 3, 39), (bxp + 4, 39)], fill=(255, 228, 120))
-_id.line([(bxp + 1, 36), (bxp + 6, 36)], fill=(255, 236, 150))# the gun safe: a tall dark steel box against the back wall, dial and handle on its door
-gx0, gx1, gtop = OB0 + 8, OB0 + 28, 40
+_id.rectangle([bxp - 1, 72, bxp + 6, 80], fill=(70, 46, 30)); _id.rectangle([bxp - 1, 72, bxp + 6, 72], fill=(104, 72, 48))
+_id.polygon([(bxp + 1, 74), (bxp + 4, 74), (bxp + 5, 76), (bxp + 3, 79), (bxp + 2, 79), (bxp, 76)], fill=(236, 190, 56))
+_id.point([(bxp + 2, 75), (bxp + 3, 75), (bxp + 2, 76)], fill=(255, 228, 120))
+_id.line([(bxp + 1, 74), (bxp + 4, 74)], fill=(255, 236, 150))# the gun safe: a tall dark steel box against the back wall, dial and handle on its door
+gx0, gx1, gtop = OB0 + 10, OB0 + 24, 80                                # a safe up to the party's shoulder
 _id.polygon([(gx1, gtop), (gx1 + 4, gtop - 3), (gx1 + 4, FLOOR_Y - 2), (gx1, FLOOR_Y + 1)], fill=(42, 44, 50))   # side
 _id.polygon([(gx0, gtop), (gx0 + 4, gtop - 3), (gx1 + 4, gtop - 3), (gx1, gtop)], fill=(84, 88, 96))             # top
 _id.rectangle([gx0, gtop, gx1, FLOOR_Y + 1], fill=(58, 62, 70))
 _id.rectangle([gx0 + 2, gtop + 2, gx1 - 2, FLOOR_Y - 1], fill=(66, 70, 78))
-_id.ellipse([gx0 + 7, gtop + 14, gx0 + 13, gtop + 20], fill=(170, 172, 176)); _id.point([(gx0 + 10, gtop + 15)], fill=(40, 40, 44))
+_id.ellipse([gx0 + 5, gtop + 7, gx0 + 9, gtop + 11], fill=(170, 172, 176)); _id.point([(gx0 + 7, gtop + 8)], fill=(40, 40, 44))
 for k in range(3):                                                     # its spoked handle
-    _id.line([(gx0 + 10, gtop + 26), (gx0 + 10 + (k - 1) * 4, gtop + 30 - abs(k - 1) * 4)], fill=(176, 178, 182))
-_id.line([(gx0 + 4, gtop + 10), (gx0 + 4, FLOOR_Y - 8)], fill=(48, 50, 56))   # hinge edge
+    _id.line([(gx0 + 7, gtop + 16), (gx0 + 7 + (k - 1) * 3, gtop + 19 - abs(k - 1) * 3)], fill=(176, 178, 182))
+_id.line([(gx0 + 3, gtop + 5), (gx0 + 3, FLOOR_Y - 6)], fill=(48, 50, 56))   # hinge edge
 # the desk in front of it: a steel desk, its top and front, a radio and a logbook on it
 dx0, dx1, dtop = OB0 + 3, OB0 + 50, FLOOR_Y - 10
 _id.polygon([(dx0, dtop), (dx0 + 4, dtop - 4), (dx1 + 4, dtop - 4), (dx1, dtop)], fill=(150, 154, 160))
@@ -584,12 +586,12 @@ _sd.rectangle([OB0, GB, OB1 - 1, OB_BOT - 1], fill=STEEL_D); _sd.line([(OB0, GB)
 for mx in [OB0, OB0 + 32, OB0 + 64, OB1 - 3]:
     _sd.rectangle([mx, OT, mx + 2, OB_BOT - 1], fill=STEEL)
     _sd.line([(mx, GT), (mx, GB)], fill=STEEL_L); _sd.line([(mx + 2, GT), (mx + 2, GB)], fill=STEEL_D)
-_sd.rectangle([OB0, 66, OB1 - 1, 67], fill=STEEL)                      # a transom bar at desk height
+_sd.rectangle([OB0, 98, OB1 - 1, 99], fill=STEEL)                      # a transom bar at desk height
 for sx in (OB0 + 12, OB0 + 44, OB0 + 76):                              # sheen on each pane
-    _sd.line([(sx, GT + 4), (sx + 8, GT + 26)], fill=(214, 224, 230))
-    _sd.line([(sx + 4, GT + 4), (sx + 10, GT + 16)], fill=(200, 212, 220))
+    _sd.line([(sx, GT + 3), (sx + 6, GT + 18)], fill=(214, 224, 230))
+    _sd.line([(sx + 4, GT + 3), (sx + 8, GT + 11)], fill=(200, 212, 220))
 # the side wall facing in: steel, with the hard steel door and the keypad
-_sd.polygon([(OB1, OT), (WIN0, CEIL), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(128, 134, 142))
+_sd.polygon([(OB1, OT), (WIN0, BACK_T), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(128, 134, 142))
 _sd.polygon([(OB1, OB_BOT - 3), (WIN0, FLOOR_Y - 2), (WIN0, FLOOR_Y), (OB1, OB_BOT)], fill=(60, 64, 76))
 _sd.line([(OB1, OT), (OB1, OB_BOT - 1)], fill=STEEL_L)
 _sd.polygon([_sw(0.3, 0), _sw(0.94, 0), _sw(0.94, 0.78), _sw(0.3, 0.78)], fill=(70, 74, 82))     # heavy frame
@@ -604,15 +606,15 @@ _sd.polygon([_sw(0.4, 0.33), _sw(0.44, 0.33), _sw(0.44, 0.42), _sw(0.4, 0.42)], 
 # the keypad: a solid box standing off the wall at the door's front side, buttons on its face
 kx, ky = _sw(0.14, 0.46)
 kx, ky = int(kx), int(ky)
-_sd.polygon([(kx - 1, ky - 12), (kx + 2, ky - 13), (kx + 2, ky), (kx - 1, ky + 1)], fill=(40, 42, 48))   # its edge, toward the front
-_sd.polygon([(kx - 1, ky - 12), (kx + 6, ky - 12), (kx + 8, ky - 13), (kx + 2, ky - 13)], fill=(96, 100, 108))  # its top
-_sd.rectangle([kx + 2, ky - 12, kx + 8, ky], fill=(58, 62, 70))       # its face
-_sd.rectangle([kx + 3, ky - 11, kx + 7, ky - 9], fill=(60, 110, 90))  # a little screen
-for r in range(4):
-    for cc in range(3):
-        _sd.point([(kx + 3 + cc * 2, ky - 7 + r * 2)], fill=(186, 190, 196))
-_sd.point([(kx + 7, ky - 12)], fill=(220, 50, 40))                     # red light: locked
-_sd.line([(kx + 9, ky - 12), (kx + 9, ky)], fill=(30, 32, 36))         # its shadow on the wall
+_sd.polygon([(kx - 1, ky - 9), (kx + 2, ky - 10), (kx + 2, ky), (kx - 1, ky + 1)], fill=(40, 42, 48))   # its edge, toward the front
+_sd.polygon([(kx - 1, ky - 9), (kx + 6, ky - 9), (kx + 8, ky - 10), (kx + 2, ky - 10)], fill=(96, 100, 108))  # its top
+_sd.rectangle([kx + 2, ky - 9, kx + 7, ky], fill=(58, 62, 70))        # its face
+_sd.rectangle([kx + 3, ky - 8, kx + 6, ky - 7], fill=(60, 110, 90))   # a little screen
+for r in range(3):
+    for cc in range(2):
+        _sd.point([(kx + 3 + cc * 2, ky - 5 + r * 2)], fill=(186, 190, 196))
+_sd.point([(kx + 6, ky - 9)], fill=(220, 50, 40))                      # red light: locked
+_sd.line([(kx + 8, ky - 9), (kx + 8, ky)], fill=(30, 32, 36))          # its shadow on the wall
 # mirror the whole block across onto the girls' side
 _sa = np.array(_sec, dtype=np.int16)
 for bx in range(OB0, WIN0):
@@ -744,27 +746,27 @@ for i in range(14):
     px(244 + i, 21 + i // 3, (120, 124, 128))
 
 # leaks: water stains down the walls and the pillars
-for (sx, sy, sw, sl) in ((40, CEIL - 5, 5, 46), (88, CEIL - 5, 4, 70), (432, 27, 4, 40), (552, CEIL - 5, 5, 54), (604, CEIL, 3, 60)):
+for (sx, sy, sw, sl) in ((40, CEIL - 5, 5, 46), (88, CEIL - 5, 4, 70), (432, WTOP, 4, 30), (552, CEIL - 5, 5, 54), (604, CEIL, 3, 60)):
     _stain(sx, sy, sw, sl)
 
 # cracked glass: the elevator windows on both sides, the security office, the boys' office window
-_crack(150, 50, WIN0 + 3, 30, BOYS1 - 3, FLOOR_Y - 2, n=9, reach=20)
-_crack(208, 84, WIN0 + 3, 30, BOYS1 - 3, FLOOR_Y - 2, n=7, reach=12, hole=True)
-_crack(400, 70, GIRLS0 + 3, 30, 485 - 3, FLOOR_Y - 2, n=8, reach=18)
-_crack(462, 40, GIRLS0 + 3, 30, 485 - 3, FLOOR_Y - 2, n=6, reach=10)
+_crack(150, 64, WIN0 + 3, WTOP + 3, BOYS1 - 3, FLOOR_Y - 2, n=9, reach=20)
+_crack(208, 90, WIN0 + 3, WTOP + 3, BOYS1 - 3, FLOOR_Y - 2, n=7, reach=12, hole=True)
+_crack(400, 76, GIRLS0 + 3, WTOP + 3, 485 - 3, FLOOR_Y - 2, n=8, reach=18)
+_crack(462, 60, GIRLS0 + 3, WTOP + 3, 485 - 3, FLOOR_Y - 2, n=6, reach=10)
 _CRACKS = False                                                         # Martin: not this one, on the security glass
 _crack(530, 60, 503, 20, 595, 112, n=10, reach=22, hole=True)
 _CRACKS = True
-_crack(580, 96, 503, 20, 595, 112, n=6, reach=10)
+_crack(580, 100, 503, OT + 8, 595, OB_BOT - 8, n=6, reach=10)
 _CRACKS = False                                                         # Martin: not on the boys' office window either
 _crack(70, 52, 16, 38, 100, 74, n=7, reach=14)
 _CRACKS = True
 
 # a smeared bloody handprint dragged down the security glass, and a dried trail across the floor toward the desk
 for i in range(18):
-    x = 560 + i // 6; y = 62 + i
+    x = 560 + i // 6; y = 76 + i
     rect(x - 2, y, x + 2 + (i < 4) * 2, y + 1, (98, 24, 22) if i % 3 else (124, 34, 30))
-for (fx, fy) in ((556, 60), (558, 59), (561, 59), (563, 60)):           # the fingers
+for (fx, fy) in ((556, 74), (558, 73), (561, 73), (563, 74)):           # the fingers
     rect(fx, fy - 4, fx + 1, fy, (110, 28, 26))
 for i in range(60):
     x = 470 - i * 2 + drnd.randint(-1, 1); y = FLOOR_Y + 6 + int(5 * np.sin(i / 9.0))
@@ -792,17 +794,17 @@ for _ in range(16):                                                     # grit a
     _debris(drnd.randrange(10, W - 10), drnd.randrange(FLOOR_Y + 14, H - 14), 4, 5)
 # the girls' elevator room has caved in (Martin): its roof came down, a slab and a heap of rubble fill it behind
 # the glass, so there is no getting in there. The steel posts of the window stay standing in front of it.
-CX0, CX1, CY0, CY1 = 384, 483, 30, 108                                  # the room, seen through the glass
+CX0, CX1, CY0, CY1 = 384, 483, WTOP + 3, 108                                  # the room, seen through the glass
 _keep = img.copy()
 crnd = random.Random(77)
 img[CY0:CY1, CX0:CX1] = (_keep[CY0:CY1, CX0:CX1] * 0.5).astype(np.int16)   # the room behind, its stairs and elevator, in dusty dark
-for y in range(CY0, CY0 + 30):                                          # a little grey light falling in from above
+for y in range(CY0, CY0 + 20):                                          # a little grey light falling in from above
     for x in range(CX0 + 30, CX0 + 70):
-        if crnd.random() < 0.25 * (1 - (y - CY0) / 30):
+        if crnd.random() < 0.25 * (1 - (y - CY0) / 20):
             img[y, x] = (img[y, x] + np.array([30, 30, 28])).astype(np.int16)
 # the heap: big broken chunks of concrete, ceiling tile, brick and plaster, highest on the left, dark crevices between
 def _htop(x):
-    return CY1 - int(58 * (1 - (x - CX0) / (CX1 - CX0)) ** 0.8) - 12
+    return CY1 - int(44 * (1 - (x - CX0) / (CX1 - CX0)) ** 0.8) - 10
 for x in range(CX0, CX1):
     rect(x, _htop(x) + 2, x + 1, CY1, (58, 56, 54))
 chunks = []
@@ -828,7 +830,7 @@ for x in range(CX0, CX1):                                               # keep t
 # the roof slab, broken off and lying across the heap from the top right down to the left
 for i in range(CX1 - CX0):
     x = CX1 - 1 - i
-    yt = CY0 + 2 + int(i * 0.5)
+    yt = CY0 + 2 + int(i * 0.4)
     th = 8 + (i % 7 == 0)
     rect(x, yt, x + 1, yt + th, (146, 142, 134))
     px(x, yt, (180, 176, 168))
