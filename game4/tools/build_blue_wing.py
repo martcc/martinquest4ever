@@ -987,14 +987,7 @@ def blue_room():
     c.rect(COL0, CEIL + 5, COL1, FLOOR_Y, (162, 188, 210))
     c.rect(COL1, CEIL + 5, COL1 + 1, FLOOR_Y, (118, 140, 162))
     c.rect(COL0, FLOOR_Y - 4, COL1, FLOOR_Y, (32, 40, 86))
-    # the left edge: the doorway back to the main hall, seen from inside (white hall beyond)
-    c.rect(0, 40, 26, FLOOR_Y, (120, 84, 50))
-    c.rect(3, 43, 23, FLOOR_Y, (226, 226, 220))
-    c.rect(3, 43, 23, 47, (196, 196, 190))
-    c.rect(3, 47, 9, FLOOR_Y, BRICK)                                       # a pilaster's edge, across the hall
-    c.rect(9, 47, 10, FLOOR_Y, (90, 42, 30))
-    c.rect(13, 60, 23, FLOOR_Y, (176, 124, 66))                            # a wood door over there
-    c.rect(3, FLOOR_Y - 3, 23, FLOOR_Y, (24, 24, 30))
+    # (the way back to the main hall is the blue double doors in blue_room_west(), left of here)
     # the long whiteboard: aluminium frame, marker tray, and what's drawn on it in Martin's photo
     B0, B1, BT, BB = 34, 196, 32, 90
     c.rect(B0 - 2, BT - 2, B1 + 2, BB + 2, (176, 180, 186))
@@ -1111,8 +1104,6 @@ def blue_room():
         if r.random() < 0.3:
             y = min(H - 2, max(128, y + r.choice([-1, 1])))
     c.line(0, 133, W, 131, (186, 184, 178))                                # a seam line
-    for y in range(FLOOR_Y, H):                                            # threshold to the hall
-        c.rect(0, y, 26 - (y - FLOOR_Y) * 0.22, y + 1, (206, 206, 200))
     # light: grey daylight squeezing past the bodies at the doors, the rest dim
     yy, xx = np.mgrid[0:H, 0:W]
     light = np.full((H, W), 0.66)
@@ -1320,42 +1311,40 @@ def blue_room_west():
     dirt_fill(SX - 12, SX + 16, foot, FLOOR_Y + 4)
     pieces(8, SX - 12, SX + 16, foot, FLOOR_Y + 4, ["concrete", "tile", "wall", "brick"])
 
-    # ---- blue double doors on the near side: into the first floor of the teacher rooms, buried
-    D0, D1, DT = 82, 116, 50
+    # ---- blue double doors, decayed but you can go through: one leaf hangs open on a broken hinge
+    D0, D1, DT = 92, 124, 50
     DM = (D0 + D1) // 2
     c.rect(D0 - 3, DT - 3, D1 + 3, FLOOR_Y, (150, 154, 160))                         # steel frame
     c.rect(D0 - 3, DT - 3, D1 + 3, DT - 2, (180, 184, 190))
-    for x0, x1 in ((D0, DM - 1), (DM + 1, D1)):                                       # the two leaves, blue
-        c.rect(x0, DT, x1, FLOOR_Y, (40, 70, 150))
-        c.rect(x0, DT, x0 + 1, FLOOR_Y, (70, 100, 180))                               # lit edge
-        c.rect(x1 - 1, DT, x1, FLOOR_Y, (26, 46, 104))
-        c.rect(x0 + 4, DT + 5, x1 - 4, DT + 22, (150, 154, 160))                      # window frame
-        c.rect(x0 + 5, DT + 6, x1 - 5, DT + 21, (40, 44, 52))                         # dark beyond
-        c.rect(x0 + 2, DT + 30, x1 - 2, DT + 32, (190, 192, 196))                     # push bar
-        c.rect(x0 + 2, DT + 32, x1 - 2, DT + 33, (110, 112, 118))
-    c.rect(DM - 1, DT, DM + 1, FLOOR_Y, (120, 124, 130))                              # centre mullion
-    c.line(D0 + 6, DT + 7, D0 + 11, DT + 19, (190, 200, 206))                         # cracked glass
-    c.line(DM + 6, DT + 18, DM + 11, DT + 8, (190, 200, 206))
-    c.rect(DM + 2, DT + 6, DM + 6, DT + 10, (40, 70, 150))                            # a pane knocked in
-    for _ in range(60):                                                               # chipped paint, rust
-        x, y = r.randint(D0, D1 - 1), r.randint(DT, FLOOR_Y - 1)
-        c.px(x, y, r.choice([(130, 120, 110), (120, 80, 56), (24, 40, 92)]))
-    c.rect(DM, DT + 2, DM + 1, DT + 30, (20, 22, 30))                                 # the leaves sprung apart a crack
-    c.line(D0 - 4, DT - 4, D1 + 4, DT + 4, (90, 94, 100))                             # the header bent down
-    c.shade(D0, DT, D1, FLOOR_Y, 0.9)
-    # the heap against it: ceiling tiles, a slab of the bulkhead, lockers on their side, a steel beam
-    heap = lambda x: int(FLOOR_Y + 1 - 50 * np.clip(1 - abs(x - 98) / 26, 0, 1) ** 0.7)
-    dirt_fill(72, 124, heap, FLOOR_Y + 5)
-    pieces(22, 72, 124, heap, FLOOR_Y + 5, ["tile", "tile", "concrete", "wall", "wall", "band", "glass"], 0.9)
-    lx, ly = 92, 92                                                                    # grey lockers, toppled
-    slab(c, lx, ly, 28, 10, -0.18, "concrete", 0.9, lambda x, y: True, jag=0.2)
-    for k in range(1, 4):
-        c.line(lx - 12 + k * 7, ly - 5 + int(k * 7 * 0.18) - 1, lx - 12 + k * 7 + 2, ly + 4 + int(k * 7 * 0.18) - 1, (70, 74, 80))
-    for t in range(0, 46):                                                             # the beam, end to end across the door
-        x = 74 + t
-        y = 50 + int(t * 0.9)
-        c.rect(x, y, x + 1, y + 4, (96, 100, 108) if t % 9 else (70, 74, 80))
-        c.px(x, y, (150, 156, 162))
+    c.rect(DM, DT, D1, FLOOR_Y, (30, 32, 36))                                         # the open half: dark
+    for y in range(DT + 6, FLOOR_Y):                                                  # a little hall light beyond
+        k = (y - DT) / (FLOOR_Y - DT)
+        c.rect(DM + 3, y, D1 - 2, y + 1, (int(70 + 60 * k), int(70 + 58 * k), int(72 + 54 * k)))
+    c.rect(D0, DT, DM - 1, FLOOR_Y, (40, 70, 150))                                   # the closed leaf
+    c.rect(D0, DT, D0 + 1, FLOOR_Y, (70, 100, 180))
+    c.rect(DM - 2, DT, DM - 1, FLOOR_Y, (26, 46, 104))
+    c.rect(D0 + 4, DT + 5, DM - 5, DT + 22, (150, 154, 160))                         # its window, smashed
+    c.rect(D0 + 5, DT + 6, DM - 6, DT + 21, (36, 40, 48))
+    c.line(D0 + 5, DT + 6, DM - 6, DT + 14, (190, 200, 206))
+    c.line(D0 + 7, DT + 21, DM - 7, DT + 11, (190, 200, 206))
+    c.rect(D0 + 2, DT + 30, DM - 3, DT + 32, (190, 192, 196))                         # push bar, hanging loose
+    c.line(DM - 3, DT + 32, DM - 6, DT + 37, (190, 192, 196))
+    for y in range(DT + 2, FLOOR_Y + 3):                                              # the other leaf, swung out
+        t = (y - DT) / (FLOOR_Y - DT)                                                 # toward us, sagging
+        x0, x1 = DM + 1 + int(2 * t), DM + 6 + int(5 * t)
+        c.rect(x0, y + int(3 * t), x1, y + 1 + int(3 * t), (34, 60, 130))
+        c.px(x1, y + int(3 * t), (22, 40, 92))
+    c.rect(DM + 2, DT + 30, DM + 8, DT + 32, (170, 172, 176))
+    for _ in range(140):                                                              # paint flaking, rust
+        x, y = r.randint(D0, DM - 2), r.randint(DT, FLOOR_Y - 1)
+        c.px(x, y, r.choice([(130, 120, 110), (120, 80, 56), (24, 40, 92), (150, 140, 120), (96, 62, 40)]))
+    for k in range(10):                                                               # rust streaks under the hinges
+        c.px(D0 + 1, DT + 4 + k, (120, 80, 56)); c.px(D0 + 1, DT + 40 + k, (120, 80, 56))
+    c.line(D0 - 4, DT - 4, D1 + 4, DT + 3, (90, 94, 100))                             # the header bent down
+    c.rect(D0 - 3, FLOOR_Y - 2, D0 + 6, FLOOR_Y, (150, 146, 136))                     # some grit at the sill
+    for _ in range(30):
+        x, y = r.randint(D0 - 6, D1 + 8), r.randint(FLOOR_Y, FLOOR_Y + 8)
+        c.rect(x, y, x + r.randint(1, 3), y + 1, r.choice([(150, 146, 136), (120, 116, 108), (206, 202, 192)]))
     # bits all over the floor
     for _ in range(140):
         x, y = r.randint(0, W - 1), r.randint(FLOOR_Y + 1, H - 2)
