@@ -457,8 +457,8 @@ for x in range(PF0 - 8, PF0):                                          # its sid
 # ------------------------------------------------------------------ light: daylight from the courtyard windows behind the camera
 # Ambient is dark (no power). Each window bay casts one clean slanted patch of light onto the floor and
 # up the wall and the rubble (no frame bars in it, Martin's call), with dark gaps between the bays.
-AMBIENT = float(os.environ.get("HALL_AMBIENT", 0.36))   # how dark the hall is outside the window light
-SUN = float(os.environ.get("HALL_SUN", 1.0))            # how bright the window light is
+AMBIENT = float(os.environ.get("HALL_AMBIENT", 0.10))   # how dark the hall is outside the window light
+SUN = float(os.environ.get("HALL_SUN", 0.8))            # how bright the window light is
 light = np.full((H, W), AMBIENT)
 yy, xx = np.mgrid[0:H, 0:W]
 SLANT = 0.32                                  # the patches lean right as they climb
@@ -481,10 +481,11 @@ light = soft
 light *= 0.86 + 0.14 * np.clip((yy - WIN_TOP) / 60, 0, 1)           # dimmer up high
 light[:WIN_TOP] *= 0.85
 light[:, LOBBY_X:] = AMBIENT * 0.9                                     # the office end: no windows, dark
-light[_OT:_OBB, PF0:LOBBY_X + 10] = 1.0                                # the shared pillar, lit as in the office
+PILLAR = AMBIENT * 1.3                                                  # the shared pillar: in the shade like the hall end, no glow
+light[_OT:_OBB, PF0:LOBBY_X + 10] = PILLAR
 for x in range(PF0 - 8, PF0):
     f = (PF0 - x) / 8
-    light[int(_OT + (_OCEIL - _OT) * f):int(_OBB + (FLOOR_Y - _OBB) * f), x] = 1.0
+    light[int(_OT + (_OCEIL - _OT) * f):int(_OBB + (FLOOR_Y - _OBB) * f), x] = PILLAR
 out = np.clip(img * light[..., None] * np.array([1.0, 0.98, 0.95]), 0, 255).astype(np.uint8)
 
 im = Image.fromarray(out, "RGB").quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
