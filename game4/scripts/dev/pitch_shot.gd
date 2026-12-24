@@ -106,7 +106,7 @@ func _start_battle() -> void:
 		i += 1
 	# hide every piece of the current UI; keep the room, the floor and the people
 	for ch in bt.get_children():
-		if ch is Control and ch != bt._bg and ch != bt._dark_rect:
+		if ch is Control and ch != bt._bg:
 			ch.visible = false
 	for ch in bt._stage.get_children():
 		if ch is Label or ch is ColorRect or ch is Polygon2D or ch is Line2D:

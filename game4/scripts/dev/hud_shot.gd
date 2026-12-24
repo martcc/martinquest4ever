@@ -92,6 +92,25 @@ func _go() -> void:
 	bt._hud_frames = ["badges"]
 	await _shot("7_lesson")
 	bt._hud_frames = []
+	# 7b. Ben's ACTIONS: no spells, so MAGIC is grayed out
+	var ben: Dictionary = bt._member("ben")
+	bt._current = ben
+	bt._menu_trail.clear()
+	bt._turn_menu_pick(ben)
+	await process_frame
+	bt._picked.emit(0)
+	await process_frame
+	bt._index = 1
+	bt._draw_menu()
+	await _shot("7b_ben_magic")
+	bt._picked.emit(1)
+	await process_frame
+	await _shot("7c_ben_magic_picked")
+	bt._picked.emit(-1)
+	await process_frame
+	bt._picked.emit(-1)
+	await process_frame
+	bt._choosing = ""
 	# 8. victory
 	# (autopilot stays on: the victory screen would close itself, so it waits on create_timer instead)
 	bt._victory_screen([["Silver", 2, ""], ["Banana", 1, ""], ["Arrow", 1, "(recovered)"]])

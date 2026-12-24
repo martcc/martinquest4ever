@@ -159,9 +159,8 @@
 					"id": "bow",
 					"name": "LONGBOW",
 					"arrows": true,
-					"dark_bonus": 1,
 					"ranged": true,
-					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the base power. From the Closet: +1 in the dark.",
+					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the base power.",
 					"kind": "physical"
 				},
 				{
@@ -169,9 +168,8 @@
 					"name": "SHADOW BACKSHOT",
 					"anim": "backshot",
 					"power": 3,
-					"dark_only": true,
 					"stamina": 2,
-					"desc": "Darkness only. Slips through the shadows and hits from behind. 3 BASE POWER.",
+					"desc": "Slips through the shadows and hits from behind. 3 BASE POWER.",
 					"kind": "physical"
 				},
 				{
@@ -186,11 +184,11 @@
 			"bio": [
 				{
 					"flag": "",
-					"text": "A ranger with a longbow. Quiet, fast, at home in the dark. Says he's a stupid monkey. He is not the monkey."
+					"text": "A ranger with a longbow. Quiet and fast. Says he's a stupid monkey. He is not the monkey."
 				},
 				{
 					"flag": "gym/fight",
-					"text": "A ranger. Fought the whole gym fight in the dark and liked it. Keeps poking Sanjeev to see what happens."
+					"text": "A ranger. Came out of the gym fight grinning. Keeps poking Sanjeev to see what happens."
 				}
 			],
 			"locked": [
@@ -342,7 +340,6 @@
 				"mabel",
 				"kevius"
 			],
-			"dark": true,
 			"bg": "res://assets/gssm/bg_gym.png",
 			"bg_x": 1100,
 			"boss": {
@@ -540,7 +537,6 @@
 				"ben",
 				"sanjeev"
 			],
-			"dark": true,
 			"bg": "res://assets/gssm/bg_gym.png",
 			"bg_x": 1100,
 			"lesson": "spar",

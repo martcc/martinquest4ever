@@ -2,7 +2,8 @@ extends Control
 ## The battle's screen furniture in the NIGHT SHIFT look (menu option A), drawn every frame from the
 ## battle's own state (battle.gd), so the fight logic doesn't know it exists:
 ##  - top left: what's happening (the log line); top right: everyone's face in turn order
-##  - over each enemy: a small tag with name and HP (a ghost chunk shows the damage you're aiming)
+##  - over each enemy: a small tag with name, HP bar and HP number (a ghost chunk and "6 > 2" show
+##    the damage you're aiming)
 ##  - bottom: the party's cards (room for four) and, on your turn, the command box; while an enemy
 ##    acts, that box shows what it's doing and the damage it expects to do
 ##  - inside ACTIONS / ITEMS: the band collapses to the acting member's card, the list of moves and
@@ -109,11 +110,6 @@ func _log_line() -> void:
 	while fs > 16 and UI.width(T, s, fs) > 600.0:
 		fs -= 2
 	UI.text(self, T, 24, 20, s, fs)
-	if bt.dark:
-		var r := Rect2(24, 50, UI.width(T, "LIGHTS OUT", T["small_fs"]) + 20, 24)
-		draw_rect(r, Color(0.05, 0.06, 0.16, 0.85))
-		UI.ring(self, r, T["label"])
-		UI.text(self, T, r.position.x + 10, r.position.y + 1, "LIGHTS OUT", T["small_fs"], T["label"])
 
 
 ## Faces in turn order, top right. The one acting is bigger and ringed in gold; who already went
@@ -154,12 +150,25 @@ func _enemy_tag(e: Dictionary, ghost := 0.0, target := false, party := false) ->
 	var node: Node2D = e["node"]
 	var cx: float = node.position.x + bt._stage.position.x   # follows the camera pans (the stage slides)
 	var top: float = e["top"] + (node.position.y - float(e["y"]))
-	var w := 124.0
-	var r := Rect2(cx - w / 2, top - 30, w, 40)
 	var aim := _aim_target()
 	if is_same(aim, e):
 		target = true
 		ghost = float(_forecast(bt._aiming, e).get("dmg", 0)) if not bt._aiming.is_empty() else 0.0
+	# HP as a number on the name row, right side: "6/8", or "6 > 2" in red while it's being aimed at
+	var hp := int(e["hp"])
+	var mx := int(e["max"])
+	var num := "%d/%d" % [hp, mx]
+	var num_col: Color = T["text"]
+	if ghost > 0.0:
+		num = "%d > %d" % [hp, maxi(0, hp - int(ghost))]
+		num_col = Color(1, 0.42, 0.36)
+	elif hp * 4 <= mx:
+		num_col = Color(1, 0.42, 0.36)   # a quarter or less: the number goes red too
+	elif hp * 2 <= mx:
+		num_col = Color(1, 0.78, 0.35)
+	var nw := UI.width(T, num, T["small_fs"])
+	var w := maxf(124.0, UI.width(T, String(e["name"]), T["small_fs"]) + nw + 34.0)
+	var r := Rect2(cx - w / 2, top - 30, w, 40)
 	UI.panel(self, T, r, 0.92)
 	if target:
 		UI.ring(self, r.grow(-2), T["accent"])
@@ -168,6 +177,7 @@ func _enemy_tag(e: Dictionary, ghost := 0.0, target := false, party := false) ->
 		UI.ring(self, r.grow(-2), T["bad"])
 	var name_col: Color = T["accent"] if target else (T["text"] if party else T["bad"])
 	UI.text(self, T, r.position.x + 10, r.position.y + 4, e["name"], T["small_fs"], name_col)
+	UI.text(self, T, r.position.x, r.position.y + 4, num, T["small_fs"], num_col, HORIZONTAL_ALIGNMENT_RIGHT, w - 10)
 	UI.bar(self, T, Rect2(r.position.x + 10, r.position.y + 24, w - 20, 10), e["hp"], e["max"], T["hp"], ghost, true)
 	var fx := _effect_icons(e)
 	var ix := r.end.x - 4

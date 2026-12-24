@@ -19,8 +19,6 @@ extends CanvasLayer
 ## - Turn order: everyone is ranked by STAMINA points once at the start of the fight (ties decided at random)
 ##   and numbered 1 to n; each fighter has a little numbered triangle over their head, blue for the
 ##   party, red for enemies, green for whoever's turn it is.
-## - Darkness (the gym): Ben's bow hits for 1 more (From the Closet) and SHADOW BACKSHOT works.
-##   Nobody else is affected.
 ## - Joseph's Rizz Bolt keeps zapping its target for 1 at the start of his turns until he gets hit.
 ##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
@@ -177,7 +175,6 @@ var enemies: Array[Dictionary] = []
 ## Everyone, fastest first. Fixed for the whole fight.
 var order: Array[Dictionary] = []
 var _current: Dictionary = {}
-var dark := false
 var monkey_meter := 0
 var monkey_turns := 0
 var round_no := 0
@@ -196,7 +193,6 @@ var _floor: Node2D
 var _floor_dx := 0.0
 ## The level's battle music (set by the level): paused while STAR PLAYER makes her entrance.
 var music: AudioStreamPlayer = null
-var _dark_rect: ColorRect
 var _stage: Node2D
 var _log: Label
 var _turn_label: Label
@@ -310,15 +306,10 @@ func _build() -> void:
 	floor_node.draw.connect(_draw_floor.bind(floor_node))
 	add_child(floor_node)
 	_floor = floor_node
-	_dark_rect = ColorRect.new()
-	_dark_rect.color = Color(0.0, 0.0, 0.04, 0.6)
-	_dark_rect.size = Vector2(1024, 600)
-	_dark_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_dark_rect)
 	_stage = Node2D.new()
 	add_child(_stage)
 
-	# the top line: whose turn it is on a tab, what's happening, and the lights and the bag
+	# the top line: whose turn it is on a tab, what's happening, and the bag
 	_log_win = Blue.window(self, Rect2(14, 20, 676, 44))
 	_log = _label(Vector2(10, 0), Vector2(656, 44), 20, _log_win)
 	_turn_tab = Blue.window(self, Rect2(30, 2, 200, 30), Blue.TAB)
@@ -504,7 +495,6 @@ func _fit_tab(tab: Blue.Win, l: Label) -> void:
 
 func _draw_status(ci: CanvasItem) -> void:
 	var x := 16.0
-	x = Blue.text(ci, x, 10, "DARK" if dark else "LIT", 20, Color(0.7, 0.75, 1) if dark else Blue.GOLD) + 18
 	for it in [["banana", int(RPG.items.get("Banana", 0))], ["arrow", int(RPG.items.get("Arrow", 0))], ["silver", RPG.silver]]:
 		var t := Blue.tex("res://assets/items/%s.png" % it[0])
 		if t:
@@ -593,8 +583,6 @@ func _setup() -> void:
 		c.queue_free()
 	party.clear()
 	enemies.clear()
-	dark = bool(data.get("dark", false))
-	_dark_rect.modulate.a = 1.0 if dark else 0.0
 	monkey_meter = 0
 	monkey_turns = 0
 	round_no = 0
@@ -870,7 +858,7 @@ func _refresh() -> void:
 		_set_bar(_turn_bars["hp"], _current["hp"], _current["max"])
 		_set_bar(_turn_bars["mana"], _current["mana"], _current["mana_max"])
 		_set_bar(_turn_bars["stamina"], _current["stamina"], _current["sta_max"])
-	_status.text = ("DARK" if dark else "LIT") + "   BANANAS %d   ARROWS %d" % [int(RPG.items.get("Banana", 0)), int(RPG.items.get("Arrow", 0))]
+	_status.text = "BANANAS %d   ARROWS %d" % [int(RPG.items.get("Banana", 0)), int(RPG.items.get("Arrow", 0))]
 	if _status_win:
 		_status_win.get_child(0).queue_redraw()
 
@@ -1049,12 +1037,21 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 				return it
 			continue
 		# ACTIONS
+		# someone with no spells (Ben) sees MAGIC grayed out
+		var moves: Array = RPG.member(c["id"])["moves"]
+		if c["id"] == "sanjeev" and monkey_turns > 0:
+			moves = _monkey()["moves"]
+		var has_magic := moves.any(func(m: Dictionary) -> bool: return m.get("kind", "physical") == "magic")
 		while true:
 			var kinds := [{"name": "PHYSICAL", "desc": "Hits, pokes, arrows. Specials cost STAMINA."},
-				{"name": "MAGIC", "desc": "Spells. They cost MANA."}]
+				{"name": "MAGIC", "desc": "Spells. They cost MANA."} if has_magic else
+					{"name": "MAGIC", "blocked": "%s doesn't know any magic." % String(c["name"]).capitalize(), "desc": "Spells. They cost MANA."}]
 			var k: int = await _choose_option("ACTIONS", kinds, true)
 			if k < 0:
 				break
+			if kinds[k].has("blocked"):
+				_say(kinds[k]["blocked"])
+				continue
 			var kind: String = ["physical", "magic"][k]
 			var mv: Variant = await _moves_menu(c, kind)
 			if mv != null:
@@ -1128,10 +1125,6 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 			o["blocked"] = "Not enough MANA for that."
 		elif sta > c["stamina"]:
 			o["blocked"] = "Not enough STAMINA for that."
-		elif m.get("dark_only", false) and not dark:
-			o["blocked"] = "Only works in the dark."
-		elif m.get("light", false) and not dark:
-			o["blocked"] = "It's already lit."
 		opts.append(o)
 	if opts.is_empty():
 		opts.append({"name": "(NOTHING)", "blocked": "No %s moves right now." % kind, "desc": "Nothing here."})
@@ -1156,7 +1149,7 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		var target: Variant = {}
 		if act.get("ally", false):
 			target = await _choose_target(_by_x(_alive(party)), 0)
-		elif not (act.get("all", false) or act.has("provoke") or act.has("light")):
+		elif not (act.get("all", false) or act.has("provoke")):
 			var pool := _by_x(_alive(enemies))
 			_aiming = act
 			target = await _choose_target(pool, pool.size() - 1)
@@ -1221,9 +1214,6 @@ func _attack_numbers(c: Dictionary, act: Dictionary, t: Dictionary = {}) -> Dict
 			pct += p
 			lines.append("%+d%% %s" % [p, String(e.get("label", "BLESSING"))])
 	var flat := 0
-	if dark and act.has("dark_bonus"):
-		flat += int(act["dark_bonus"])
-		lines.append("+%d DMG IN THE DARK" % int(act["dark_bonus"]))
 	var power := int(act.get("power", 0))
 	var dmg := _damage(power, pts, t if not t.is_empty() else {"def": -1}, act.get("pierce", false) or t.is_empty(), flat, c)
 	if not t.is_empty() and not act.get("pierce", false):
@@ -1287,14 +1277,6 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		_float_number(target, "+%d SHIELD" % act["shield"], Color(0.6, 0.8, 1))
 		_refresh()
 		await _wait(0.8)
-		return
-	if act.has("light"):
-		dark = false
-		var tw := create_tween()
-		tw.tween_property(_dark_rect, "modulate:a", 0.0, 0.6)
-		_say("LIGHT! The gym lights up.")
-		_refresh()
-		await _wait(0.9)
 		return
 	if act.has("provoke"):
 		var sj: Variant = _member("sanjeev")
@@ -1957,7 +1939,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	chain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	chain.scale = Vector2.ONE * float(door.get("scale", 2.0))
 	add_child(chain)
-	move_child(chain, _bg.get_index() + 1)   # on the wall, under the dark and the fighters
+	move_child(chain, _bg.get_index() + 1)   # on the wall, under the fighters
 	var hole := Sprite2D.new()
 	hole.texture = load(String(door["open_tex"]))
 	hole.centered = false
