@@ -185,7 +185,7 @@ def elevator_window(x0, x1, door_side=1):
             line(x, iy0 + 2, x + 10, iy0 + 22, (232, 236, 232))
 
 
-pilaster(4, 6)
+pilaster(0, 10)                                                        # flush with the hallway's last pier: one pillar
 elevator_window(BOYS0, BOYS1, 1)                                       # the boys' side
 # the middle: a long hallway going back from the lobby (Martin's note), the front doors small at its far end.
 # One-point perspective: the opening in the back wall (O) narrows to the far end wall (I).
