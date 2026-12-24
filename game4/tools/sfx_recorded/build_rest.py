@@ -17,24 +17,21 @@ def room(x, rt=0.6, wet=0.15, seed=5):
     return reverb(x, rt=rt, wet=wet, pre=0.01, dark=5000, seed=seed)
 
 
-# ---- alert_exclaim "!": a low cello section stab, two notes a half step apart, with a soft timpani.
+# ---- alert_exclaim "!": goofy. A quick swanee-whistle "fweep!" up, with a little boing on top.
+# (Martin 2026-12-24: the cello stabs were too much for Mabel's ! and ?; make them goofy and silly.)
 if want("alert_exclaim"):
-    a = src("vsco/spic_C1_v2_RR1.wav", 0.0, 0.9)
-    b = pitch(src("vsco/spic_C1_v2_RR2.wav", 0.0, 0.95), semi(1))
-    t = src("vsco/Timpani2_Hit_v4_rr1_Sum.wav", 0.0, 1.0)
+    w = src("goofy/497092.mp3", 0.5, 0.7)          # top of the swanee whistle's rise
+    bo = src("goofy/540790.mp3", 0.0, 0.6)         # cartoon boing
     x = zeros(1.0)
-    place(x, a, 0.0, 1.0); place(x, b, 0.0, 0.8); place(x, lp(t, 600), 0.0, 0.5)
-    x = room(fade(x, 0.002, 0.45), rt=1.0, wet=0.18)[:int(1.0 * R)]
-    save(OUT + "alert_exclaim.wav", fade(match(x, old("alert_exclaim.wav"), win=0.15, db=-3), 0.001, 0.3))
+    place(x, fade(w, 0.004, 0.05), 0.0, 1.0); place(x, fade(bo, 0.002, 0.25), 0.55, 0.45)
+    x = room(x, rt=0.4, wet=0.08)[:int(1.0 * R)]
+    save(OUT + "alert_exclaim.wav", fade(match(x, old("alert_exclaim.wav"), win=0.15, db=-3), 0.001, 0.2))
 
-# ---- alert_question "?": the same cello, a low note then the tritone above it, unresolved.
+# ---- alert_question "?": goofy. A slide whistle that goes up and droops back down, "huh?".
 if want("alert_question"):
-    a = src("vsco/spic_C1_v2_RR2.wav", 0.0, 0.5)
-    b = pitch(src("vsco/spic_C1_v2_RR1.wav", 0.0, 1.0), semi(6))
-    x = zeros(1.1)
-    place(x, fade(a, 0.002, 0.15), 0.0, 0.8); place(x, fade(b, 0.002, 0.4), 0.17, 0.9)
-    x = room(x, rt=1.0, wet=0.18)[:int(1.1 * R)]
-    save(OUT + "alert_question.wav", fade(match(x, old("alert_question.wav"), win=0.15, db=-3), 0.001, 0.3))
+    w = src("goofy/882282.mp3", 0.0, 1.35)
+    x = room(fade(w, 0.004, 0.3), rt=0.4, wet=0.08)[:int(1.35 * R)]
+    save(OUT + "alert_question.wav", fade(match(x, old("alert_question.wav"), win=0.15, db=-6), 0.001, 0.2))
 
 # ---- hit / whoosh: Martin's and Jake's punches in the prologue.
 if want("hit"):
