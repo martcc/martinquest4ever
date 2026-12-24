@@ -140,8 +140,7 @@ def elevator_window(x0, x1, door_side=1):
     rect(ix0, iy0, ix1, iy1, (196, 192, 176))                          # the elevator lobby's back wall
     rect(ix0, iy1 - 6, ix1, iy1, (150, 146, 136))                      # its floor
     # one elevator (left half) and the door to the stairs (right half), swung open on the stairwell
-    cs = ix0 + 21 if door_side < 0 else ix0                            # leave room for the security door
-    ce = ix1 - 21 if door_side > 0 else ix1
+    cs, ce = ix0, ix1
     for k in (0,):
         ex = ce - 26 if door_side > 0 else cs + 2                     # the elevator on the inner side (toward the middle)
         rect(ex - 2, iy0 + 6, ex + 20, iy1 - 6, (120, 120, 118))
@@ -178,22 +177,6 @@ def elevator_window(x0, x1, door_side=1):
     for x in range(ix0, ix1, 2):                                       # glass sheen
         if (x // 2) % 11 == 0:
             line(x, iy0 + 2, x + 10, iy0 + 22, (232, 236, 232))
-    # the security door into the dorm side (you tapped your card to get up to the rooms), at the end of
-    # the window nearest the middle of the lobby, with the card reader on the wall beside it
-    dw = 18
-    dx0 = x1 - dw - 2 if door_side > 0 else x0 + 2
-    rect(dx0 - 2, top, dx0 + dw + 2, FLOOR_Y, (96, 100, 106))          # heavy steel frame
-    rect(dx0, top + 2, dx0 + dw, FLOOR_Y, (138, 142, 148))             # the door, steel
-    rect(dx0 + 4, top + 6, dx0 + dw - 4, top + 30, (200, 210, 214))    # its wired glass window
-    for k in range(top + 8, top + 30, 4):
-        rect(dx0 + 4, k, dx0 + dw - 4, k + 1, (170, 178, 182))
-    hx = dx0 + 2 if door_side > 0 else dx0 + dw - 4
-    rect(hx, 74, hx + 2, 82, (60, 62, 66))                             # pull handle
-    rect(dx0, FLOOR_Y - 6, dx0 + dw, FLOOR_Y, (110, 114, 120))         # kick plate
-    rx = dx0 + dw + 3 if door_side > 0 else dx0 - 8
-    rect(rx, 66, rx + 5, 76, (24, 24, 28))
-    rect(rx + 1, 67, rx + 4, 71, (40, 44, 50))
-    px(rx + 2, 73, (120, 40, 40))                                      # its light, dead red
 
 
 pilaster(4, 6)
@@ -201,6 +184,7 @@ elevator_window(BOYS0, BOYS1, 1)                                       # the boy
 pilaster(156)
 # the middle: a long hallway going back from the lobby (Martin's note), the front doors small at its far end.
 # One-point perspective: the opening in the back wall (O) narrows to the far end wall (I).
+CAGE_T = 0.34
 OX0, OX1, OY0 = MID0 + 6, MID1 - 6, 30                                 # the opening
 IX0, IX1, IY0, IY1 = MIDC - 18, MIDC + 18, 54, 90                      # the far end
 rect(OX0 - 3, OY0 - 3, OX1 + 3, FLOOR_Y, (84, 84, 88))                 # its frame
@@ -237,6 +221,19 @@ for y in range(OY0, FLOOR_Y):
         t = min(max(t, 0.0), 1.0)
         top = OY0 + (IY0 - OY0) * t
         bot = FLOOR_Y + (IY1 - FLOOR_Y) * t
+        if top <= y < bot and t < CAGE_T:
+            # the first stretch of each wall is the glass cage onto the dorm's elevator room (Martin)
+            k = 1.0 - 0.35 * t
+            fr = (y - top) / max(1, bot - top)
+            col = (186, 178, 152)                                      # the lobby behind the glass
+            if fr > 0.78:
+                col = (160, 162, 166)                                  # steel base panel
+            if fr < 0.06 or abs(fr - 0.78) < 0.02 or int(t * 100) % 9 == 0:
+                col = (150, 154, 160)                                  # steel frame / mullions
+            if (x + y) % 11 == 0 and 0.1 < fr < 0.7:
+                col = (226, 226, 220)                                  # glass sheen
+            img[y, x] = tuple(int(v * k) for v in col)
+            continue
         if top <= y < bot:
             base = (150, 178, 202) if x < MIDC else (136, 162, 186)    # the far wall's lit side a touch lighter
             k = 1.0 - 0.35 * t
@@ -246,7 +243,7 @@ for y in range(OY0, FLOOR_Y):
             if y > bot - 2 * (1 - t) - 1:
                 col = (50, 54, 66)
             img[y, x] = col
-# just the first door on each side (through to the elevator rooms); otherwise a plain hallway
+# the security door: the only door in the hallway, set in the glass cage on each side
 for t0 in (0.18,):
     for side in (-1, 1):
         def at(t):
@@ -265,7 +262,17 @@ for t0 in (0.18,):
             top = ta + (tb - ta) * f
             bot = ba + (bb - ba) * f
             dt = top + (bot - top) * 0.25
-            rect(x, dt, x + 1, bot, (120, 84, 50) if side < 0 else (104, 72, 44))
+            sh = 1.0 - 0.3 * t0
+            rect(x, dt, x + 1, bot, tuple(int(v * sh) for v in (128, 132, 138)))        # the security door, steel
+            rect(x, dt + (bot - dt) * 0.1, x + 1, dt + (bot - dt) * 0.42, (196, 204, 208))  # wired glass
+            if k % 2 == 0:
+                rect(x, dt + (bot - dt) * 0.1, x + 1, dt + (bot - dt) * 0.42, (168, 176, 180))
+            rect(x, bot - (bot - dt) * 0.08, x + 1, bot, (100, 104, 110))               # kick plate
+        # the card reader on the glass frame just before the door (where you tapped in)
+        xr, tr, br = at(t0 - 0.03)
+        ym = tr + (br - tr) * 0.42
+        rect(int(xr) - 1, ym, int(xr) + 2, ym + 5, (24, 24, 28))
+        px(int(xr), int(ym) + 3, (120, 40, 40))
 # a little blue sofa bench against each wall, halfway down
 for side in (-1, 1):
     def wall_x(t):
