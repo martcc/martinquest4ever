@@ -22,7 +22,7 @@ extends CanvasLayer
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
 ##   turns of Monkey Mode.
 ## - Joseph: PRAY (free) kneels with the glizzy glowing until his next turn, then a star of David
-##   spins over the target and sinks into them: ENDURANCE (+10% DEFENSE) or STRENGTH (+0.1 to the
+##   spins over the target and sinks into them: ENDURANCE (+25% DEFENSE) or STRENGTH (+0.25 to the
 ##   ATTACK and INTELLECT multipliers) for 3 of the target's turns, or 2 STAMINA back. One active
 ##   prayer at a time. RIZZ (3 MANA): the enemy can't attack Joseph for 3 of its turns (pops if
 ##   he's the last one standing). Effects show as icons with turns left, in a row with the turn

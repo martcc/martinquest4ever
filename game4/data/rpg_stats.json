@@ -56,17 +56,17 @@
 					"id": "endurance",
 					"name": "ENDURANCE",
 					"icon": "shield",
-					"def_bonus": 0.1,
+					"def_bonus": 0.25,
 					"turns": 3,
-					"desc": "The target's DEFENSE blocks 10% more damage for 3 of their turns."
+					"desc": "The target's DEFENSE blocks 25% more damage for 3 of their turns."
 				},
 				{
 					"id": "strength",
 					"name": "STRENGTH",
 					"icon": "explosion",
-					"mult_bonus": 0.1,
+					"mult_bonus": 0.25,
 					"turns": 3,
-					"desc": "The target's ATTACK and INTELLECT multipliers go up by 0.1 for 3 of their turns."
+					"desc": "The target's ATTACK and INTELLECT multipliers go up by 0.25 for 3 of their turns."
 				},
 				{
 					"id": "stamina",
