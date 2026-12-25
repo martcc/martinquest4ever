@@ -183,6 +183,10 @@ const LINES := {
 	"ai_ladder": [
 		["player", "[PLACEHOLDER: accessing Ben and Sanjeev's AI system; it wakes up and attacks]"],
 	],
+	# Dera, Joseph's pissed-off roommate, in the flooded pickle room
+	"dera_fight": [
+		["player", "[PLACEHOLDER: Dera, Joseph's pissed-off roommate, standing in the pickle juice; he attacks]"],
+	],
 	"ai_ladder_again": [
 		["player", "[PLACEHOLDER: the AI system again, the ladder already down]"],
 	],
@@ -432,6 +436,9 @@ func run(scene: String, thing: Dictionary) -> void:
 					await level.start_battle_spec({"id": "ai_beaten", "battle": "ai_computer"})
 				if RPG.has_flag("white_room/ai_beaten"):
 					await _ai_ladder_down()
+		"dera_fight":
+			await level.say_lines(LINES["dera_fight"])
+			await level.start_battle_spec({"id": "dera_beaten", "battle": "pickle_room"})
 		"boys_window":
 			if int(RPG.items.get("RA Keycard", 0)) > 0:
 				await _boys_door_unlock()

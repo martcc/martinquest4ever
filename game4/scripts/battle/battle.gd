@@ -211,6 +211,20 @@ const ENEMY_ART := {
 		},
 		"moves": {"CLAW SLAM": ["slam", 3], "SYSTEM SHOCK": ["shock", 2]},
 	},
+	# DERA (the pickle room): Joseph's pissed-off roommate, soaked in pickle brine, a giant gold L chain
+	# (tools/build_dera.py, originals in assets/enemies/source/dera). Faces right; wades in the juice.
+	"dera": {
+		"scale": 2.75, "height": 70.0,
+		"anims": {
+			"idle": ["res://assets/enemies/dera_idle.png", 128, [0, 1, 2, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/dera_walk.png", 128, [0, 1, 2, 3], 1000.0 / 120.0, true],
+			"punch": ["res://assets/enemies/dera_punch.png", 128, [0, 1, 2, 3], 1000.0 / 130.0, false],
+			"throw": ["res://assets/enemies/dera_throw.png", 128, [0, 1, 2, 2], 1000.0 / 150.0, false],
+			"hurt": ["res://assets/enemies/dera_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/dera_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"ANGRY PUNCH": ["punch", 2], "PICKLE TOSS": ["throw", 2]},
+	},
 	"mother_goblin": {
 		"scale": 2.75, "height": 100.0,
 		"anims": {
