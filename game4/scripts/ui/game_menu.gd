@@ -281,7 +281,6 @@ func _draw_party() -> void:
 		UI.head(ci, T, x, y, String(m["name"]).to_upper(), nc)
 		UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
 		UI.head(ci, T, x + 276, y, str(RPG.level_of(id)), nc)
-		UI.text(ci, T, x, y + 28, String(m.get("class", "")).to_upper(), T["small_fs"], T["label"])
 		_pools(x, y + 52, 300, id)
 		var pts := RPG.points_of(id)
 		if pts > 0:
@@ -419,7 +418,6 @@ func _draw_member(id: String) -> void:
 	var x := hr.position.x + hr.size.y
 	var y := hr.position.y + 16
 	UI.head(ci, T, x, y, String(m["name"]).to_upper(), T["accent"])
-	UI.text(ci, T, x, y + 30, String(m.get("class", "")).to_upper(), T["small_fs"], T["label"])
 	UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
 	UI.head(ci, T, x + 276, y, str(RPG.level_of(id)))
 	_pools(x + 330, y + 6, 260, id, 24.0)
