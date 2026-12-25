@@ -480,8 +480,30 @@
 				{"id": "assistant", "kind": "inspect", "x": 632, "label": "AI ASSISTANT", "lines": [["player", "[PLACEHOLDER: Ben and Sanjeev's AI room assistant]"]]},
 				{"id": "ladder_panel", "kind": "hidden", "no_glint": true, "x": 968, "dc": 14, "verb": "OPEN", "label": "LOOSE PANEL", "items": [],
 					"lines": [["player", "[PLACEHOLDER: finding the hidden ladder]"]]},
-				{"id": "ladder", "kind": "blocked", "x": 968, "verb": "CLIMB", "label": "THE LADDER", "if": "white_room/ladder_panel",
-					"lines": [["player", "[PLACEHOLDER: the 3rd floor comes next]"]]}
+				{"id": "ladder", "kind": "door", "x": 968, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_panel", "to": "pit_room:ladder"}
+			]
+		},
+		"dorm3_hall": {
+			"name": "3RD FLOOR", "width": 5360, "pitch_black": true, "map": [0.3, 0.14],
+			"_about": "The boys' dorm, 3rd floor: Martin's photo (maroon pillars and frames), laid out after refs/session2/floor 3/floor 3 final lab, no turrets. Rooms above and below on the map all open off the back wall. Past the elevator: a neck, a little square room, another neck and the red stretch. x = bg * 4 (tools/build_boys_dorm.py DOORS3).",
+			"things": [
+				{"id": "kitchen", "kind": "blocked", "x": 176, "label": "KITCHEN", "lines": [["player", "[PLACEHOLDER: the kitchen]"]]},
+				{"id": "lab", "kind": "blocked", "x": 512, "label": "LAB", "lines": [["player", "[PLACEHOLDER: Benjamin's lab (expands and opens up, then the mecha people attack)]"]]},
+				{"id": "lockers", "kind": "blocked", "x": 936, "label": "LOCKER ROOM", "lines": [["player", "[PLACEHOLDER: the locker room]"]]},
+				{"id": "desk_room", "kind": "blocked", "x": 1584, "label": "DESK ROOM", "lines": [["player", "[PLACEHOLDER: the desk room]"]]},
+				{"id": "workshop", "kind": "blocked", "x": 2652, "label": "WORKSHOP", "lines": [["player", "[PLACEHOLDER: the workshop]"]]},
+				{"id": "weapons", "kind": "blocked", "x": 2928, "label": "WEAPONS ROOM", "lines": [["player", "[PLACEHOLDER: the weapons room]"]]},
+				{"id": "elevator", "kind": "blocked", "x": 3616, "label": "ELEVATOR", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
+				{"id": "end_room", "kind": "blocked", "x": 5120, "label": "ROOM", "lines": [["player", "[PLACEHOLDER: the room at the end of the red hall]"]]},
+				{"id": "pit_door", "kind": "door", "x": 1824, "title": "THE PIT", "label": "THE PIT", "to": "pit_room:door"}
+			]
+		},
+		"pit_room": {
+			"name": "THE PIT", "width": 1024, "pitch_black": true, "map": [0.3, 0.2],
+			"_note": "The hidden ladder from Ben & Sanjeev's room comes up through the pit here (refs/session2 floor 3: the room with the ladder).",
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "dorm3_hall:pit_door"},
+				{"id": "ladder", "kind": "door", "x": 688, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder"}
 			]
 		}
 	}

@@ -15,7 +15,9 @@ Draws, 150 px tall, shown 4x (level x = bg x * 4):
   assets/gssm/bg_boys_lobby.png   320 x 150   rubble 52, glass doors 160, elevator 262
   assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, elevator 741
   assets/gssm/bg_pickle_room.png  256 x 150   door 42
-  assets/gssm/bg_white_room.png   256 x 150   door 42
+  assets/gssm/bg_white_room.png   256 x 150   door 42 (+ white_room_ladder.png at bg x 230)
+  assets/gssm/bg_dorm3_hall.png  1340 x 150   doors DOORS3, elevator 904, necks 960-1070, red stretch room 1280
+  assets/gssm/bg_pit_room.png     256 x 150   door 42, ladder 172
 Unscaled renders (before the palette cut) go to assets/gssm/source/<name>_src.png.
 Scale: the party stands ~52 px tall with their feet at y 134; the back wall meets the floor at y 112.
 Run from game4/:  python tools/build_boys_dorm.py
@@ -31,9 +33,9 @@ import build_teacher_hall as th  # noqa: E402
 
 WHITE = (226, 224, 216)
 WHITE_D = (200, 198, 190)
-BLUE = (44, 74, 150)          # the 2nd floor's pillars and door frames (the 3rd floor's are maroon)
-BLUE_L = (70, 104, 178)
-BLUE_D = (26, 44, 96)
+BLUE = (78, 96, 136)          # the 2nd floor's slate-blue pillars and door frames (2nd-floor photo;
+BLUE_L = (110, 128, 166)       # the 3rd floor's are maroon)
+BLUE_D = (48, 62, 96)
 WOOD = (204, 152, 84)
 WOOD_D = (168, 118, 58)
 CARPET = (128, 104, 94)
@@ -107,6 +109,22 @@ def wall(c, x0=0, x1=None):
             c.px(x, y, _shade(WHITE, 0.95 + 0.06 * noise(x, y, 2)))
     c.rect(x0, FLOOR_Y - 4, x1, FLOOR_Y, (70, 58, 52))    # dark rubber baseboard
     c.rect(x0, FLOOR_Y - 4, x1, FLOOR_Y - 3, (96, 84, 76))
+
+
+def carpet2(c):
+    """The 2nd floor carpet (Martin's 2nd-floor photo): a navy and olive-khaki weave in short horizontal
+    dashes, darker right at the wall."""
+    for x in range(c.W):
+        for y in range(FLOOR_Y, H):
+            n = noise(x // 2, y, 21)
+            m = noise(x // 3 + y * 7, y // 2, 13)
+            col = (58, 74, 104) if (n + 0.4 * m) < 0.62 else (118, 112, 76)
+            if m < 0.08:
+                col = (40, 52, 80)
+            c.px(x, y, _shade(col, 0.88 + 0.16 * noise(x, y, 9)))
+    for x in range(0, c.W):
+        c.px(x, FLOOR_Y, (36, 44, 64))
+        c.px(x, FLOOR_Y + 1, (50, 62, 88))
 
 
 def carpet(c):
@@ -282,7 +300,7 @@ def hall2():
     light = np.full((H, W), 0.72, np.float32)
     ceiling(c, light, vents=[90, 300, 520, 690, 900])
     wall(c)
-    carpet(c)
+    carpet2(c)
     for cx in DOORS2:
         door(c, cx)
     # the pickle room: its door hanging open, the dark green inside, a jar smashed on the threshold
@@ -298,6 +316,18 @@ def hall2():
     c.px(WHITE_DOOR + DW // 2 + 8, DT + 27, (60, 200, 80))
     for px in PILLARS2:
         pillar(c, px)
+    # what the boys hung on the walls (2nd-floor photo): a blue and yellow flag, a blue banner, posters
+    c.rect(270, 30, 292, 60, (60, 90, 170))                      # flag: blue over yellow, a bit torn
+    c.rect(270, 45, 292, 60, (220, 190, 50))
+    for x in range(270, 292, 3):
+        c.px(x, 60, (24, 22, 20))
+    c.rect(470, 30, 486, 64, (50, 80, 160))                      # a long banner, a pale shape on it
+    c.rect(474, 36, 482, 44, (220, 224, 230))
+    c.rect(470, 64, 473, 68, (50, 80, 160))
+    c.rect(483, 64, 486, 68, (50, 80, 160))
+    c.rect(540, 46, 552, 64, (40, 36, 44))                       # a dark poster
+    c.rect(542, 48, 550, 56, (150, 60, 60))
+    c.rect(100, FLOOR_Y - 4, W, FLOOR_Y - 2, BLUE_D)     # the blue baseboard
     for y in range(CEIL + 10, FLOOR_Y - 10, 3):                   # the pillar by the cave-in, its casing split
         c.px(PILLARS2[0] + 8 + (y % 5) - 2, y, (16, 20, 34))
     fire_alarm(c, PILLARS2[1] + 6, 40)
@@ -481,8 +511,112 @@ def white_room():
     d.save("white_room_ladder.png")
 
 
+# ------------------------------------------------------------------ the 3rd floor (Martin's photo: maroon)
+MAROON = ((112, 28, 40), (140, 50, 60), (70, 16, 26))
+BLUES = (BLUE, BLUE_L, BLUE_D)
+
+
+def trim(cols):
+    """The pillars and door frames take these colours from here on (2nd floor blue, 3rd floor maroon)."""
+    global BLUE, BLUE_L, BLUE_D
+    BLUE, BLUE_L, BLUE_D = cols
+
+
+# After "floor 3 final lab" (Martin, 2026-12-25: no turrets; the bottom-left block is Benjamin's lab,
+# which expands and opens up when the mecha people attack). Map hall x 220-1335 (display px) -> bg 0-960,
+# then the neck, a small square room, and the red stretch out to bg 1340 with a room above its far end.
+# Every room door is on the back wall (side view); rooms below on the map sit next to the ones above.
+DOORS3 = {"kitchen": 44, "lockers": 234, "desk_room": 396, "pit": 456, "workshop": 663, "weapons": 732,
+          "lab": 128}
+ELEV3 = 904
+W3 = 1340
+
+
+def hall3():
+    W = W3
+    trim(MAROON)
+    c = Canvas(W, 3033)
+    r = c.rnd
+    light = np.full((H, W), 0.72, np.float32)
+    ceiling(c, light, vents=[90, 300, 520, 700, 1000, 1200])
+    wall(c)
+    carpet(c)
+    for name, cx in DOORS3.items():
+        if name == "lab":                                         # the lab: wide double doors, steel
+            c.rect(cx - 26, DT - 6, cx + 26, FLOOR_Y, (60, 62, 68))
+            c.rect(cx - 23, DT - 3, cx + 23, FLOOR_Y, (150, 154, 160))
+            c.rect(cx - 1, DT - 3, cx + 1, FLOOR_Y, (60, 62, 68))
+            for wx in (cx - 16, cx + 6):
+                c.rect(wx, DT + 8, wx + 10, DT + 20, (40, 60, 70))   # little wired windows
+                c.rect(wx, DT + 8, wx + 10, DT + 9, (120, 160, 170))
+            c.rect(cx + 28, DT + 20, cx + 34, DT + 32, (30, 30, 34))  # a keypad
+            c.px(cx + 31, DT + 22, (200, 60, 50))
+        else:
+            door(c, cx, "open" if name == "pit" else "shut")
+    for px in (88, 180, 300, 560, 790):
+        pillar(c, px)
+    fire_alarm(c, 186, 40)
+    fire_alarm(c, 566, 40)
+    elevator(c, ELEV3)
+    c.rect(0, 0, 0, 0, WHITE)
+    # the neck, the little square room, the red stretch
+    for a, b in ((960, 990), (1040, 1070)):
+        c.rect(a, CEIL + 2, b, FLOOR_Y, WHITE_D)
+        c.rect(a + 7, DT - 6, b - 7, FLOOR_Y, (34, 32, 32))
+        c.rect(a + 7, DT - 6, b - 7, DT - 4, BLUE)
+        c.rect(a, FLOOR_Y - 4, b, FLOOR_Y, (70, 58, 52))
+    exit_sign(c, 968, CEIL + 8)
+    for x in range(1070, W):                                       # red carpet past the second neck
+        for y in range(FLOOR_Y, H):
+            c.px(x, y, _shade((130, 46, 50), 0.88 + 0.14 * noise(x, y, 9)))
+    door(c, 1280)                                                 # the room above the red stretch's far end
+    c.rect(1180, 50, 1200, 74, (236, 232, 222))                   # a blank notice
+    # the cave-in on the left, where the hall ends (no hole in the floor here: the ceiling and wall)
+    hole_up(c, 2, 60)
+    th.heap(c, -14, 70, FLOOR_Y - 34, H, 50, ["wall", "tile", "concrete", "carpet", "pillar"])
+    th.dust(c, 70, FLOOR_Y + 14, 40, 12)
+    debris(c, 0, W, 320)
+    yy, xx = np.mgrid[0:H, 0:W]
+    light *= np.clip(0.9 + 0.1 * np.cos(xx / 140.0), 0, 1.2)
+    light[:, :6] *= 0.85
+    finish(c, light, "bg_dorm3_hall.png")
+    trim(BLUES)
+
+
+def pit_room():
+    """The room on the 3rd floor the hidden ladder comes up into: the floor's back half gone into a dark
+    pit, the top of the ladder sticking up out of it. White walls, the hall carpet."""
+    trim(MAROON)
+    c = Canvas(RW, 3034)
+    r = c.rnd
+    light = np.full((H, RW), 0.7, np.float32)
+    room_shell(c, WHITE, lambda x, y: _shade(CARPET, 0.9 + 0.14 * noise(x, y, 9)), light)
+    # the pit: a ragged black hole across the floor, its far lip against the wall
+    for x in range(110, 236):
+        lip = FLOOR_Y + 2 + int(3 * np.sin(x * 0.3) + noise(x, 1, 2) * 3)
+        far = FLOOR_Y + 20 + int(6 * np.sin(x * 0.12) + noise(x, 2, 5) * 4) - (8 if x < 130 or x > 220 else 0)
+        for y in range(lip, max(lip, far)):
+            c.px(x, y, (12, 10, 10) if y > lip + 1 else (80, 64, 58))
+        c.px(x, max(lip, far), (150, 124, 112))                     # the near torn edge, lit
+    # the ladder's top, poking up out of the pit
+    for x in (164, 179):
+        c.rect(x, FLOOR_Y - 18, x + 2, FLOOR_Y + 16, (150, 154, 158))
+        c.rect(x, FLOOR_Y - 18, x + 1, FLOOR_Y + 16, (196, 200, 204))
+    for y in range(FLOOR_Y - 14, FLOOR_Y + 14, 8):
+        c.rect(164, y, 181, y + 2, (140, 144, 148))
+    # things fallen in: a chair at the edge, cables
+    c.rect(214, 98, 230, 100, (80, 60, 44))
+    c.rect(214, 100, 216, FLOOR_Y + 2, (70, 54, 40))
+    c.line(100, 80, 126, FLOOR_Y + 4, (30, 30, 30))
+    debris(c, 60, 250, 60)
+    finish(c, light, "bg_pit_room.png")
+    trim(BLUES)
+
+
 if __name__ == "__main__":
     lobby()
     hall2()
     pickle_room()
     white_room()
+    hall3()
+    pit_room()

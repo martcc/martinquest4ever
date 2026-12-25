@@ -92,6 +92,19 @@ func _go() -> void:
 	await create_timer(1.0).timeout
 	print("ladder ", rpg.has_flag("white_room/ladder_panel"))
 	await _snap("dorm_11_ladder")
+	await create_timer(1.5).timeout
+	lvl._enter_area("white_room", 968.0)
+	await create_timer(1.5).timeout
+	await lvl._use(_thing("ladder"))
+	await create_timer(1.5).timeout
+	print("area ", lvl.area["name"])
+	await _snap("dorm_13_pit_room")
+	await lvl._use(_thing("door"))
+	await create_timer(1.5).timeout
+	await _snap("dorm_14_hall3_pit")
+	for x in [512.0, 3616.0, 4400.0, 5100.0]:
+		await _stand(x)
+		await _snap("dorm_15_hall3_%d" % int(x))
 	rpg.set_flag("dorm/floor3_clear")
 	lvl._enter_area("dorm2_hall", 2964.0)
 	await create_timer(1.5).timeout
