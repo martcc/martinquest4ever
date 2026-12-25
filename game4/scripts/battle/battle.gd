@@ -2520,7 +2520,9 @@ func _explode_into_treasure() -> void:
 			chunk.z_index = int(node.z_index) + 2
 			_stage.add_child(chunk)
 			flying.append(chunk)
-			var land := Vector2(feet.x + randf_range(-330, 330), feet.y - randf_range(10, 60))
+			# off to the sides, clear of the treasure pile that builds up where she stood
+			var side := -1.0 if randf() < 0.5 else 1.0
+			var land := Vector2(feet.x + side * randf_range(200, 340), feet.y - randf_range(10, 60))
 			var peak := Vector2(lerpf(chunk.position.x, land.x, 0.5), mid.y - randf_range(80, 220))
 			var t_air := randf_range(0.6, 0.9)
 			var from := chunk.position
@@ -2570,22 +2572,53 @@ func _explode_into_treasure() -> void:
 		_stage.add_child(pool)
 		flying.append(pool)
 		create_tween().tween_property(pool, "color:a", 0.85, 0.6).set_delay(0.6 + randf_range(0.0, 0.3))
-	# the treasure: gold and silver coins, a few potion bottles, rain down into a heap
-	for i in 80:
-		var c := ColorRect.new()
-		var sz := randf_range(6.0, 11.0)
-		c.size = Vector2(sz, sz * 0.7)
-		var roll := randf()
-		c.color = Color(1.0, 0.8, 0.22) if roll < 0.5 else (Color(0.82, 0.84, 0.9) if roll < 0.85 else (Color(0.85, 0.15, 0.2) if roll < 0.93 else Color(0.3, 0.45, 0.95)))
+	# the treasure (tools/build_treasure_pile.py, a Diffus render): bits of silver, potions and slime
+	# spray up out of her, rain down, and the heap builds up from the floor where she stood, the crown on top
+	var pile_tex: Texture2D = load("res://assets/fx/treasure_pile.png")
+	var pile_img := pile_tex.get_image()
+	var ps := absf(sc.x)
+	var pile := Sprite2D.new()
+	pile.texture = pile_tex
+	pile.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pile.centered = false
+	pile.offset = Vector2(-pile_img.get_width() / 2.0, -pile_img.get_height())
+	pile.position = feet + Vector2(0, -34)   # up off the bottom cards, like where the old coins landed
+	pile.scale = Vector2(ps, 0.0)
+	pile.z_index = int(node.z_index) + 1
+	_stage.add_child(pile)
+	var grow := create_tween()
+	grow.tween_interval(0.5)
+	grow.tween_property(pile, "scale", Vector2(ps, ps * 1.08), 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	grow.tween_property(pile, "scale", Vector2(ps, ps), 0.12)
+	var pw := pile_img.get_width() * ps
+	var ph := pile_img.get_height() * ps
+	for i in 46:
+		# a little piece of the pile itself: a coin, a bit of potion glass, a smear of slime
+		var w := randi_range(3, 6)
+		var h := randi_range(2, 5)
+		var bit := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for tries in 12:
+			var rx := randi_range(0, pile_img.get_width() - w)
+			var ry := randi_range(pile_img.get_height() / 3, pile_img.get_height() - h)
+			bit = pile_img.get_region(Rect2i(rx, ry, w, h))
+			if bit.get_pixel(w / 2, h / 2).a > 0.5:
+				break
+		var c := Sprite2D.new()
+		c.texture = ImageTexture.create_from_image(bit)
+		c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		c.scale = Vector2(ps, ps)
 		c.position = mid
-		c.z_index = int(node.z_index) + 1
+		c.z_index = int(node.z_index) + 2
 		_stage.add_child(c)
 		flying.append(c)
 		var dx := randf_range(-1.0, 1.0)
-		var land := Vector2(feet.x + dx * 110.0, feet.y - 40.0 - (1.0 - absf(dx)) * randf_range(0.0, 70.0))
-		var out := mid + Vector2(randf_range(-200, 200), randf_range(-240, -60))
+		var land := Vector2(feet.x + dx * pw * 0.42, feet.y - (1.0 - absf(dx)) * ph * randf_range(0.2, 0.6))
+		var out := mid + Vector2(randf_range(-200, 200), randf_range(-260, -60))
 		fly.tween_property(c, "position", out, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-		fly.tween_property(c, "position", land, 0.55).set_delay(0.4 + randf_range(0.0, 0.35)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		fly.tween_property(c, "rotation", randf_range(-8.0, 8.0), 0.9)
+		fly.tween_property(c, "position", land, 0.5).set_delay(0.4 + randf_range(0.0, 0.3)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		# landed: it's part of the heap now
+		fly.tween_property(c, "modulate:a", 0.0, 0.15).set_delay(0.95 + randf_range(0.0, 0.2))
 	var quake := create_tween()
 	var base_pos := _stage.position
 	for q in 8:
