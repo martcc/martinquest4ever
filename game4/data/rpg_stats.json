@@ -524,6 +524,24 @@
 			"xp": 16,
 			"_about": "[PLACEHOLDER stats and moves, Martin to set] Joseph's pissed-off roommate, soaked in pickle brine, giant gold L chain (art: battle.gd ENEMY_ART dera, tools/build_dera.py). ANGRY PUNCH: wind-up and a straight punch; PICKLE TOSS: grabs a pickle from his jar and throws it."
 		},
+		"robo_kirti": {
+			"smart": true,
+			"name": "ROBO KIRTI",
+			"token": "goblin",
+			"hp": 60,
+			"atk": 3,
+			"def": 2,
+			"stamina": 3,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "SCYTHE LEGS",
+					"power": 4
+				}
+			],
+			"xp": 40,
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Floor 3 boss from Martin's token (art: battle.gd ENEMY_ART robo_kirti, tools/build_robo_kirti.py). SCYTHE LEGS: skitters up, rears his spider legs back and slashes. Where he's fought isn't built yet."
+		},
 		"mecha_kirti": {
 			"smart": true,
 			"name": "MECHA KIRTI",
@@ -974,6 +992,17 @@
 			],
 			"explode": true,
 			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
+		},
+		"robo_kirti_test": {
+			"enemies": [
+				"robo_kirti"
+			],
+			"bg": "res://assets/gssm/bg_dorm3_hall.png",
+			"bg_x": 0,
+			"spots": [
+				1
+			],
+			"_about": "[PLACEHOLDER] A test fight for Robo Kirti's art until his room is built; nothing starts it."
 		},
 		"mecha_kirti_test": {
 			"enemies": [

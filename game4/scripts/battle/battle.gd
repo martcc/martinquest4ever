@@ -238,6 +238,19 @@ const ENEMY_ART := {
 		},
 		"moves": {"ARM CANNON": ["cannon", 3]},
 	},
+	# ROBO KIRTI (floor 3 boss): hoodie, grin mask, robot arms, six scythe spider legs (tools/build_robo_kirti.py,
+	# originals in assets/enemies/source/robo_kirti). 160 x 120 frames, facing right.
+	"robo_kirti": {
+		"scale": 2.75, "height": 86.0,
+		"anims": {
+			"idle": ["res://assets/enemies/robo_kirti_idle.png", 160, [0, 1, 2, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/robo_kirti_walk.png", 160, [0, 1], 1000.0 / 130.0, true],
+			"slash": ["res://assets/enemies/robo_kirti_slash.png", 160, [0, 1, 1, 2, 3, 3], 1000.0 / 110.0, false],
+			"hurt": ["res://assets/enemies/robo_kirti_hurt.png", 160, [0], 1.0, false],
+			"down": ["res://assets/enemies/robo_kirti_down.png", 160, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"SCYTHE LEGS": ["slash", 3]},
+	},
 	"mother_goblin": {
 		"scale": 2.75, "height": 100.0,
 		"anims": {
