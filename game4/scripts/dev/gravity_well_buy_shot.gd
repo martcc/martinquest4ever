@@ -30,19 +30,18 @@ func _go() -> void:
 	lvl._enter_area("godwin_class", 420.0)
 	await create_timer(1.5).timeout
 	var rpg: Node = root.get_node("RPG")
-	rpg.add_item("Silver", 30)
+	rpg.add_item("Silver", 40)
 	print("start moves: ", _names(rpg.moves_of("sanjeev")))
 	var t: Dictionary = {}
 	for th: Dictionary in lvl.area["things"]:
 		if th.get("shop", null) != null:
 			t = th
-	var shop = load("res://scripts/ui/shop_menu.gd").new()
-	shop.title = String(t["shop_title"])
-	shop.goods = t["shop"]
-	shop.keeper = String(t["label"])
-	shop.keeper_lines = t["keeper_lines"]
-	shop.buys = t["buys"]
-	root.add_child(shop)
+	lvl._open_shop(t)   # the real way in: closing it after a spell runs Ghost COC's scene
+	await create_timer(0.3).timeout
+	var shop: Node = null
+	for n in lvl.get_children():
+		if n.get("learned_spell") != null:
+			shop = n
 	for i in shop.goods.size():
 		if shop.goods[i][0] == "Gravity Well":
 			shop._index = i
@@ -51,8 +50,20 @@ func _go() -> void:
 	await _shot(out, "gw_shop_bought")
 	print("learned: ", rpg.spells_learned, "  new_spell flag: ", rpg.has_flag("sanjeev/new_spell"))
 	print("moves right after buying (no rest yet): ", _names(rpg.moves_of("sanjeev")))
-	shop.queue_free()
-	await create_timer(0.3).timeout
+	# the shop closed itself; Ghost COC comes out (interact gets his lines through)
+	for i in 6:
+		await create_timer(0.9).timeout
+		await _shot(out, "gw_ghost_%d" % i)
+		var e := InputEventAction.new()
+		e.action = &"interact"
+		e.pressed = true
+		Input.parse_input_event(e)
+		await create_timer(0.05).timeout
+		var r := InputEventAction.new()
+		r.action = &"interact"
+		Input.parse_input_event(r)
+	await create_timer(2.0).timeout
+	print("told flag: ", rpg.has_flag("sanjeev/new_spell_told"))
 	var prep: CanvasLayer = load("res://scripts/ui/spell_prep.gd").new()
 	root.add_child(prep)
 	await create_timer(1.2).timeout

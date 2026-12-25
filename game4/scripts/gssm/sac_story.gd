@@ -302,6 +302,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			_hold(false)
 		"bunn_talk":
 			await _bunn_spell_news()
+		"spell_bought":
+			await _spell_bought()
 		"bunn_bed":
 			await _bunn_bed(thing)
 		"bunn_enter":
@@ -2925,6 +2927,21 @@ func _bunn_spell_news() -> void:
 	await level.say_lines([
 		["ghost_coc", "[b]GHOST COC[/b] HERE!"],
 		["ghost_coc", "Sanjeev, you learned a new spell just now, this [b]Long Rest[/b] will allow you to equip it!"],
+	])
+	await _ghost_out(ghost)
+	RPG.set_flag("sanjeev/new_spell_told")
+	_hold(false)
+
+
+## A spell just bought from Dr. Godwin (the shop closes for it): Ghost COC pops out to say it's in the
+## spellbook, and a Long Rest is where Sanjeev picks what he can cast (Martin's lines). Bunn's inn
+## doesn't tell him again.
+func _spell_bought() -> void:
+	_hold(true)
+	var ghost := await _ghost_in(level.player.position.x + 220.0)
+	await level.say_lines([
+		["ghost_coc", "[b]COACH COC[/b] HERE! You just added a new spell to your spellbook!"],
+		["ghost_coc", "You'll have to take a [b]Long Rest[/b] to change the spells you can cast in battle."],
 	])
 	await _ghost_out(ghost)
 	RPG.set_flag("sanjeev/new_spell_told")

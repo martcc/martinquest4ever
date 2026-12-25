@@ -1,6 +1,7 @@
 extends SceneTree
 ## Dev only: Dr. Godwin's shop. A shot of the room with the party at the counter, then the shop
-## screen (scrolled, after a buy, after a buy you can't afford, and after a sale).
+## screen (scrolled, after a buy, after a buy you can't afford, a worn item in SELL, the sell prompt,
+## and after a sale).
 ##   godot --path game4 -s res://scripts/dev/shop_shot.gd -- --shots=DIR
 func _initialize() -> void:
 	_go.call_deferred()
@@ -46,8 +47,18 @@ func _go() -> void:
 	shop._index = 5
 	shop._buy()
 	await _shot(out, "shop_too_poor")
+	# SELL: the crown, worn by Ben, and a Large Health Potion; selling asks first
+	rpg.add_item("Crown of the Mother Goblin", 1)
+	rpg.add_item("Large Health Potion", 1)
+	rpg.equip("Crown of the Mother Goblin", "ben")
 	shop._mode = "sell"
-	shop._index = 0
+	var lst: Array = shop._list()
+	shop._index = lst.map(func(x: Array) -> String: return x[0]).find("Crown of the Mother Goblin")
+	await _shot(out, "shop_sell_worn")
 	shop._sell()
+	await _shot(out, "shop_sell_confirm")
+	shop._sell_now(shop._confirm[0], int(shop._confirm[1]))
+	shop._confirm = []
+	print("crown left ", rpg.items.get("Crown of the Mother Goblin", 0), " ben wears '", rpg.worn("ben"), "'")
 	await _shot(out, "shop_sold")
 	quit()
