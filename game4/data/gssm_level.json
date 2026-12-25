@@ -451,7 +451,7 @@
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 208, "verb": "CLIMB", "label": "UP THE RUBBLE", "title": "2ND FLOOR", "to": "dorm2_hall:rubble"},
 				{"id": "glass", "kind": "door", "x": 640, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"},
-				{"id": "elevator", "kind": "blocked", "x": 1048, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
+				{"id": "elevator", "kind": "inspect", "x": 1048, "label": "ELEVATOR", "story": "lobby_elevator", "unless": "dorm/floor3_clear", "_note": "Joseph calls it, it's jammed upstairs (Martin's lines); again: Ben, the elevator is NOT coming"},
 				{"id": "elevator_up", "kind": "door", "x": 1048, "label": "ELEVATOR", "title": "2ND FLOOR", "to": "dorm2_hall:elevator_down", "if": "dorm/floor3_clear", "_note": "Martin: the elevator runs once the 3rd floor is cleared, a shortcut back"}
 			]
 		},

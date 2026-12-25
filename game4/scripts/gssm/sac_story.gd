@@ -200,6 +200,19 @@ const LINES := {
 		["sanjeev", "Well we need to find something to get in there."],
 	],
 	"boys_window_again": [["player", "No one has a keycard. We need to find something that will get us in."]],
+	# The boys' dorm elevator, before the 3rd floor is cleared (Martin's lines); then "lobby_elevator_again".
+	"lobby_elevator": [
+		["joseph", "Call the elevator."],
+		["sanjeev", "The button isn’t working. I think it’s jammed upstairs?"],
+		["joseph", "Are you sure?"],
+		["ben", "Yes, fat ass. We’re gonna have to climb up that rubble."],
+		["joseph", "…"],
+		["joseph", "Maybe we can wait a couple more minutes?"],
+	],
+	"lobby_elevator_again": [
+		["ben", "Joseph, the elevator is NOT coming."],
+		["joseph", "Just one more minute bro."],
+	],
 	# The security office's keypad, the first time (then the PIN pad: 1988, "pin" in the level file).
 	"security_first": [
 		["ben", "This is where the campus security guy was. There could definitely be something useful in there."],
@@ -439,6 +452,12 @@ func run(scene: String, thing: Dictionary) -> void:
 		"dera_fight":
 			await level.say_lines(LINES["dera_fight"])
 			await level.start_battle_spec({"id": "dera_beaten", "battle": "pickle_room"})
+		"lobby_elevator":
+			if RPG.has_flag("boys_lobby/elevator_tried"):
+				await level.say_lines(LINES["lobby_elevator_again"])
+			else:
+				RPG.set_flag("boys_lobby/elevator_tried")
+				await level.say_lines(LINES["lobby_elevator"])
 		"boys_window":
 			if int(RPG.items.get("RA Keycard", 0)) > 0:
 				await _boys_door_unlock()
