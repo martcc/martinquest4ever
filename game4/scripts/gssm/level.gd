@@ -350,13 +350,22 @@ func _apply_block() -> void:
 		player.max_x = float(b["x"])
 
 
+## "pitch_black" in an area: true (always), or a flag (black once it's set). The whole room goes black
+## and only the torch (and any fire) lights it, like the nurse's office.
+func is_pitch_black() -> bool:
+	var pb: Variant = area.get("pitch_black", false)
+	if pb is String:
+		return RPG.has_flag(pb)
+	return bool(pb)
+
+
 ## Sanjeev's torch, once he's lit it in the nurse's office (nurse/lit): he carries it everywhere, and in
 ## rooms marked "dark" its ring of light goes with him.
 func refresh_torch() -> void:
 	var lit := RPG.has_flag("nurse/lit")
 	for m in [player] + followers:
 		if is_instance_valid(m) and m.sprite:
-			m.set_torch(lit, bool(area.get("dark", false)))
+			m.set_torch(lit, bool(area.get("dark", false)) or is_pitch_black())
 	# A torch burning on the floor (lit by the fireball, not picked up yet): "floor_torch" in the area.
 	if is_instance_valid(_floor_flame):
 		_floor_flame.queue_free()
@@ -479,6 +488,17 @@ func refresh_decals() -> void:
 			_front_decals.add_child(sp)
 		else:
 			_decals.add_child(sp)
+	if is_pitch_black():
+		# "pitch_black": the whole room is black, in front of everything; only firelight shows it
+		var black := Sprite2D.new()
+		var img := Image.create(maxi(1, int(ceil(float(area["width"]) / SCALE))), 150, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0.0, 0.0, 0.016, 1.0))
+		black.texture = ImageTexture.create_from_image(img)
+		black.centered = false
+		black.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		black.scale = Vector2.ONE * SCALE
+		black.material = _dark_mat
+		_front_decals.add_child(black)
 	refresh_torch()
 	_apply_block()
 

@@ -145,7 +145,7 @@
 			]
 		},
 		"main_hall": {
-			"name": "MAIN HALL", "width": 2048, "map": [0.76, 0.36],
+			"name": "MAIN HALL", "width": 2048, "pitch_black": true, "map": [0.76, 0.36],
 			"things": [
 				{"id": "tunnel_end", "kind": "door", "x": 120, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
 				{"id": "blue_door", "kind": "door", "x": 1944, "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"}
@@ -170,7 +170,7 @@
 			]
 		},
 		"east_hall": {
-			"name": "EAST HALL", "width": 2816, "map": [0.8, 0.38],
+			"name": "EAST HALL", "width": 2816, "pitch_black": true, "map": [0.8, 0.38],
 			"things": [
 				{"id": "rotunda_door", "kind": "door", "x": 150, "label": "ROTUNDA", "to": "west_hall:east_door"},
 				{"id": "volley_door", "kind": "door", "x": 620, "label": "VOLLEY SHOP", "to": "volley_shop:door"},
@@ -182,7 +182,7 @@
 			]
 		},
 		"south_hall": {
-			"name": "SOUTH HALL", "width": 2048, "map": [0.82, 0.8],
+			"name": "SOUTH HALL", "width": 2048, "pitch_black": true, "map": [0.82, 0.8],
 			"things": [
 				{"id": "east_door", "kind": "door", "x": 150, "label": "EAST HALL", "to": "east_hall:south_door"},
 				{"id": "ra_door", "kind": "door", "x": 600, "label": "RA OFFICE", "to": "ra_office:door"},
@@ -192,7 +192,7 @@
 			]
 		},
 		"locker_room": {
-			"name": "LOCKER ROOM", "width": 1024, "room": "lockers", "map": [0.1, 0.92],
+			"name": "LOCKER ROOM", "width": 1024, "pitch_black": true, "room": "lockers", "map": [0.1, 0.92],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:locker_door"},
 				{"id": "locker", "kind": "loot", "x": 620, "label": "OPEN LOCKER", "items": [["Silver", 15]],
@@ -202,7 +202,7 @@
 			]
 		},
 		"computer_lab": {
-			"name": "COMPUTER LAB", "width": 1024, "room": "computers", "map": [0.3, 0.6],
+			"name": "COMPUTER LAB", "width": 1024, "pitch_black": true, "room": "computers", "map": [0.3, 0.6],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:lab_door"},
 				{"id": "pc", "kind": "inspect", "x": 600, "label": "COMPUTER",
@@ -210,7 +210,7 @@
 			]
 		},
 		"robotics": {
-			"name": "ROBOTICS ROOM", "width": 1024, "room": "robotics", "map": [0.2, 0.5],
+			"name": "ROBOTICS ROOM", "width": 1024, "pitch_black": true, "room": "robotics", "map": [0.2, 0.5],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:robotics_door"},
 				{"id": "chest", "kind": "loot", "x": 640, "label": "ROBOTICS CHEST", "items": [["Power Cell", 1], ["Silver", 10]],
@@ -263,7 +263,7 @@
 			]
 		},
 		"side_office": {
-			"name": "OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.45, 0.2],
+			"name": "OFFICE", "width": 1024, "pitch_black": true, "bounds": [172, 852], "map": [0.45, 0.2],
 			"decals": [
 				{"tex": "res://assets/gssm/side_office_fallen_door.png", "x": 112, "y": 117, "_note": "the office door, bashed in by the Warden, lying on the floor by the way out (tools/build_side_office_extras.py)"},
 				{"tex": "res://assets/gssm/side_office_gun_gone.png", "x": 58, "y": 128, "if": "side_office/gun", "_note": "plain floor over the pistol once it's picked up"}
@@ -282,7 +282,7 @@
 			]
 		},
 		"security_office": {
-			"name": "SECURITY OFFICE", "width": 1024, "bounds": [172, 852], "map": [0.55, 0.2],
+			"name": "SECURITY OFFICE", "width": 1024, "pitch_black": true, "bounds": [172, 852], "map": [0.55, 0.2],
 			"_about": "The campus security office (tools/build_security_office.py): the glass box on the girls' side of the main office, seen from inside and matching the lobby's view through the glass (dead CCTV monitors, the badge, the gun safe, the steel desk, the guard's chair). Small like the side office. Out is the steel door drawn in the left wall (E at it, no glow), back to security_door in west_hall.",
 			"decals": [
 				{"tex": "res://assets/gssm/security_safe_open.png", "if": "security_office/safe", "_note": "the gun safe standing open and empty once it's been opened (tools/build_security_office.py)"}
@@ -301,7 +301,7 @@
 			]
 		},
 		"volley_shop": {
-			"name": "VOLLEY SHOP", "width": 1024, "room": "shop", "map": [0.88, 0.5],
+			"name": "VOLLEY SHOP", "width": 1024, "pitch_black": true, "room": "shop", "map": [0.88, 0.5],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:volley_door"},
 				{"id": "bags", "kind": "loot", "x": 640, "label": "BAGS", "items": [["Silver", 12]],
@@ -309,7 +309,7 @@
 			]
 		},
 		"teacher_hall": {
-			"name": "THE HALLWAY", "width": 2560, "map": [0.66, 0.44],
+			"name": "THE HALLWAY", "width": 2560, "pitch_black": true, "map": [0.66, 0.44],
 			"things": [
 				{"id": "blue_doors", "kind": "door", "x": 70, "edge": "left", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"},
 				{"id": "godwin_door", "kind": "door", "x": 864, "label": "GODWIN", "to": "godwin_class:door"},
@@ -420,7 +420,7 @@
 			]
 		},
 		"greyson_room": {
-			"name": "GREYSON'S ROOM", "width": 1024, "room": "classroom", "map": [0.88, 0.66],
+			"name": "GREYSON'S ROOM", "width": 1024, "pitch_black": true, "room": "classroom", "map": [0.88, 0.66],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:greyson_door"},
 				{"id": "note", "kind": "loot", "x": 640, "label": "GREYSON'S NOTE", "items": [["Greyson's Note", 1]],
@@ -428,7 +428,7 @@
 			]
 		},
 		"ra_office": {
-			"name": "RA OFFICE", "width": 1024, "room": "dorm", "map": [0.7, 0.9],
+			"name": "RA OFFICE", "width": 1024, "pitch_black": true, "room": "dorm", "map": [0.7, 0.9],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:ra_door"},
 				{"id": "beds", "kind": "hidden", "no_glint": true, "x": 700, "dc": 13, "label": "UNDER THE BED", "items": [["Power Cell", 1]],
@@ -436,7 +436,7 @@
 			]
 		},
 		"music_room": {
-			"name": "MUSIC ROOM", "width": 1024, "room": "music", "map": [0.92, 0.92],
+			"name": "MUSIC ROOM", "width": 1024, "pitch_black": true, "room": "music", "map": [0.92, 0.92],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:music_door"},
 				{"id": "piano", "kind": "inspect", "x": 640, "label": "PIANO",
