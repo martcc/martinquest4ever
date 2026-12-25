@@ -107,6 +107,7 @@
 			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "lit": "res://assets/gssm/source/vishnu_corpse_unlit.png", "x": 514.2, "y": 94.3, "scale": 2.75},
 				{"tex": "res://assets/gssm/rotunda_cavein.png", "x": 628}, {"tex": "res://assets/gssm/rotunda_cavein_front.png", "x": 628, "front": true},
 				{"tex": "res://assets/gssm/security_door_open.png", "x": 1112, "y": 60, "if": "west_hall/security_open", "_note": "the security office's steel door standing open, keypad light green"},
+				{"tex": "res://assets/gssm/boys_door_open.png", "x": 787, "y": 44, "if": "west_hall/boys_open", "_note": "the boys' dorm glass door propped open for good, card reader light green (tools/build_boys_door_open.py)"},
 				{"tex": "res://assets/gssm/rotunda_dark.png", "x": 636, "front": true, "dark_mask": true, "_note": "the main office end, pitch black past the pillar (tools/build_rotunda_dark.py); Sanjeev's torch lights a ring through it"}],
 			"things": [
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
@@ -120,7 +121,7 @@
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
 				{"id": "pile_talk", "kind": "trigger", "x": 2950, "story": "office_pile", "unless": "west_hall/pile_talk", "_note": "a little before the office door, with the first body just in the torchlight: Sanjeev sees it, they walk up to the pile and talk (sac_story.gd)"},
 				{"id": "office_door", "kind": "door", "x": 2968, "label": "OFFICE", "to": "side_office:door"},
-				{"id": "boys_window", "kind": "inspect", "x": 3220, "label": "BOYS' DORM", "story": "boys_window", "unless": "west_hall/boys_open", "_note": "with the RA Keycard in the bag E unlocks the glass door for good (sac_story.gd _boys_door_unlock)"},
+				{"id": "boys_window", "kind": "inspect", "x": 3220, "label": "BOYS' DORM", "story": "boys_window", "unless": "west_hall/boys_open", "_note": "with the RA Keycard in the bag E uses it up (a beep) and the glass door stays open for good (sac_story.gd _boys_door_unlock)"},
 				{"id": "boys_door", "kind": "door", "x": 3220, "title": "BOYS' DORM", "label": "BOYS' DORM", "to": "boys_lobby:glass", "if": "west_hall/boys_open"},
 				{"id": "pile", "kind": "inspect", "x": 3688, "label": "PILE OF BODIES", "story": "office_pile_look"},
 				{"id": "girls_window", "kind": "inspect", "x": 4240, "label": "GIRLS' DORM",

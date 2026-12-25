@@ -1643,8 +1643,9 @@ func _vishnu_body() -> void:
 	await level.say_lines(LINES["vishnu_body"])   # just the line, no close-up
 
 
-## The boys' dorm glass door with the RA Keycard: the reader beeps, the lock clunks, and from then on
-## the door is a plain door into the elevator room (boys_lobby). The card is kept (it's a keycard).
+## The boys' dorm glass door with the RA Keycard: the card is used up, the reader beeps, the door
+## swings open, and from then on it stands open (decal boys_door_open) as a plain door into the
+## elevator room (boys_lobby).
 ## Ben and Sanjeev's AI system: accessed, it beeps and the hidden ladder slides down out of the ceiling
 ## hatch in the corner (the decal shows from the flag on); then it can be climbed to the 3rd floor.
 func _ai_ladder_down() -> void:
@@ -1663,6 +1664,7 @@ func _ai_ladder_down() -> void:
 
 
 func _boys_door_unlock() -> void:
+	RPG.use_item("RA Keycard")
 	RPG.set_flag("west_hall/boys_open")
 	for s: AudioStream in [preload("res://assets/sfx/blip.wav"), preload("res://assets/sfx/door_open.wav")]:
 		var p := AudioStreamPlayer.new()
@@ -1670,6 +1672,8 @@ func _boys_door_unlock() -> void:
 		p.volume_db = -6.0
 		add_child(p)
 		p.play()
+		if s == preload("res://assets/sfx/door_open.wav"):
+			level.refresh_decals()
 		await p.finished
 		p.queue_free()
 	level._build_marks()
