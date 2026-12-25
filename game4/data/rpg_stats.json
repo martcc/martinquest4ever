@@ -198,6 +198,7 @@
 			"icon": "banana",
 			"battle": "support",
 			"heal": 5,
+			"revive": true,
 			"desc": "Heals 5 HP. Gets a knocked-out ally back up."
 		},
 		"Power Cell": {

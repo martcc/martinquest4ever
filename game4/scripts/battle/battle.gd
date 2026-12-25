@@ -1504,9 +1504,11 @@ func _items_menu(c: Dictionary) -> Variant:
 			continue
 		# Either side can be picked; support starts on the leftmost party member, damage on the
 		# rightmost enemy.
-		var pool: Array[Dictionary] = _by_x(party)
+		# A knocked-out ally can only be picked for an item marked "revive" (the Banana).
+		var info: Dictionary = RPG.stats["items"][o["item"]]
+		var pool: Array[Dictionary] = _by_x(party if info.get("revive", false) else _alive(party))
 		pool.append_array(_by_x(_alive(enemies)))
-		var support: bool = RPG.stats["items"][o["item"]]["battle"] == "support"
+		var support: bool = info["battle"] == "support"
 		var t: Variant = await _choose_target(pool, 0 if support else pool.size() - 1)
 		if t == null:
 			continue
@@ -1582,7 +1584,7 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		RPG.use_item(item)
 		if info["battle"] == "support":
 			_say("%s gives %s %s." % [c["name"], target["name"], item.to_lower()])
-			if int(info.get("heal", 0)) > 0:
+			if int(info.get("heal", 0)) > 0 and (not target["down"] or info.get("revive", false)):
 				await _heal(target, int(info["heal"]))
 			# "mana": gets MANA back (Hennessy)
 			if int(info.get("mana", 0)) > 0 and target.has("mana_max"):
