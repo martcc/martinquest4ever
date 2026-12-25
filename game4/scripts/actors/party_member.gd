@@ -51,6 +51,7 @@ const ART := {
 		"crouch": [[12, 13, 14, 15], 14.0, false],
 		"crouch_idle": [[15], 1.0, true],
 		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 150.0, true],
+		"down_flat": true,  # his "down" strip ends flat on his back (same as the wake strip's frame 0)
 		"strips": {
 			# Knocked out: goes stiff and falls flat on his back, no stagger.
 			"down": ["res://assets/party/sanjeev_down.png", 176, [0, 1, 2, 3, 4], 1000.0 / 90.0],
@@ -444,11 +445,13 @@ func get_up(time := 0.7) -> void:
 		sprite.play(&"idle")
 		return
 	if sprite.animation == &"down":
-		if sprite.sprite_frames.has_animation(&"wake"):
-			# Knocked out in a fight: gets back up with the wake-up animation (comes to, props up,
-			# gets to a knee and stands) instead of the fall played backwards.
+		if ART.get(id, {}).get("down_flat", false) and sprite.sprite_frames.has_animation(&"wake"):
+			# His knocked-out pose is flat on his back, the same as the wake-up strip's first
+			# frame, so he gets up with that (comes to, props up, gets to a knee and stands).
 			sprite.play(&"wake")
 		else:
+			# Revived from his own knocked-out pose (Ben's kneel, Joseph sitting with the Torah):
+			# the down animation played backwards, so he never drops to lying flat first.
 			sprite.play_backwards(&"down")
 		await sprite.animation_finished
 		sprite.play(&"idle")
