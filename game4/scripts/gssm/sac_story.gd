@@ -1499,6 +1499,33 @@ func _pop(who: Node2D, mark: String, sound: AudioStream, above := 300.0) -> void
 	l.queue_free()
 
 
+## The goblins' attack cue: no hop, no whistle. A blood-red "!" slams down over the head with a low
+## orchestral stab (goblin_alert.wav, tools/sfx_recorded/build_goblin_alert.py) and a jolt of shake.
+func _alert(who: Node2D, above := 300.0) -> void:
+	_sfx(GOBLIN_ALERT, -3.0)
+	level.shake(0.18, 5.0)
+	var l := Label.new()
+	l.text = "!"
+	l.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
+	l.add_theme_font_size_override("font_size", 44)
+	l.add_theme_color_override("font_color", Color(0.78, 0.06, 0.06))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 12)
+	level.add_child(l)
+	l.reset_size()
+	l.pivot_offset = l.size / 2.0
+	l.position = Vector2(who.position.x - l.size.x / 2.0, who.position.y - above)
+	l.scale = Vector2.ONE * 2.2
+	l.modulate.a = 0.0
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.08).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(l, "modulate:a", 1.0, 0.05)
+	await get_tree().create_timer(0.75).timeout
+	var out := create_tween()
+	out.tween_property(l, "modulate:a", 0.0, 0.15)
+	out.tween_callback(l.queue_free)
+
+
 func _sfx(stream: AudioStream, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.stream = stream
@@ -2237,6 +2264,7 @@ func _goblin() -> AnimatedSprite2D:
 # ------------------------------------------------------------------ the goblins (dirt tunnel, blue room)
 
 const GOBLIN_ABOVE := 190.0   # where a "!" goes over a goblin's head (they're small)
+const GOBLIN_ALERT := preload("res://assets/sfx/goblin_alert.wav")
 
 ## Halfway down the dirt tunnel: the goblin who robbed them in the nurse's office, bopping away with
 ## the sack. The leader yells, it bolts, the leader runs after it off screen, and the next one in
@@ -2254,7 +2282,7 @@ func _goblin_thief() -> void:
 	# it spins round, sees them, and bolts with the sack
 	g.flip_h = true
 	g.play(&"hurt")
-	await _pop(g, "!", ALERT_EXCLAIM, GOBLIN_ABOVE)
+	await _alert(g, GOBLIN_ABOVE)
 	await get_tree().create_timer(0.15).timeout
 	g.flip_h = false
 	g.play(&"run_bag")
@@ -2301,7 +2329,7 @@ func _goblin_guards() -> void:
 	_hold(true)
 	for m in [level.player] + level.followers:
 		m.face(1)
-	await _pop(gs[0], "!", ALERT_EXCLAIM, GOBLIN_ABOVE)
+	await _alert(gs[0], GOBLIN_ABOVE)
 	await level.start_battle_spec({"id": "guards", "battle": "tunnel_goblins"})
 	_hold(false)
 
@@ -2385,7 +2413,7 @@ func _goblin_ambush() -> void:
 	await get_tree().create_timer(0.4).timeout
 	for m: PartyMember in party:
 		m.face(1)
-	await _pop(level.player, "!", ALERT_EXCLAIM)
+	await _alert(level.player)
 	for m: PartyMember in party:
 		m.face(-1)
 	await get_tree().create_timer(0.3).timeout
@@ -2423,7 +2451,7 @@ func _goblin_ambush() -> void:
 		g.play(&"stab")
 		jump.tween_property(g, "position:x", lerpf(g.position.x, mid, 0.6), 0.3)
 		jump.tween_property(g, "position:y", level.GROUND_Y - 120.0, 0.3).set_ease(Tween.EASE_OUT)
-	_sfx(ALERT_EXCLAIM, -2.0)
+	_sfx(GOBLIN_ALERT, -1.0)
 	var flash := ColorRect.new()
 	flash.color = Color(1, 1, 1, 0)
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
