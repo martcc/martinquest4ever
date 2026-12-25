@@ -25,6 +25,11 @@ var stolen: Dictionary = {}
 ## Crown of the Mother Goblin). An item's "special" (in rpg_stats.json) is the SPECIAL its wearer gets
 ## in fights.
 var equipped: Dictionary = {}
+## Sanjeev's spells: the ones learned past his starting ones (bought from Dr. Godwin: an item with a
+## "spell" move in rpg_stats.json), and the ones he's prepared (at most spell_slots, picked after a
+## long rest). Only prepared spells show in fights. Empty prepared = his first spell_slots spells.
+var spells_learned: Array = []
+var spells_prepared: Array = []
 ## Party member id -> {"level", "xp", "points" (not spent yet), "spent": {stat: points}}.
 var progress: Dictionary = {}
 ## Six stats, in points (0 to 20 each), in the order the stat shape draws them: red HP and DEFENSE,
@@ -263,6 +268,11 @@ func set_flag(id: String) -> void:
 	save()
 
 
+func clear_flag(id: String) -> void:
+	flags.erase(id)
+	save()
+
+
 func add_item(item_name: String, count := 1) -> void:
 	if item_name == "Silver":
 		silver += count
@@ -278,6 +288,53 @@ func item_label(item_name: String) -> String:
 	if item_name == "Pistol":
 		return "PISTOL (%s)" % (str(pistol_rounds) if pistol_rounds > 0 else "EMPTY")
 	return item_name.to_upper()
+
+
+## How many spells Sanjeev can hold in his head at once.
+func spell_slots() -> int:
+	return int(stats.get("spell_slots", 3))
+
+
+## Every spell a member knows (their own magic moves, then the learned ones), as move dictionaries.
+func known_spells(id: String) -> Array:
+	var out: Array = []
+	for m: Dictionary in member(id)["moves"]:
+		if m.get("kind", "physical") == "magic":
+			out.append(m)
+	if id == "sanjeev":
+		for n: String in spells_learned:
+			var sp: Variant = stats["items"].get(n, {}).get("spell")
+			if sp is Dictionary:
+				out.append(sp)
+	return out
+
+
+## The spells they'll have in a fight: the prepared ones (or the first spell_slots known).
+func prepared_spells(id: String) -> Array:
+	var known := known_spells(id)
+	if id != "sanjeev" or spells_prepared.is_empty():
+		return known.slice(0, spell_slots()) if id == "sanjeev" else known
+	return known.filter(func(m: Dictionary) -> bool: return spells_prepared.has(String(m["name"])))
+
+
+## A member's moves as fights and the menu see them: the physical ones and the prepared spells.
+func moves_of(id: String) -> Array:
+	var out: Array = []
+	for m: Dictionary in member(id)["moves"]:
+		if m.get("kind", "physical") != "magic":
+			out.append(m)
+	return out + prepared_spells(id)
+
+
+## Sanjeev learns a spell (an item with "spell" in rpg_stats.json). False if he already knows it.
+func learn_spell(item_name: String) -> bool:
+	if spells_learned.has(item_name):
+		return false
+	spells_learned.append(item_name)
+	flags.erase("sanjeev/new_spell_told")
+	set_flag("sanjeev/new_spell")
+	save()
+	return true
 
 
 ## Who wears an item in their item slot ("" for nobody).
@@ -373,6 +430,8 @@ func clear() -> void:
 	pistol_rounds = 0
 	stolen = {}
 	equipped = {}
+	spells_learned = []
+	spells_prepared = []
 	progress = {}
 	flags = {"ben/arrows": true}
 	area = ""
@@ -390,6 +449,8 @@ func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("bag", "stolen", stolen)
 	cfg.set_value("party", "progress", progress)
 	cfg.set_value("party", "equipped", equipped)
+	cfg.set_value("party", "spells_learned", spells_learned)
+	cfg.set_value("party", "spells_prepared", spells_prepared)
 	cfg.set_value("world", "flags", flags)
 	cfg.set_value("world", "area", area)
 	cfg.set_value("world", "x", area_x)
@@ -402,6 +463,8 @@ func read_from(cfg: ConfigFile) -> void:
 	stolen = cfg.get_value("bag", "stolen", {})
 	progress = cfg.get_value("party", "progress", {})
 	equipped = cfg.get_value("party", "equipped", {})
+	spells_learned = cfg.get_value("party", "spells_learned", [])
+	spells_prepared = cfg.get_value("party", "spells_prepared", [])
 	flags = cfg.get_value("world", "flags", {})
 	area = cfg.get_value("world", "area", "")
 	area_x = cfg.get_value("world", "x", 0.0)

@@ -19,7 +19,9 @@ const BAR_H := 16.0
 
 var _black: ColorRect
 var _show: Control
-var _bars: Array = []   # [{"draw": Control, "value": float, "full": float, "col": Color, "label": String}]
+var _bars: Array = []
+## The big word over the bars (an inn's is LONG REST).
+var title_text := "SHORT REST"   # [{"draw": Control, "value": float, "full": float, "col": Color, "label": String}]
 
 
 func _init() -> void:
@@ -83,7 +85,7 @@ func _set_bar(v: float, b: Dictionary) -> void:
 
 func _build(party: Array, view: Vector2) -> void:
 	var title := Label.new()
-	title.text = "SHORT REST"
+	title.text = title_text
 	title.add_theme_font_override("font", FONT)
 	title.add_theme_font_size_override("font_size", 64)
 	title.add_theme_color_override("font_color", GOLD)

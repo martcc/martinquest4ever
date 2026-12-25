@@ -343,22 +343,21 @@
 			]
 		},
 		"bunn_room": {
-			"name": "BUNN'S INN", "width": 1024, "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
+			"name": "BUNN'S INN", "width": 1024, "enter_scene": "bunn_enter", "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
 			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 1 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 1 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"},
 				{"id": "bunn_npc", "kind": "npc", "x": 452, "y": 470, "actor": "bunn", "over": "res://assets/gssm/bunn_desk_over.png"},
 				{"id": "bunn", "kind": "inspect", "x": 372, "label": "MRS. BUNN", "verb": "TALK TO",
-					"lines": [["bunn", "Oh, look at you! Come in, come in. You poor things look exhausted."],
-						["bunn", "It's 1 silver a night. The cookies are on the house."]],
+					"story": "bunn_talk",
+					"lines": [["bunn", "Long Rest for 1 Silver?"]],
+					"inn_ask": "LONG REST?", "inn_title": "LONG REST", "inn_story": "bunn_bed", "inn_spells": true,
 					"inn_sleep": [
 						{"who": "ben", "tex": "res://assets/gssm/bunn_sleep_ben.png", "frames": 4, "x": 596, "y": 402},
 						{"who": "joseph", "tex": "res://assets/gssm/bunn_sleep_joseph.png", "frames": 4, "x": 704, "y": 388},
 						{"who": "sanjeev", "anim": "crouch_idle", "x": 272, "y": 488, "over": "res://assets/gssm/bunn_cage_over.png"}
 					],
 					"inn": 1,
-					"inn_after": [["sanjeev", "Why did I have to sleep in the cage?"],
-						["bunn", "Two beds, three of you, sweetie. Somebody gets the cage. Cookie?"]],
 					"inn_poor": [["bunn", "Oh, honey, you don't even have 1 silver? Come back when you do."]],
 					"inn_no": [["bunn", "Suit yourself, sweetie. The bed's not going anywhere."]]},
 				{"id": "whiteboard", "kind": "inspect", "x": 520, "label": "WHITEBOARD", "lines": [["player", "BUNN'S INN. 1 silver a night."]]},
@@ -367,7 +366,7 @@
 			]
 		},
 		"godwin_class": {
-			"name": "DR. GODWIN'S SHOP", "width": 1024, "room": "classroom", "map": [0.68, 0.6], "bounds": [112, 912],
+			"name": "DR. GODWIN'S SHOP", "width": 1024, "enter_scene": "godwin_enter", "room": "classroom", "map": [0.68, 0.6], "bounds": [112, 912],
 			"_about": "Dr. Godwin's physics classroom, turned into his shop (tools/build_godwin_shop.py). A black lab bench is the counter, steel shelves of goods either side, the whiteboards behind with a giant I <3 Physics! sticker over them (Martin's photo), the desks heaped in the front-right corner. Lit by a camping lantern on the counter. Out is the door in the left wall.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:godwin_door"},

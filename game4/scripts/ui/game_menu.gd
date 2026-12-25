@@ -492,7 +492,7 @@ func _draw_moves(m: Dictionary) -> void:
 	UI.panel(ci, T, mr)
 	_hl_rects["moves"] = mr.grow(4)
 	UI.head(ci, T, mr.position.x + inner + 10, mr.position.y + inner + 6, "MOVES", T["label"] if not _on_moves else T["accent"])
-	var moves: Array = m["moves"]
+	var moves: Array = RPG.moves_of(_page)
 	if moves.is_empty():
 		return
 	var cur := clampi(_move_index, 0, moves.size() - 1)
@@ -690,7 +690,7 @@ func _move(d: int) -> void:
 		_redraw()
 		return
 	if _page != "" and _focus == "moves":
-		_move_index = wrapi(_move_index + d, 0, maxi(1, RPG.member(_page)["moves"].size()))
+		_move_index = wrapi(_move_index + d, 0, maxi(1, RPG.moves_of(_page).size()))
 		_desc_t0 = Time.get_ticks_msec()
 	elif _page != "" and _focus == "stats":
 		_stat_index = wrapi(_stat_index + d, 0, RPG.STATS.size())

@@ -1232,7 +1232,7 @@ func _open_shop(t: Dictionary) -> void:
 ## "inn_after" plays; "inn_poor" if you can't pay, "inn_no" if you'd rather not.
 func _inn(t: Dictionary) -> void:
 	var price := int(t["inn"])
-	if not await dice.ask("REST HERE?", "%d SILVER  (YOU HAVE %d)" % [price, RPG.silver]):
+	if not await dice.ask(String(t.get("inn_ask", "REST HERE?")), "%d SILVER  (YOU HAVE %d)" % [price, RPG.silver]):
 		await say_lines(t.get("inn_no", []))
 		return
 	if RPG.silver < price:
@@ -1244,9 +1244,27 @@ func _inn(t: Dictionary) -> void:
 	for f in followers:
 		order.append(f.id)
 	var rest := RestScreen.new()
+	rest.title_text = String(t.get("inn_title", "SHORT REST"))
 	add_child(rest)
 	var sleepers: Array = []
-	if t.has("inn_sleep"):
+	if t.has("inn_story"):
+		# a story scene walks everyone to their spot ("inn_story" in sac_story.gd); then they lie
+		# down, the lights go off, and the rest starts
+		await _run_story(String(t["inn_story"]), t)
+		await rest.fade_out(0.5)
+		sleepers = _tuck_in(t["inn_sleep"], order, false)
+		await rest.fade_in(0.5, false)
+		await get_tree().create_timer(1.0).timeout
+		await say_lines(t.get("inn_night", []))
+		var night: CanvasModulate = sleepers[0]
+		var click := AudioStreamPlayer.new()   # the light switch
+		click.stream = load("res://assets/sfx/die_tick.wav")
+		add_child(click)
+		click.play()
+		click.finished.connect(click.queue_free)
+		night.color = Color(0.5, 0.55, 0.8)
+		await get_tree().create_timer(2.5).timeout
+	elif t.has("inn_sleep"):
 		await rest.fade_out()
 		sleepers = _tuck_in(t["inn_sleep"], order)
 		await rest.fade_in(1.0, false)
@@ -1256,6 +1274,11 @@ func _inn(t: Dictionary) -> void:
 		n.queue_free()
 	for m: PartyMember in [player] + followers:
 		m.visible = true
+	# the Duke Wizard picks his spells for tomorrow (only after a long rest, with Sanjeev along)
+	if t.has("inn_spells") and order.has("sanjeev"):
+		var prep: CanvasLayer = load("res://scripts/ui/spell_prep.gd").new()
+		add_child(prep)
+		await prep.done
 	RPG.rest()
 	_refresh_bag()
 	await rest.fade_in()
@@ -1267,12 +1290,12 @@ func _inn(t: Dictionary) -> void:
 ## edge for a party sprite) and either "tex" (a breathing strip of "frames" at the party scale) or
 ## "anim" (one of their own party animations, feet at y), plus an optional "over" drawn on top (the
 ## cage's bars). Hides the party; returns the nodes to free in the morning.
-func _tuck_in(spots: Array, order: Array) -> Array:
+func _tuck_in(spots: Array, order: Array, dark := true) -> Array:
 	var made: Array = []
 	for m: PartyMember in [player] + followers:
 		m.visible = false
 	var night := CanvasModulate.new()
-	night.color = Color(0.5, 0.55, 0.8)
+	night.color = Color(0.5, 0.55, 0.8) if dark else Color.WHITE
 	add_child(night)
 	made.append(night)
 	for s: Dictionary in spots:
