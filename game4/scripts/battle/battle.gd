@@ -1028,8 +1028,6 @@ func _wait(t: float) -> void:
 func _party_turn(c: Dictionary) -> void:
 	_turn_label.text = "ROUND %d  -  #%d %s'S TURN" % [round_no, c["num"], c["name"]]
 	c["guard"] = false
-	if c.get("gob") != null:
-		await _gob_leave(c, "%s's goblin is done guarding and scurries off." % String(c["name"]).capitalize())
 	if c.get("stun", false):
 		c["stun"] = false
 		_say("%s is Stunned and can't move this turn." % c["name"])
@@ -1201,8 +1199,8 @@ func _do_special(c: Dictionary, act: Dictionary) -> void:
 	_refresh()
 
 
-## GOBLIN SHIELD (the Crown of the Mother Goblin): a goblin runs in and stands in front of them till
-## their next turn, taking every enemy hit meant for them, whole, until its HP runs out; then it runs.
+## GOBLIN SHIELD (the Crown of the Mother Goblin): a goblin runs in and stands in front of them until
+## it's knocked out, taking every enemy hit meant for them, whole, however big; then it runs.
 func _goblin_shield(c: Dictionary, sp: Dictionary) -> void:
 	var gob := _enemy_sprite(ENEMY_ART["goblin"])
 	gob.scale = Vector2.ONE * 2.75 * float(c["s"])
@@ -1226,9 +1224,9 @@ func _goblin_shield(c: Dictionary, sp: Dictionary) -> void:
 	hop.tween_property(gob, "position:y", floor_y, 0.1).set_ease(Tween.EASE_IN)
 	await hop.finished
 	gob.play(&"idle")
-	c["gob"] = {"hp": int(sp.get("hp", 6)), "max": int(sp.get("hp", 6)), "node": gob}
-	_gob_float(c, "GOBLIN SHIELD  %d HP" % int(sp.get("hp", 6)), Color(0.6, 0.95, 0.4))
-	_say("A goblin rushes in to guard %s! (%d HP, until their next turn)" % [String(c["name"]).capitalize(), int(sp.get("hp", 6))])
+	c["gob"] = {"hp": int(sp.get("hp", 3)), "max": int(sp.get("hp", 3)), "node": gob}
+	_gob_float(c, "GOBLIN SHIELD  %d HP" % int(sp.get("hp", 3)), Color(0.6, 0.95, 0.4))
+	_say("A goblin rushes in to guard %s! (%d HP, until it’s knocked out)" % [String(c["name"]).capitalize(), int(sp.get("hp", 3))])
 	await _wait(1.0)
 
 
@@ -1258,7 +1256,7 @@ func _gob_take(t: Dictionary, dmg: int) -> void:
 	node.play(&"hurt")
 	await _shake(node)
 	if int(g["hp"]) <= 0:
-		await _gob_leave(t, "The goblin takes the whole hit for %s and runs off!" % String(t["name"]).capitalize())
+		await _gob_leave(t, "The goblin takes the whole hit for %s and gets knocked out! It runs off." % String(t["name"]).capitalize())
 	else:
 		node.play(&"idle")
 		_say("The goblin takes the hit for %s! (%d HP left)" % [String(t["name"]).capitalize(), int(g["hp"])])
