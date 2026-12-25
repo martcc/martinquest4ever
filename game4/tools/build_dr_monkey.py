@@ -3,7 +3,7 @@
 from the Diffus pose sheets in assets/enemies/source/dr_monkey/ (originals *_take*.jpg and were_design_take1.jpg;
 cut.py makes the full-res transparent figures in cut/). v1_human/ and v2_chimp/ hold the earlier versions.
 
-  assets/enemies/dr_monkey_<anim>.png   96 x 100 frames, feet on row 97, facing right (battle.gd mirrors)
+  assets/enemies/dr_monkey_<anim>.png   160 x 170 frames, feet on row 167, facing right (battle.gd mirrors)
     idle        the ape crouch, knuckles down, a peeled banana in hand, breathing (0,1,2,1)
     walk        knuckle walk, 4 frames
     chest_bang  crouch and roar, beat the chest, arms up and roar (4 poses)
@@ -25,8 +25,9 @@ from PIL import Image, ImageEnhance
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets" / "enemies" / "source" / "dr_monkey" / "cut"
 OUT = ROOT / "assets" / "enemies"
-FW, FH, FOOT = 96, 100, 97
-K = 64.0 / 560.0          # standing upright (chest sheet, last pose, head to feet) is ~560 px -> 64 px
+FW, FH, FOOT = 160, 170, 167   # she's the big boss: 1.7x the cast's size, same pixel size as the party
+BIG = 1.7
+K = BIG * 64.0 / 560.0          # standing upright (chest sheet, last pose, head to feet) is ~560 px -> 64 px
 K_DESIGN = K * 130.0 / 150.0   # the design render is zoomed in: her head is ~150 px wide there, ~130 in the sheets
 
 
@@ -65,7 +66,7 @@ def figures(name):
 
 
 def frame(fig, k, mirror, bottom_lift=0):
-    """One figure in a 96 x 100 frame: feet centred, bottom on the foot row (raised by bottom_lift px)."""
+    """One figure in a FW x FH frame: feet centred, bottom on the foot row (raised by bottom_lift px)."""
     if mirror:
         fig = fig.transpose(Image.FLIP_LEFT_RIGHT)
     s = defringe(shrink(fig, k))
