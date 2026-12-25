@@ -18,6 +18,7 @@ signal closed
 signal picked(id: String)
 signal upgrade_opened
 signal leveled(id: String)
+signal equipped(item: String, who: String)
 
 const UI := preload("res://scripts/ui/night_ui.gd")
 ## The stat shape: six spokes (RPG.STATS order) in three coloured wedges, each member in their colour.
@@ -72,6 +73,24 @@ func highlight(what: String) -> void:
 	_redraw()
 
 
+## Walkthrough: the ITEMS tab, with this item picked.
+func show_item(item: String) -> void:
+	_page = ""
+	_tab = 1
+	_index = maxi(0, _item_list().find(item))
+	_desc_t0 = Time.get_ticks_msec()
+	_redraw()
+
+
+## Walkthrough: open or close the who-wears-it list on the picked item.
+func show_picker(on: bool) -> void:
+	if on and not _picking:
+		_equip_next()
+	elif not on:
+		_picking = false
+	_redraw()
+
+
 ## Walkthrough: the points screen opens only when the story lets it (after U).
 func lock_upgrade() -> void:
 	_upgrade_on = false
@@ -104,6 +123,8 @@ func _paint() -> void:
 		_draw_party()
 	else:
 		_draw_items()
+		if _picking:
+			_draw_picker()
 	_draw_side()
 	if _page != "" and (_hl == "" or _hl == "upgrade"):
 		_draw_panel_focus()      # (not while Coach points at the moves: that would dim them)
@@ -204,6 +225,11 @@ func _keys() -> Array:
 		return ["A/D  STATS / MOVES", "E  SELECT"] + q
 	if _tab == 0:
 		return ["W/S  MOVE", "E  OPEN", "A/D  TAB", "Q / TAB  CLOSE"]
+	var items := _item_list()
+	if not items.is_empty() and RPG.stats["items"].get(items[clampi(_index, 0, items.size() - 1)], {}).get("equip", false):
+		if _picking:
+			return ["W/S  WHO", "E  PUT IT ON", "Q  BACK"]
+		return ["W/S  MOVE", "E  WHO WEARS IT", "A/D  TAB", "Q / TAB  CLOSE"]
 	return ["W/S  MOVE", "A/D  TAB", "Q / TAB  CLOSE"]
 
 
@@ -553,6 +579,7 @@ func _draw_items() -> void:
 	UI.head(ci, T, r.position.x + inner + 10, r.position.y + inner + 6, "ITEMS", T["label"])
 	var d := Rect2(382, 16, 384, 568)
 	UI.panel(ci, T, d)
+	_hl_rects["item_info"] = d.grow(4)
 	if items.is_empty():
 		UI.text(ci, T, r.position.x + 22, r.position.y + 60, "THE BAG IS EMPTY.", 0, T["dim"])
 		return
@@ -566,13 +593,16 @@ func _draw_items() -> void:
 		var sel := i == cur
 		if sel:
 			UI.select(ci, T, rr)
+			_hl_rects["item_row"] = rr.grow(4)
 		UI.icon(ci, String(info.get("icon", "")), rr.position.x + 8, rr.position.y + 4, 16, 2.0)
 		var col: Color = T["sel_text"] if sel else (T["label"] if info.get("key", false) else T["text"])
 		var nm := RPG.item_label(it)
 		while UI.width(T, nm) > rr.size.x - 110 and nm.length() > 4:
 			nm = nm.left(nm.length() - 2) + "."
 		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, nm, 0, col)
-		UI.text(ci, T, rr.position.x, rr.position.y + 10, "x%d" % int(RPG.items[it]), T["small_fs"], col, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+		var wearer := RPG.worn_by(it)
+		var right := ("ON " + String(RPG.member(wearer)["name"]).to_upper()) if wearer != "" else "x%d" % int(RPG.items[it])
+		UI.text(ci, T, rr.position.x, rr.position.y + 10, right, T["small_fs"], T["good"] if wearer != "" and not sel else col, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
 	if first > 0:
 		UI.tri(ci, r.get_center().x, r.position.y + 44, 6, T["dim"], false)
 	if first + ITEM_ROWS < items.size():
@@ -599,7 +629,11 @@ func _draw_items() -> void:
 			tag = "BATTLE ITEM: DAMAGE"
 			tc = T["bad"]
 		_:
-			if info.get("key", false):
+			if info.get("equip", false):
+				var w := RPG.worn_by(item)
+				tag = ("WORN BY " + String(RPG.member(w)["name"]).to_upper()) if w != "" else "EQUIP: NOBODY WEARS IT"
+				tc = T["good"] if w != "" else T["accent"]
+			elif info.get("key", false):
 				tag = "KEY ITEM"
 				tc = T["accent"]
 			elif info.get("arrow", false):
@@ -644,9 +678,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _move(d: int) -> void:
+	if _picking and (not tutorial or "equip" in allow):
+		_pick_index = wrapi(_pick_index + d, 0, _party_ids().size() + 1)
+		_redraw()
+		return
 	if tutorial and not ("move" in allow or ("spend" in allow and _page != "")):
 		return
 	# scrolling is silent: the sound is for picking something (E, Q, a tab)
+	if _picking:
+		_pick_index = wrapi(_pick_index + d, 0, _party_ids().size() + 1)
+		_redraw()
+		return
 	if _page != "" and _focus == "moves":
 		_move_index = wrapi(_move_index + d, 0, maxi(1, RPG.member(_page)["moves"].size()))
 		_desc_t0 = Time.get_ticks_msec()
@@ -663,6 +705,8 @@ func _move(d: int) -> void:
 
 
 func _side(d: int) -> void:
+	if _picking:
+		return
 	if _page != "":
 		if _focus == "stats":
 			_move(d)
@@ -721,6 +765,9 @@ func _ok() -> void:
 			_redraw()
 			leveled.emit(_page)
 		return
+	if _tab == 1 and _page == "" and (not tutorial or "equip" in allow):
+		_equip_next()
+		return
 	if tutorial and not ("open" in allow and _index < _party_ids().size() and RPG.points_of(_party_ids()[_index]) > 0):
 		return
 	if _tab == 0 and _index < _party_ids().size():
@@ -737,10 +784,73 @@ func _ok() -> void:
 		picked.emit(_page)
 
 
+## Items tab, E on something you can wear: a list of who wears it (each with what they wear now, to
+## see if it's worth switching), and NOBODY. E puts it on them; whatever they wore comes off.
+var _picking := false
+var _pick_index := 0
+
+func _equip_item() -> String:
+	var items := _item_list()
+	if items.is_empty():
+		return ""
+	var item: String = items[clampi(_index, 0, items.size() - 1)]
+	return item if RPG.stats["items"].get(item, {}).get("equip", false) else ""
+
+
+func _equip_next() -> void:
+	var item := _equip_item()
+	if item == "":
+		return
+	if not _picking:
+		_picking = true
+		var order: Array = _party_ids() + [""]
+		# on whoever wears it now, or the first one in the party if nobody does
+		_pick_index = maxi(0, order.find(RPG.worn_by(item))) if RPG.worn_by(item) != "" else 0
+		Game.play_select()
+		_redraw()
+		return
+	var who: String = (_party_ids() + [""])[_pick_index]
+	RPG.equip(item, who)
+	_picking = false
+	equipped.emit(item, who)
+	Game.log_beat("menu: %s on %s" % [item, who if who != "" else "nobody"])
+	Game.play_select()
+	_redraw()
+
+
+func _draw_picker() -> void:
+	var ci := _cv
+	var item := _equip_item()
+	var order: Array = _party_ids() + [""]
+	var r := Rect2(398, 40, 352, 60 + order.size() * 50)   # up top: Coach talks at the bottom in the walkthrough
+	UI.panel(ci, T, r)
+	_hl_rects["picker"] = r.grow(4)
+	UI.head(ci, T, r.position.x + 18, r.position.y + 14, "WHO WEARS IT?", T["label"])
+	for i in order.size():
+		var id: String = order[i]
+		var rr := Rect2(r.position.x + 12, r.position.y + 50 + i * 50, r.size.x - 24, 46)
+		var sel := i == _pick_index
+		if sel:
+			UI.select(ci, T, rr)
+		var col: Color = T["sel_text"] if sel else T["text"]
+		var nm := "NOBODY" if id == "" else String(RPG.member(id)["name"]).to_upper()
+		UI.text(ci, T, rr.position.x + 10, rr.position.y + 2, nm, 0, col)
+		if id != "":
+			var w := RPG.worn(id)
+			var now := "WEARS: " + (RPG.item_label(w) if w != "" else "NOTHING")
+			if w == item:
+				now = "WEARS IT NOW"
+			UI.text(ci, T, rr.position.x + 10, rr.position.y + 24, now, T["small_fs"], col if sel else T["dim"])
+
+
 func _back(close_all := false) -> void:
 	if tutorial:
 		return
 	Game.play_select()
+	if _picking and not close_all:
+		_picking = false
+		_redraw()
+		return
 	if _page != "" and _focus != "" and not close_all:
 		_focus = ""              # out of the panel, back to picking STATS or MOVES
 		_pending = {}            # backing out drops points that weren't confirmed

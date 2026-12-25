@@ -54,6 +54,11 @@ const DEPTH_Y0 := 22.0
 ## "hit" is the frame the damage lands on. "point" plays while the other enemies attack.
 const ENEMY_TO_PARTY := 3.14
 const ENEMY_ART := {
+	# GHOST COC (the blue room, after the mother goblin): Coach's idle, see-through, a wisp for legs.
+	"ghost_coc": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {"idle": ["res://assets/enemies/ghost_coc_idle.png", 96, [0, 1, 2, 3], 1000.0 / 220.0, true]},
+	},
 	"coach": {
 		"scale": 2.75, "height": 76.0,
 		"anims": {
@@ -310,6 +315,8 @@ var _heavy_sfx: AudioStreamPlayer
 var _prayer: Dictionary = {}
 ## Used this turn's free item already (ITEMS greys out until the next turn).
 var _item_used := false
+## Party member ids who've used their SPECIAL this fight (once a fight each).
+var _specials_used := {}
 ## Lesson (data["lesson"] -> rpg_stats.json "lessons"): steps still to come; the one option the
 ## player may pick right now; the stat charts overlay and the highlight frames.
 var _lesson: Array = []
@@ -895,6 +902,8 @@ func _refresh() -> void:
 			tags += "  [%d]" % c["shield"]
 		if c["guard"]:
 			tags += "  GUARD"
+		if c.get("gob") != null:
+			tags += "  GOBLIN %d" % int(c["gob"]["hp"])
 		if c.get("stun", false):
 			tags += "  STUNNED" if c["side"] == "party" else "  GROVEL"
 		b["num"].text = ("DOWN" if c["down"] else "%d / %d" % [c["hp"], c["max"]]) + tags
@@ -927,6 +936,8 @@ func _refresh() -> void:
 		var note := "DOWN  " if c["down"] else ""
 		if c["guard"]:
 			note += "GUARD  "
+		if c.get("gob") != null:
+			note += "GOBLIN %d  " % int(c["gob"]["hp"])
 		if c["shield"] > 0:
 			note += "SHIELD %d  " % c["shield"]
 		if c["zap"] != null and not c["zap"]["down"]:
@@ -1018,6 +1029,8 @@ func _wait(t: float) -> void:
 func _party_turn(c: Dictionary) -> void:
 	_turn_label.text = "ROUND %d  -  #%d %s'S TURN" % [round_no, c["num"], c["name"]]
 	c["guard"] = false
+	if c.get("gob") != null:
+		await _gob_leave(c, "%s's goblin is done guarding and scurries off." % String(c["name"]).capitalize())
 	if c.get("stun", false):
 		c["stun"] = false
 		_say("%s is Stunned and can't move this turn." % c["name"])
@@ -1059,6 +1072,9 @@ func _party_turn(c: Dictionary) -> void:
 			await level.say_lines(no.get(c["id"], no.get("_", [])))
 			await get_tree().process_frame   # the key that closed the line isn't a menu pick
 			await get_tree().process_frame
+			continue
+		if String(picked[0].get("kind", "")) == "special":
+			await _do_special(c, picked[0])
 			continue
 		if String(picked[0].get("kind", "")) == "item" and not _item_used:
 			_item_used = true
@@ -1117,10 +1133,16 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 			{"name": "ACTIONS", "desc": "Fight. PHYSICAL moves use STAMINA, MAGIC uses MANA."},
 			{"name": "ITEMS", "desc": "Use something from the bag. One item a turn, and you still get to act after it."} if not _item_used else
 				{"name": "ITEMS", "blocked": "Already used an item this turn.", "desc": "One item a turn. Pick a move now."},
-			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take half damage (after DEFENSE) and get back 1 STAMINA. (MANA only comes back with a long rest or a potion.)"}]
+			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take half damage (after DEFENSE) and get back 1 STAMINA. (MANA only comes back with a long rest or a potion.)"},
+			_special_option(c)]
 		var r: int = await _choose_option(c["name"], root, false)
 		if r == 2:
 			return [root[2], {}]
+		if r == 3:
+			if root[3].has("blocked"):
+				_say(root[3]["blocked"])
+				continue
+			return [root[3], {}]
 		if r == 1 and root[1].has("blocked"):
 			_say(root[1]["blocked"])
 			continue
@@ -1150,6 +1172,115 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 			if mv != null:
 				return mv
 	return []
+
+
+## SPECIAL, under GUARD: what the worn item gives (the crown's GOBLIN SHIELD). Grayed out with
+## nothing worn that has one, or once it's been used this fight.
+func _special_option(c: Dictionary) -> Dictionary:
+	var sp := RPG.special_of(c["id"])
+	var o := {"name": "SPECIAL", "kind": "special"}
+	if sp.is_empty():
+		o["blocked"] = "%s has no SPECIAL. Wear an item that has one (ITEMS in the menu)." % String(c["name"]).capitalize()
+		o["desc"] = "Nothing worn gives %s a special move. Some items do: wear one in the menu (TAB, ITEMS, E)." % String(c["name"]).capitalize()
+	elif _specials_used.has(c["id"]):
+		o["blocked"] = "%s already used it this fight." % sp["name"]
+		o["desc"] = "%s: once a fight, and it's been used." % sp["name"]
+	else:
+		o["special"] = sp
+		o["desc"] = "%s (%s). %s" % [sp["name"], RPG.worn(c["id"]).to_upper(), sp.get("desc", "")]
+	return o
+
+
+## Uses a SPECIAL. It doesn't use the turn: the menu comes back after.
+func _do_special(c: Dictionary, act: Dictionary) -> void:
+	var sp: Dictionary = act.get("special", {})
+	_specials_used[c["id"]] = true
+	Game.log_beat("battle: %s special %s" % [c["id"], sp.get("name", "")])
+	match String(sp.get("kind", "")):
+		"goblin_shield":
+			await _goblin_shield(c, sp)
+	_refresh()
+
+
+## GOBLIN SHIELD (the Crown of the Mother Goblin): a goblin runs in and stands in front of them till
+## their next turn, taking every enemy hit meant for them, whole, until its HP runs out; then it runs.
+func _goblin_shield(c: Dictionary, sp: Dictionary) -> void:
+	var gob := _enemy_sprite(ENEMY_ART["goblin"])
+	gob.scale = Vector2.ONE * 2.75 * float(c["s"])
+	gob.z_index = int(c["node"].z_index) + 1
+	_stage.add_child(gob)
+	var floor_y: float = c["y"] + 6.0
+	var spot := Vector2(c["x"] + 85.0 * float(c["s"]), floor_y)
+	_say("%s raises the Crown of the Mother Goblin..." % String(c["name"]).capitalize())
+	await _wait(0.6)
+	# it comes running in from the left edge, past the party, and turns to face the enemies
+	gob.position = Vector2(-80.0, floor_y)
+	_face(gob, 1)
+	gob.play(&"walk")
+	gob.speed_scale = 1.8
+	var run := create_tween()
+	run.tween_property(gob, "position:x", spot.x, (spot.x + 80.0) / 750.0)
+	await run.finished
+	gob.speed_scale = 1.0
+	var hop := create_tween()
+	hop.tween_property(gob, "position:y", floor_y - 26.0, 0.1).set_ease(Tween.EASE_OUT)
+	hop.tween_property(gob, "position:y", floor_y, 0.1).set_ease(Tween.EASE_IN)
+	await hop.finished
+	gob.play(&"idle")
+	c["gob"] = {"hp": int(sp.get("hp", 6)), "max": int(sp.get("hp", 6)), "node": gob}
+	_gob_float(c, "GOBLIN SHIELD  %d HP" % int(sp.get("hp", 6)), Color(0.6, 0.95, 0.4))
+	_say("A goblin rushes in to guard %s! (%d HP, until their next turn)" % [String(c["name"]).capitalize(), int(sp.get("hp", 6))])
+	await _wait(1.0)
+
+
+func _gob_float(c: Dictionary, text: String, color: Color) -> void:
+	var g: Dictionary = c["gob"]
+	var node: Node2D = g["node"]
+	var l := _label(Vector2(node.position.x - 110, node.position.y - 150.0 * float(c["s"])), Vector2(220, 30), 22, _stage)
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_color", color)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "position:y", l.position.y - 50, 0.9)
+	tw.tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.4)
+	tw.chain().tween_callback(l.queue_free)
+
+
+## An enemy hit on someone with a goblin in front: the goblin takes all of it. At 0 HP (or below) it
+## runs off, and the next hit (a move that hits more than once) goes through.
+func _gob_take(t: Dictionary, dmg: int) -> void:
+	var g: Dictionary = t["gob"]
+	var node: AnimatedSprite2D = g["node"]
+	g["hp"] = int(g["hp"]) - dmg
+	t["blocked"] = true
+	_gob_float(t, "-%d" % dmg, Color(1, 0.35, 0.3))
+	_hit_sfx.pitch_scale = randf_range(1.05, 1.2)
+	_hit_sfx.play()
+	node.play(&"hurt")
+	await _shake(node)
+	if int(g["hp"]) <= 0:
+		await _gob_leave(t, "The goblin takes the whole hit for %s and runs off!" % String(t["name"]).capitalize())
+	else:
+		node.play(&"idle")
+		_say("The goblin takes the hit for %s! (%d HP left)" % [String(t["name"]).capitalize(), int(g["hp"])])
+		await _wait(0.4)
+
+
+## The goblin shield runs off to the left and is gone.
+func _gob_leave(t: Dictionary, line: String) -> void:
+	var g: Dictionary = t["gob"]
+	t["gob"] = null
+	var node: AnimatedSprite2D = g["node"]
+	if line != "":
+		_say(line)
+	_face(node, -1)
+	node.play(&"walk")
+	node.speed_scale = 2.0
+	var run := create_tween()
+	run.tween_property(node, "position:x", -120.0, (node.position.x + 120.0) / 800.0)
+	run.parallel().tween_property(node, "modulate:a", 0.0, 0.25).set_delay(maxf(0.0, (node.position.x + 120.0) / 800.0 - 0.25))
+	run.tween_callback(node.queue_free)
+	await _wait(0.7)
 
 
 ## PRAY: pick a prayer. Returns the pray move with the prayer in it (aimed at the party), or null.
@@ -2025,8 +2156,10 @@ func _birth(e: Dictionary, atk: Dictionary, t: Dictionary, move: Array) -> void:
 	var run := create_tween()
 	run.tween_property(baby, "position:x", -120.0, (baby.position.x + 120.0) / 700.0)
 	run.tween_callback(baby.queue_free)
+	var blocked: bool = t.get("blocked", false)
 	await _rider(atk, t)
-	_event_check("birth", t, e, 1)
+	if not blocked:
+		_event_check("birth", t, e, 1)
 
 
 ## What an enemy move leaves behind on whoever it hit (and didn't knock out):
@@ -2034,7 +2167,7 @@ func _birth(e: Dictionary, atk: Dictionary, t: Dictionary, move: Array) -> void:
 ## "sick": n      SICK for n turns: 1 HP lost at the end of each of their turns; Nausea Tablets cure it
 ##                (her ACID PUKE)
 func _rider(atk: Dictionary, t: Dictionary) -> void:
-	if t["down"]:
+	if t["down"] or t.get("blocked", false):
 		return
 	if atk.get("stun", false) and t["side"] == "party":
 		t["stun"] = true
@@ -2156,6 +2289,10 @@ func _pick_victim(pool: Array[Dictionary]) -> Dictionary:
 # ------------------------------------------------------------------ damage
 
 func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
+	if t.get("gob") != null and String(source.get("side", "")) == "enemy" and amount > 0:
+		await _gob_take(t, amount)
+		return
+	t["blocked"] = false
 	var dmg := amount
 	if t["shield"] > 0 and dmg > 0:
 		var soak := mini(t["shield"], dmg)
@@ -2187,6 +2324,8 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 	if t["hp"] <= 0 and not t["down"]:
 		t["down"] = true
 		t["shield"] = 0
+		if t.get("gob") != null:
+			_gob_leave(t, "")
 		_clear_effects(t)
 		if t["side"] == "party":
 			(t["node"] as PartyMember).knock_down()

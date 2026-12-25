@@ -2610,8 +2610,180 @@ func _after_ambush(who: String) -> void:
 	await level.start_battle_spec({"id": "mother", "battle": "mother_goblin"})
 	level._begin()
 	_hold(true)
-	await level.say_lines([[who, "[PLACEHOLDER: Martin's lines after the fight with the mother goblin.]"]])
+	await _after_mother()
 	_hold(false)
+
+
+## After the mother goblin: Sanjeev looks the crown over, can't explain it, and calls up the mana as
+## GHOST COC to walk them through equipping it (the TAB menu's ITEMS) and SPECIAL in fights.
+func _after_mother() -> void:
+	var sanj := _member("sanjeev")
+	await level.say_lines([
+		["sanjeev", "Well that was... interesting."],
+		["joseph", "Hey man, we got her goblin treasure."],
+		["joseph", "I’m not complaining."],
+		["ben", "We also got her crown... do you think it does anything?"],
+		["sanjeev", "Let me see that."],
+	])
+	if sanj != null:
+		await _analyze(sanj, CROWN_BIG, 3.2)
+	await level.say_lines([
+		["sanjeev", "We can use it to call a goblin to like come... and like guard for us. But like only once per fight?"],
+		["joseph", "What?"],
+		["ben", "You’re really bad at explaining stuff Sanjeev."],
+		["sanjeev", "BRO."],
+		["sanjeev", "Ok let me like. Let me try something..."],
+	])
+	# he steps out in front of the others, casts, and the mana shows up as Coach's ghost
+	if sanj != null:
+		var front := sanj.position.x
+		for m in [level.player] + Array(level.followers):
+			front = maxf(front, (m as PartyMember).position.x)
+		if front > sanj.position.x:
+			await _walk_to(sanj, front + 80.0)
+	var gx: float = (sanj.position.x if sanj != null else level.player.position.x) + 230.0
+	if sanj != null:
+		sanj.face(1)
+		sanj.sprite.play(&"cast")
+		await get_tree().create_timer(0.5).timeout
+	var ghost: AnimatedSprite2D = level.make_actor("ghost_coc")
+	ghost.position = Vector2(gx, level.GROUND_Y - 30.0)
+	ghost.modulate = Color(1.6, 1.8, 2.0, 0.0)
+	ghost.flip_h = true
+	level._party.add_child(ghost)
+	_sparkle_burst(ghost.position + Vector2(0, -110))
+	var appear := create_tween()
+	appear.tween_property(ghost, "modulate", Color(1, 1, 1, 0.92), 0.9)
+	var bob := ghost.create_tween().set_loops()
+	bob.tween_property(ghost, "position:y", level.GROUND_Y - 44.0, 0.9).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(ghost, "position:y", level.GROUND_Y - 30.0, 0.9).set_trans(Tween.TRANS_SINE)
+	await appear.finished
+	if sanj != null:
+		sanj.sprite.play(&"idle")
+	for m in [level.player] + Array(level.followers):
+		(m as PartyMember).face_towards(gx)
+	await level.say_lines([
+		["ghost_coach", "Hey boys, it’s me, [b]Ghost Coach O’ Connor[/b]!"],
+		["ben", "YOU CAN SUMMON COACH O’CONNOR’S GHOST??"],
+		["sanjeev", "I just asked the mana to manifest and explain stuff to us in a form we would understand. This isn’t really him."],
+		["ghost_coc", "You can call me Ghost COC for short!"],
+		["joseph", "I am NOT calling him that."],
+	])
+	await _equip_walkthrough()
+	await level.say_lines([["ghost_coc", "GHOST COC, OUT!"]])
+	_sparkle_burst(ghost.position + Vector2(0, -110))
+	var gone := create_tween().set_parallel()
+	gone.tween_property(ghost, "modulate", Color(1.6, 1.8, 2.0, 0.0), 0.7)
+	gone.tween_property(ghost, "scale:y", ghost.scale.y * 1.4, 0.7)
+	await gone.finished
+	bob.kill()
+	ghost.queue_free()
+	await get_tree().create_timer(0.4).timeout
+	await level.say_lines([
+		["ben", "I can’t lie, that was really helpful. Thanks Sanjeev."],
+		["sanjeev", "No problem baby bro."],
+		["sanjeev", "Now let’s keep going forward, we still need to find a way to get into the boys’ dorm."],
+		["joseph", "We should probably have someone equip that crown too. It sounds OP."],
+	])
+	RPG.set_flag("blue_room/ghost_coc")
+
+
+## Ghost COC opens the TAB menu on the crown and explains equipping and SPECIAL.
+func _equip_walkthrough() -> void:
+	await level.say_lines([["ghost_coc", "You just got an [b]EQUIPABLE ITEM[/b]!"]])
+	Game.play_select()
+	var menu = MENU.new()
+	menu.tutorial = true
+	level.add_child(menu)
+	var tb: CanvasLayer = level._talk_box
+	var tb_layer := tb.layer
+	tb.layer = 45
+	tb.set_bottom(true)
+	await get_tree().process_frame
+	menu.show_item(CROWN)
+	menu.highlight("item_row")
+	await level.say_lines([["ghost_coc", "You can equip it here, in the ITEMS tab of the menu."]])
+	menu.highlight("item_info")
+	await level.say_lines([["ghost_coc", "Pick it to see what it does."]])
+	menu.show_picker(true)
+	menu.highlight("picker")
+	await level.say_lines([
+		["ghost_coc", "And press E on it to choose who should equip it."],
+		["ghost_coc", "Right now no one has anything, but if they do you’ll also see what they currently have, to see if it’s worth switching out."],
+	])
+	menu.show_picker(false)
+	menu.highlight("item_info")
+	await level.say_lines([
+		["ghost_coc", "This item will give you access to an action in the [b]SPECIAL[/b] tab of the battle menu in a fight!"],
+		["ghost_coc", "This specific item lets you summon a goblin once per fight to tank hits for you, while you attack from behind him. He only has 6 HP, but that’s certainly useful!"],
+		["ghost_coc", "And you won’t lose your action!"],
+	])
+	menu.highlight("")
+	await level.say_lines([
+		["ghost_coc", "Not all [b]EQUIPABLE ITEMS[/b] will have similar effects, some just boost your stats or have other passive effects."],
+		["ghost_coc", "Make sure to check item descriptions for details!"],
+	])
+	tb.layer = tb_layer
+	tb.set_bottom(false)
+	menu.queue_free()
+	await get_tree().process_frame
+
+
+const CROWN := "Crown of the Mother Goblin"
+## The crown, big, for Sanjeev to hold up in his orb (tools/build_crown.py).
+const CROWN_BIG := "res://assets/items/crown_mother_goblin_big.png"
+## Where the orb is in each frame of Sanjeev's "analyze" strip (frame pixels, from its top left):
+## tools/build_sanjeev_analyze.py prints these.
+const ANALYZE_ORB := [[67, 53], [71, 40], [76, 33], [82, 44]]
+
+
+## Sanjeev studies something in his blue orb: the "analyze" loop, with the thing floating in the orb.
+## Works for any item: pass its picture.
+func _analyze(m: PartyMember, tex_path: String, secs: float) -> void:
+	m.face(1)
+	m.sprite.play(&"analyze")
+	var item := Sprite2D.new()
+	item.texture = load(tex_path)
+	item.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	item.scale = Vector2.ONE * 0.36   # a bit bigger than the orb, over it
+	m.sprite.add_child(item)
+	var place := func() -> void:
+		var e: Array = PartyMember.ART["sanjeev"]["strips"]["analyze"]
+		var idx: int = int((e[2] as Array)[clampi(m.sprite.frame, 0, (e[2] as Array).size() - 1)])
+		var a: Array = ANALYZE_ORB[clampi(idx, 0, ANALYZE_ORB.size() - 1)]
+		var x := float(a[0]) - float(e[1]) / 2.0
+		if m.sprite.flip_h:
+			x = -x
+		item.position = Vector2(x, float(a[1]) - 50.0) + m.sprite.offset
+	place.call()
+	m.sprite.frame_changed.connect(place)
+	var glow := item.create_tween().set_loops()
+	glow.tween_property(item, "modulate", Color(1.4, 1.5, 1.8), 0.5)
+	glow.tween_property(item, "modulate", Color.WHITE, 0.5)
+	await get_tree().create_timer(secs).timeout
+	m.sprite.frame_changed.disconnect(place)
+	item.queue_free()
+	m.sprite.play(&"idle")
+
+
+## A burst of pale blue sparkles (Sanjeev's magic) at a point on the stage.
+func _sparkle_burst(at: Vector2) -> void:
+	for i in 26:
+		var p := ColorRect.new()
+		var sz := randf_range(4.0, 9.0)
+		p.size = Vector2(sz, sz)
+		p.color = Color(0.6, 0.9, 1.0).lerp(Color.WHITE, randf())
+		var h := Node2D.new()
+		h.position = at
+		h.z_index = 50
+		h.add_child(p)
+		level._party.add_child(h)
+		var ang := randf() * TAU
+		var to := at + Vector2(cos(ang), sin(ang)) * randf_range(60, 150)
+		var tw := h.create_tween().set_parallel()
+		tw.tween_property(h, "position", to, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(p, "modulate:a", 0.0, 0.6).set_delay(0.2)
+		tw.chain().tween_callback(h.queue_free)
 
 
 ## A "!" or "?" over someone, left up until it's freed (for a crowd all at once).

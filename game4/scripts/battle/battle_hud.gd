@@ -19,7 +19,7 @@ const DETAIL := Rect2(502, BAND_Y - 12, 508, CARD_H + 12)
 const ROWS := 4
 ## Icons in move lists: only the signature moves and every spell (plain moves stay text).
 const MOVE_ICONS := {"PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle"}
-const CMD_ICONS := {"ACTIONS": "punch", "ITEMS": "items", "GUARD": "guard"}
+const CMD_ICONS := {"ACTIONS": "punch", "ITEMS": "items", "GUARD": "guard", "SPECIAL": "star"}
 
 var bt: Node
 var T: Dictionary = UI.PAL
@@ -264,16 +264,19 @@ func _commands() -> void:
 	UI.panel(self, T, CMD)
 	var opts: Array = bt._options
 	var rects: Array = []
-	for i in mini(opts.size(), 3):
+	# three rows, or four packed a little closer (SPECIAL under GUARD)
+	var pitch := 44.0 if opts.size() <= 3 else 35.0
+	for i in mini(opts.size(), 4):
 		var o: Dictionary = opts[i]
-		var rr := Rect2(CMD.position.x + 12, CMD.position.y + 14 + i * 44, CMD.size.x - 24, 40)
+		var rr := Rect2(CMD.position.x + 12, CMD.position.y + 12 + i * pitch, CMD.size.x - 24, pitch - 3.0)
 		var selected: bool = i == bt._index
 		if selected:
 			UI.select(self, T, rr)
 		var name := String(o["name"])
-		_cmd_icon(String(CMD_ICONS.get(name, "")), rr.position.x + 10, rr.position.y + 4, o.has("blocked"))
+		var dy := (rr.size.y - 32.0) / 2.0
+		_cmd_icon(String(CMD_ICONS.get(name, "")), rr.position.x + 10, rr.position.y + dy, o.has("blocked"))
 		var col: Color = T["sel_text"] if selected else (T["dim"] if o.has("blocked") else T["text"])
-		UI.head(self, T, rr.position.x + 54, rr.position.y + 4, name, col)
+		UI.head(self, T, rr.position.x + 54, rr.position.y + dy, name, col)
 		spots["option:" + name] = [rr]
 		rects.append(rr)
 	# the hint under the box: what the hovered command does
@@ -286,6 +289,22 @@ func _commands() -> void:
 ## ITEMS is a little pile, a potion behind the banana, so it reads as "your stuff".
 func _cmd_icon(name: String, x: float, y: float, dim := false) -> void:
 	var m := Color(1, 1, 1, 0.45) if dim else Color.WHITE
+	if name == "star":
+		# SPECIAL: a gold five-point star, pixel-stepped
+		var c := Vector2(x + 16, y + 17)
+		var pts := PackedVector2Array()
+		for k in 10:
+			var r := 15.0 if k % 2 == 0 else 6.5
+			var ang := -PI / 2.0 + k * PI / 5.0
+			pts.append((c + Vector2(cos(ang), sin(ang)) * r).round())
+		var outline := PackedVector2Array()
+		for k in 10:
+			var r := 17.0 if k % 2 == 0 else 8.0
+			var ang := -PI / 2.0 + k * PI / 5.0
+			outline.append((c + Vector2(cos(ang), sin(ang)) * r).round())
+		draw_colored_polygon(outline, Color(0.12, 0.08, 0.02, m.a))
+		draw_colored_polygon(pts, Color(1.0, 0.82, 0.25, m.a))
+		return
 	if name == "items":
 		UI.icon(self, "potion", x + 12, y - 4, 16, 2.0, m)
 		UI.icon(self, "banana", x - 6, y + 5, 16, 2.0, m)
