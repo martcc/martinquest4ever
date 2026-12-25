@@ -479,7 +479,7 @@
 		"dr_monkey": {
 			"name": "DR. MONKEY",
 			"token": "dr_monkey",
-			"hp": 50,
+			"hp": 75,
 			"atk": 3,
 			"def": 2,
 			"stamina": 3,

@@ -1671,6 +1671,7 @@ func _start_battle(t: Dictionary, opts := {}) -> void:
 		RPG.add_item(String(it[0]), int(it[1]))
 		toast("+ " + String(it[0]).to_upper())
 	_refresh_bag()
+	refresh_decals()   # the map as the fight left it (Dr. Monkey: the rubble, her eaten pile)
 	_build_marks()   # exits that wait for this fight light up
 	build_npcs()
 	if RPG.any_level_up():

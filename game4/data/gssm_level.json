@@ -365,7 +365,7 @@
 					"take": "Banana", "take_key": "banana", "take_says": "This [b]Banana[/b] heals 5 HP and gets a knocked-out ally back up.",
 					"_note": "Dr. Monkey hides in the pile (scripts/gssm/monkey_ambush.gd). take_lines: Sanjeev, as each banana is picked up (Martin's lines).",
 					"take_lines": [[["sanjeev", "OH MY GOD THIS IS THE BEST DAY OF MY LIFE"]], [["sanjeev", "DON’T STOP, DON’T STOP, DON’T STOP!"], ["sanjeev", "I’M ALMOST THERE!"]]]},
-				{"id": "bananas_after", "kind": "inspect", "x": 1784, "label": "BANANAS", "if": "monkey_jungle/dr_monkey",
+				{"id": "bananas_after", "kind": "inspect", "x": 1784, "label": "BANANA PEELS", "if": "monkey_jungle/dr_monkey",
 					"lines": [["sanjeev", "I thought I had hit the jackpot..."]]},
 				{"id": "dr_monkey_crushed", "kind": "inspect", "x": 1880, "label": "DR. MONKEY", "if": "monkey_jungle/dr_monkey", "lines": [["ben", "Yep. Still under there."]], "_note": "Dr. Monkey after her fight, crushed under the rocks (decal jungle_crushed.png). Before it she hides in the banana pile (bananas)."},
 				{"id": "river", "kind": "inspect", "x": 2096, "label": "RIVER",
