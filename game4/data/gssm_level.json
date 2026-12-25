@@ -452,7 +452,7 @@
 				{"id": "rubble", "kind": "door", "x": 208, "verb": "CLIMB", "label": "UP THE RUBBLE", "title": "2ND FLOOR", "to": "dorm2_hall:rubble"},
 				{"id": "glass", "kind": "door", "x": 640, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"},
 				{"id": "elevator", "kind": "inspect", "x": 1048, "label": "ELEVATOR", "story": "lobby_elevator", "unless": "dorm/floor3_clear", "_note": "Joseph calls it, it's jammed upstairs (Martin's lines); again: Ben, the elevator is NOT coming"},
-				{"id": "elevator_up", "kind": "door", "x": 1048, "label": "ELEVATOR", "title": "2ND FLOOR", "to": "dorm2_hall:elevator_down", "if": "dorm/floor3_clear", "_note": "Martin: the elevator runs once the 3rd floor is cleared, a shortcut back"}
+				{"id": "elevator_ride", "kind": "inspect", "x": 1048, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 1, "if": "dorm/floor3_clear", "_note": "Martin: the elevator runs once the 3rd floor is cleared; no dialogue, just the floor box (sac_story.gd _elevator_ride)"}
 			]
 		},
 		"dorm2_hall": {
@@ -464,7 +464,7 @@
 				{"id": "white_door", "kind": "door", "x": 1488, "title": "BEN & SANJEEV'S ROOM", "label": "BEN & SANJEEV'S ROOM", "to": "white_room:door"},
 				{"id": "martin_door", "kind": "door", "x": 2000, "title": "MARTIN'S ROOM", "label": "MARTIN'S ROOM", "to": "martin_room:door"},
 				{"id": "elevator", "kind": "blocked", "x": 2964, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
-				{"id": "elevator_down", "kind": "door", "x": 2964, "label": "ELEVATOR", "title": "BOYS' DORM", "to": "boys_lobby:elevator_up", "if": "dorm/floor3_clear"}
+				{"id": "elevator_ride", "kind": "inspect", "x": 2964, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"}
 			]
 		},
 		"pickle_room": {
@@ -506,7 +506,8 @@
 				{"id": "desk_room", "kind": "blocked", "x": 1584, "label": "DESK ROOM", "lines": [["player", "[PLACEHOLDER: the desk room]"]]},
 				{"id": "workshop", "kind": "blocked", "x": 2652, "label": "WORKSHOP", "lines": [["player", "[PLACEHOLDER: the workshop]"]]},
 				{"id": "weapons", "kind": "blocked", "x": 2928, "label": "WEAPONS ROOM", "lines": [["player", "[PLACEHOLDER: the weapons room]"]]},
-				{"id": "elevator", "kind": "blocked", "x": 3616, "label": "ELEVATOR", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
+				{"id": "elevator", "kind": "blocked", "x": 3616, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
+				{"id": "elevator_ride", "kind": "inspect", "x": 3616, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 3, "if": "dorm/floor3_clear"},
 				{"id": "end_room", "kind": "blocked", "x": 5120, "label": "ROOM", "lines": [["player", "[PLACEHOLDER: the room at the end of the red hall]"]]},
 				{"id": "pit_door", "kind": "door", "x": 1824, "title": "THE PIT", "label": "THE PIT", "to": "pit_room:door"}
 			]

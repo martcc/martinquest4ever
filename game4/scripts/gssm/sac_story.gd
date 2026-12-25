@@ -452,6 +452,8 @@ func run(scene: String, thing: Dictionary) -> void:
 		"dera_fight":
 			await level.say_lines(LINES["dera_fight"])
 			await level.start_battle_spec({"id": "dera_beaten", "battle": "pickle_room"})
+		"elevator_ride":
+			await _elevator_ride(int(thing.get("floor", 1)))
 		"lobby_elevator":
 			if RPG.has_flag("boys_lobby/elevator_tried"):
 				await level.say_lines(LINES["lobby_elevator_again"])
@@ -1680,6 +1682,33 @@ func _ai_ladder_down() -> void:
 		await p.finished
 		p.queue_free()
 	level._build_marks()
+
+
+## The boys' dorm elevator once the 3rd floor is cleared (Martin): no dialogue, just a box with the
+## other two floors; pick one and you ride there (fade, the ding, out of that floor's elevator).
+## Q/Esc stays put.
+const ELEVATOR_FLOORS := [["1ST FLOOR", "boys_lobby"], ["2ND FLOOR", "dorm2_hall"], ["3RD FLOOR", "dorm3_hall"]]
+
+
+func _elevator_ride(here: int) -> void:
+	var names: Array = []
+	var areas: Array = []
+	for i in ELEVATOR_FLOORS.size():
+		if i + 1 != here:
+			names.append(ELEVATOR_FLOORS[i][0])
+			areas.append(ELEVATOR_FLOORS[i][1])
+	var pick: int = await level.dice.choose("ELEVATOR", names, "", names.size())
+	if pick < 0 or pick >= names.size():
+		return
+	await Game.fade_to(1.0, 0.35)
+	var p := AudioStreamPlayer.new()
+	p.stream = preload("res://assets/sfx/blip.wav")
+	p.volume_db = -6.0
+	add_child(p)
+	p.play()
+	await p.finished
+	p.queue_free()
+	await level.go_to(String(areas[pick]), "elevator", true)
 
 
 func _boys_door_unlock() -> void:
