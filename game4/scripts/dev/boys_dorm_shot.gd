@@ -74,4 +74,27 @@ func _go() -> void:
 	await create_timer(1.5).timeout
 	await _stand(600.0)
 	await _snap("dorm_08_white_room")
+	await _stand(968.0)
+	await _snap("dorm_09_corner")
+	lvl._use(_thing("ladder_panel"))
+	await create_timer(1.0).timeout
+	await _snap("dorm_10_ladder_line")
+	for i in 3:
+		var e := InputEventAction.new()
+		e.action = &"interact"
+		e.pressed = true
+		Input.parse_input_event(e)
+		await create_timer(0.05).timeout
+		var r := InputEventAction.new()
+		r.action = &"interact"
+		Input.parse_input_event(r)
+		await create_timer(0.6).timeout
+	await create_timer(1.0).timeout
+	print("ladder ", rpg.has_flag("white_room/ladder_panel"))
+	await _snap("dorm_11_ladder")
+	rpg.set_flag("dorm/floor3_clear")
+	lvl._enter_area("dorm2_hall", 2964.0)
+	await create_timer(1.5).timeout
+	await _stand(2964.0)
+	await _snap("dorm_12_elevator_on")
 	quit()

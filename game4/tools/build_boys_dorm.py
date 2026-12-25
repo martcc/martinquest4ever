@@ -410,7 +410,8 @@ def pickle_room():
 
 def white_room():
     """The white bedroom below the hall on the map: white tile, a dresser and a cabinet on the left, the
-    bed on the right. (The machine on the map's bottom wall is left out until Martin says what it is.)"""
+    bed on the right. Ben and Sanjeev's room (Martin, 2026-12-25): the four-armed machine on the map is
+    their AI room assistant, and a hidden ladder in the corner leads up to the 3rd floor."""
     c = Canvas(RW, 733)
     r = c.rnd
     light = np.full((H, RW), 0.76, np.float32)
@@ -428,14 +429,38 @@ def white_room():
         c.rect(dx, 80, dx + 5, 85, (40, 40, 44))
         c.px(dx + 2, 82, (160, 160, 160))
     c.rect(111, 90, 129, 91, (150, 150, 146))
-    # the bed, head against the right wall
-    c.rect(186, 92, 250, 104, (236, 236, 240))                      # mattress
-    c.rect(186, 92, 250, 94, (250, 250, 252))
-    c.rect(192, 96, 246, 104, (110, 140, 170))                      # blanket, kicked down
-    c.rect(236, 86, 252, 96, (246, 246, 246))                       # pillow
-    c.rect(184, 104, 252, 108, (90, 70, 50))                        # frame
-    c.rect(184, 108, 188, FLOOR_Y + 6, (70, 54, 40))
-    c.rect(248, 80, 252, FLOOR_Y + 6, (70, 54, 40))
+    # the bed, head toward the right, short of the corner where the ladder hides
+    c.rect(180, 92, 226, 104, (236, 236, 240))                      # mattress
+    c.rect(180, 92, 226, 94, (250, 250, 252))
+    c.rect(186, 96, 220, 104, (110, 140, 170))                      # blanket, kicked down
+    c.rect(212, 86, 226, 96, (246, 246, 246))                       # pillow
+    c.rect(178, 104, 228, 108, (90, 70, 50))                        # frame
+    c.rect(178, 108, 182, FLOOR_Y + 6, (70, 54, 40))
+    c.rect(224, 80, 228, FLOOR_Y + 6, (70, 54, 40))
+    # Ben and Sanjeev's AI room assistant (the four-armed machine on the map), switched off: a squat
+    # console on a stand, a dark screen with a row of dead lights, four jointed arms with claws
+    ax, ay = 158, 84
+    c.rect(ax - 3, ay + 14, ax + 3, FLOOR_Y + 1, (60, 62, 66))      # stand
+    c.rect(ax - 10, FLOOR_Y - 2, ax + 10, FLOOR_Y + 1, (50, 52, 56))
+    for (dx, dy, ex, ey) in ((-12, 2, -20, -10), (12, 2, 20, -10), (-12, 10, -22, 18), (12, 10, 22, 18)):
+        mx, my = ax + dx + (ex - dx) // 2, ay + dy + (ey - dy) // 2 - 4
+        c.line(ax + dx, ay + dy, mx, my, (70, 72, 78))
+        c.line(ax + dx, ay + dy + 1, mx, my + 1, (40, 42, 46))
+        c.line(mx, my, ax + ex, ay + ey, (70, 72, 78))
+        c.rect(mx - 1, my - 1, mx + 1, my + 1, (110, 112, 118))     # joint
+        sgn = 1 if ex > 0 else -1                                   # claw: two prongs
+        c.line(ax + ex, ay + ey, ax + ex + 3 * sgn, ay + ey - 3, (40, 42, 46))
+        c.line(ax + ex, ay + ey, ax + ex + 3 * sgn, ay + ey + 3, (40, 42, 46))
+    c.rect(ax - 12, ay - 2, ax + 12, ay + 14, (46, 48, 52))         # body
+    c.rect(ax - 12, ay - 2, ax + 12, ay - 1, (90, 92, 98))
+    c.rect(ax - 9, ay + 1, ax + 9, ay + 7, (16, 18, 22))            # screen, dark
+    for lx in range(ax - 8, ax + 9, 4):
+        c.px(lx, ay + 10, (70, 80, 70))                             # dead lights
+    # the corner: a ceiling hatch, shut, and a wall panel a hair off-white (the hidden ladder: decal)
+    c.rect(232, 2, 252, 6, (196, 196, 190))
+    c.rect(232, 6, 252, 7, (150, 150, 146))
+    c.rect(234, CEIL + 4, 252, FLOOR_Y - 4, _shade(WHITE, 0.92))
+    c.rect(234, CEIL + 4, 235, FLOOR_Y - 4, WHITE_D)
     # papers and tools on the floor
     for _ in range(8):
         x, y = r.randint(60, 180), r.randint(FLOOR_Y + 4, H - 6)
@@ -444,6 +469,16 @@ def white_room():
         x, y = r.randint(60, 180), r.randint(FLOOR_Y + 6, H - 6)
         c.line(x, y, x + r.randint(5, 9), y + r.randint(-2, 2), (90, 92, 98))
     finish(c, light, "bg_white_room.png")
+    # the hidden ladder up to the 3rd floor, shown once found (decal at bg x 230, y 0)
+    d = Canvas(24, 1, alpha=True)
+    d.rect(2, 0, 22, 4, (20, 18, 18))                               # the hatch open above
+    for x in (4, 19):
+        d.rect(x, 0, x + 2, FLOOR_Y + 6, (150, 154, 158))
+        d.rect(x, 0, x + 1, FLOOR_Y + 6, (196, 200, 204))
+    for y in range(8, FLOOR_Y + 4, 8):
+        d.rect(4, y, 21, y + 2, (140, 144, 148))
+        d.rect(4, y, 21, y + 1, (186, 190, 194))
+    d.save("white_room_ladder.png")
 
 
 if __name__ == "__main__":

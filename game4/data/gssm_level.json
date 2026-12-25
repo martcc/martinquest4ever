@@ -449,7 +449,9 @@
 			"_about": "The elevator room behind the glass in the main office (tools/build_boys_dorm.py): the stairwell on the left is buried, the rubble goes up through the ceiling to the 2nd floor; the elevator on the right is dead.",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 208, "verb": "CLIMB", "label": "UP THE RUBBLE", "title": "2ND FLOOR", "to": "dorm2_hall:rubble"},
-				{"id": "glass", "kind": "door", "x": 640, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"}
+				{"id": "glass", "kind": "door", "x": 640, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"},
+				{"id": "elevator", "kind": "blocked", "x": 1048, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
+				{"id": "elevator_up", "kind": "door", "x": 1048, "label": "ELEVATOR", "title": "2ND FLOOR", "to": "dorm2_hall:elevator_down", "if": "dorm/floor3_clear", "_note": "Martin: the elevator runs once the 3rd floor is cleared, a shortcut back"}
 			]
 		},
 		"dorm2_hall": {
@@ -457,22 +459,29 @@
 			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, dorm rooms along the hall, the elevator and a small end room on the right. Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 224, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble"},
-				{"id": "pickle_door", "kind": "door", "x": 944, "title": "THE PICKLE ROOM", "label": "GREEN ROOM", "to": "pickle_room:door"},
-				{"id": "white_door", "kind": "door", "x": 1488, "title": "THE WHITE ROOM", "label": "WHITE ROOM", "to": "white_room:door"},
-				{"id": "elevator", "kind": "blocked", "x": 2964, "label": "ELEVATOR", "lines": [["player", "[PLACEHOLDER: the elevator]"]]}
+				{"id": "pickle_door", "kind": "door", "x": 944, "title": "JOSEPH & DERA'S ROOM", "label": "JOSEPH'S ROOM", "to": "pickle_room:door"},
+				{"id": "white_door", "kind": "door", "x": 1488, "title": "BEN & SANJEEV'S ROOM", "label": "BEN & SANJEEV'S ROOM", "to": "white_room:door"},
+				{"id": "elevator", "kind": "blocked", "x": 2964, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
+				{"id": "elevator_down", "kind": "door", "x": 2964, "label": "ELEVATOR", "title": "BOYS' DORM", "to": "boys_lobby:elevator_up", "if": "dorm/floor3_clear"}
 			]
 		},
 		"pickle_room": {
-			"name": "THE PICKLE ROOM", "width": 1024, "pitch_black": true, "map": [0.28, 0.2],
+			"name": "JOSEPH & DERA'S ROOM", "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25)", "width": 1024, "pitch_black": true, "map": [0.28, 0.2],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "dorm2_hall:pickle_door"}
 			]
 		},
 		"white_room": {
-			"name": "THE WHITE ROOM", "width": 1024, "pitch_black": true, "map": [0.3, 0.32],
-			"_note": "The white bedroom from the session 2 map. The LADDER version of the map has a ladder in its bottom-right corner (up to floor 3?); left out until Martin says when it's there.",
+			"name": "BEN & SANJEEV'S ROOM", "width": 1024, "pitch_black": true, "map": [0.3, 0.32],
+			"_note": "Ben and Sanjeev's room (Martin, 2026-12-25). Their AI room assistant stands between the cabinet and the bed. A hidden ladder in the corner leads to the 3rd floor: spotted by passive Perception (or crouch), then it shows (decal) and you can climb it.",
+			"decals": [{"tex": "res://assets/gssm/white_room_ladder.png", "x": 230, "y": 0, "if": "white_room/ladder_panel"}],
 			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "dorm2_hall:white_door"}
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "dorm2_hall:white_door"},
+				{"id": "assistant", "kind": "inspect", "x": 632, "label": "AI ASSISTANT", "lines": [["player", "[PLACEHOLDER: Ben and Sanjeev's AI room assistant]"]]},
+				{"id": "ladder_panel", "kind": "hidden", "no_glint": true, "x": 968, "dc": 14, "verb": "OPEN", "label": "LOOSE PANEL", "items": [],
+					"lines": [["player", "[PLACEHOLDER: finding the hidden ladder]"]]},
+				{"id": "ladder", "kind": "blocked", "x": 968, "verb": "CLIMB", "label": "THE LADDER", "if": "white_room/ladder_panel",
+					"lines": [["player", "[PLACEHOLDER: the 3rd floor comes next]"]]}
 			]
 		}
 	}

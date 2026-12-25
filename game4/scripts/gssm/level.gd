@@ -1482,7 +1482,8 @@ func _use(t: Dictionary) -> void:
 			var got: Array[String] = []
 			for it in t.get("items", []):
 				got.append("%dx %s" % [int(it[1]), LOOT_NAMES.get(it[0], it[0])])
-			_show_loot(got)
+			if not got.is_empty():   # a hidden thing that isn't an item (Ben and Sanjeev's ladder)
+				_show_loot(got)
 			_refresh_bag()
 			if t.has("story"):   # something happens once it's picked up (the nurse's office torch)
 				await _run_story(String(t["story"]), t)
