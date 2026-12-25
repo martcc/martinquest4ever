@@ -2515,6 +2515,12 @@ func _after_ambush(who: String) -> void:
 	await get_tree().create_timer(0.5).timeout
 	await level.say_lines([[who, "That was an awesome fight guys, but can you untie me?"]])
 	# untying: walks up and works at the knots
+	# the third one comes along too (he was left standing still, then popped into his place)
+	var others_to := TIED_X + 160.0
+	for f: PartyMember in level.followers:
+		f.scripted = true
+		_walk_to(f, others_to)
+		others_to += 85.0
 	await _walk_to(second, TIED_X + 75.0)
 	second.face(-1)
 	second.scripted = true
@@ -2526,6 +2532,9 @@ func _after_ambush(who: String) -> void:
 	if level.npcs.has("tied"):
 		(level.npcs["tied"] as Node).queue_free()
 		level.npcs.erase("tied")
+	var was_at := {}
+	for f: PartyMember in level.followers:
+		was_at[f.id] = f.position.x
 	level.rebuild_party(Vector2(TIED_X, level.GROUND_Y))
 	_hold(true)
 	var lead: PartyMember = level.player
@@ -2533,6 +2542,8 @@ func _after_ambush(who: String) -> void:
 	for f in level.followers:
 		if f.id == second_id:
 			f.position.x = TIED_X + 75.0
+		elif was_at.has(f.id):
+			f.position.x = was_at[f.id]   # stays where he walked to, no jump
 		f.face(-1)
 	lead.sprite.play(&"wake")
 	lead.sprite.stop()
@@ -2555,12 +2566,15 @@ func _after_ambush(who: String) -> void:
 	level.npcs.erase("sack")
 	var back: Dictionary = RPG.stolen.duplicate()
 	RPG.return_stolen()
+	# the same YOU GOT box as the office stash, listing everything that came back
+	var got: Array[String] = []
 	for item: String in back:
-		var n := int(back[item])
-		level.toast("+ %s%s" % [item.to_upper(), "" if n == 1 else "  x%d" % n])
-		_sfx(REVEAL, -14.0)
-		await get_tree().create_timer(1.1).timeout
+		got.append("%dx %s" % [int(back[item]), level.LOOT_NAMES.get(item, item)])
 	level._refresh_bag()
+	if not got.is_empty():
+		_sfx(REVEAL, -14.0)
+		level._show_loot(got)
+		await get_tree().create_timer(3.3).timeout
 	var title := String(TITLES.get(who, ""))
 	await level.say_lines([
 		[who, "YEAH!"],
@@ -2667,12 +2681,12 @@ func _after_ambush(who: String) -> void:
 	if third_id != "":
 		start_lines.append([third_id, "I think... that’s their... “mother”"])
 	start_lines.append([who, "You know what guys, this is on me. I can admit when I’ve made a mistake."])
-	await level.say_lines(start_lines)
 	level.cam_focus = null
 	focus.queue_free()
 	for f: PartyMember in level.followers:
 		f.scripted = false
-	await level.start_battle_spec({"id": "mother", "battle": "mother_goblin"})
+	# Martin: these are said in the fight, once it's up
+	await level.start_battle_spec({"id": "mother", "battle": "mother_goblin"}, {"intro_lines": start_lines})
 	level._begin()
 	_hold(true)
 	await _after_mother()

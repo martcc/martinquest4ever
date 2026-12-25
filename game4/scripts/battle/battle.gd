@@ -254,6 +254,9 @@ const VICTORY_SONG_DB := -14.0
 const VICTORY_SONG_LEAD := 2.0
 
 var battle_id := "gym"
+## Lines said once the fight is up, before the first turn, in place of the battle's own "intro"
+## (the story fills these in when they depend on who's leading: the mother goblin's).
+var intro_lines: Array = []
 ## The GSSM level that started the battle (for its dialogue).
 var level: Node
 
@@ -989,7 +992,7 @@ func _has_monkey() -> bool:
 # ------------------------------------------------------------------ flow
 
 func _run() -> void:
-	await level.say_lines(data.get("intro", []))
+	await level.say_lines(intro_lines if not intro_lines.is_empty() else data.get("intro", []))
 	if data.has("lesson") and round_no == 0 and not _lesson_done:
 		_lesson = (RPG.stats["lessons"][data["lesson"]] as Array).duplicate(true)
 		if data.get("tutorial", false):
