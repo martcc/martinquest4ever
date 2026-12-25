@@ -271,6 +271,7 @@ var monkey_turns := 0
 var round_no := 0
 # STAR PLAYER (the gym's second phase, "boss" in the battle's data)
 var _boss_done := false
+var _grunt_hits := {}   # party id -> the round a grunt last went for them (_grunt_victim)
 var _eat_pending := false
 var _feast_pending := {}       # Dr. Monkey just dropped low: she eats her banana pile between turns
 var _finale_pending := false   # Dr. Monkey hit 0 after her feast: DIVERSITY DAY next (diversity_day.gd)
@@ -682,6 +683,7 @@ func _setup() -> void:
 	monkey_turns = 0
 	round_no = 0
 	_boss_done = false
+	_grunt_hits = {}
 	_eat_pending = false
 	_eaten = false
 	_coach = {}
@@ -760,6 +762,8 @@ func _setup() -> void:
 			"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
 			"node": t, "down": false, "stun": false, "weak": false, "guard": false,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
+		if e.get("smart", false):
+			c["smart"] = true   # bosses plan their hits (_pick_attack); grunts swing at whoever
 		if e.has("boss"):
 			c["boss"] = e["boss"]   # Dr. Monkey's rage and banana feast (_boss_beat)
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
@@ -2340,8 +2344,15 @@ func _pick_attack(e: Dictionary, pool: Array[Dictionary]) -> Dictionary:
 		ready = e["attacks"]
 	var best: Dictionary = {}
 	var best_score := -INF
+	# Grunts (goblins, the volleyball team) don't plan: they pick someone more or less at random
+	# (_grunt_victim) and only then their best move on them. Bosses ("smart") weigh every move on
+	# every target.
+	var grunt: bool = not e.get("smart", false)
+	var grunt_pool: Array[Dictionary] = pool
+	if grunt and pool.size() > 1:
+		grunt_pool = [_grunt_victim(e, pool)]
 	for a: Dictionary in ready:
-		var plan := _move_plan(e, a, pool)
+		var plan := _move_plan(e, a, pool if a.get("all", false) else grunt_pool)
 		var score: float = float(plan["score"]) * randf_range(0.9, 1.1) - 1.5 * int(a.get("cooldown", 0))
 		if score > best_score:
 			best_score = score
@@ -2350,9 +2361,36 @@ func _pick_attack(e: Dictionary, pool: Array[Dictionary]) -> Dictionary:
 	if int(atk.get("cooldown", 0)) > 0:
 		# counts down at the start of each of its turns; Dr. Monkey's rage makes them shorter
 		cool[atk["name"]] = maxi(1, int(atk["cooldown"]) + 1 - int(e.get("rage_cut", 0)))
+	if grunt and not atk.get("all", false) and best["victim"] is Dictionary and best["victim"].has("id"):
+		_grunt_hits[String(best["victim"]["id"])] = round_no
 	Game.log_beat("battle AI: %s -> %s%s (%.1f)" % [e["name"], atk["name"],
 		"" if atk.get("all", false) else " on " + String(best["victim"].get("name", "?")), best_score])
 	return best
+
+
+## Who a grunt goes for: anyone standing, by a loose weighted roll. A little more likely to hit
+## back at whoever hit it last, a little less likely to swing at someone guarding, and it spreads
+## out: someone another grunt already went for this round is half as likely to be picked again.
+## No finishing off the weakest, no ganging up.
+func _grunt_victim(e: Dictionary, pool: Array[Dictionary]) -> Dictionary:
+	var weights: Array[float] = []
+	var total := 0.0
+	for t in pool:
+		var w := 1.0
+		if String(e.get("hit_by", "")) == String(t["id"]):
+			w += 0.6
+		if t["guard"]:
+			w *= 0.6
+		if int(_grunt_hits.get(String(t["id"]), -1)) == round_no:
+			w *= 0.5
+		weights.append(w)
+		total += w
+	var roll := randf() * total
+	for i in pool.size():
+		roll -= weights[i]
+		if roll <= 0.0:
+			return pool[i]
+	return pool[pool.size() - 1]
 
 
 ## One move's worth this turn: a one-target move is worth its best target, a move that hits

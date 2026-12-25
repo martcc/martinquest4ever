@@ -43,6 +43,16 @@ func _go() -> void:
 	e["attacks"] = mg["attacks"]
 	_scen("mother goblin moves, fresh", e, func() -> void: pass)
 	_scen("mother goblin moves, Ben on 3 HP", e, func() -> void: _p("ben")["hp"] = 3)
+	# a plain goblin (no "smart"): picks someone loosely at random, no ganging up on the weakest
+	var gob: Dictionary = root.get_node("RPG").stats["enemies"]["goblin"]
+	e["attacks"] = gob["attacks"]
+	e["smart"] = false
+	_scen("goblin, fresh", e, func() -> void: pass)
+	_scen("goblin, Ben on 1 HP", e, func() -> void: _p("ben")["hp"] = 1)
+	_scen("goblin, Joseph hit it last", e, func() -> void: e["hit_by"] = "joseph")
+	_scen("goblin, another goblin already went for Ben this round", e, func() -> void:
+		bt._grunt_hits["ben"] = bt.round_no)
+	e["smart"] = true
 	e["attacks"] = all
 	# and a real turn, start to end, to make sure nothing breaks
 	_reset(e)
@@ -62,6 +72,7 @@ func _p(id: String) -> Dictionary:
 func _reset(e: Dictionary) -> void:
 	e.erase("hit_by")
 	e["cool"] = {}
+	bt._grunt_hits = {}
 	for p: Dictionary in bt.party:
 		p["hp"] = p["max"]
 		p["dealt"] = 0

@@ -398,6 +398,7 @@
 			"xp": 4
 		},
 		"star": {
+			"smart": true,
 			"name": "STAR PLAYER",
 			"token": "mabel",
 			"hp": 20,
@@ -436,6 +437,7 @@
 			"_about": "The dirt tunnel goblins: a little dagger, weak hits (STAB: 1 BASE, ATK 0 = 1 DMG; any ATK above 0 rounds up to 2, and three of them stabbing for 2 each before you move was too much for two people) but very fast (STAMINA 6), so they always go first."
 		},
 		"mother_goblin": {
+			"smart": true,
 			"name": "MOTHER GOBLIN",
 			"token": "goblin",
 			"hp": 34,
@@ -477,6 +479,7 @@
 			"_about": "The tunnel goblins' mother (Martin's reference: assets/enemies/source/mother_goblin/). BELLY FLOP: big hit and Stunned (they lose their next turn). ACID PUKE: pukes up a baby goblin that clings on and stabs 3 times (1 each), runs off, and leaves them SICK for 2 turns (1 HP lost at the end of each of their turns; Nausea Tablets cure it). She picks any move that is ready; cooldown is how many of her turns a move sits out after she uses it (SLAM 1, STOMP 2, BELLY FLOP 3, ACID PUKE 3; SWIPE none)."
 		},
 		"dr_monkey": {
+			"smart": true,
 			"name": "DR. MONKEY",
 			"token": "dr_monkey",
 			"hp": 75,
