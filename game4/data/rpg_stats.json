@@ -935,6 +935,21 @@
 			"explode": true,
 			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
 		},
+		"pickle_room": {
+			"enemies": [
+				"goblin"
+			],
+			"bg": "res://assets/gssm/bg_pickle_room.png",
+			"bg_x": 0,
+			"floor": [0.47, 0.48, 0.2],
+			"boards": false,
+			"court": false,
+			"wade": {"h": 44, "line": [0.84, 0.86, 0.6]},
+			"spots": [
+				1
+			],
+			"_about": "[PLACEHOLDER enemy: a goblin stands in for Dera until his art is made] The fight in Joseph & Dera's flooded room: shin deep in pickle juice, so every fighter wades (\"wade\": feet and shins hidden, a waterline and a ripple ring). Not started by anything yet."
+		},
 		"ai_computer": {
 			"enemies": [
 				"ai_computer"

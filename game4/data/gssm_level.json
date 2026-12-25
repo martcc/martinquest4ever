@@ -467,7 +467,8 @@
 			]
 		},
 		"pickle_room": {
-			"name": "JOSEPH & DERA'S ROOM", "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25)", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
+			"name": "JOSEPH & DERA'S ROOM", "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25). Flooded shin deep in pickle juice: the front decal (the juice from the party's feet down) hides feet and shins.", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
+			"decals": [{"tex": "res://assets/gssm/pickle_room_juice_front.png", "x": 0, "y": 124, "front": true}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:pickle_door"}
 			]

@@ -302,6 +302,26 @@ var _floor_dx := 0.0
 ## The level's battle music (set by the level): paused while STAR PLAYER makes her entrance.
 var music: AudioStreamPlayer = null
 var _stage: Node2D
+## A battle with "wade" ({"h": screen px at the front spot, "line": [r, g, b]}) is fought standing in something (the pickle room:
+## shin deep in pickle juice). Every fighter's sprite is cut off "h" px (less further back) over their feet, with a pale
+## waterline where it goes in and a ripple ring round them, following them as they move.
+const WADE_SHADER := """shader_type canvas_item;
+uniform float cut_y = 100000.0;
+uniform vec4 line_col : source_color = vec4(0.84, 0.86, 0.6, 1.0);
+varying float wy;
+void vertex() {
+	wy = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
+}
+void fragment() {
+	if (wy > cut_y + 1.0) {
+		discard;
+	}
+	if (wy > cut_y - 2.0 && COLOR.a > 0.0) {
+		COLOR.rgb = mix(COLOR.rgb, line_col.rgb, 0.55);
+	}
+}
+"""
+var _waders: Array = []   # [root (feet at its position), sprite, its material, ripple ring]
 var _log: Label
 var _turn_label: Label
 # bottom box: party slots (not your turn) / portrait + menu + description (your turn)
@@ -783,8 +803,58 @@ func _setup() -> void:
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		c["shadow"] = shadow
 		enemies.append(c)
+	_waders.clear()
+	if data.has("wade"):
+		for c: Dictionary in party + enemies:
+			var root: Node2D = c["node"]
+			var spr: CanvasItem = root.get("sprite") if root.get("sprite") != null else root
+			_wade(root, spr)
+		for n in _stage.get_children():   # no hard shadows on the juice, just a murk
+			if n is Polygon2D and (n as Polygon2D).color.r == 0.0 and (n as Polygon2D).color.a > 0.4:
+				(n as Polygon2D).color = Color(0.1, 0.14, 0.02, 0.18)
 	_rank()
 	_refresh()
+
+
+func _wade(root: Node2D, spr: CanvasItem) -> void:
+	var mat := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = WADE_SHADER
+	mat.shader = sh
+	var w: Dictionary = data["wade"]
+	if w.has("line"):
+		var l: Array = w["line"]
+		mat.set_shader_parameter("line_col", Color(l[0], l[1], l[2]))
+	spr.material = mat
+	var ring := Line2D.new()
+	var pts := PackedVector2Array()
+	for i in 21:
+		var a := i * TAU / 20.0
+		pts.append(Vector2(cos(a) * 26.0, sin(a) * 5.0))
+	ring.points = pts
+	ring.width = 2.0
+	ring.default_color = Color(0.86, 0.88, 0.62, 0.7)
+	_stage.add_child(ring)
+	_waders.append([root, spr, mat, ring])
+
+
+func _sync_wade() -> void:
+	if _waders.is_empty():
+		return
+	var h := float(data["wade"].get("h", 44.0))   # screen px at the front spot (feet y 452)
+	for wd: Array in _waders:
+		var root: Node2D = wd[0]
+		if not is_instance_valid(root):
+			continue
+		# everything shrinks toward the back in proportion to (y - DEPTH_Y0)
+		var sc := (root.global_position.y - DEPTH_Y0) / (452.0 - DEPTH_Y0)
+		var cut := root.global_position.y - h * sc
+		(wd[2] as ShaderMaterial).set_shader_parameter("cut_y", cut)
+		var ring: Line2D = wd[3]
+		ring.visible = root.visible and root.is_visible_in_tree()
+		ring.global_position = Vector2(root.global_position.x, cut)
+		ring.scale = Vector2.ONE * sc * 1.6
+		ring.z_index = root.z_index + 1
 
 
 ## A party member's fighting numbers: HP, MANA and STAMINA as they were left.
@@ -4700,6 +4770,7 @@ func _place_arrow() -> void:
 
 func _process(_delta: float) -> void:
 	_sync_shadows()
+	_sync_wade()
 	if _turn_tab and _turn_label.text != _turn_tab_text:
 		_turn_tab_text = _turn_label.text
 		_fit_tab(_turn_tab, _turn_label)

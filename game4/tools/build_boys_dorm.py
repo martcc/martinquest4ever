@@ -780,9 +780,65 @@ def desk(c, x0, x1):
     oak_box(c, x1 - 16, 87, x1, FLOOR_Y + 2, drawers=3)
 
 
+JUICE_H = 10                         # shin deep, in bg px
+JUICE_FRONT_Y = 134 - JUICE_H        # the surface where the party's feet are (feet at y 134)
+JUICE = (150, 160, 68)
+
+
+def juice(c):
+    """Pickle juice over everything below the waterline: cloudy yellow-green, what's under it faint and
+    dark, ripples, a foam line where it meets the walls and furniture, pickles and a jar floating."""
+    r = c.rnd
+    W = c.W
+    wl = np.full(W, FLOOR_Y - JUICE_H, np.float32)
+    for x in range(EW, W):                                  # up the end wall, in perspective
+        sc = (x - EW) / (W - EW)
+        wl[x] = FLOOR_Y + (H - FLOOR_Y) * sc * 0.9 - JUICE_H * (1 + sc * 0.6)
+    src = c.img.copy()
+    for x in range(W):
+        top = int(wl[x])
+        for y in range(top, H):
+            d = y - top
+            depth = d / max(1, H - top)
+            under = src[y, x].astype(np.float32)
+            a = 0.66 + 0.2 * depth                        # murkier nearer the camera
+            col = under * (1 - a) * 0.5 + np.array(JUICE) * a * (0.95 + 0.06 * noise(x // 8, y // 3, 41))
+            # the room reflected in it, upside down, fading out away from the wall
+            ry = top - 1 - d
+            if ry > CEIL:
+                rk = 0.32 * max(0.0, 1 - depth * 2.2)
+                col = col * (1 - rk) + src[ry, x].astype(np.float32) * rk * 0.9
+            # ripples: long thin horizontal glints, broken up
+            w = np.sin(y * 2.1 + np.sin(x * 0.045 + y * 0.6) * 2.4)
+            if w > 0.96 and noise(x // 5, y, 13) > 0.4:
+                col = col * 0.55 + np.array([216, 222, 150]) * 0.45
+            elif w < -0.97:
+                col = col * 0.86
+            c.img[y, x] = np.clip(col, 0, 255).astype(np.int16)
+        if (x + r.randint(0, 1)) % 3:                       # the foam line
+            c.px(x, top, (214, 218, 164))
+        c.px(x, top + 1, _shade(JUICE, 1.12))
+    # pickles bobbing, a jar on its side half under, a lid
+    for _ in range(30):
+        x, y = r.randint(40, EW - 8), r.randint(FLOOR_Y - JUICE_H + 4, H - 4)
+        sz = 1 + (y - (FLOOR_Y - JUICE_H)) / 30          # bigger nearer the camera
+        ln, th_ = int(4 * sz) + 1, max(2, int(1.6 * sz))
+        c.rect(x - 1, y + th_, x + ln + 1, y + th_ + 1, _shade(JUICE, 0.7))   # its shadow ring
+        c.rect(x, y, x + ln, y + th_, (70, 96, 26))
+        c.rect(x + 1, y, x + ln - 1, y + 1, (130, 156, 52))
+        for k in range(1, ln - 1, 2):
+            c.px(x + k, y + th_ - 1, (54, 76, 20))                   # bumps
+        c.px(x + 1, y, (176, 196, 96))
+    for (x, y) in ((150, 128), (238, 140)):
+        c.rect(x, y - 4, x + 10, y, (176, 186, 120))
+        c.rect(x + 10, y - 4, x + 12, y, (200, 180, 60))
+        c.rect(x - 1, y, x + 13, y + 1, (210, 214, 160))
+    c.rect(96, 136, 102, 138, (200, 180, 60))
+
+
 def pickle_room():
     """Joseph and Dera's room (Martin, 2026-12-25): Joseph spilled pickles everywhere one day. A dorm room
-    like the rest; the dark green on the map is the floor gone green with brine, jars smashed all over."""
+    like the rest, flooded shin deep in pickle juice (Martin), pickles and jars floating in it."""
     c = Canvas(DRW, 731)
     r = c.rnd
     light = np.full((H, DRW), 0.7, np.float32)
@@ -797,32 +853,15 @@ def pickle_room():
         c.rect(jx, 74, jx + 6, 76, (200, 180, 60))
         c.rect(jx + 2, 78, jx + 4, 83, (90, 110, 40))
     c.rect(84, 80, 94, 84, (150, 160, 90))                         # one tipped on the vanity
-    # the floor: brine soaked green, puddles, smashed jars, pickles everywhere
-    for x in range(DRW):
-        for y in range(FLOOR_Y, H):
-            k = 0.6 * noise(x, y, 31) + 0.4 * (0.5 + 0.5 * np.sin(x * 0.07 + np.sin(y * 0.3) * 2))
-            if k < 0.5:
-                c.img[y, x] = np.clip(c.img[y, x] * 0.45 + np.array([40, 66, 40]) * 0.55, 0, 255)
-    for _ in range(9):
-        cx, cy = r.randint(60, 298), r.randint(FLOOR_Y + 6, H - 6)
-        for y in range(cy - 3, cy + 4):
-            for x in range(cx - 12, cx + 13):
-                if ((x - cx) / 12) ** 2 + ((y - cy) / 3.5) ** 2 < 1:
-                    c.px(x, y, _shade((92, 100, 52), 0.9 + 0.2 * noise(x, y, 3)))
-    for _ in range(6):
-        jx, jy = r.randint(60, 298), r.randint(FLOOR_Y + 8, H - 8)
-        if r.random() < 0.5:
-            c.rect(jx, jy - 5, jx + 10, jy, (150, 160, 90))
-            c.rect(jx + 10, jy - 5, jx + 12, jy, (200, 180, 60))
-        else:
-            for _ in range(5):
-                c.px(jx + r.randint(-4, 4), jy + r.randint(-2, 2), (200, 214, 190))
-    for _ in range(46):
-        x, y = r.randint(56, 300), r.randint(FLOOR_Y + 3, H - 3)
-        ln = r.randint(3, 5)
-        c.rect(x, y, x + ln, y + 2, (96, 118, 36))
-        c.rect(x, y, x + ln, y + 1, (126, 148, 50))
+    # the room flooded shin deep in pickle juice (Martin): a flat surface everything stands in. Shin height
+    # is JUICE_H px over the floor wherever you stand, so the waterline runs along the back wall at
+    # FLOOR_Y - JUICE_H and every leg, post and door bottom goes under it. Characters stand with their feet
+    # at y 134, so for them the surface is at 134 - JUICE_H: pickle_room_juice_front.png (rows from there
+    # down, drawn in front of them) hides their feet and shins.
+    juice(c)
     finish(c, light, "bg_pickle_room.png")
+    bg = Image.open(OUT / "bg_pickle_room.png").convert("RGBA")
+    bg.crop((0, JUICE_FRONT_Y, DRW, H)).save(OUT / "pickle_room_juice_front.png")
 
 
 def white_room():
