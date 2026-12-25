@@ -1,41 +1,84 @@
 extends Node
-## Dr. Monkey's ambush in the jungle (the "bananas" thing, "scene": "monkey_bananas"). She hides in the
-## banana pile. Taking a banana makes the pile rumble, a second makes it rumble harder, and on the third
-## she jumps out of the pile, bangs her chest and rushes the party: her fight starts.
-## The thing's "take_lines" are said after each banana (one list per banana, Martin's text).
+## Dr. Monkey's ambush in the jungle (things with "scene": "monkey_bananas"). She hides in the banana
+## pile. Anything taken up here (a Hennessy from the crate, Fried Chicken from the KFC bush, a Banana off
+## the pile: the thing's "take" item, 3 of each) wakes her a little more: the pile rumbles, the camera
+## goes over to it, lingers, and comes back. The first time you take each kind, the leader says what it
+## does ("take_says"); then Sanjeev notices the rumbling. The third take of all, she bursts out of the
+## pile and screams, Sanjeev begs them to put it back, and she charges: her fight.
+## Flags: monkey_jungle/<key>_<n> (each one taken, its picture gone), <key>_out (none left),
+## take_<n> (takes of any kind).
 
 const RUMBLE := preload("res://assets/sfx/rumble.wav")
+const ROAR := preload("res://assets/sfx/roar.wav")
 const AREA := "monkey_jungle"
 ## Where she bursts out of the pile and lands (level px), the pile's top.
 const PILE_TOP := Vector2(1784.0, 450.0)
 const LAND_X := 1990.0
+## What Sanjeev says after the 1st and 2nd rumble (Martin's lines).
+const RUMBLE_LINES := [
+	[["sanjeev", "What was that rumbling?"]],
+	[["sanjeev", "Ok that one was way louder. What’s going on..."]],
+]
 
 var level: Node
 var thing: Dictionary
 
 
+func _count(prefix: String) -> int:
+	var n := 0
+	while RPG.has_flag("%s/%s_%d" % [AREA, prefix, n + 1]):
+		n += 1
+	return n
+
+
 func play() -> void:
-	var taken := 0
-	for k in 3:
-		if RPG.has_flag("%s/banana_%d" % [AREA, k + 1]):
-			taken = k + 1
-	taken += 1
-	RPG.set_flag("%s/banana_%d" % [AREA, taken])
-	RPG.add_item("Banana", 1)
-	level.toast("+ BANANA")
+	var item := String(thing.get("take", "Banana"))
+	var key := String(thing.get("take_key", "banana"))
+	var mine := _count(key) + 1
+	RPG.set_flag("%s/%s_%d" % [AREA, key, mine])
+	if mine >= int(thing.get("take_max", 3)):
+		RPG.set_flag("%s/%s_out" % [AREA, key])
+	var first_of_kind := mine == 1
+	var total := _count("take") + 1
+	RPG.set_flag("%s/take_%d" % [AREA, total])
+	RPG.add_item(item, 1)
+	level.toast("+ " + item.to_upper())
 	level._refresh_bag()
+	level.refresh_decals()
+	level._build_marks()
+	# what's said as it's picked up (the bananas: Sanjeev, one line a banana)
 	var lines: Array = thing.get("take_lines", [])
-	match taken:
+	if lines.size() >= mine:
+		await level.say_lines(lines[mine - 1])
+	await get_tree().create_timer(0.5).timeout
+	# the rumble, a beat, then the camera goes to the pile
+	match total:
 		1:
 			await _rumble(0.9, 3.0, -10.0)
 		2:
 			await _rumble(1.8, 8.0, -3.0)
 		_:
-			await _rumble(1.2, 14.0, 0.0)
-	if lines.size() >= taken:
-		await level.say_lines(lines[taken - 1])
-	if taken >= 3:
-		await _burst_out()
+			await _rumble(1.4, 14.0, 0.0)
+	await get_tree().create_timer(0.6).timeout
+	var focus := Node2D.new()
+	focus.position.x = level._camera.position.x
+	level.add_child(focus)
+	level.cam_focus = focus
+	var pan := create_tween()
+	pan.tween_property(focus, "position:x", PILE_TOP.x, 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await pan.finished
+	if total >= 3:
+		await _burst_out(focus)
+		return
+	await get_tree().create_timer(1.6).timeout
+	var back := create_tween()
+	back.tween_property(focus, "position:x", level.player.position.x, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await back.finished
+	level.cam_focus = null
+	focus.queue_free()
+	if first_of_kind and thing.has("take_says"):
+		await level.say_lines([["player", String(thing["take_says"])]])
+	await level.say_lines(RUMBLE_LINES[total - 1])
 
 
 func _rumble(time: float, amp: float, db: float) -> void:
@@ -72,8 +115,9 @@ func _bananas(n: int, at: Vector2) -> void:
 		up.tween_callback(b.queue_free)
 
 
-## She leaps out of the pile, lands, bangs her chest and rushes in: the fight.
-func _burst_out() -> void:
+## She leaps out of the pile, lands, bangs her chest and screams; Sanjeev begs them to put it back;
+## she charges at the party (the camera running with her): the fight.
+func _burst_out(focus: Node2D) -> void:
 	var p: Node2D = level.player
 	var spr: AnimatedSprite2D = level.make_actor("dr_monkey")
 	spr.flip_h = true   # faces the party (the art faces right)
@@ -93,14 +137,26 @@ func _burst_out() -> void:
 	spr.frame = 4   # the slam
 	level.shake(0.5, 10.0)
 	await get_tree().create_timer(0.35).timeout
+	# the scream
+	var roar := AudioStreamPlayer.new()
+	roar.stream = ROAR
+	add_child(roar)
+	roar.play()
 	spr.play(&"chest_bang")
+	level.shake(1.2, 12.0)
 	await spr.animation_finished
 	await get_tree().create_timer(0.3).timeout
-	# the rush
+	await level.say_lines([["sanjeev", "PUT IT BACK PUT IT BACK PUT IT BACK"]])
+	# the charge, the camera with her
+	level.cam_focus = spr
+	focus.queue_free()
 	spr.play(&"walk")
 	spr.speed_scale = 2.5
+	var to := p.position.x + (170.0 if p.position.x < LAND_X else -170.0)
+	spr.flip_h = to < spr.position.x
 	var rush := create_tween()
-	rush.tween_property(spr, "position:x", p.position.x + 170.0, 0.55).set_ease(Tween.EASE_IN)
+	rush.tween_property(spr, "position:x", to, clampf(absf(to - spr.position.x) / 1100.0, 0.5, 1.4)).set_ease(Tween.EASE_IN)
 	await rush.finished
+	level.cam_focus = null
 	spr.queue_free()
 	await level.start_battle_spec({"id": "dr_monkey", "battle": "dr_monkey"})

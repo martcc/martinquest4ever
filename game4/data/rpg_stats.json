@@ -222,6 +222,18 @@
 			"recover": 0.5,
 			"_about": "Arrow items: \"recover\" is the chance (0 to 1) that each arrow shot is found again after a won fight, rolled per arrow; at most half of each kind come back (a single one still can). Plain 0.5; give rarer, stronger or effect arrows less (e.g. 0.35, 0.2)."
 		},
+		"Hennessy": {
+			"icon": "hennessy",
+			"battle": "support",
+			"mana": 2,
+			"desc": "Restores 2 MANA. Dr. Monkey's stash."
+		},
+		"Fried Chicken": {
+			"icon": "fried_chicken",
+			"battle": "support",
+			"heal": 4,
+			"desc": "Heals 4 HP. Still warm, somehow."
+		},
 		"Small Health Potion": {
 			"icon": "potion",
 			"battle": "support",

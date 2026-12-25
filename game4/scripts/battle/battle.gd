@@ -1502,6 +1502,10 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 			_say("%s gives %s %s." % [c["name"], target["name"], item.to_lower()])
 			if int(info.get("heal", 0)) > 0:
 				await _heal(target, int(info["heal"]))
+			# "mana": gets MANA back (Hennessy)
+			if int(info.get("mana", 0)) > 0 and target.has("mana_max"):
+				target["mana"] = mini(target["mana_max"], target["mana"] + int(info["mana"]))
+				_float_number(target, "+%d MANA" % int(info["mana"]), Color(0.55, 0.7, 1))
 			# "stamina": gets STAMINA back (Adderall); "cure": ends an effect of that kind (Nausea Tablets: SICK)
 			if int(info.get("stamina", 0)) > 0:
 				target["stamina"] = mini(target["sta_max"], target["stamina"] + int(info["stamina"]))

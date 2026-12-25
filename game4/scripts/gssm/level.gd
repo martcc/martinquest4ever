@@ -446,7 +446,8 @@ func refresh_decals() -> void:
 	for d: Dictionary in area.get("decals", []):
 		if d.has("if") and not RPG.has_flag(String(d["if"])):
 			continue
-		if d.has("unless") and RPG.has_flag(String(d["unless"])):
+		if d.has("unless") and (d["unless"] if d["unless"] is Array else [d["unless"]]).any(
+				func(f: Variant) -> bool: return RPG.has_flag(String(f))):
 			continue
 		var sp := Sprite2D.new()
 		sp.texture = load(String(d["tex"]))
@@ -1150,12 +1151,16 @@ func _fire_trigger(t: Dictionary) -> void:
 	_end()
 
 
-## "if"/"unless" on a thing: it's only there once a flag is set / until it is.
+## "if"/"unless" on a thing: it's only there once a flag is set / until it is ("unless" can be a
+## list: gone once any of them is set).
 func _present(t: Dictionary) -> bool:
 	if t.has("if") and not RPG.has_flag(String(t["if"])):
 		return false
-	if t.has("unless") and RPG.has_flag(String(t["unless"])):
-		return false
+	if t.has("unless"):
+		var un: Variant = t["unless"]
+		for f in (un if un is Array else [un]):
+			if RPG.has_flag(String(f)):
+				return false
 	return true
 
 

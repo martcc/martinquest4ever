@@ -289,6 +289,11 @@ func run(scene: String, thing: Dictionary) -> void:
 	match scene:
 		"gym_enter":
 			await level.say_lines(LINES["gym_enter"])
+		"jungle_enter":
+			_hold(true)
+			await get_tree().create_timer(0.6).timeout
+			await level.say_lines([["sanjeev", "This place feels... off."]])
+			_hold(false)
 		"bunn_talk":
 			await _bunn_spell_news()
 		"bunn_bed":
