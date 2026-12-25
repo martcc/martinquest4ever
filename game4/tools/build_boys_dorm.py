@@ -493,11 +493,11 @@ def dorm_room(c, light, bed_x=(190, 252), window=(150, 200)):
     c.rect(bx - 3, DT - 3, bx + DW + 3, FLOOR_Y, BLUE)
     th.wood_leaf(c, bx, bx + DW, top=DT, bottom=FLOOR_Y, k=0.95)
     c.rect(bx + DW - 6, DT + 32, bx + DW - 3, DT + 35, (190, 190, 186))   # knob
-    # the little divider island beside the vanity: a short stub of wall, cream, a lit face and dark side
-    c.rect(100, 46, 108, FLOOR_Y + 2, _shade(CREAM, 1.02))
-    c.rect(100, 46, 101, FLOOR_Y + 2, (240, 234, 220))
-    c.rect(108, 46, 111, FLOOR_Y + 1, _shade(CREAM, 0.72))
-    c.rect(100, 46, 111, 48, (244, 240, 230))
+    # the little divider island beside the vanity, up to the bottom of the mirror: a stub of wall, cream, a lit face and dark side
+    c.rect(100, 78, 108, FLOOR_Y + 2, _shade(CREAM, 1.02))
+    c.rect(100, 78, 101, FLOOR_Y + 2, (240, 234, 220))
+    c.rect(108, 78, 111, FLOOR_Y + 1, _shade(CREAM, 0.72))
+    c.rect(100, 78, 111, 80, (244, 240, 230))
     c.rect(100, FLOOR_Y - 3, 111, FLOOR_Y + 2, (60, 52, 48))
     # window with blinds
     w0, w1 = window
