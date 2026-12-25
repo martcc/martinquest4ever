@@ -587,17 +587,50 @@ def dorm_room(c, light, bed_x=(190, 230)):
     c.rect(100, 78, 111, 80, (244, 240, 230))
     c.rect(100, FLOOR_Y - 3, 111, FLOOR_Y + 2, (60, 52, 48))
     end_window(c, light)
-    # the lofted bed: oak posts and rails, mattress up high, desk space under it
-    b0, b1 = bed_x
-    for px in (b0, b1 - 4):
-        c.rect(px, 30, px + 4, FLOOR_Y + 2, OAK)
-        c.rect(px, 30, px + 1, FLOOR_Y + 2, OAK_L)
-    c.rect(b0, 58, b1, 63, OAK_D)                                  # side rail
-    c.rect(b0 + 2, 48, b1 - 2, 58, (232, 232, 236))                # mattress + sheet
-    c.rect(b0 + 2, 48, b1 - 2, 50, (248, 248, 250))
-    c.rect(b0 + 6, 76, b0 + 10, 77, OAK_D)                         # ladder rungs on the post side
-    for ry in range(70, FLOOR_Y, 10):
-        c.rect(b0 + 1, ry, b0 + 8, ry + 2, OAK_D)
+    bunk_bed(c, *bed_x)
+
+
+def bunk_bed(c, b0, b1, quilts=((44, 58, 96), (128, 40, 50))):
+    """A full-length oak bunk bed against the back wall, seen side on. Scaled to the door (62 px = 80 in),
+    so a twin XL is ~62 px long: lower bunk about knee high, upper bunk about shoulder high, a guard rail
+    on top and a ladder at the foot end on the near side."""
+    top = 48
+    for px in (b0, b1 - 5):                                        # the four posts (near two seen)
+        c.rect(px, top, px + 5, FLOOR_Y + 2, OAK)
+        c.rect(px, top, px + 1, FLOOR_Y + 2, OAK_L)
+        c.rect(px + 4, top, px + 5, FLOOR_Y + 2, OAK_D)
+        c.rect(px - 1, top - 2, px + 6, top, OAK_L)                # rounded caps
+        c.rect(px, top - 3, px + 5, top - 2, OAK_L)
+    for (ry, mt, q) in ((96, 86, quilts[0]), (66, 56, quilts[1])):
+        # mattress, quilt and pillow, then the side rail across the front of it
+        c.rect(b0 + 5, mt, b1 - 5, ry, (236, 236, 238))
+        c.rect(b0 + 5, mt, b1 - 5, mt + 1, (250, 250, 252))
+        c.rect(b0 + 18, mt + 1, b1 - 5, ry, q)                      # the quilt, pulled back at the head
+        c.rect(b0 + 18, mt + 1, b1 - 5, mt + 2, _shade(q, 1.35))
+        c.rect(b0 + 18, mt + 2, b0 + 19, ry, _shade(q, 0.7))
+        for fx in range(b0 + 24, b1 - 6, 7):                       # rumpled folds
+            c.px(fx, mt + 4 + (fx % 3), _shade(q, 0.75))
+            c.px(fx + 1, mt + 5 + (fx % 3), _shade(q, 0.75))
+        c.rect(b0 + 6, mt - 3, b0 + 16, mt + 1, (244, 244, 246))   # pillow
+        c.rect(b0 + 6, mt - 3, b0 + 16, mt - 2, (252, 252, 252))
+        c.rect(b0 + 6, mt, b0 + 16, mt + 1, (210, 210, 214))
+        c.rect(b0 + 5, ry, b1 - 5, ry + 5, OAK_D)                  # side rail
+        c.rect(b0 + 5, ry, b1 - 5, ry + 1, OAK)
+        c.rect(b0 + 5, ry + 5, b1 - 5, ry + 7, (70, 56, 40))        # shadow under it
+    c.rect(b0 + 5, 103, b1 - 5, FLOOR_Y + 1, (54, 46, 40))          # the dark gap under the lower bunk
+    c.rect(b0 + 10, 105, b0 + 26, FLOOR_Y + 1, (90, 70, 50))        # a storage box shoved under
+    c.rect(b0 + 10, 105, b0 + 26, 106, (120, 96, 66))
+    # the guard rail along the top bunk, open at the ladder end
+    c.rect(b0 + 5, 50, b1 - 20, 53, OAK)
+    c.rect(b0 + 5, 50, b1 - 20, 51, OAK_L)
+    # the ladder at the foot end, leaning on the rails
+    lx0, lx1 = b1 - 18, b1 - 7
+    for lx in (lx0, lx1):
+        c.rect(lx, 52, lx + 2, FLOOR_Y + 2, OAK)
+        c.rect(lx, 52, lx + 1, FLOOR_Y + 2, OAK_L)
+    for ry in range(58, FLOOR_Y, 9):
+        c.rect(lx0, ry, lx1 + 2, ry + 2, OAK_D)
+        c.rect(lx0, ry, lx1 + 2, ry + 1, OAK)
 
 
 def chair(c, x, seat=(36, 44, 80)):
@@ -621,15 +654,15 @@ def pickle_room():
     c = Canvas(RW, 731)
     r = c.rnd
     light = np.full((H, RW), 0.7, np.float32)
-    dorm_room(c, light, bed_x=(186, 230))
-    desk(c, 190, 228)
-    chair(c, 170, (120, 30, 40))
+    dorm_room(c, light, bed_x=(166, 230))
+    desk(c, 114, 152)
+    chair(c, 122, (120, 30, 40))
     # pickle jars lined up on the desk and the vanity, some tipped
-    for jx in (204, 212, 220):
+    for jx in (128, 136, 144):
         c.rect(jx, 76, jx + 6, 84, (150, 160, 90))
         c.rect(jx, 74, jx + 6, 76, (200, 180, 60))
         c.rect(jx + 2, 78, jx + 4, 83, (90, 110, 40))
-    c.rect(228, 80, 238, 84, (150, 160, 90))
+    c.rect(84, 80, 94, 84, (150, 160, 90))                         # one tipped on the vanity
     # the floor: brine soaked green, puddles, smashed jars, pickles everywhere
     for x in range(RW):
         for y in range(FLOOR_Y, H):
@@ -664,13 +697,13 @@ def white_room():
     c = Canvas(RW, 733)
     r = c.rnd
     light = np.full((H, RW), 0.74, np.float32)
-    dorm_room(c, light, bed_x=(164, 208))
-    desk(c, 168, 206)
-    c.rect(176, 70, 194, 84, (30, 34, 40))                         # a monitor on the desk, dark
-    c.rect(178, 72, 192, 82, (20, 30, 50))
-    c.rect(183, 84, 187, 85, (30, 34, 40))
+    dorm_room(c, light, bed_x=(146, 210))
+    desk(c, 113, 143)
+    c.rect(116, 70, 132, 84, (30, 34, 40))                         # a monitor on the desk, dark
+    c.rect(118, 72, 130, 82, (20, 30, 50))
+    c.rect(122, 84, 126, 85, (30, 34, 40))
     # the AI room assistant, switched off, on the floor by the bathroom door
-    ax, ay = 138, 92
+    ax, ay = 172, 92
     c.rect(ax - 3, ay + 14, ax + 3, FLOOR_Y + 1, (60, 62, 66))
     c.rect(ax - 8, FLOOR_Y - 2, ax + 8, FLOOR_Y + 1, (50, 52, 56))
     for (dx, dy, ex, ey) in ((-10, 2, -16, -8), (10, 2, 16, -8), (-10, 9, -17, 15), (10, 9, 17, 15)):

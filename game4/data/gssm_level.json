@@ -477,7 +477,7 @@
 			"decals": [{"tex": "res://assets/gssm/white_room_ladder.png", "x": 208, "y": 0, "if": "white_room/ladder_panel"}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:white_door"},
-				{"id": "assistant", "kind": "inspect", "x": 552, "label": "AI ASSISTANT", "lines": [["player", "[PLACEHOLDER: Ben and Sanjeev's AI room assistant]"]]},
+				{"id": "assistant", "kind": "inspect", "x": 688, "label": "AI ASSISTANT", "lines": [["player", "[PLACEHOLDER: Ben and Sanjeev's AI room assistant]"]]},
 				{"id": "ladder_panel", "kind": "hidden", "no_glint": true, "x": 880, "dc": 14, "verb": "OPEN", "label": "LOOSE PANEL", "items": [],
 					"lines": [["player", "[PLACEHOLDER: finding the hidden ladder]"]]},
 				{"id": "ladder", "kind": "door", "x": 880, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_panel", "to": "pit_room:ladder"}
