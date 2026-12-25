@@ -445,7 +445,7 @@
 			"token": "dr_monkey",
 			"hp": 50,
 			"atk": 3,
-			"def": 1,
+			"def": 2,
 			"stamina": 3,
 			"mana": 0,
 			"attacks": [
@@ -455,21 +455,40 @@
 				},
 				{
 					"name": "GROUND POUND",
-					"power": 1,
-					"all": true
+					"power": 2,
+					"all": true,
+					"cooldown": 2
 				},
 				{
 					"name": "CHEST BEAT",
-					"power": 3
+					"power": 1,
+					"stun": true,
+					"cooldown": 3
 				},
 				{
 					"name": "MONKEY DANCE",
-					"power": 1,
-					"all": true
+					"power": 0,
+					"all": true,
+					"in_place": true,
+					"def_down": 0.3,
+					"turns": 2,
+					"cooldown": 3
+				},
+				{
+					"name": "GORILLA RUSH",
+					"power": 4,
+					"rush": true,
+					"cooldown": 4
 				}
 			],
 			"xp": 30,
-			"_about": "Dr. Monkey, the jungle boss, a were-monkey (art: battle.gd ENEMY_ART dr_monkey). A real big boss (Martin): 50 HP, ATK 3, since the mother goblin's treasure pile right before gives about 26 HP of potions and the crown's goblin shield. CHEST BEAT hits one hard, GROUND POUND and MONKEY DANCE hit everyone. Moves and numbers are still Martin's to tune."
+			"_about": "Dr. Monkey, the jungle boss, a were-monkey (art: battle.gd ENEMY_ART dr_monkey). Martin's moveset: BANANA THROW 2 to one (her filler); GROUND POUND 2 to everyone, cooldown 2; CHEST BEAT: she beats her chest then punches, 1 dmg and Stunned, cooldown 3; MONKEY DANCE: no damage, the whole party gets -30% DEFENSE for 2 turns (\"in_place\": she dances once from her spot), cooldown 3; GORILLA RUSH: charges in for 4 to one, cooldown 4. \"boss\": below half HP she goes into a RAGE once (her show animation; every cooldown is 1 shorter after), and once per fight, below 35% HP, she eats her whole banana pile for +10 HP, right then, where she stands (uses nobody's turn). Knocked to 0 HP she stays on 1: she feasts if she hasn't, and after the feast DIVERSITY DAY, her last move (scripts/battle/diversity_day.gd); battles.dr_monkey finale_lines end her.",
+			"boss": {
+				"rage_at": 0.5,
+				"rage_cooldown_cut": 1,
+				"feast_at": 0.35,
+				"feast_hp": 10
+			}
 		}
 	},
 	"battles": {
@@ -871,6 +890,12 @@
 			"court": false,
 			"spots": [
 				1
+			],
+			"finale_lines": [
+				[
+					"sanjeev",
+					"[PLACEHOLDER: Martin writes the lines that finish her off.]"
+				]
 			]
 		}
 	},

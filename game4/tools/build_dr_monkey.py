@@ -10,6 +10,11 @@ cut.py makes the full-res transparent figures in cut/). v1_human/ and v2_chimp/ 
     dance       the monkey dance: hand on head, knee up, tongue out, both arms up (4 poses)
     pound       crouch, jump, peak, SLAM (4 poses)
     throw       grab a banana off the bandolier, wind up, throw, follow through (4 poses)
+    punch       wind-up, lunge, a huge straight punch, follow-through (4 poses; GORILLA RUSH)
+    chest_punch chest_bang + punch in one strip: CHEST BEAT, she beats her chest then punches
+    eat         her banana feast: armful, stuffing it in, cheeks full, belly pat (4 poses)
+    present     DIVERSITY DAY: leap for the cord, yank it down, point at the screen, lecture (4 poses)
+  assets/enemies/dr_monkey_chair.png   the restraint chair DIVERSITY DAY drops on the party
     hurt        clutching her stomach
     down        sat on the floor, dazed, a banana peel on her head (breathing)
     show        chest_bang + dance in one strip, for her looping floor show in the jungle
@@ -117,7 +122,10 @@ anims = {
     "dance": sheet("dance", True),
     "pound": sheet("pound", True, lift=2.0),
     "throw": sheet("throw", True),
+    "punch": sheet("punch", True),
+    "eat": sheet("eat", True),       # scoop up an armful, stuff it in, cheeks full, belly pat (eat_take1.jpg; her banana feast)   # wind-up, lunge, punch, follow-through (punch_take1.jpg; GORILLA RUSH)
     "hurt": [frame(hurt_figs[0], K, True)],
+    **({"present": sheet("present", True, k=K * 560.0 / 490.0)} if (SRC / "present_boxes.json").exists() else {}),   # DIVERSITY DAY: leap, pull, point, lecture (that sheet is zoomed out: standing is ~490 px)
     "down": breathe(frame(hurt_figs[2], K, True), 0.6, 0.35),
 }
 # one palette for all of her, so the strips match
@@ -140,3 +148,17 @@ st = Image.new("RGBA", (sum(x.width for x in show), FH))
 st.paste(show[0], (0, 0))
 st.paste(show[1], (show[0].width, 0))
 st.save(OUT / "dr_monkey_show.png")
+# "chest_punch": CHEST BEAT, she beats her chest and then punches (Martin): the chest bang, then the punch
+cp = [Image.open(OUT / f"dr_monkey_{n}.png") for n in ("chest_bang", "punch")]
+st = Image.new("RGBA", (sum(x.width for x in cp), FH))
+st.paste(cp[0], (0, 0))
+st.paste(cp[1], (cp[0].width, 0))
+st.save(OUT / "dr_monkey_chest_punch.png")
+
+# the restraint chair for DIVERSITY DAY (chair_take1.jpg), 64 px tall like the cast, seat facing right
+chair = defringe(shrink(Image.open(SRC / "chair_0.png"), 64.0 / Image.open(SRC / "chair_0.png").height))
+c_rgb = Image.fromarray(np.ascontiguousarray(chair[..., :3]))
+chair[..., :3] = np.asarray(c_rgb.quantize(colors=24, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB"))
+chair[chair[..., 3] == 0, :3] = 0
+Image.fromarray(chair, "RGBA").save(OUT / "dr_monkey_chair.png")
+print("chair", chair.shape)
