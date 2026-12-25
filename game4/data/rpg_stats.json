@@ -122,6 +122,16 @@
 					"kind": "magic"
 				},
 				{
+					"id": "gravity_well",
+					"name": "GRAVITY WELL",
+					"anim": "gravity_well",
+					"power": 3,
+					"pin": true,
+					"desc": "A gravity ring slams one enemy into the floor and PINS them: they lose their next turn. They lose a 2nd turn too if his INTELLECT beats the higher of their ATTACK or INTELLECT. 3 BASE POWER.",
+					"mana": 3,
+					"kind": "magic"
+				},
+				{
 					"id": "punch",
 					"name": "PUNCH",
 					"power": 1,

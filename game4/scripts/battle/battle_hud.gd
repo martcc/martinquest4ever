@@ -18,7 +18,7 @@ const LIST := Rect2(194, BAND_Y - 12, 300, CARD_H + 12)
 const DETAIL := Rect2(502, BAND_Y - 12, 508, CARD_H + 12)
 const ROWS := 4
 ## Icons in move lists: only the signature moves and every spell (plain moves stay text).
-const MOVE_ICONS := {"PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle"}
+const MOVE_ICONS := {"PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle", "GRAVITY WELL": "gravity_well"}
 const CMD_ICONS := {"ACTIONS": "punch", "ITEMS": "items", "GUARD": "guard", "SPECIAL": "star"}
 
 var bt: Node
@@ -252,6 +252,8 @@ func _effect_icons(c: Dictionary) -> Array:
 			out.append("halo")
 		elif k == "rizz" and not out.has("rizz"):
 			out.append("rizz")
+		elif k == "pin" and not out.has("pin"):
+			out.append("pin")
 	var z: Variant = c.get("zap")
 	if z != null and z is Dictionary and not (z as Dictionary).get("down", true):
 		out.append("crackle")
