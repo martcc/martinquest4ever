@@ -465,9 +465,60 @@ def decay(c, light):
             c.px(x, FLOOR_Y + 1, (150, 140, 120))
 
 
-def dorm_room(c, light, bed_x=(190, 252), window=(150, 200)):
+EW = 232                       # where the back wall turns into the end wall (dorm rooms)
+
+
+def end_window(c, light):
+    """The room's end wall on the right, turning toward the camera, almost all one giant window (Martin,
+    2026-12-25), daylight pouring in: bright panes, a cracked one, shafts of light falling down-left across
+    the floor and the furniture, the room warmer and brighter toward it."""
+    r = c.rnd
+    W = c.W
+    for x in range(EW, W):
+        s = (x - EW) / (W - EW)
+        top, bot = CEIL + 2 - (CEIL + 2) * s * 0.9, FLOOR_Y + (H - FLOOR_Y) * s * 0.9
+        for y in range(0, H):
+            if y < top:
+                col = TILE
+            elif y < bot:
+                col = _shade(CREAM, 0.86)
+            else:
+                continue
+            c.px(x, y, col)
+        wt, wb = top + (bot - top) * 0.08, bot - (bot - top) * 0.16
+        if x > EW + 2 and x < W - 1:
+            for y in range(int(wt), int(wb)):
+                v = (y - wt) / max(1, wb - wt)
+                c.px(x, y, (236 - int(30 * v), 240 - int(26 * v), 236 - int(10 * v)))   # sky, washed out
+            c.px(x, int(wt), (250, 250, 246))
+            c.px(x, int(wb), (170, 164, 150))
+            c.px(x, int((wt + wb) / 2), (200, 200, 196))                          # the middle rail
+            c.px(x, int(bot) - 1, (60, 52, 48))
+    for mx in (EW + 3, EW + 11, EW + 18):                          # mullions
+        s = (mx - EW) / (W - EW)
+        top, bot = CEIL + 2 - (CEIL + 2) * s * 0.9, FLOOR_Y + (H - FLOOR_Y) * s * 0.9
+        c.rect(mx, int(top + (bot - top) * 0.08), mx + 1, int(bot - (bot - top) * 0.16), (200, 200, 196))
+    cx, cy = EW + 14, 60                                           # one pane cracked
+    for dx, dy in ((1, -2), (-1, 2), (2, 1), (-2, -1)):
+        x, y = cx, cy
+        for _ in range(r.randint(4, 9)):
+            x += dx // abs(dx) if r.random() < 0.7 else 0
+            y += dy // abs(dy) if r.random() < 0.7 else 0
+            c.px(x, y, (150, 160, 166))
+    c.rect(EW, CEIL + 2, EW + 1, FLOOR_Y, (246, 242, 230))         # the corner, lit
+    # the light: warmer and brighter toward the window, and shafts falling down-left from it
+    yy, xx = np.mgrid[0:H, 0:W]
+    light += 0.22 * np.exp(-((xx - W) / 90.0) ** 2)
+    for k in range(3):
+        x0 = EW - 6 - k * 26
+        shaft = np.exp(-(((xx - (x0 - (yy - 24) * 0.9)) / (6.0 + 2 * k)) ** 2)) * (yy > 24) * (xx < EW + 4)
+        light += (0.28 - 0.06 * k) * shaft
+        c.img[:] = np.clip(c.img + (shaft[..., None] * np.array([18, 12, 0]) * (0.9 - 0.2 * k)), 0, 255).astype(np.int16)
+
+
+def dorm_room(c, light, bed_x=(190, 230)):
     """What every dorm room had (Martin's photos of his room): cream walls, beige vinyl tile, the sink
-    vanity, the bathroom door to the suite (the hall is through the cut-off left edge), a window with blinds, an oak desk with a drawer
+    vanity, the bathroom door to the suite (the hall is through the cut-off left edge), the end wall a giant window, an oak desk with a drawer
     pedestal and a chair, an oak wardrobe, and a lofted oak bed frame. Returns nothing; rooms add on top."""
     room_shell(c, CREAM, vinyl, light, hall_door=False)
     decay(c, light)
@@ -499,13 +550,7 @@ def dorm_room(c, light, bed_x=(190, 252), window=(150, 200)):
     c.rect(108, 78, 111, FLOOR_Y + 1, _shade(CREAM, 0.72))
     c.rect(100, 78, 111, 80, (244, 240, 230))
     c.rect(100, FLOOR_Y - 3, 111, FLOOR_Y + 2, (60, 52, 48))
-    # window with blinds
-    w0, w1 = window
-    c.rect(w0 - 2, 26, w1 + 2, 66, (236, 234, 228))
-    c.rect(w0, 28, w1, 64, (40, 48, 60))
-    for y in range(28, 50, 2):
-        c.rect(w0, y, w1, y + 1, (214, 214, 208))                   # blinds, pulled halfway
-    c.rect(w0, 50, w1, 51, (180, 180, 174))
+    end_window(c, light)
     # the lofted bed: oak posts and rails, mattress up high, desk space under it
     b0, b1 = bed_x
     for px in (b0, b1 - 4):
@@ -540,9 +585,9 @@ def pickle_room():
     c = Canvas(RW, 731)
     r = c.rnd
     light = np.full((H, RW), 0.7, np.float32)
-    dorm_room(c, light, bed_x=(196, 252), window=(150, 186))
-    desk(c, 200, 248)
-    chair(c, 180, (120, 30, 40))
+    dorm_room(c, light, bed_x=(186, 230))
+    desk(c, 190, 228)
+    chair(c, 170, (120, 30, 40))
     # pickle jars lined up on the desk and the vanity, some tipped
     for jx in (204, 212, 220):
         c.rect(jx, 76, jx + 6, 84, (150, 160, 90))
@@ -583,13 +628,13 @@ def white_room():
     c = Canvas(RW, 733)
     r = c.rnd
     light = np.full((H, RW), 0.74, np.float32)
-    dorm_room(c, light, bed_x=(176, 226), window=(150, 172))
-    desk(c, 180, 224)
-    c.rect(196, 70, 216, 84, (30, 34, 40))                         # a monitor on the desk, dark
-    c.rect(198, 72, 214, 82, (20, 30, 50))
-    c.rect(204, 84, 208, 85, (30, 34, 40))
+    dorm_room(c, light, bed_x=(164, 208))
+    desk(c, 168, 206)
+    c.rect(176, 70, 194, 84, (30, 34, 40))                         # a monitor on the desk, dark
+    c.rect(178, 72, 192, 82, (20, 30, 50))
+    c.rect(183, 84, 187, 85, (30, 34, 40))
     # the AI room assistant, switched off, on the floor by the bathroom door
-    ax, ay = 158, 92
+    ax, ay = 138, 92
     c.rect(ax - 3, ay + 14, ax + 3, FLOOR_Y + 1, (60, 62, 66))
     c.rect(ax - 8, FLOOR_Y - 2, ax + 8, FLOOR_Y + 1, (50, 52, 56))
     for (dx, dy, ex, ey) in ((-10, 2, -16, -8), (10, 2, 16, -8), (-10, 9, -17, 15), (10, 9, 17, 15)):
@@ -606,10 +651,10 @@ def white_room():
     for lx in range(ax - 6, ax + 7, 4):
         c.px(lx, ay + 9, (70, 80, 70))
     # the corner: a ceiling hatch, shut, and a wall panel a hair off-white (the hidden ladder: decal)
-    c.rect(232, 2, 252, 6, (196, 196, 190))
-    c.rect(232, 6, 252, 7, (150, 150, 146))
-    c.rect(234, CEIL + 4, 252, FLOOR_Y - 4, _shade(CREAM, 0.93))
-    c.rect(234, CEIL + 4, 235, FLOOR_Y - 4, _shade(CREAM, 0.85))
+    c.rect(210, 2, 230, 6, (196, 196, 190))
+    c.rect(210, 6, 230, 7, (150, 150, 146))
+    c.rect(212, CEIL + 4, 230, FLOOR_Y - 4, _shade(CREAM, 0.93))
+    c.rect(212, CEIL + 4, 213, FLOOR_Y - 4, _shade(CREAM, 0.85))
     for _ in range(8):
         x, y = r.randint(60, 230), r.randint(FLOOR_Y + 4, H - 6)
         c.rect(x, y, x + 6, y + 4, (240, 238, 226))
@@ -617,7 +662,7 @@ def white_room():
         x, y = r.randint(60, 230), r.randint(FLOOR_Y + 6, H - 6)
         c.line(x, y, x + r.randint(5, 9), y + r.randint(-2, 2), (90, 92, 98))
     finish(c, light, "bg_white_room.png")
-    # the hidden ladder up to the 3rd floor, shown once found (decal at bg x 230, y 0)
+    # the hidden ladder up to the 3rd floor, shown once found (decal at bg x 208, y 0)
     d = Canvas(24, 1, alpha=True)
     d.rect(2, 0, 22, 4, (20, 18, 18))                               # the hatch open above
     for x in (4, 19):
