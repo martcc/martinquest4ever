@@ -916,6 +916,8 @@ func _hp_bar(center: Vector2) -> Dictionary:
 
 func _refresh() -> void:
 	for c in party + enemies:
+		_sync_flag_icons(c)
+	for c in party + enemies:
 		var b: Dictionary = c["bar"]
 		b["name"].text = c["name"]
 		var f := clampf(float(c["hp"]) / float(c["max"]), 0.0, 1.0)
@@ -1239,18 +1241,20 @@ func _do_special(c: Dictionary, act: Dictionary) -> void:
 	_refresh()
 
 
-## LECTURE (the Diversity Day Slide Clicker): a projector screen rolls down over one enemy, flashes
+## LECTURE (the Diversity Day Slide Clicker): a projector screen rolls down (top centre, like her DIVERSITY DAY), flashes
 ## DEI three times, and their DEFENSE drops (sp "def_down", 0.3 = -30%) for sp "turns" of their turns.
 func _lecture(c: Dictionary, sp: Dictionary, t: Dictionary) -> void:
 	_say("%s clicks the Diversity Day Slide Clicker..." % String(c["name"]).capitalize())
 	var click := AudioStreamPlayer.new()
 	click.stream = load("res://assets/sfx/whoosh.wav")
 	add_child(click)
-	var w := 230.0
-	var h := 130.0
+	# the same screen as Dr. Monkey's DIVERSITY DAY: top centre, not over anyone
+	var screen := Rect2(330, 6, 320, 176)
+	var w := screen.size.x
+	var h := screen.size.y
 	var case := Node2D.new()
 	case.z_index = 450
-	case.position = Vector2(clampf(float(t["x"]) - w / 2.0, 8.0, 1016.0 - w), -30.0)
+	case.position = Vector2(screen.position.x, -30.0)
 	_stage.add_child(case)
 	var bar := ColorRect.new()
 	bar.color = Color(0.2, 0.2, 0.22)
@@ -1268,7 +1272,7 @@ func _lecture(c: Dictionary, sp: Dictionary, t: Dictionary) -> void:
 	rail.size = Vector2(w + 6, 6)
 	rail.position = Vector2(-3, 10)
 	case.add_child(rail)
-	var top_y := clampf(float(t["top"]) - h - 40.0, 8.0, 200.0)
+	var top_y := screen.position.y - 10.0
 	var drop := create_tween()
 	drop.tween_property(case, "position:y", top_y, 0.3).set_ease(Tween.EASE_OUT)
 	await drop.finished
@@ -1282,9 +1286,9 @@ func _lecture(c: Dictionary, sp: Dictionary, t: Dictionary) -> void:
 	dei.text = "DEI"
 	dei.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dei.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dei.add_theme_font_size_override("font_size", 64)
+	dei.add_theme_font_size_override("font_size", 96)
 	dei.add_theme_color_override("font_outline_color", Color.BLACK)
-	dei.add_theme_constant_override("outline_size", 8)
+	dei.add_theme_constant_override("outline_size", 10)
 	cloth.add_child(dei)
 	dei.position = Vector2.ZERO
 	dei.size = Vector2(w, h)
@@ -2273,6 +2277,21 @@ func _banana_feast(e: Dictionary) -> void:
 		tw.tween_property(b, "rotation", randf_range(-8.0, 8.0), 0.55)
 		tw.chain().tween_callback(b.queue_free)
 		await _wait(0.07)
+	# the pile's gone: the background without it fades in (data "feast_patch", the same patch the
+	# jungle map shows after the fight)
+	var fp: Dictionary = data.get("feast_patch", {})
+	if not fp.is_empty() and _bg != null:
+		var at := _bg.texture as AtlasTexture
+		var k := _bg.size.x / at.region.size.x
+		var patch := TextureRect.new()
+		patch.texture = load(String(fp["tex"]))
+		patch.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		patch.stretch_mode = TextureRect.STRETCH_SCALE
+		patch.position = (Vector2(float(fp["x"]), float(fp["y"])) - at.region.position) * k
+		patch.size = patch.texture.get_size() * k
+		patch.modulate.a = 0.0
+		_bg.add_child(patch)
+		create_tween().tween_property(patch, "modulate:a", 1.0, 0.5)
 	await _wait(0.6)
 	if spr != null:
 		if spr.is_playing() and not spr.sprite_frames.get_animation_loop(anim):
@@ -3599,9 +3618,29 @@ func _slide(node: CanvasItem, to: Vector2, animate: bool) -> void:
 	create_tween().tween_property(node, "position", to, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
+## Stunned (loses their next turn) and attack down (CRACKLE's rattle: their next attack does 1 less)
+## are flags on the fighter, not counted effects; they get an icon by the turn badge while they're on.
+func _sync_flag_icons(c: Dictionary) -> void:
+	if not c.has("badge"):
+		return
+	for kind: String in ["stun", "weak"]:
+		var on: bool = bool(c.get(kind, false)) and not bool(c.get("down", false))
+		var have: Dictionary = {}
+		for e: Dictionary in _effects(c):
+			if e["kind"] == kind:
+				have = e
+		if on and have.is_empty():
+			var e := _add_effect(c, kind, "stun" if kind == "stun" else "atk_down", 1, {"flag": true})
+			(e["num"] as Label).text = ""
+		elif not on and not have.is_empty():
+			_remove_effect(c, have)
+
+
 ## End of a fighter's turn: their effects count down; at 0 they're gone.
 func _tick_effects(c: Dictionary) -> void:
 	for e: Dictionary in _effects(c).duplicate():
+		if e.get("flag", false):
+			continue   # Stunned / attack down: shown while the flag is on, gone with it (_sync_flag_icons)
 		if e["kind"] == "sick" and not c["down"]:
 			_say("%s feels SICK..." % c["name"])
 			await _hurt(c, 1, {})

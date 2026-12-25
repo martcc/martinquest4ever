@@ -331,6 +331,7 @@
 				{"tex": "res://assets/gssm/jungle_chicken.png", "x": 332, "y": 127, "unless": ["monkey_jungle/chicken_3", "monkey_jungle/dr_monkey"]},
 				{"tex": "res://assets/gssm/jungle_hennessy_broken.png", "x": 177, "y": 102, "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/hennessy_out"},
 				{"tex": "res://assets/gssm/jungle_bucket_broken.png", "x": 306, "y": 122, "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/chicken_out"},
+				{"tex": "res://assets/gssm/jungle_pile_eaten.png", "x": 396, "y": 56, "if": "monkey_jungle/dr_monkey", "_note": "her banana pile, gone: she ate it in the fight (tools/build_jungle_eaten.py)"},
 				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 58, "y": 123, "if": "monkey_jungle/dr_monkey"},
 				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 96, "y": 96, "if": "monkey_jungle/dr_monkey"},
 				{"tex": "res://assets/gssm/jungle_rubble_0.png", "x": 232, "y": 76, "if": "monkey_jungle/dr_monkey"},

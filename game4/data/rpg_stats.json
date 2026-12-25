@@ -911,6 +911,7 @@
 			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
 		},
 		"dr_monkey": {
+			"feast_patch": {"tex": "res://assets/gssm/jungle_pile_eaten.png", "x": 396, "y": 56},
 			"enemies": [
 				"dr_monkey"
 			],
