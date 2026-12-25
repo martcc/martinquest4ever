@@ -142,6 +142,30 @@ const LINES := {
 		["sanjeev", "…"],
 		["ben", "I guess it was kinda stupid to let our guard down like that."],
 	],
+	# The dirt tunnel's goblin when it never robbed them at the nurse's cot (it's been looting the pile of
+	# bodies outside the office). "player" is the leader; in thief_chased it's whoever leads now, the
+	# leader having run off, and "third" is the last one ({away} / {name} = the one who ran, in caps / as written).
+	"thief_spot": [
+		["player", "Is that a… goblin?"],
+		["player", "HEY!"],
+	],
+	"thief_bodies": [
+		["player", "Wait… that’s Tobin’s watch hanging out of that sack."],
+		["player", "And Varun’s shoes…"],
+		["player", "You little shit, you’ve been picking through our friends!"],
+		["player", "GET BACK HERE!"],
+	],
+	"thief_chased": [
+		["player", "…Did {name} seriously just go after it alone?"],
+		["third", "That thing was robbing the bodies. They were our friends, man."],
+		["third", "I would’ve gone too."],
+		["player", "{away}, KICK ITS GREEN ASS!"],
+	],
+	# The blue room, the sack back from the goblins, when it was never their stuff in it.
+	"sack_bodies": [
+		["player", "Tobin’s watch… Varun’s shoes…"],
+		["player", "They don’t get to keep this."],
+	],
 	# The main office, in the torchlight: the first body shows, then they walk up to the pile.
 	"office_pile_see": [["sanjeev", "What’s that…"]],
 	"office_pile": [
@@ -2345,11 +2369,15 @@ func _goblin_thief() -> void:
 	var second: PartyMember = level.followers[0]
 	for m in [lead] + level.followers:
 		m.face_towards(g.position.x)
-	await level.say_lines([["player", "HEY!"]])
+	# Never robbed at the nurse's cot: they don't know this one, so the leader has to see what's in the sack.
+	var robbed := RPG.has_flag("nurse/robbed")
+	await level.say_lines([["player", "HEY!"]] if robbed else LINES["thief_spot"])
 	# it spins round, sees them, and bolts with the sack
 	g.flip_h = true
 	g.play(&"hurt")
 	await _alert(g, GOBLIN_ABOVE, CLOTH_TURN)
+	if not robbed:
+		await level.say_lines(LINES["thief_bodies"])
 	await get_tree().create_timer(0.15).timeout
 	g.flip_h = false
 	g.play(&"run_bag")
@@ -2379,10 +2407,17 @@ func _goblin_thief() -> void:
 		m.face(1)
 	level.cam_focus = null
 	var away_name := String(Game.PARTY_INFO[away]["name"]).to_upper()
-	await level.say_lines([
-		["player", "It’s the goblin that stole all our shit!"],
-		["player", away_name + ", KICK ITS GREEN ASS!"],
-	])
+	if robbed:
+		await level.say_lines([
+			["player", "It’s the goblin that stole all our shit!"],
+			["player", away_name + ", KICK ITS GREEN ASS!"],
+		])
+	else:
+		var third: String = level.followers[0].id if not level.followers.is_empty() else "player"
+		var chased: Array = []
+		for line: Array in LINES["thief_chased"]:
+			chased.append([third if line[0] == "third" else line[0], String(line[1]).replace("{away}", away_name).replace("{name}", String(Game.PARTY_INFO[away]["name"]).capitalize())])
+		await level.say_lines(chased)
 	_hold(false)
 
 
@@ -2643,6 +2678,8 @@ func _after_ambush(who: String) -> void:
 		_sfx(REVEAL, -14.0)
 		level._show_loot(got)
 		await get_tree().create_timer(3.3).timeout
+	elif not RPG.has_flag("nurse/robbed"):
+		await level.say_lines(LINES["sack_bodies"])   # the leader is "player" again by now
 	var title := String(TITLES.get(who, ""))
 	await level.say_lines([
 		[who, "YEAH!"],
