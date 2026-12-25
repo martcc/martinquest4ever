@@ -402,7 +402,7 @@
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:godwin_door"},
 				{"id": "godwin_npc", "kind": "npc", "x": 512, "y": 470, "actor": "godwin", "over": "res://assets/gssm/godwin_counter_over.png", "over_frames": 8, "over_fps": 7},
 				{"id": "godwin", "kind": "inspect", "x": 420, "label": "DR. GODWIN", "verb": "TALK TO", "shop_title": "DR. GODWIN'S SHOP",
-					"lines": [["player", "[PLACEHOLDER: Dr. Godwin's greeting. Martin to write.]"]],
+					"lines": [["player", "What ya got?"]],
 					"shop": [["Banana", 3], ["Small Health Potion", 4], ["Medium Health Potion", 8], ["Nausea Tablets", 5], ["Arrow", 6], ["Power Cell", 10], ["Gravity Well", 18]],
 					"buys": [["Banana", 1], ["Small Health Potion", 2], ["Medium Health Potion", 4], ["Nausea Tablets", 2], ["Arrow", 3], ["Power Cell", 5], ["Adderall", 3]],
 					"keeper_lines": {
