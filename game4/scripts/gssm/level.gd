@@ -38,6 +38,9 @@ const NPC_INFO := {
 	"kevius": {"name": "KEVIUS", "color": Color(0.92, 0.56, 0.18), "pitch": 0.75},
 	"godwin": {"name": "DR. GODWIN", "color": Color(0.72, 0.5, 0.3), "pitch": 0.7},
 	"bunn": {"name": "MRS. BUNN", "color": Color(0.36, 0.74, 0.8), "pitch": 1.1},
+	# the mana, showing itself as Coach (tools/build_ghost_coc.py): his full name the first time
+	"ghost_coach": {"name": "GHOST COACH O'CONNOR", "color": Color(0.55, 0.85, 1.0), "pitch": 0.6},
+	"ghost_coc": {"name": "GHOST COC", "color": Color(0.55, 0.85, 1.0), "pitch": 0.6},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.
 const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius",

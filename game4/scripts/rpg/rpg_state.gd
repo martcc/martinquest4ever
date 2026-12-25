@@ -21,6 +21,10 @@ var pistol_rounds := 0
 ## What the goblin took off the party while they slept in the nurse's office (item -> count, and
 ## "Silver"), to get back from him later.
 var stolen: Dictionary = {}
+## Each party member has one item slot: member id -> the item they wear ("equip": true items, like the
+## Crown of the Mother Goblin). An item's "special" (in rpg_stats.json) is the SPECIAL its wearer gets
+## in fights.
+var equipped: Dictionary = {}
 ## Party member id -> {"level", "xp", "points" (not spent yet), "spent": {stat: points}}.
 var progress: Dictionary = {}
 ## Six stats, in points (0 to 20 each), in the order the stat shape draws them: red HP and DEFENSE,
@@ -276,6 +280,38 @@ func item_label(item_name: String) -> String:
 	return item_name.to_upper()
 
 
+## Who wears an item in their item slot ("" for nobody).
+func worn_by(item_name: String) -> String:
+	for id: String in equipped:
+		if equipped[id] == item_name and int(items.get(item_name, 0)) > 0:
+			return id
+	return ""
+
+
+## The item a party member wears ("" for none, or if it's left the bag).
+func worn(id: String) -> String:
+	var it := String(equipped.get(id, ""))
+	return it if int(items.get(it, 0)) > 0 else ""
+
+
+## Puts an item in someone's slot (whatever they wore comes off), or takes it off with id "".
+func equip(item_name: String, id: String) -> void:
+	for k: String in equipped.keys():
+		if equipped[k] == item_name:
+			equipped.erase(k)
+	if id != "":
+		equipped[id] = item_name
+	save()
+
+
+## The SPECIAL a party member's worn item gives them, or {}.
+func special_of(id: String) -> Dictionary:
+	var it := worn(id)
+	if it == "":
+		return {}
+	return stats["items"].get(it, {}).get("special", {})
+
+
 ## An item's description; the pistol's says how many rounds it has.
 func item_desc(item_name: String) -> String:
 	var info: Dictionary = stats["items"].get(item_name, {})
@@ -336,6 +372,7 @@ func clear() -> void:
 	silver = 0
 	pistol_rounds = 0
 	stolen = {}
+	equipped = {}
 	progress = {}
 	flags = {"ben/arrows": true}
 	area = ""
@@ -352,6 +389,7 @@ func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("bag", "pistol_rounds", pistol_rounds)
 	cfg.set_value("bag", "stolen", stolen)
 	cfg.set_value("party", "progress", progress)
+	cfg.set_value("party", "equipped", equipped)
 	cfg.set_value("world", "flags", flags)
 	cfg.set_value("world", "area", area)
 	cfg.set_value("world", "x", area_x)
@@ -363,6 +401,7 @@ func read_from(cfg: ConfigFile) -> void:
 	pistol_rounds = cfg.get_value("bag", "pistol_rounds", 0)
 	stolen = cfg.get_value("bag", "stolen", {})
 	progress = cfg.get_value("party", "progress", {})
+	equipped = cfg.get_value("party", "equipped", {})
 	flags = cfg.get_value("world", "flags", {})
 	area = cfg.get_value("world", "area", "")
 	area_x = cfg.get_value("world", "x", 0.0)

@@ -236,7 +236,10 @@
 		},
 		"Crown of the Mother Goblin": {
 			"icon": "crown_mother_goblin",
-			"desc": "Her spiked iron crown, out of the treasure she blew up into. [PLACEHOLDER: equip it in an item slot for its SPECIAL: summon a goblin shield once per fight.]"
+			"desc": "Her spiked iron crown, out of the treasure she blew up into. The goblins still answer to it. Wear it in an item slot (E in this menu) for a SPECIAL in fights: GOBLIN SHIELD.",
+			"equip": true,
+			"special": {"name": "GOBLIN SHIELD", "kind": "goblin_shield", "hp": 6,
+				"desc": "Once a fight, and it doesn't use your turn: a goblin rushes in and stands in front of you until your next turn. It takes every hit meant for you, whole, until its 6 HP run out, then it runs off."}
 		},
 		"Medium Health Potion": {
 			"icon": "potion_medium",
