@@ -2829,7 +2829,17 @@ func _bunn_enter() -> void:
 		hop.tween_property(jo, "position:y", jo.position.y - 14.0, 0.08)
 		hop.tween_property(jo, "position:y", jo.position.y, 0.08)
 		await hop.finished
-	await level.say_lines([["joseph", "THANK GOD YOU’RE OK OH MY LORD YOU HAVE NO IDEA HOW WORRIED I WAS!!!"]])
+	await level.say_lines([
+		["joseph", "THANK GOD YOU’RE OK OH MY LORD YOU HAVE NO IDEA HOW WORRIED I WAS!!!"],
+		["bunn", "Oh, sweetheart, you’re too sweet!"],
+		["bunn", "But I spent the 90s working on missile tracking software for the US Government."],
+		["bunn", "I’m DEFINITELY responsible for a lot of deaths in the Middle East."],
+		["bunn", "What I’m trying to say, is that I’m tough as nails!"],
+		["sanjeev", "We’re glad you’re alright Mrs. Bunn."],
+		["bunn", "You guys look so tired!"],
+		["bunn", "Rest here, I promise it’s safe!"],
+		["bunn", "Only 1 Silver a night for a safe [b]Long Rest[/b]!"],
+	])
 	_hold(false)
 
 
