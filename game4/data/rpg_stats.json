@@ -486,8 +486,10 @@
 			"boss": {
 				"rage_at": 0.5,
 				"rage_cooldown_cut": 1,
+				"rage_lines": [["joseph", "SHE'S GOING MONKEY MODE!"]],
 				"feast_at": 0.35,
-				"feast_hp": 10
+				"feast_hp": 10,
+				"feast_lines": [["sanjeev", "NOOOOOOOOOOOOOOOOO!"]]
 			}
 		}
 	},

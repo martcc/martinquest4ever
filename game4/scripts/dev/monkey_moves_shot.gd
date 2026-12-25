@@ -20,6 +20,20 @@ func _film(prefix: String) -> void:
 		await create_timer(0.2).timeout
 
 
+## Taps E for a while (to get through lines said mid-fight).
+func _tap(times: int) -> void:
+	for i in times:
+		await create_timer(0.5).timeout
+		var e := InputEventAction.new()
+		e.action = &"interact"
+		e.pressed = true
+		Input.parse_input_event(e)
+		await create_timer(0.05).timeout
+		var r := InputEventAction.new()
+		r.action = &"interact"
+		Input.parse_input_event(r)
+
+
 func _go() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
@@ -64,6 +78,7 @@ func _go() -> void:
 	e["hp"] = 24
 	e["attacks"] = all.filter(func(a: Dictionary) -> bool: return a["name"] == "BANANA THROW")
 	_film("rage")
+	_tap(16)
 	await bt._enemy_turn(e)
 	_filming = false
 	print("RAGE cut ", e.get("rage_cut"), " cool ", e.get("cool"))
@@ -73,6 +88,7 @@ func _go() -> void:
 	print("after 0 hit, before feast: hp ", e["hp"], " finale ", bt._finale_pending, " feast ", not bt._feast_pending.is_empty())
 	_film("feast")
 	bt._feast_pending = {}
+	_tap(14)
 	await bt._feast(e)
 	_filming = false
 	print("after feast hp ", e["hp"])

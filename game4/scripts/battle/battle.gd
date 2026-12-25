@@ -1980,7 +1980,8 @@ func _in_place_move(e: Dictionary, atk: Dictionary, move: Array, targets: Array[
 ## A boss's extra beats at the start of its turn (data "boss", Dr. Monkey). Returns true when that
 ## used up the turn.
 ##   rage_at: f            below that share of her HP she goes into a RAGE, once: her "show" animation,
-##                         and every cooldown is rage_cooldown_cut shorter from then on (free, she still attacks)
+##                         and every cooldown is rage_cooldown_cut shorter from then on (free, she still attacks);
+##                         then rage_lines are said
 ##   feast_at / feast_hp   once per fight, below that share of her HP, she eats her whole banana pile
 ##                         and gets feast_hp back. Not here: it happens the moment she drops that low,
 ##                         between turns, where she stands, and uses nobody's turn (_hurt, _feast)
@@ -2003,6 +2004,7 @@ func _boss_beat(e: Dictionary) -> bool:
 			await _wait(1.0)
 		_float_number(e, "RAGE", Color(1, 0.35, 0.25))
 		await _wait(0.6)
+		await level.say_lines(b.get("rage_lines", []))   # Joseph: "SHE'S GOING MONKEY MODE!"
 	return false
 
 
@@ -2015,6 +2017,7 @@ func _feast(e: Dictionary) -> void:
 	_heal(e, hp)
 	_say("%s gets back %d HP!" % [e["name"], hp])
 	await _wait(1.0)
+	await level.say_lines(e["boss"].get("feast_lines", []))   # Sanjeev: "NOOOOOOOOOOOOOOOOO!"
 
 
 ## Dr. Monkey's feast: bananas stream off the pile (left, in the jungle background) into her mouth while
