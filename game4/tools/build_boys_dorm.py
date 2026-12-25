@@ -395,43 +395,126 @@ def room_shell(c, wall_col, floor_fn, light):
     c.rect(42 + DW // 2 - 6, DT, 42 + DW // 2, FLOOR_Y, _shade(WOOD, 0.7))
 
 
+CREAM = (224, 216, 196)
+OAK, OAK_D, OAK_L = (196, 150, 86), (150, 108, 56), (220, 178, 112)
+VINYL = (206, 198, 178)
+
+
+def vinyl(x, y):
+    """The rooms' floor: pale beige vinyl tile, a faint grid."""
+    if x % 16 == 0 or (y - FLOOR_Y) % 8 == 0:
+        return (184, 176, 156)
+    return _shade(VINYL, 0.94 + 0.08 * noise(x, y, 4))
+
+
+def oak_box(c, x0, y0, x1, y1, drawers=0, doors=0):
+    """Honey-oak dorm furniture: a box with a lit top edge and either drawers or two doors."""
+    c.rect(x0, y0, x1, y1, OAK)
+    c.rect(x0, y0, x1, y0 + 2, OAK_L)
+    c.rect(x1 - 1, y0, x1, y1, OAK_D)
+    for i in range(drawers):
+        dy0 = y0 + 4 + i * ((y1 - y0 - 6) // drawers)
+        dy1 = dy0 + (y1 - y0 - 6) // drawers - 2
+        c.rect(x0 + 2, dy0, x1 - 3, dy1, _shade(OAK, 1.06))
+        c.rect(x0 + 2, dy1, x1 - 3, dy1 + 1, OAK_D)
+        c.rect((x0 + x1) // 2 - 2, (dy0 + dy1) // 2, (x0 + x1) // 2 + 2, (dy0 + dy1) // 2 + 1, (90, 70, 40))
+    if doors:
+        m = (x0 + x1) // 2
+        c.rect(m, y0 + 3, m + 1, y1 - 1, OAK_D)
+        c.rect(m - 3, y0 + 8, m - 2, y0 + 14, (200, 200, 196))
+        c.rect(m + 2, y0 + 8, m + 3, y0 + 14, (200, 200, 196))
+
+
+def dorm_room(c, light, bed_x=(190, 252), window=(150, 200)):
+    """What every dorm room had (Martin's photos of his room): cream walls, beige vinyl tile, the sink
+    vanity by the door, the bathroom door to the suite, a window with blinds, an oak desk with a drawer
+    pedestal and a chair, an oak wardrobe, and a lofted oak bed frame. Returns nothing; rooms add on top."""
+    room_shell(c, CREAM, vinyl, light)
+    # the sink vanity right inside the door: white counter, oak cabinet, a mirror and light over it
+    c.rect(66, 58, 92, 78, (170, 184, 190))                        # mirror
+    c.rect(66, 58, 92, 59, (220, 230, 234))
+    c.rect(64, 54, 94, 57, (236, 232, 222))                        # light bar
+    oak_box(c, 64, 88, 94, FLOOR_Y + 1, doors=1)
+    c.rect(62, 84, 96, 89, (238, 236, 230))                        # counter
+    c.rect(74, 85, 84, 87, (200, 204, 206))                        # basin
+    c.rect(78, 80, 80, 85, (170, 172, 176))                        # tap
+    # the bathroom door between the rooms of the suite: wood, frame in the floor's trim colour
+    bx = 114
+    c.rect(bx - 3, DT - 3, bx + 25, FLOOR_Y, BLUE)
+    th.wood_leaf(c, bx, bx + 22, top=DT, bottom=FLOOR_Y, k=0.95)
+    c.rect(bx + 17, DT + 32, bx + 20, DT + 35, (190, 190, 186))    # knob
+    # window with blinds
+    w0, w1 = window
+    c.rect(w0 - 2, 26, w1 + 2, 66, (236, 234, 228))
+    c.rect(w0, 28, w1, 64, (40, 48, 60))
+    for y in range(28, 50, 2):
+        c.rect(w0, y, w1, y + 1, (214, 214, 208))                   # blinds, pulled halfway
+    c.rect(w0, 50, w1, 51, (180, 180, 174))
+    # the lofted bed: oak posts and rails, mattress up high, desk space under it
+    b0, b1 = bed_x
+    for px in (b0, b1 - 4):
+        c.rect(px, 30, px + 4, FLOOR_Y + 2, OAK)
+        c.rect(px, 30, px + 1, FLOOR_Y + 2, OAK_L)
+    c.rect(b0, 58, b1, 63, OAK_D)                                  # side rail
+    c.rect(b0 + 2, 48, b1 - 2, 58, (232, 232, 236))                # mattress + sheet
+    c.rect(b0 + 2, 48, b1 - 2, 50, (248, 248, 250))
+    c.rect(b0 + 6, 76, b0 + 10, 77, OAK_D)                         # ladder rungs on the post side
+    for ry in range(70, FLOOR_Y, 10):
+        c.rect(b0 + 1, ry, b0 + 8, ry + 2, OAK_D)
+
+
+def chair(c, x, seat=(36, 44, 80)):
+    c.rect(x, 96, x + 12, 99, OAK)
+    c.rect(x + 1, 96, x + 11, 98, seat)
+    c.rect(x + 10, 80, x + 12, 99, OAK)
+    c.rect(x + 9, 82, x + 12, 90, seat)
+    c.rect(x, 99, x + 2, FLOOR_Y + 3, OAK_D)
+    c.rect(x + 10, 99, x + 12, FLOOR_Y + 3, OAK_D)
+
+
+def desk(c, x0, x1):
+    c.rect(x0, 84, x1, 87, OAK_L)
+    c.rect(x0, 87, x0 + 2, FLOOR_Y + 2, OAK_D)
+    oak_box(c, x1 - 16, 87, x1, FLOOR_Y + 2, drawers=3)
+
+
 def pickle_room():
-    """The dark green room on the map: green floor, a wall partition, jars smashed everywhere, pickles."""
+    """Joseph and Dera's room (Martin, 2026-12-25): Joseph spilled pickles everywhere one day. A dorm room
+    like the rest; the dark green on the map is the floor gone green with brine, jars smashed all over."""
     c = Canvas(RW, 731)
     r = c.rnd
-    light = np.full((H, RW), 0.66, np.float32)
-    GF = (44, 62, 48)
-    room_shell(c, (96, 116, 84), lambda x, y: _shade(GF, 0.9 + 0.14 * noise(x, y, 4))
-               if (x % 14 and (y - FLOOR_Y) % 8) else _shade(GF, 0.78), light)
-    # the partition from the map: a freestanding wall section in the middle of the room
-    c.rect(130, 40, 138, FLOOR_Y + 2, (110, 130, 96))
-    c.rect(138, 40, 141, FLOOR_Y + 1, (70, 86, 62))
-    c.rect(130, 40, 141, 42, (130, 150, 112))
-    # shelves on the back wall, mostly emptied: a few whole jars left
-    for sy in (40, 62):
-        c.rect(160, sy, 240, sy + 2, (120, 96, 64))
-        for jx in range(164, 236, 12):
-            if r.random() < 0.45:
-                c.rect(jx, sy - 10, jx + 7, sy, (150, 160, 90))
-                c.rect(jx, sy - 12, jx + 7, sy - 10, (200, 180, 60))     # gold lid
-                c.rect(jx + 2, sy - 8, jx + 4, sy - 2, (90, 110, 40))    # a pickle inside
-    # smashed jars and pickles all over the floor, brine puddles
+    light = np.full((H, RW), 0.7, np.float32)
+    dorm_room(c, light, bed_x=(196, 252), window=(150, 186))
+    desk(c, 200, 248)
+    chair(c, 180, (120, 30, 40))
+    # pickle jars lined up on the desk and the vanity, some tipped
+    for jx in (204, 212, 220):
+        c.rect(jx, 76, jx + 6, 84, (150, 160, 90))
+        c.rect(jx, 74, jx + 6, 76, (200, 180, 60))
+        c.rect(jx + 2, 78, jx + 4, 83, (90, 110, 40))
+    c.rect(228, 80, 238, 84, (150, 160, 90))
+    # the floor: brine soaked green, puddles, smashed jars, pickles everywhere
+    for x in range(RW):
+        for y in range(FLOOR_Y, H):
+            k = 0.6 * noise(x, y, 31) + 0.4 * (0.5 + 0.5 * np.sin(x * 0.07 + np.sin(y * 0.3) * 2))
+            if k < 0.5:
+                c.img[y, x] = np.clip(c.img[y, x] * 0.45 + np.array([40, 66, 40]) * 0.55, 0, 255)
     for _ in range(9):
-        cx, cy = r.randint(70, 250), r.randint(FLOOR_Y + 6, H - 6)
+        cx, cy = r.randint(60, 250), r.randint(FLOOR_Y + 6, H - 6)
         for y in range(cy - 3, cy + 4):
             for x in range(cx - 12, cx + 13):
                 if ((x - cx) / 12) ** 2 + ((y - cy) / 3.5) ** 2 < 1:
                     c.px(x, y, _shade((92, 100, 52), 0.9 + 0.2 * noise(x, y, 3)))
     for _ in range(6):
-        jx, jy = r.randint(70, 250), r.randint(FLOOR_Y + 8, H - 8)
-        if r.random() < 0.5:                                        # a jar on its side
+        jx, jy = r.randint(60, 250), r.randint(FLOOR_Y + 8, H - 8)
+        if r.random() < 0.5:
             c.rect(jx, jy - 5, jx + 10, jy, (150, 160, 90))
             c.rect(jx + 10, jy - 5, jx + 12, jy, (200, 180, 60))
-        else:                                                       # shards
+        else:
             for _ in range(5):
                 c.px(jx + r.randint(-4, 4), jy + r.randint(-2, 2), (200, 214, 190))
     for _ in range(46):
-        x, y = r.randint(64, 252), r.randint(FLOOR_Y + 3, H - 3)
+        x, y = r.randint(56, 252), r.randint(FLOOR_Y + 3, H - 3)
         ln = r.randint(3, 5)
         c.rect(x, y, x + ln, y + 2, (96, 118, 36))
         c.rect(x, y, x + ln, y + 1, (126, 148, 50))
@@ -439,64 +522,43 @@ def pickle_room():
 
 
 def white_room():
-    """The white bedroom below the hall on the map: white tile, a dresser and a cabinet on the left, the
-    bed on the right. Ben and Sanjeev's room (Martin, 2026-12-25): the four-armed machine on the map is
-    their AI room assistant, and a hidden ladder in the corner leads up to the 3rd floor."""
+    """Ben and Sanjeev's room (Martin, 2026-12-25): a dorm room like the rest, their AI room assistant (the
+    four-armed machine on the map) by the desk, and in the corner a hidden ladder up to the 3rd floor."""
     c = Canvas(RW, 733)
     r = c.rnd
-    light = np.full((H, RW), 0.76, np.float32)
-    room_shell(c, WHITE, lambda x, y: (176, 176, 170) if (x % 12 == 0 or (y - FLOOR_Y) % 7 == 0)
-               else _shade((232, 232, 226), 0.95 + 0.06 * noise(x, y, 4)), light)
-    # dresser
-    c.rect(72, 66, 104, FLOOR_Y + 1, (150, 110, 70))
-    for dy in range(70, FLOOR_Y - 2, 10):
-        c.rect(74, dy, 102, dy + 8, (172, 128, 82))
-        c.rect(86, dy + 3, 90, dy + 5, (60, 50, 40))
-    # the cabinet with the two round dials (the map's other box on that wall): a mini fridge / hot plate
-    c.rect(108, 76, 132, FLOOR_Y + 1, (214, 214, 208))
-    c.rect(108, 76, 132, 78, (240, 240, 236))
-    for dx in (113, 123):
-        c.rect(dx, 80, dx + 5, 85, (40, 40, 44))
-        c.px(dx + 2, 82, (160, 160, 160))
-    c.rect(111, 90, 129, 91, (150, 150, 146))
-    # the bed, head toward the right, short of the corner where the ladder hides
-    c.rect(180, 92, 226, 104, (236, 236, 240))                      # mattress
-    c.rect(180, 92, 226, 94, (250, 250, 252))
-    c.rect(186, 96, 220, 104, (110, 140, 170))                      # blanket, kicked down
-    c.rect(212, 86, 226, 96, (246, 246, 246))                       # pillow
-    c.rect(178, 104, 228, 108, (90, 70, 50))                        # frame
-    c.rect(178, 108, 182, FLOOR_Y + 6, (70, 54, 40))
-    c.rect(224, 80, 228, FLOOR_Y + 6, (70, 54, 40))
-    # Ben and Sanjeev's AI room assistant (the four-armed machine on the map), switched off: a squat
-    # console on a stand, a dark screen with a row of dead lights, four jointed arms with claws
-    ax, ay = 158, 84
-    c.rect(ax - 3, ay + 14, ax + 3, FLOOR_Y + 1, (60, 62, 66))      # stand
-    c.rect(ax - 10, FLOOR_Y - 2, ax + 10, FLOOR_Y + 1, (50, 52, 56))
-    for (dx, dy, ex, ey) in ((-12, 2, -20, -10), (12, 2, 20, -10), (-12, 10, -22, 18), (12, 10, 22, 18)):
-        mx, my = ax + dx + (ex - dx) // 2, ay + dy + (ey - dy) // 2 - 4
+    light = np.full((H, RW), 0.74, np.float32)
+    dorm_room(c, light, bed_x=(176, 226), window=(150, 172))
+    desk(c, 180, 224)
+    c.rect(196, 70, 216, 84, (30, 34, 40))                         # a monitor on the desk, dark
+    c.rect(198, 72, 214, 82, (20, 30, 50))
+    c.rect(204, 84, 208, 85, (30, 34, 40))
+    # the AI room assistant, switched off, on the floor by the bathroom door
+    ax, ay = 158, 92
+    c.rect(ax - 3, ay + 14, ax + 3, FLOOR_Y + 1, (60, 62, 66))
+    c.rect(ax - 8, FLOOR_Y - 2, ax + 8, FLOOR_Y + 1, (50, 52, 56))
+    for (dx, dy, ex, ey) in ((-10, 2, -16, -8), (10, 2, 16, -8), (-10, 9, -17, 15), (10, 9, 17, 15)):
+        mx, my = ax + dx + (ex - dx) // 2, ay + dy + (ey - dy) // 2 - 3
         c.line(ax + dx, ay + dy, mx, my, (70, 72, 78))
-        c.line(ax + dx, ay + dy + 1, mx, my + 1, (40, 42, 46))
         c.line(mx, my, ax + ex, ay + ey, (70, 72, 78))
-        c.rect(mx - 1, my - 1, mx + 1, my + 1, (110, 112, 118))     # joint
-        sgn = 1 if ex > 0 else -1                                   # claw: two prongs
+        c.rect(mx - 1, my - 1, mx + 1, my + 1, (110, 112, 118))
+        sgn = 1 if ex > 0 else -1
         c.line(ax + ex, ay + ey, ax + ex + 3 * sgn, ay + ey - 3, (40, 42, 46))
         c.line(ax + ex, ay + ey, ax + ex + 3 * sgn, ay + ey + 3, (40, 42, 46))
-    c.rect(ax - 12, ay - 2, ax + 12, ay + 14, (46, 48, 52))         # body
-    c.rect(ax - 12, ay - 2, ax + 12, ay - 1, (90, 92, 98))
-    c.rect(ax - 9, ay + 1, ax + 9, ay + 7, (16, 18, 22))            # screen, dark
-    for lx in range(ax - 8, ax + 9, 4):
-        c.px(lx, ay + 10, (70, 80, 70))                             # dead lights
+    c.rect(ax - 10, ay - 2, ax + 10, ay + 12, (46, 48, 52))
+    c.rect(ax - 10, ay - 2, ax + 10, ay - 1, (90, 92, 98))
+    c.rect(ax - 7, ay + 1, ax + 7, ay + 6, (16, 18, 22))
+    for lx in range(ax - 6, ax + 7, 4):
+        c.px(lx, ay + 9, (70, 80, 70))
     # the corner: a ceiling hatch, shut, and a wall panel a hair off-white (the hidden ladder: decal)
     c.rect(232, 2, 252, 6, (196, 196, 190))
     c.rect(232, 6, 252, 7, (150, 150, 146))
-    c.rect(234, CEIL + 4, 252, FLOOR_Y - 4, _shade(WHITE, 0.92))
-    c.rect(234, CEIL + 4, 235, FLOOR_Y - 4, WHITE_D)
-    # papers and tools on the floor
+    c.rect(234, CEIL + 4, 252, FLOOR_Y - 4, _shade(CREAM, 0.93))
+    c.rect(234, CEIL + 4, 235, FLOOR_Y - 4, _shade(CREAM, 0.85))
     for _ in range(8):
-        x, y = r.randint(60, 180), r.randint(FLOOR_Y + 4, H - 6)
+        x, y = r.randint(60, 230), r.randint(FLOOR_Y + 4, H - 6)
         c.rect(x, y, x + 6, y + 4, (240, 238, 226))
     for _ in range(5):
-        x, y = r.randint(60, 180), r.randint(FLOOR_Y + 6, H - 6)
+        x, y = r.randint(60, 230), r.randint(FLOOR_Y + 6, H - 6)
         c.line(x, y, x + r.randint(5, 9), y + r.randint(-2, 2), (90, 92, 98))
     finish(c, light, "bg_white_room.png")
     # the hidden ladder up to the 3rd floor, shown once found (decal at bg x 230, y 0)
