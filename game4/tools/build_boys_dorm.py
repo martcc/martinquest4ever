@@ -492,7 +492,6 @@ def end_window(c, light):
                 c.px(x, y, (236 - int(30 * v), 240 - int(26 * v), 236 - int(10 * v)))   # sky, washed out
             c.px(x, int(wt), (250, 250, 246))
             c.px(x, int(wb), (170, 164, 150))
-            c.px(x, int((wt + wb) / 2), (200, 200, 196))                          # the middle rail
             c.px(x, int(bot) - 1, (60, 52, 48))
     for mx in (EW + 3, EW + 11, EW + 18):                          # mullions
         s = (mx - EW) / (W - EW)
@@ -509,7 +508,7 @@ def end_window(c, light):
     # the light, cast for real: every pixel of the back wall (and what stands against it) and of the floor
     # is traced back toward the sun; if the ray leaves the room through a pane of the window (not the frame,
     # a mullion or the middle rail) it is sunlit. So the patches on the wall and floor are the window's
-    # own shape, panes and bars, stretched along the sun's direction.
+    # own shape, panes and mullions (no cross rail: Martin), stretched along the sun's direction.
     sun_light(c, light)
 
 
@@ -526,8 +525,6 @@ def _end_wall_z(x):
 def _in_pane(Y, Z):
     zl, zr = _end_wall_z(EW + 3), _end_wall_z(RW - 1)
     if not (WIN_Y[0] + 0.6 < Y < WIN_Y[1] - 0.6 and zl + 0.4 < Z < zr - 0.4):
-        return False
-    if abs(Y - (WIN_Y[0] + WIN_Y[1]) / 2) < 0.9:                   # the middle rail
         return False
     for mx in (EW + 11, EW + 18):                                  # mullions
         if abs(Z - _end_wall_z(mx + 0.5)) < 0.8:
