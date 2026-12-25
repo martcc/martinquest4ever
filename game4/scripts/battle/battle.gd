@@ -764,7 +764,7 @@ func _member_stats(id: String) -> Dictionary:
 		"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
 		"spd": RPG.stat(id, "stamina"),
 		"mana": RPG.mana_now(id), "mana_max": RPG.pool_of(id, "mana"), "stamina": RPG.sta_now(id), "sta_max": sta,
-		"down": false, "guard": false, "shield": 0, "zap": null}
+		"down": false, "guard": false, "shield": 0, "zap": null, "dealt": 0}
 
 
 ## Fastest first; a tie is a coin flip (shuffle first, then a stable sort on speed).
@@ -1891,16 +1891,17 @@ func _enemy_turn(e: Dictionary) -> void:
 		return
 	if e.has("boss") and await _boss_beat(e):
 		return
-	var atk := _pick_attack(e)
 	var pool := _alive(party)
 	# Rizzed: leaves Joseph alone while anyone else is still up.
 	if _has_effect(e, "rizz") and pool.size() > 1:
 		pool = pool.filter(func(p: Dictionary) -> bool: return p["id"] != "joseph")
+	var plan := _pick_attack(e, pool)
+	var atk: Dictionary = plan["atk"]
 	var targets: Array[Dictionary] = []
 	if atk.get("all", false):
 		targets = pool
 	else:
-		targets.append(_pick_victim(pool))
+		targets.append(plan["victim"])
 	_say("%s uses %s!" % [e["name"], atk["name"]])
 	var node: Node2D = e["node"]
 	var art: Dictionary = ENEMY_ART.get(e["id"], {})
@@ -2055,10 +2056,24 @@ func _banana_feast(e: Dictionary) -> void:
 		spr.play(&"idle")
 
 
-## An enemy's move for this turn: any move that's ready, at random. A move with a "cooldown" can't be
-## used again for that many of its turns after it's used (the mother goblin's big moves), so the plain
-## one (SWIPE) fills the turns between.
-func _pick_attack(e: Dictionary) -> Dictionary:
+## An enemy's turn, played to win: every ready move is tried on every target it could hit, scored,
+## and the best one is used (with a little noise, so the same fight doesn't always go the same way).
+## Returns {"atk": the move, "victim": who a one-target move goes for}. pool = who it may hit.
+## What it goes for (_victim_score):
+## - a knockout above all: a member who's down loses every turn after, so a hit that finishes
+##   someone wins out, and the more dangerous they are the better
+## - otherwise as much real damage as it can do: it sees DEFENSE, GUARD, shields, the goblin
+##   shield and its own weakness the way the hit will, so it hits the unguarded, unshielded ones
+## - whoever is the biggest threat (_threat): who has done the most damage this fight, hits
+##   hardest, is in Monkey Mode, or is zapping or praying; and whoever hit it last (payback)
+## - the hurt ones: the lower someone's HP, the more it wants to finish them off
+## - Stunned / SICK / -DEFENSE moves go on the ones that don't already have them, and a stun goes
+##   on the biggest threat; MONKEY DANCE's -30% DEFENSE is worth more the more of the party it
+##   catches and the more enemies are left to hit them
+## A move with a "cooldown" can't be used again for that many of its turns after it's used (the
+## mother goblin's big moves), and using one costs a little, so when the plain one (SWIPE) does the
+## job just as well (it finishes someone off anyway) the big one is saved for later.
+func _pick_attack(e: Dictionary, pool: Array[Dictionary]) -> Dictionary:
 	if not e.has("cool"):
 		e["cool"] = {}
 	var cool: Dictionary = e["cool"]
@@ -2069,11 +2084,112 @@ func _pick_attack(e: Dictionary) -> Dictionary:
 	var ready: Array = (e["attacks"] as Array).filter(func(a: Dictionary) -> bool: return not cool.has(a["name"]))
 	if ready.is_empty():
 		ready = e["attacks"]
-	var atk: Dictionary = ready[randi() % ready.size()]
+	var best: Dictionary = {}
+	var best_score := -INF
+	for a: Dictionary in ready:
+		var plan := _move_plan(e, a, pool)
+		var score: float = float(plan["score"]) * randf_range(0.9, 1.1) - 1.5 * int(a.get("cooldown", 0))
+		if score > best_score:
+			best_score = score
+			best = plan
+	var atk: Dictionary = best["atk"]
 	if int(atk.get("cooldown", 0)) > 0:
 		# counts down at the start of each of its turns; Dr. Monkey's rage makes them shorter
 		cool[atk["name"]] = maxi(1, int(atk["cooldown"]) + 1 - int(e.get("rage_cut", 0)))
-	return atk
+	Game.log_beat("battle AI: %s -> %s%s (%.1f)" % [e["name"], atk["name"],
+		"" if atk.get("all", false) else " on " + String(best["victim"].get("name", "?")), best_score])
+	return best
+
+
+## One move's worth this turn: a one-target move is worth its best target, a move that hits
+## everyone is worth all of them together. {"atk", "victim", "score"}
+func _move_plan(e: Dictionary, atk: Dictionary, pool: Array[Dictionary]) -> Dictionary:
+	if atk.get("all", false):
+		var total := 0.0
+		for t in pool:
+			total += _victim_score(e, atk, t)
+		if atk.has("def_down"):
+			# a weaker party is worth more the more enemies are still up to hit it
+			total *= 0.6 + 0.4 * _alive(enemies).size()
+		return {"atk": atk, "victim": {}, "score": total}
+	var victim: Dictionary = pool[0]
+	var top := -INF
+	for t in pool:
+		var s := _victim_score(e, atk, t)
+		if s > top:
+			top = s
+			victim = t
+	return {"atk": atk, "victim": victim, "score": top}
+
+
+## How much this enemy wants to use this move on t (see _pick_attack).
+func _victim_score(e: Dictionary, atk: Dictionary, t: Dictionary) -> float:
+	var hits := maxi(1, int(atk.get("birth", 1)))   # ACID PUKE's baby stabs 3 times
+	var per_hit := _enemy_hit(e, atk, t)
+	var dmg := per_hit * hits
+	# the goblin shield takes whole hits until it runs off
+	var gob: Variant = t.get("gob")
+	if gob != null and per_hit > 0:
+		var gob_hp := int((gob as Dictionary)["hp"])
+		var wasted := 0
+		var h := 0
+		while h < hits and gob_hp > 0:
+			gob_hp -= per_hit
+			wasted += per_hit
+			h += 1
+		dmg -= wasted
+	var left := int(t["hp"]) + int(t["shield"])
+	var real := mini(dmg - mini(int(t["shield"]), dmg), int(t["hp"]))   # HP it actually takes off
+	var threat := _threat(e, t)
+	var score := 2.0 * real + threat
+	var survives := dmg < left
+	if dmg > 0 and not survives:
+		score += 25.0 + 3.0 * threat                                      # KNOCKOUT
+	else:
+		score += 6.0 * float(real) / float(maxi(1, left))                 # a big bite out of what's left
+		score += 4.0 * (1.0 - float(t["hp"]) / float(maxi(1, int(t["max"]))))   # finish off the hurt
+	if survives:
+		if atk.get("stun", false):
+			score += -4.0 if t.get("stun", false) else 4.0 + 1.5 * threat
+		if atk.has("sick"):
+			score += 0.5 if _has_effect(t, "sick") else 1.5 * mini(int(atk["sick"]), int(t["hp"]) - real - 1)
+		if atk.has("def_down"):
+			score += 0.5 if _has_effect(t, "def_down") else 2.0 + 10.0 * float(atk["def_down"])
+	if gob != null and per_hit > 0:
+		score += 1.0   # knocking the goblin shield off is something, at least
+	return score
+
+
+## The damage one hit of this enemy move does to t, worked out the way the hit itself will be
+## (_enemy_turn): DEFENSE and -DEFENSE, the enemy's weakness, GUARD. Shields come off after.
+func _enemy_hit(e: Dictionary, atk: Dictionary, t: Dictionary) -> int:
+	if int(atk.get("power", 0)) <= 0:
+		return 0
+	var dmg := _damage(int(atk["power"]), int(e["atk"]), t, false, 0, e)
+	if e["weak"]:
+		dmg = maxi(0, dmg - 1)
+	if t["guard"]:
+		dmg = int(ceil(dmg * _guard_mult(t)))
+	return dmg
+
+
+## How dangerous a party member looks to an enemy right now: damage done this fight, how hard they
+## can hit, Sanjeev's Monkey Mode, Joseph's Rizz Bolt and prayer, and payback for the last hit on it.
+func _threat(e: Dictionary, t: Dictionary) -> float:
+	var thr := 0.6 * float(t.get("dealt", 0)) + 0.4 * maxi(int(t.get("atk", 0)), int(t.get("int", 0)))
+	if t["id"] == "sanjeev" and monkey_turns > 0:
+		thr += 4.0
+	if t["id"] == "joseph":
+		if t.get("zap") != null:
+			thr += 1.5
+		if not _prayer.is_empty():
+			thr += 1.5
+	for fx: Dictionary in _effects(t):
+		if fx.has("mult_bonus") and float(fx["mult_bonus"]) > 0.0:
+			thr += 1.5   # blessed with STRENGTH
+	if String(e.get("hit_by", "")) == String(t["id"]):
+		thr += 2.0
+	return thr
 
 
 ## The mother goblin, beaten ("explode" in the battle): she swells and shakes, blows up in a flash,
@@ -2416,17 +2532,6 @@ func _point_along(attacker: Dictionary) -> Array:
 	return out
 
 
-## Enemies go for whoever is weakest: lowest HP, half the time; anyone otherwise.
-func _pick_victim(pool: Array[Dictionary]) -> Dictionary:
-	if randf() < 0.5:
-		var best: Dictionary = pool[0]
-		for c in pool:
-			if c["hp"] < best["hp"]:
-				best = c
-		return best
-	return pool[randi() % pool.size()]
-
-
 # ------------------------------------------------------------------ damage
 
 func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
@@ -2457,6 +2562,10 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 			and t["hp"] > 0 and float(t["hp"]) / float(t["max"]) <= float(t["boss"]["feast_at"]):
 		t["feasted"] = true
 		_feast_pending = t
+	if t["side"] == "enemy" and String(source.get("side", "")) == "party" and dmg > 0:
+		# what the enemy AI remembers: who's been doing the damage, and who hit it last
+		source["dealt"] = int(source.get("dealt", 0)) + dmg
+		t["hit_by"] = source["id"]
 	_float_number(t, "-%d" % dmg if dmg > 0 else "0", Color(1, 0.35, 0.3) if dmg > 0 else Color(0.8, 0.8, 0.85))
 	if dmg > 0:
 		_hit_sfx.pitch_scale = randf_range(0.92, 1.06)
