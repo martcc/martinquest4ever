@@ -471,7 +471,7 @@
 					"all": true,
 					"in_place": true,
 					"def_down": 0.3,
-					"turns": 3,
+					"turns": 2,
 					"cooldown": 3
 				},
 				{
@@ -482,7 +482,7 @@
 				}
 			],
 			"xp": 30,
-			"_about": "Dr. Monkey, the jungle boss, a were-monkey (art: battle.gd ENEMY_ART dr_monkey). Martin's moveset: BANANA THROW 2 to one (her filler); GROUND POUND 2 to everyone, cooldown 2; CHEST BEAT: she beats her chest then punches, 1 dmg and Stunned, cooldown 3; MONKEY DANCE: no damage, the whole party gets -30% DEFENSE for 3 turns (\"in_place\": she dances once from her spot), cooldown 3; GORILLA RUSH: charges in for 4 to one, cooldown 4. \"boss\": below half HP she goes into a RAGE once (her show animation; every cooldown is 1 shorter after), and once per fight, below 35% HP, she eats her whole banana pile for +15 HP (that takes her turn). Knocked to 0 HP she stays on 1: she feasts if she hasn't, and after the feast DIVERSITY DAY, her last move (scripts/battle/diversity_day.gd); battles.dr_monkey finale_lines end her.",
+			"_about": "Dr. Monkey, the jungle boss, a were-monkey (art: battle.gd ENEMY_ART dr_monkey). Martin's moveset: BANANA THROW 2 to one (her filler); GROUND POUND 2 to everyone, cooldown 2; CHEST BEAT: she beats her chest then punches, 1 dmg and Stunned, cooldown 3; MONKEY DANCE: no damage, the whole party gets -30% DEFENSE for 2 turns (\"in_place\": she dances once from her spot), cooldown 3; GORILLA RUSH: charges in for 4 to one, cooldown 4. \"boss\": below half HP she goes into a RAGE once (her show animation; every cooldown is 1 shorter after), and once per fight, below 35% HP, she eats her whole banana pile for +15 HP (that takes her turn). Knocked to 0 HP she stays on 1: she feasts if she hasn't, and after the feast DIVERSITY DAY, her last move (scripts/battle/diversity_day.gd); battles.dr_monkey finale_lines end her.",
 			"boss": {
 				"rage_at": 0.5,
 				"rage_cooldown_cut": 1,
