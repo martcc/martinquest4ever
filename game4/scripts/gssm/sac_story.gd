@@ -289,6 +289,8 @@ func run(scene: String, thing: Dictionary) -> void:
 	match scene:
 		"gym_enter":
 			await level.say_lines(LINES["gym_enter"])
+		"bunn_enter":
+			await _bunn_enter()
 		"godwin_enter":
 			# the first time in Dr. Godwin's shop: he's alive, and running a shop
 			await level.say_lines([
@@ -2800,6 +2802,35 @@ func _sparkle_burst(at: Vector2) -> void:
 		tw.tween_property(h, "position", to, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		tw.tween_property(p, "modulate:a", 0.0, 0.6).set_delay(0.2)
 		tw.chain().tween_callback(h.queue_free)
+
+
+## The first time in Mrs. Bunn's inn: she spots them, and Joseph runs to the desk, overjoyed.
+func _bunn_enter() -> void:
+	_hold(true)
+	var bunn: Node2D = level.npcs.get("bunn_npc")
+	if bunn != null:
+		await _pop(bunn, "!", ALERT_EXCLAIM, 215.0)
+	await level.say_lines([["bunn", "Kids! Hi!"]])
+	var jo := _member("joseph")
+	if jo != null:
+		jo.face(1)
+		await _pop(jo, "!", ALERT_EXCLAIM, 300.0)
+	await level.say_lines([["joseph", "MRS. BUNN!"]])
+	if jo != null:
+		# a dash to the desk
+		var was := walk_speed
+		walk_speed = was * 2.4
+		jo.sprite.speed_scale = 1.9
+		await _walk_to(jo, 360.0)
+		jo.sprite.speed_scale = 1.0
+		walk_speed = was
+		jo.face(1)
+		var hop := create_tween()
+		hop.tween_property(jo, "position:y", jo.position.y - 14.0, 0.08)
+		hop.tween_property(jo, "position:y", jo.position.y, 0.08)
+		await hop.finished
+	await level.say_lines([["joseph", "THANK GOD YOU’RE OK OH MY LORD YOU HAVE NO IDEA HOW WORRIED I WAS!!!"]])
+	_hold(false)
 
 
 ## A "!" or "?" over someone, left up until it's freed (for a crowd all at once).

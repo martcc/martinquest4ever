@@ -343,7 +343,7 @@
 			]
 		},
 		"bunn_room": {
-			"name": "BUNN'S INN", "width": 1024, "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
+			"name": "BUNN'S INN", "width": 1024, "enter_scene": "bunn_enter", "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
 			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 1 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 1 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"},
