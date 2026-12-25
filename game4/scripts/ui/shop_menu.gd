@@ -191,6 +191,11 @@ func _paint_right(ci: CanvasItem, lst: Array, cur: int) -> void:
 		if wearer != "":
 			UI.text(ci, T, rr.position.x + 58 + UI.width(T, nm), rr.position.y + 10, "WORN BY %s" % wearer.to_upper(),
 				T["small_fs"], T["accent"])
+		if _mode == "buy" and RPG.spells_learned.has(it):
+			# a spell is bought once: Sanjeev knows it now, no price
+			var kw := UI.width(T, "OWNED", T["small_fs"])
+			UI.text(ci, T, rr.end.x - 14 - kw, rr.position.y + 10, "OWNED", T["small_fs"], T["good"])
+			continue
 		if price < 0:
 			var nw := UI.width(T, "WON'T BUY", T["small_fs"])
 			UI.text(ci, T, rr.end.x - 14 - nw, rr.position.y + 10, "WON'T BUY", T["small_fs"], T["dim"])
@@ -308,6 +313,11 @@ func _buy() -> void:
 	var item: String = goods[_index][0]
 	var price := int(goods[_index][1])
 	_note_t = Time.get_ticks_msec()
+	# a spell is sold once: after that it's OWNED, whatever silver you have
+	if RPG.stats["items"].get(item, {}).has("spell") and RPG.spells_learned.has(item):
+		_note = "SANJEEV ALREADY KNOWS THAT ONE."
+		_note_col = T["bad"]
+		return
 	if RPG.silver < price:
 		_note = "NOT ENOUGH SILVER."
 		_note_col = T["bad"]
