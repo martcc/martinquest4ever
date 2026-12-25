@@ -197,6 +197,20 @@ const ENEMY_ART := {
 		"moves": {"STAB": ["stab", 2]},
 	},
 	# The goblins' mother (the blue room boss), from Martin's reference: tools/build_mother_goblin.py.
+	# Ben & Sanjeev's AI master computer (tools/build_master_computer.py): arms sway, CLAW SLAM brings the upper
+	# arms crashing down (hit on frame 3), SYSTEM SHOCK arcs bolts off the screen (hit on frame 2); "down" is the
+	# wreck, screen smashed, arms dead, sparking.
+	"ai_computer": {
+		"scale": 2.75, "height": 70.0,
+		"anims": {
+			"idle": ["res://assets/enemies/ai_computer_idle.png", 128, [0, 1, 2, 3], 1000.0 / 260.0, true],
+			"slam": ["res://assets/enemies/ai_computer_slam.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 140.0, false],
+			"shock": ["res://assets/enemies/ai_computer_shock.png", 128, [0, 1, 2, 3, 2, 3, 4], 1000.0 / 120.0, false],
+			"hurt": ["res://assets/enemies/ai_computer_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/ai_computer_down.png", 128, [0, 1, 2, 3], 1000.0 / 160.0, true],
+		},
+		"moves": {"CLAW SLAM": ["slam", 3], "SYSTEM SHOCK": ["shock", 2]},
+	},
 	"mother_goblin": {
 		"scale": 2.75, "height": 100.0,
 		"anims": {

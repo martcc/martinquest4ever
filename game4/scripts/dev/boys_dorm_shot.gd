@@ -86,6 +86,8 @@ func _go() -> void:
 	await _stand(1000.0)
 	await _snap("dorm_09_corner")
 	await _stand(610.0)
+	rpg.set_flag("white_room/ai_beaten")   # the fight itself: ai_computer_shot.gd
+	lvl.refresh_decals()
 	lvl._use(_thing("assistant"))
 	await create_timer(1.0).timeout
 	await _snap("dorm_10_ladder_line")

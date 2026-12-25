@@ -479,6 +479,29 @@
 			"xp": 20,
 			"_about": "The tunnel goblins' mother (Martin's reference: assets/enemies/source/mother_goblin/). BELLY FLOP: big hit and Stunned (they lose their next turn). ACID PUKE: pukes up a baby goblin that clings on and stabs 3 times (1 each), runs off, and leaves them SICK for 2 turns (1 HP lost at the end of each of their turns; Nausea Tablets cure it). She picks any move that is ready; cooldown is how many of her turns a move sits out after she uses it (SLAM 1, STOMP 2, BELLY FLOP 3, ACID PUKE 3; SWIPE none)."
 		},
+		"ai_computer": {
+			"name": "AI SYSTEM",
+			"token": "goblin",
+			"hp": 30,
+			"atk": 2,
+			"def": 2,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "CLAW SLAM",
+					"power": 2
+				},
+				{
+					"name": "SYSTEM SHOCK",
+					"power": 2,
+					"all": true,
+					"cooldown": 2
+				}
+			],
+			"xp": 20,
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Ben & Sanjeev's AI master computer (art: battle.gd ENEMY_ART ai_computer, tools/build_master_computer.py). CLAW SLAM: its upper arms wind up and crash down; SYSTEM SHOCK: the screen flares and bolts arc at the party. Beaten: white_room/ai_beaten swaps its room decal for the wreck."
+		},
 		"dr_monkey": {
 			"smart": true,
 			"name": "DR. MONKEY",
@@ -911,6 +934,17 @@
 			],
 			"explode": true,
 			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
+		},
+		"ai_computer": {
+			"enemies": [
+				"ai_computer"
+			],
+			"bg": "res://assets/gssm/bg_white_room.png",
+			"bg_x": 0,
+			"spots": [
+				1
+			],
+			"_about": "Ben & Sanjeev's AI master computer, in their room: accessing it starts this (sac_story ai_ladder); won, white_room/ai_beaten is set, the wreck shows and the ladder comes down."
 		},
 		"dr_monkey": {
 			"feast_patch": {"tex": "res://assets/gssm/jungle_pile_eaten.png", "x": 396, "y": 56},

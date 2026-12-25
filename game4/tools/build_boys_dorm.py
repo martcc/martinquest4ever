@@ -834,16 +834,11 @@ def white_room():
     r = c.rnd
     light = np.full((H, DRW), 0.74, np.float32)
     dorm_room(c, light, bed_x=(194, 258))
-    # the master computer, feet on the floor, right up against the bed
-    spr = np.asarray(Image.open(OUT / "white_room_master_take1.png").convert("RGBA")).astype(np.int16)
-    sh, sw = spr.shape[:2]
-    sx, sy = (111 + 194) // 2 - sw // 2, FLOOR_Y + 2 - sh          # centred between the island and the bed
+    # the master computer stands centred between the island and the bed: a decal (white_room_master_take1.png,
+    # or white_room_master_destroyed.png once it's beaten); only its shadow is on the floor here
+    sw = 45
+    sx = (111 + 194) // 2 - sw // 2
     c.img[FLOOR_Y:FLOOR_Y + 2, sx + 6:sx + sw - 6] = (c.img[FLOOR_Y:FLOOR_Y + 2, sx + 6:sx + sw - 6] * 0.6).astype(np.int16)
-    m = spr[..., 3] > 0
-    reg = c.img[sy:sy + sh, sx:sx + sw]
-    reg[m] = spr[..., :3][m]
-    lreg = light[sy:sy + sh, sx:sx + sw]
-    lreg[m] = np.maximum(lreg[m], 0.92)                               # its screen and lights glow in the dark
     # the corner: a ceiling hatch, shut
     c.rect(258, 2, 278, 6, (196, 196, 190))
     c.rect(258, 6, 278, 7, (150, 150, 146))

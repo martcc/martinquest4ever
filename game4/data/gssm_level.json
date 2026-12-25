@@ -475,7 +475,9 @@
 		"white_room": {
 			"name": "BEN & SANJEEV'S ROOM", "width": 1216, "pitch_black": true, "map": [0.3, 0.32],
 			"_note": "Ben and Sanjeev's room (Martin, 2026-12-25). Their AI master computer stands beside the bunk bed. Accessing it brings the hidden ladder down from the ceiling hatch in the corner (story ai_ladder sets white_room/ladder_down): then it shows (decal) and you can climb it to the 3rd floor.",
-			"decals": [{"tex": "res://assets/gssm/white_room_ladder.png", "x": 256, "y": 0, "if": "white_room/ladder_down"}],
+			"decals": [{"tex": "res://assets/gssm/white_room_ladder.png", "x": 256, "y": 0, "if": "white_room/ladder_down"},
+				{"tex": "res://assets/gssm/white_room_master_take1.png", "x": 130, "y": 74, "unless": "white_room/ai_beaten"},
+				{"tex": "res://assets/gssm/white_room_master_destroyed.png", "x": 136, "y": 80, "if": "white_room/ai_beaten"}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:white_door"},
 				{"id": "assistant", "kind": "inspect", "x": 610, "verb": "ACCESS", "label": "AI SYSTEM", "story": "ai_ladder"},

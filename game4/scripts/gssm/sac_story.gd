@@ -167,7 +167,7 @@ const LINES := {
 	"office_pile_again": [["player", "I can’t stand to look at them."]],
 	# The window onto the boys' dorm elevator room.
 	"ai_ladder": [
-		["player", "[PLACEHOLDER: accessing Ben and Sanjeev's AI system; it brings the ladder down]"],
+		["player", "[PLACEHOLDER: accessing Ben and Sanjeev's AI system; it wakes up and attacks]"],
 	],
 	"ai_ladder_again": [
 		["player", "[PLACEHOLDER: the AI system again, the ladder already down]"],
@@ -411,8 +411,13 @@ func run(scene: String, thing: Dictionary) -> void:
 			if RPG.has_flag("white_room/ladder_down"):
 				await level.say_lines(LINES["ai_ladder_again"])
 			else:
+				# accessing it wakes it up and it fights (Martin: "we're going to be fighting it"); beaten, it's
+				# a wreck (white_room/ai_beaten swaps the decal) and the ladder comes down
 				await level.say_lines(LINES["ai_ladder"])
-				await _ai_ladder_down()
+				if not RPG.has_flag("white_room/ai_beaten"):
+					await level.start_battle_spec({"id": "ai_beaten", "battle": "ai_computer"})
+				if RPG.has_flag("white_room/ai_beaten"):
+					await _ai_ladder_down()
 		"boys_window":
 			if int(RPG.items.get("RA Keycard", 0)) > 0:
 				await _boys_door_unlock()
