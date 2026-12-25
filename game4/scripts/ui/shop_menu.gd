@@ -10,7 +10,9 @@ extends CanvasLayer
 ## A/D switches between BUY and SELL (Martin: "have a menu for SELLING stuff to him"). SELL lists your
 ## bag: what he takes ("buys" in the level data: [[item, silver], ...]) with what he pays, and the rest
 ## greyed out (keys, notes, quest things: he won't take them).
-## E buys or sells one, Q / Esc / TAB leaves. Stock never runs out.
+## E buys or sells one, Q / Esc / TAB leaves. Stock never runs out. Selling asks first (E again to
+## sell, Q or any move to keep it), and an item someone wears shows WORN BY <NAME> in the list
+## (Martin: "make sure if there is an equipable item it says WORN BY NAME ... and ask to confirm").
 
 signal closed
 
@@ -21,6 +23,7 @@ var title := "SHOP"
 var goods: Array = []          # [[item name, price], ...]
 var buys: Array = []           # [[item name, what he pays], ...]
 var _mode := "buy"             # or "sell"
+var _confirm: Array = []       # SELL: [item, price] waiting on a yes (E) or no (Q)
 var keeper := ""               # what he's called over his lines ("DR. GODWIN")
 var keeper_lines: Dictionary = {}   # {"hello": [...], "thanks": [...], "poor": [...]}
 # the close-up: the room's background behind him, his breathing frames, the animated counter in front
@@ -183,6 +186,10 @@ func _paint_right(ci: CanvasItem, lst: Array, cur: int) -> void:
 		if _mode == "sell":
 			nm += "  x%d" % int(RPG.items.get(it, 0))
 		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, nm, 0, col)
+		var wearer := RPG.worn_by(it) if _mode == "sell" else ""
+		if wearer != "":
+			UI.text(ci, T, rr.position.x + 58 + UI.width(T, nm), rr.position.y + 10, "WORN BY %s" % wearer.to_upper(),
+				T["small_fs"], T["accent"])
 		if price < 0:
 			var nw := UI.width(T, "WON'T BUY", T["small_fs"])
 			UI.text(ci, T, rr.end.x - 14 - nw, rr.position.y + 10, "WON'T BUY", T["small_fs"], T["dim"])
@@ -204,7 +211,12 @@ func _paint_right(ci: CanvasItem, lst: Array, cur: int) -> void:
 	UI.icon(ci, "silver", b.position.x + 18, b.position.y + 16, 16, 2.0)
 	UI.text(ci, T, b.position.x + 60, b.position.y + 20, "YOUR SILVER", 0, T["label"])
 	UI.text(ci, T, b.position.x, b.position.y + 20, str(RPG.silver), 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 20)
-	if _note != "" and Time.get_ticks_msec() - _note_t < 2500:
+	if not _confirm.is_empty():
+		var q := "SELL 1 %s FOR %d SILVER?" % [String(_confirm[0]).to_upper(), int(_confirm[1])]
+		if RPG.worn_by(String(_confirm[0])) != "" and int(RPG.items.get(String(_confirm[0]), 0)) <= 1:
+			q = "%s WEARS IT. SELL IT FOR %d?" % [RPG.worn_by(String(_confirm[0])).to_upper(), int(_confirm[1])]
+		UI.text(ci, T, b.position.x + 18, b.position.y + 54, q + "   E  YES    Q  NO", 0, T["accent"])
+	elif _note != "" and Time.get_ticks_msec() - _note_t < 2500:
 		UI.text(ci, T, b.position.x + 18, b.position.y + 54, _note, 0, _note_col)
 	UI.text(ci, T, b.position.x + 18, b.end.y - 30, "W/S  BROWSE     A/D  BUY / SELL     E  %s     Q  LEAVE" % _mode.to_upper(), T["small_fs"], T["dim"])
 
@@ -247,6 +259,16 @@ func _process(delta: float) -> void:
 	_age += delta
 	_cv.queue_redraw()
 	var n := _list().size()
+	if not _confirm.is_empty():
+		if _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
+			var c := _confirm
+			_confirm = []
+			_sell_now(String(c[0]), int(c[1]))
+		elif _just(&"back") or _just(&"ui_cancel") or _just(&"move_left") or _just(&"move_right") or _just(&"ui_left") \
+				or _just(&"ui_right") or _just(&"move_up") or _just(&"ui_up") or _just(&"crouch") or _just(&"ui_down"):
+			_confirm = []
+			Game.play_select()
+		return
 	if _just(&"move_left") or _just(&"move_right") or _just(&"ui_left") or _just(&"ui_right"):
 		_mode = "sell" if _mode == "buy" else "buy"
 		_index = 0
@@ -273,6 +295,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_TAB, KEY_M, KEY_Q]:
 		get_viewport().set_input_as_handled()
+		if not _confirm.is_empty():
+			_confirm = []   # Q: don't sell it
+			Game.play_select()
+			return
 		_leave()
 
 
@@ -320,6 +346,14 @@ func _sell() -> void:
 		_note_col = T["bad"]
 		_talk("nobuy")
 		return
+	_confirm = [item, price]   # asks first (E to sell, Q to keep it)
+	Game.play_select()
+
+
+func _sell_now(item: String, price: int) -> void:
+	_note_t = Time.get_ticks_msec()
+	if RPG.worn_by(item) != "" and int(RPG.items.get(item, 0)) <= 1:
+		RPG.equip(item, "")   # the last one, off whoever wore it
 	RPG.use_item(item)
 	RPG.add_item("Silver", price)  # (saves)
 	Game.play_select()
