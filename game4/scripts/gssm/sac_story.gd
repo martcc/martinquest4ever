@@ -2410,7 +2410,7 @@ func _goblin_ambush() -> void:
 
 ## Martin's titles for them (the character select's), for the leader's victory yell.
 const TITLES := {"joseph": "Glizzy Rabi", "ben": "Shadow Born", "sanjeev": "Duke Wizard"}
-const SACK_TEX := "res://assets/gssm/goblin_sack.png"   # tools/build_goblin_tunnel.py
+const SACK_TEX := "res://assets/gssm/loot_sack.png"   # tools/build_loot_sack.py
 const MOTHER_FROM := 360.0   # she comes out of the rubble on the left
 
 ## After the ambush: the four goblins lie where they fell, the stolen sack beside them. The other one
@@ -2441,6 +2441,10 @@ func _after_ambush(who: String) -> void:
 	level._party.add_child(sack)
 	level._party.move_child(sack, 0)
 	level.npcs["sack"] = sack
+	# a slow glint, so it's seen
+	var glint := sack.create_tween().set_loops()
+	glint.tween_property(sack, "modulate", Color(1.35, 1.3, 1.1), 0.6).set_trans(Tween.TRANS_SINE)
+	glint.tween_property(sack, "modulate", Color.WHITE, 0.6).set_trans(Tween.TRANS_SINE)
 	for m in [level.player] + level.followers:
 		m.face(-1)
 	await get_tree().create_timer(0.5).timeout
@@ -2580,12 +2584,25 @@ func _after_ambush(who: String) -> void:
 		[second_id, "She’s right in front of you %s…" % lead_name],
 	])
 	# she charges
-	mom.play(&"stab")
+	mom.play(&"walk")
+	mom.speed_scale = 2.5
 	var charge := create_tween()
 	charge.tween_property(mom, "position:x", lead.position.x - 60.0, 0.25).set_ease(Tween.EASE_IN)
 	_sfx(ALERT_EXCLAIM, -2.0)
 	level.shake(0.4, 8.0)
 	await charge.finished
+	mom.play(&"idle")
+	mom.speed_scale = 1.0
+	await get_tree().create_timer(0.4).timeout
+	var third_id := ""
+	for f: PartyMember in level.followers:
+		if f.id != second_id:
+			third_id = f.id
+	var start_lines: Array = [[second_id, "Great job, %s. You pissed off their leader." % lead_name]]
+	if third_id != "":
+		start_lines.append([third_id, "I think... that’s their... “mother”"])
+	start_lines.append([who, "You know what guys, this is on me. I can admit when I’ve made a mistake."])
+	await level.say_lines(start_lines)
 	level.cam_focus = null
 	focus.queue_free()
 	for f: PartyMember in level.followers:

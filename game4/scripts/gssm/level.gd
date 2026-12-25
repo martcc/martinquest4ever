@@ -529,6 +529,8 @@ func make_actor(actor: String) -> AnimatedSprite2D:
 	frames.remove_animation(&"default")
 	for anim: String in art["anims"]:
 		var a: Array = art["anims"][anim]
+		if not ResourceLoader.exists(String(a[0])):
+			continue   # an animation whose art isn't made yet
 		var tex: Texture2D = load(String(a[0]))
 		var fw := int(a[1])
 		frames.add_animation(anim)

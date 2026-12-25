@@ -185,17 +185,21 @@ const ENEMY_ART := {
 		},
 		"moves": {"STAB": ["stab", 2]},
 	},
-	# [PLACEHOLDER until Martin's reference for her art] The goblins' mother: the goblin strips drawn
-	# twice the size and darker ("tint": self_modulate). Her own strips replace these.
+	# The goblins' mother (the blue room boss), from Martin's reference: tools/build_mother_goblin.py.
 	"mother_goblin": {
-		"scale": 5.5, "height": 44.0, "tint": [0.62, 0.72, 0.55],
+		"scale": 2.75, "height": 100.0,
 		"anims": {
-			"idle": ["res://assets/enemies/goblin_idle.png", 96, [0, 1], 1000.0 / 320.0, true],
-			"walk": ["res://assets/enemies/goblin_walk.png", 96, [0, 1, 2, 3], 1000.0 / 140.0, true],
-			"stab": ["res://assets/enemies/goblin_stab.png", 96, [0, 1, 2, 3, 4], 1000.0 / 140.0, false],
-			"down": ["res://assets/enemies/goblin_down.png", 96, [0], 1.0, false],
+			"idle": ["res://assets/enemies/mother_goblin_idle.png", 128, [0, 1], 1000.0 / 700.0, true],
+			"walk": ["res://assets/enemies/mother_goblin_walk.png", 128, [0, 1, 2, 3], 1000.0 / 200.0, true],
+			"slam": ["res://assets/enemies/mother_goblin_slam.png", 128, [0, 1, 2, 3, 4], 1000.0 / 170.0, false],
+			"stomp": ["res://assets/enemies/mother_goblin_stomp.png", 128, [0, 1, 2, 3, 4], 1000.0 / 170.0, false],
+			"swipe": ["res://assets/enemies/mother_goblin_swipe.png", 128, [0, 1, 2], 1000.0 / 160.0, false],
+			"flop": ["res://assets/enemies/mother_goblin_flop.png", 128, [0, 1, 2, 3, 4], 1000.0 / 170.0, false],
+			"puke": ["res://assets/enemies/mother_goblin_puke.png", 128, [0, 1, 2, 3], 1000.0 / 220.0, false],
+			"hurt": ["res://assets/enemies/mother_goblin_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/mother_goblin_down.png", 128, [0], 1.0, false],
 		},
-		"moves": {"SLAM": ["stab", 2], "STOMP": ["stab", 2]},
+		"moves": {"SWIPE": ["swipe", 1], "SLAM": ["slam", 2], "STOMP": ["stomp", 2], "BELLY FLOP": ["flop", 2], "ACID PUKE": ["puke", 1]},
 	},
 }
 ## Where STAR PLAYER stands (between the front and middle enemy spots), where she walks in from,
@@ -891,7 +895,7 @@ func _refresh() -> void:
 		if c["guard"]:
 			tags += "  GUARD"
 		if c.get("stun", false):
-			tags += "  GROVEL"
+			tags += "  STUNNED" if c["side"] == "party" else "  GROVEL"
 		b["num"].text = ("DOWN" if c["down"] else "%d / %d" % [c["hp"], c["max"]]) + tags
 		b["name"].add_theme_color_override("font_color", _color_of(c).lightened(0.45))
 		if c.has("badge"):
@@ -986,6 +990,8 @@ func _run() -> void:
 			if data.has("boss") and not _boss_done:
 				await _star_player_arrives()
 				continue
+			if data.get("explode", false):
+				await _explode_into_treasure()
 			await _victory()
 			return
 
@@ -1011,6 +1017,12 @@ func _wait(t: float) -> void:
 func _party_turn(c: Dictionary) -> void:
 	_turn_label.text = "ROUND %d  -  #%d %s'S TURN" % [round_no, c["num"], c["name"]]
 	c["guard"] = false
+	if c.get("stun", false):
+		c["stun"] = false
+		_say("%s is Stunned and can't move this turn." % c["name"])
+		_refresh()
+		await _wait(1.0)
+		return
 	if c["id"] == "joseph":
 		await _joseph_start(c)
 		if c["down"]:
@@ -1352,7 +1364,7 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 						_remove_effect(target, e)
 						cured = true
 				_float_number(target, "CURED" if cured else "FINE", Color(0.6, 0.9, 1))
-				_say("%s isn't %s anymore." % [target["name"], String(info["cure"])] if cured else "%s wasn't %s." % [target["name"], String(info["cure"])])
+				_say("%s isn't %s anymore." % [target["name"], String(info["cure"]).to_upper()] if cured else "%s wasn't %s." % [target["name"], String(info["cure"]).to_upper()])
 			_refresh()
 			await _wait(0.6)
 		else:
@@ -1722,7 +1734,7 @@ func _enemy_turn(e: Dictionary) -> void:
 		_refresh()
 		await _wait(0.9)
 		return
-	var atk: Dictionary = e["attacks"][randi() % e["attacks"].size()]
+	var atk := _pick_attack(e)
 	var pool := _alive(party)
 	# Rizzed: leaves Joseph alone while anyone else is still up.
 	if _has_effect(e, "rizz") and pool.size() > 1:
@@ -1737,6 +1749,11 @@ func _enemy_turn(e: Dictionary) -> void:
 	var art: Dictionary = ENEMY_ART.get(e["id"], {})
 	var move: Array = art.get("moves", {}).get(atk["name"], [])
 	var pointers := _point_along(e)
+	if atk.has("birth"):
+		for t in targets:
+			if not t["down"]:
+				await _birth(e, atk, t, move)
+		targets.clear()
 	# One target at a time: walk up to them, attack, the damage lands, then on to the next one
 	# (a move that hits everyone visits each of them in turn), then back to his spot.
 	for t in targets:
@@ -1750,12 +1767,13 @@ func _enemy_turn(e: Dictionary) -> void:
 		_enemy_aim = {"atk": atk, "t": t, "dmg": dmg}
 		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
 		_face(node, -1)
-		if not move.is_empty() and node is AnimatedSprite2D:
+		if not move.is_empty() and node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(StringName(move[0])):
 			var spr := node as AnimatedSprite2D
 			spr.play(StringName(move[0]))
 			while spr.is_playing() and spr.frame < int(move[1]):
 				await get_tree().process_frame
 			await _hurt(t, dmg, e)
+			await _rider(atk, t)
 			if spr.is_playing():
 				await spr.animation_finished
 			spr.play(&"idle")
@@ -1766,6 +1784,7 @@ func _enemy_turn(e: Dictionary) -> void:
 			await lunge.finished
 			await _wait(0.15)
 			await _hurt(t, dmg, e)
+			await _rider(atk, t)
 	e["weak"] = false
 	_enemy_aim = {}
 	await _walk(node, Vector2(e["x"], e["y"]), int(e["y"]) - 300)
@@ -1773,6 +1792,270 @@ func _enemy_turn(e: Dictionary) -> void:
 	for p in pointers:
 		(p as AnimatedSprite2D).play(&"idle")
 	_refresh()
+
+
+## An enemy's move for this turn: any move that's ready, at random. A move with a "cooldown" can't be
+## used again for that many of its turns after it's used (the mother goblin's big moves), so the plain
+## one (SWIPE) fills the turns between.
+func _pick_attack(e: Dictionary) -> Dictionary:
+	if not e.has("cool"):
+		e["cool"] = {}
+	var cool: Dictionary = e["cool"]
+	for k in cool.keys():
+		cool[k] = int(cool[k]) - 1
+		if int(cool[k]) <= 0:
+			cool.erase(k)
+	var ready: Array = (e["attacks"] as Array).filter(func(a: Dictionary) -> bool: return not cool.has(a["name"]))
+	if ready.is_empty():
+		ready = e["attacks"]
+	var atk: Dictionary = ready[randi() % ready.size()]
+	if int(atk.get("cooldown", 0)) > 0:
+		cool[atk["name"]] = int(atk["cooldown"]) + 1   # counts down at the start of each of its turns
+	return atk
+
+
+## The mother goblin, beaten ("explode" in the battle): she swells and shakes, blows up in a flash,
+## and where she stood there's a pile of treasure (the loot). Sanjeev, Ben and Joseph react.
+func _explode_into_treasure() -> void:
+	var e: Dictionary = enemies[0]
+	var node: Node2D = e["node"]
+	await _wait(0.6)
+	await level.say_lines([["sanjeev", "What’s happening to her..."]])
+	_say("")
+	# swelling, shaking, flashing
+	var base := node.scale
+	var x0 := node.position.x
+	var tw := create_tween()
+	for i in 10:
+		var k := 1.0 + 0.03 * (i + 1)
+		tw.tween_property(node, "scale", Vector2(base.x * k * 1.06, base.y * k), 0.09)
+		tw.parallel().tween_property(node, "position:x", x0 + (6.0 if i % 2 == 0 else -6.0), 0.09)
+		tw.parallel().tween_property(node, "modulate", Color(1.6, 1.6, 1.2) if i % 2 == 0 else Color.WHITE, 0.09)
+	await tw.finished
+	# the blast
+	_hit_sfx.pitch_scale = 0.55
+	_hit_sfx.play()
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 0.9, 1)
+	flash.size = Vector2(4000, 4000)
+	flash.position = Vector2(-1000, -1000)
+	flash.z_index = 900
+	_stage.add_child(flash)
+	node.visible = false
+	var feet := node.position
+	var mid := feet + Vector2(0, -float(e["y"] - e["top"]) * 0.5)
+	var fade := create_tween()
+	fade.tween_property(flash, "modulate:a", 0.0, 0.5)
+	fade.tween_callback(flash.queue_free)
+	# she bursts: chunks of her own body (cut from her sprite), blood and gobs of flesh spray out,
+	# blood splashes across the floor, and the treasure she was full of rains down into a pile
+	var spr := node as AnimatedSprite2D
+	var tex: Texture2D = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame) if spr != null else null
+	var sc: Vector2 = node.scale
+	var flying: Array = []
+	var fly := create_tween().set_parallel()
+	if tex != null:
+		var img := tex.get_image()
+		var used := img.get_used_rect()
+		for i in 14:
+			var w := randi_range(10, 22)
+			var h := randi_range(10, 22)
+			var rx := used.position.x + randi_range(0, maxi(0, used.size.x - w))
+			var ry := used.position.y + randi_range(0, maxi(0, used.size.y - h))
+			var piece := img.get_region(Rect2i(rx, ry, w, h))
+			piece.convert(Image.FORMAT_RGBA8)
+			# torn, not square: only a ragged blob of it, its edge darkened with blood
+			var cx := w / 2.0
+			var cy := h / 2.0
+			for py in h:
+				for px in w:
+					var dd := Vector2((px - cx) / (w * 0.5), (py - cy) / (h * 0.5)).length() + randf_range(-0.18, 0.18)
+					if dd > 0.95:
+						piece.set_pixel(px, py, Color(0, 0, 0, 0))
+					elif dd > 0.7 and piece.get_pixel(px, py).a > 0.0:
+						piece.set_pixel(px, py, piece.get_pixel(px, py).lerp(Color(0.45, 0.02, 0.03), 0.7))
+			if piece.get_used_rect().size.x < 4:
+				continue
+			var chunk := Sprite2D.new()
+			chunk.texture = ImageTexture.create_from_image(piece)
+			chunk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			chunk.scale = Vector2(absf(sc.x), sc.y)
+			chunk.modulate = Color(1.0, 0.85, 0.82)   # bloodied
+			chunk.position = mid + Vector2(randf_range(-30, 30), randf_range(-40, 40))
+			chunk.z_index = int(node.z_index) + 2
+			_stage.add_child(chunk)
+			flying.append(chunk)
+			var land := Vector2(feet.x + randf_range(-330, 330), feet.y - randf_range(10, 60))
+			var peak := Vector2(lerpf(chunk.position.x, land.x, 0.5), mid.y - randf_range(80, 220))
+			var t_air := randf_range(0.6, 0.9)
+			var from := chunk.position
+			fly.tween_method(func(k: float) -> void:
+				chunk.position = from.lerp(peak, k).lerp(peak.lerp(land, k), k), 0.0, 1.0, t_air)
+			fly.tween_property(chunk, "rotation", randf_range(-9.0, 9.0), t_air)
+	var blood_cols := [Color(0.55, 0.02, 0.03), Color(0.42, 0.0, 0.02), Color(0.7, 0.06, 0.05), Color(0.3, 0.05, 0.03), Color(0.36, 0.5, 0.16)]
+	for i in 90:
+		var r := ColorRect.new()
+		var sz := randf_range(4.0, 12.0)
+		r.size = Vector2(sz, sz * randf_range(0.5, 1.0))
+		r.color = blood_cols[randi() % blood_cols.size()]
+		r.position = mid
+		r.z_index = int(node.z_index) + 2
+		_stage.add_child(r)
+		flying.append(r)
+		var out := mid + Vector2(randf_range(-340, 340), randf_range(-280, 20))
+		var land := Vector2(out.x + randf_range(-40, 40), feet.y - randf_range(0, 60))
+		fly.tween_property(r, "position", out, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		fly.tween_property(r, "position", land, 0.45).set_delay(0.3 + randf_range(0.0, 0.2)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		fly.tween_property(r, "size", Vector2(r.size.x * 2.2, r.size.y * 0.6), 0.1).set_delay(0.85)   # splats
+	# a red mist where she stood
+	for i in 60:
+		var m := ColorRect.new()
+		m.size = Vector2(6, 6)
+		m.color = Color(0.5, 0.02, 0.03, 0.55)
+		m.position = mid + Vector2(randf_range(-20, 20), randf_range(-20, 20))
+		m.z_index = int(node.z_index) + 3
+		_stage.add_child(m)
+		var mt := create_tween().set_parallel()
+		mt.tween_property(m, "position", m.position + Vector2(randf_range(-160, 160), randf_range(-160, 60)), 0.9)
+		mt.tween_property(m, "scale", Vector2.ONE * randf_range(0.5, 1.4), 0.9)
+		mt.tween_property(m, "modulate:a", 0.0, 0.9)
+		mt.chain().tween_callback(m.queue_free)
+	# pools of blood on the floor
+	for i in 7:
+		var pool := Polygon2D.new()
+		var pts := PackedVector2Array()
+		var rad := randf_range(26.0, 70.0)
+		for k in 14:
+			var ang := TAU * k / 14.0
+			pts.append(Vector2(cos(ang) * rad * randf_range(0.75, 1.2), sin(ang) * rad * 0.28 * randf_range(0.75, 1.2)))
+		pool.polygon = pts
+		pool.color = Color(0.38, 0.0, 0.02, 0.0)
+		pool.position = Vector2(feet.x + randf_range(-220, 220), feet.y - randf_range(10, 50))
+		pool.z_index = int(node.z_index) - 1
+		_stage.add_child(pool)
+		flying.append(pool)
+		create_tween().tween_property(pool, "color:a", 0.85, 0.6).set_delay(0.6 + randf_range(0.0, 0.3))
+	# the treasure: gold and silver coins, a few potion bottles, rain down into a heap
+	for i in 80:
+		var c := ColorRect.new()
+		var sz := randf_range(6.0, 11.0)
+		c.size = Vector2(sz, sz * 0.7)
+		var roll := randf()
+		c.color = Color(1.0, 0.8, 0.22) if roll < 0.5 else (Color(0.82, 0.84, 0.9) if roll < 0.85 else (Color(0.85, 0.15, 0.2) if roll < 0.93 else Color(0.3, 0.45, 0.95)))
+		c.position = mid
+		c.z_index = int(node.z_index) + 1
+		_stage.add_child(c)
+		flying.append(c)
+		var dx := randf_range(-1.0, 1.0)
+		var land := Vector2(feet.x + dx * 110.0, feet.y - 40.0 - (1.0 - absf(dx)) * randf_range(0.0, 70.0))
+		var out := mid + Vector2(randf_range(-200, 200), randf_range(-240, -60))
+		fly.tween_property(c, "position", out, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		fly.tween_property(c, "position", land, 0.55).set_delay(0.4 + randf_range(0.0, 0.35)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var quake := create_tween()
+	var base_pos := _stage.position
+	for q in 8:
+		quake.tween_property(_stage, "position", base_pos + Vector2(randf_range(-10, 10), randf_range(-8, 8)), 0.05)
+	quake.tween_property(_stage, "position", base_pos, 0.05)
+	await fly.finished
+	await _wait(0.5)
+	await level.say_lines([["ben", "..."], ["joseph", "WE’RE RICH!"]])
+	_say("")
+
+
+## The mother goblin's ACID PUKE ("birth": stabs): from where she stands she pukes a baby goblin onto
+## them; it clings on and stabs (1 each, "birth" times), jumps off and runs off the stage, and they're
+## left with the move's rider (SICK). Her "puke" animation if she has one (its hit frame in "moves").
+func _birth(e: Dictionary, atk: Dictionary, t: Dictionary, move: Array) -> void:
+	var node: Node2D = e["node"]
+	_face(node, -1)
+	var spr := node as AnimatedSprite2D
+	if spr != null and not move.is_empty() and spr.sprite_frames.has_animation(StringName(move[0])):
+		spr.play(StringName(move[0]))
+		while spr.is_playing() and spr.frame < int(move[1]):
+			await get_tree().process_frame
+	var mouth := node.position + Vector2(-0.18, -0.92) * float(ENEMY_ART.get(e["id"], {}).get("height", 44.0)) * node.scale.y
+	var chest := Vector2(t["x"] + 26.0 * t["s"], t["y"] - 150.0 * t["s"])
+	# the puke: a spray of green gobs in an arc, the baby riding in the middle of it
+	var arc := func(p: Node2D, from: Vector2, to: Vector2, time: float, delay: float) -> Tween:
+		var tw := create_tween()
+		tw.tween_interval(delay)
+		tw.tween_method(func(k: float) -> void:
+			p.position = from.lerp(to, k) + Vector2(0, -70.0 * 4.0 * k * (1.0 - k)), 0.0, 1.0, time)
+		return tw
+	for i in 9:
+		var gob := ColorRect.new()
+		var sz := randf_range(7.0, 14.0)
+		gob.size = Vector2(sz, sz)
+		gob.pivot_offset = gob.size / 2.0
+		gob.color = Color(0.55, 0.85, 0.2).lerp(Color(0.85, 0.95, 0.35), randf())
+		var holder := Node2D.new()
+		holder.z_index = 520
+		holder.add_child(gob)
+		_stage.add_child(holder)
+		var to := chest + Vector2(randf_range(-30, 30), randf_range(-25, 40))
+		var tw: Tween = arc.call(holder, mouth, to, 0.45, i * 0.025)
+		tw.tween_property(gob, "modulate:a", 0.0, 0.35)
+		tw.tween_callback(holder.queue_free)
+	var baby := _enemy_sprite(ENEMY_ART["goblin"])
+	baby.scale = Vector2.ONE * 2.75 * float(t["s"]) * 0.85
+	baby.z_index = int(t["node"].z_index) + 2
+	_stage.add_child(baby)
+	_face(baby, -1)
+	baby.play(&"idle")
+	await (arc.call(baby, mouth, chest, 0.45, 0.04) as Tween).finished
+	if spr != null:
+		spr.play(&"idle")
+	_say("A baby goblin clings to %s!" % t["name"])
+	for i in int(atk["birth"]):
+		if t["down"]:
+			break
+		baby.play(&"stab")
+		while baby.is_playing() and baby.frame < 2:
+			await get_tree().process_frame
+		await _hurt(t, int(atk.get("power", 1)), e)
+	# jumps off, and away off the stage
+	var floor_y: float = t["y"] + 6.0
+	var hop := create_tween()
+	hop.tween_property(baby, "position", Vector2(baby.position.x + 40.0, floor_y - 60.0), 0.14).set_ease(Tween.EASE_OUT)
+	hop.tween_property(baby, "position", Vector2(baby.position.x + 70.0, floor_y), 0.16).set_ease(Tween.EASE_IN)
+	await hop.finished
+	baby.play(&"walk")
+	baby.speed_scale = 1.6
+	var run := create_tween()
+	run.tween_property(baby, "position:x", -120.0, (baby.position.x + 120.0) / 700.0)
+	run.tween_callback(baby.queue_free)
+	await _rider(atk, t)
+	_event_check("birth", t, e, 1)
+
+
+## What an enemy move leaves behind on whoever it hit (and didn't knock out):
+## "stun": true   Stunned, they lose their next turn (the mother goblin's BELLY FLOP)
+## "sick": n      SICK for n turns: 1 HP lost at the end of each of their turns; Nausea Tablets cure it
+##                (her ACID PUKE)
+func _rider(atk: Dictionary, t: Dictionary) -> void:
+	if t["down"]:
+		return
+	if atk.get("stun", false) and t["side"] == "party":
+		t["stun"] = true
+		# flattened: down on the floor, then back up with the wake-up animation
+		var pm := t["node"] as PartyMember
+		if pm != null:
+			pm.knock_down()
+			await _wait(0.8)
+			await pm.get_up()
+		_float_number(t, "STUNNED", Color(1, 0.85, 0.3))
+		_say("%s is Stunned!" % t["name"])
+		_refresh()
+		await _wait(0.6)
+	if atk.has("sick"):
+		for old_e: Dictionary in _effects(t).duplicate():
+			if old_e["kind"] == "sick":
+				_remove_effect(t, old_e)   # a fresh dose starts the count again
+		_add_effect(t, "sick", "sick", int(atk["sick"]))
+		_float_number(t, "SICK", Color(0.6, 0.95, 0.3))
+		_say("%s is SICK!" % t["name"])
+		_refresh()
+		await _wait(0.6)
 
 
 func _hold_point(spr: AnimatedSprite2D) -> void:
@@ -1987,7 +2270,7 @@ func _event_check(kind: String, t: Dictionary, source: Dictionary, dmg: int) -> 
 		return
 	var party_one: Dictionary
 	var foe: Dictionary
-	if kind == "first_hit":
+	if kind in ["first_hit", "birth"]:   # birth: the mother goblin's ACID PUKE just happened to them
 		if t["side"] != "party" or dmg <= 0 or not (ev.get("by", []) as Array).has(source.get("id", "")):
 			return
 		party_one = t
@@ -2010,6 +2293,14 @@ func _event_check(kind: String, t: Dictionary, source: Dictionary, dmg: int) -> 
 			line = (l as Array).duplicate()
 		if line[0] in ["{victim}", "{killer}"]:
 			line[0] = party_one["id"]
+		elif line[0] == "{helper}":
+			# someone else in the fight answers them: Sanjeev, or Joseph if it's Sanjeev, then Ben
+			for id in ["sanjeev", "joseph", "ben"]:
+				if id != party_one["id"] and party.any(func(p: Dictionary) -> bool: return p["id"] == id):
+					line[0] = id
+					break
+			if line[0] == "{helper}":
+				continue   # nobody else is here
 		# {Other}: someone else in the fight, talked to by them (the leader, unless it's the leader)
 		var other := ""
 		for p in party:
@@ -2676,10 +2967,18 @@ func _slide(node: CanvasItem, to: Vector2, animate: bool) -> void:
 ## End of a fighter's turn: their effects count down; at 0 they're gone.
 func _tick_effects(c: Dictionary) -> void:
 	for e: Dictionary in _effects(c).duplicate():
+		if e["kind"] == "sick" and not c["down"]:
+			_say("%s feels SICK..." % c["name"])
+			await _hurt(c, 1, {})
+			if c["down"]:
+				return   # knocked out: _hurt cleared the effects
 		e["turns"] = int(e["turns"]) - 1
 		if int(e["turns"]) <= 0:
 			_remove_effect(c, e)
-			_say("%s's %s wears off." % [c["name"], "rizz" if e["kind"] == "rizz" else "blessing"])
+			if e["kind"] == "sick":
+				_say("%s isn't SICK anymore." % c["name"])
+			else:
+				_say("%s's %s wears off." % [c["name"], "rizz" if e["kind"] == "rizz" else "blessing"])
 			await _wait(0.4)
 		else:
 			(e["num"] as Label).text = str(e["turns"])
