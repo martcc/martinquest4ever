@@ -4189,8 +4189,10 @@ func _victory() -> void:
 	# MANA carries over to the next fight (only a long rest or a potion refills it).
 	for p in party:
 		RPG.set_mana(p["id"], int(p["mana"]))
-		RPG.set_hp(p["id"], int(p["hp"]))   # HP carries over too (a knocked-out member comes to with 1)
-		# STAMINA carries over, but catching your breath after the fight gives back half of what's missing
+		# HP and STAMINA carry over, but catching your breath after the fight gives back half of
+		# what's missing (rounded up), so 0 / 6 comes back as 3 / 6
+		var hp_missing := int(p["max"]) - maxi(0, int(p["hp"]))
+		RPG.set_hp(p["id"], maxi(0, int(p["hp"])) + (hp_missing + 1) / 2)
 		var sta_missing := int(p["sta_max"]) - int(p["stamina"])
 		RPG.set_stamina(p["id"], int(p["stamina"]) + (sta_missing + 1) / 2)
 	_say("VICTORY!" if NIGHT else "VICTORY!   +%d XP" % xp)
