@@ -700,7 +700,8 @@ func _setup() -> void:
 	var list: Array = data["enemies"]
 	for i in list.size():
 		var e: Dictionary = RPG.stats["enemies"][list[i]]
-		var spot: Array = ENEMY_SPOTS[i]
+		# a battle's "spots" puts its enemies in other spots than front-first (Dr. Monkey stands in the middle)
+		var spot: Array = ENEMY_SPOTS[int(data["spots"][i])] if data.has("spots") else ENEMY_SPOTS[i]
 		var shadow := _shadow(spot, 1.0 / 3.0)
 		var t: Node2D
 		var height: float

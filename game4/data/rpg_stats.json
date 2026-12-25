@@ -788,25 +788,66 @@
 			"court": false,
 			"events": {
 				"birth": {
-					"by": ["mother_goblin"],
+					"by": [
+						"mother_goblin"
+					],
 					"lines": [
-						["{victim}", "WHAT."],
-						["{victim}", "THE FUCK."],
-						["{victim}", "JUST."],
-						["{victim}", "HAPPENED."],
-						["{helper}", "I think she just gave birth on you..."],
-						["{victim}", "I think I'm gonna be sick..."],
-						["{helper}", "We have [b]Nausea Tablets[/b]. Maybe those will help."]
+						[
+							"{victim}",
+							"WHAT."
+						],
+						[
+							"{victim}",
+							"THE FUCK."
+						],
+						[
+							"{victim}",
+							"JUST."
+						],
+						[
+							"{victim}",
+							"HAPPENED."
+						],
+						[
+							"{helper}",
+							"I think she just gave birth on you..."
+						],
+						[
+							"{victim}",
+							"I think I'm gonna be sick..."
+						],
+						[
+							"{helper}",
+							"We have [b]Nausea Tablets[/b]. Maybe those will help."
+						]
 					]
 				}
 			},
 			"loot": [
-				["Silver", 25],
-				["Small Health Potion", 5],
-				["Medium Health Potion", 2],
-				["Arrow", 2],
-				["Large Health Potion", 1],
-				["Crown of the Mother Goblin", 1]
+				[
+					"Silver",
+					25
+				],
+				[
+					"Small Health Potion",
+					5
+				],
+				[
+					"Medium Health Potion",
+					2
+				],
+				[
+					"Arrow",
+					2
+				],
+				[
+					"Large Health Potion",
+					1
+				],
+				[
+					"Crown of the Mother Goblin",
+					1
+				]
 			],
 			"explode": true,
 			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
@@ -817,14 +858,17 @@
 			],
 			"bg": "res://assets/gssm/bg_monkey_jungle.png",
 			"bg_x": 1800,
-			"_about": "PLACEHOLDER boss fight in the jungle by the banana pile. Nothing starts it yet: Martin decides how it begins.",
+			"_about": "Dr. Monkey's boss fight in the jungle. She stands in the middle enemy spot (\"spots\"). It starts when the party takes a third banana from the pile she's hiding in (scripts/gssm/monkey_ambush.gd).",
 			"floor": [
 				0.2,
 				0.32,
 				0.12
 			],
 			"boards": false,
-			"court": false
+			"court": false,
+			"spots": [
+				1
+			]
 		}
 	},
 	"leveling": {
