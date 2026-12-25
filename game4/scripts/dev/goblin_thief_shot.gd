@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev only: the dirt tunnel's goblin thief, filmed. Without --robbed it's the branch where the goblin
-## never got them at the nurse's cot (it's been looting the bodies, and the leader goes after it anyway).
+## never got them at the nurse's cot (the leader tries talking to it, it bolts, the leader goes after it).
 ##   godot --path game4 -s res://scripts/dev/goblin_thief_shot.gd -- --shots=DIR [--robbed]
 var out := "/tmp"
 
