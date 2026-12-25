@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev only: Sanjeev's GRAVITY WELL in Dr. Monkey's real fight. Cast 1: her ATTACK (3) ties his
+## Dev only: Sanjeev's GRAVITY WELL (as if bought and prepared) in Dr. Monkey's real fight. Cast 1: her ATTACK (3) ties his
 ## INTELLECT (3), so she's PINNED 1 turn; her turn is skipped, then it wears off. Cast 2 with her
 ## ATTACK set to 0: PINNED 2 turns.
 ##   godot --path game4 -s res://scripts/dev/gravity_well_shot.gd -- --shots=DIR
@@ -28,6 +28,10 @@ func _go() -> void:
 	var game := root.get_node("Game")
 	game.autopilot = true            # never touch the real save
 	game.load_save_file("res://data/test_saves/gssm_west_hall.cfg")
+	var rpg := root.get_node("RPG")
+	# bought from Dr. Godwin and prepared at a Long Rest
+	rpg.spells_learned = ["Gravity Well"]
+	rpg.spells_prepared = ["FIREBOLT", "CRACKLE", "GRAVITY WELL"]
 	game.change_scene(game.chapter_scene(), 0.1, -1.0)
 	await create_timer(2.5).timeout
 	var lvl := current_scene

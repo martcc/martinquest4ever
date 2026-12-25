@@ -132,13 +132,22 @@ func _paint() -> void:
 			if info.get("arrow", false):
 				tag = "AMMO: BEN'S LONGBOW"
 				tc = Color(1, 0.8, 0.5)
+			elif info.has("spell"):
+				tag = "SPELL: SANJEEV"
+				tc = Color(0.8, 0.6, 1.0)
 	UI.text(ci, T, x, y + 4, tag, T["small_fs"], tc)
 	UI.scroll_text(ci, T, Rect2(x, y + 30, d.size.x - 44, d.end.y - y - 80),
 		Array(UI.lines(T, String(info.get("desc", "")), d.size.x - 44)), 0, T["text"], 24.0,
 		(Time.get_ticks_msec() - _desc_t0) / 1000.0)
-	var have := int(RPG.items.get(item, 0))
-	UI.text(ci, T, x, d.end.y - 44, "YOU HAVE", T["small_fs"], T["dim"])
-	UI.text(ci, T, x, d.end.y - 46, "x%d" % have, 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, d.size.x - 44)
+	if info.has("spell"):
+		# a spell isn't carried: say whether Sanjeev knows it yet
+		var knows := RPG.spells_learned.has(item)
+		UI.text(ci, T, x, d.end.y - 44, "SANJEEV", T["small_fs"], T["dim"])
+		UI.text(ci, T, x, d.end.y - 46, "KNOWS IT" if knows else "NEW", 0, T["good"] if knows else T["text"], HORIZONTAL_ALIGNMENT_RIGHT, d.size.x - 44)
+	else:
+		var have := int(RPG.items.get(item, 0))
+		UI.text(ci, T, x, d.end.y - 44, "YOU HAVE", T["small_fs"], T["dim"])
+		UI.text(ci, T, x, d.end.y - 46, "x%d" % have, 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, d.size.x - 44)
 
 	_paint_right(ci, lst, cur)
 

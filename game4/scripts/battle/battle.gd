@@ -2161,7 +2161,7 @@ func _enemy_turn(e: Dictionary) -> void:
 			continue
 		var dmg := _damage(int(atk.get("power", 0)), int(e["atk"]), t, false, 0, e)
 		if e["weak"]:
-			dmg = maxi(0, dmg - 1)
+			dmg = _rattled(dmg)
 		if t["guard"]:
 			dmg = int(ceil(dmg * _guard_mult(t)))
 		_enemy_aim = {"atk": atk, "t": t, "dmg": dmg}
@@ -2414,6 +2414,11 @@ func _victim_score(e: Dictionary, atk: Dictionary, t: Dictionary) -> float:
 	return score
 
 
+## CRACKLE's rattle on an attack: 25% less damage (rounded), and always at least 1 less.
+func _rattled(dmg: int) -> int:
+	return maxi(0, dmg - maxi(1, int(round(dmg * 0.25))))
+
+
 ## The damage one hit of this enemy move does to t, worked out the way the hit itself will be
 ## (_enemy_turn): DEFENSE and -DEFENSE, the enemy's weakness, GUARD.
 func _enemy_hit(e: Dictionary, atk: Dictionary, t: Dictionary) -> int:
@@ -2421,7 +2426,7 @@ func _enemy_hit(e: Dictionary, atk: Dictionary, t: Dictionary) -> int:
 		return 0
 	var dmg := _damage(int(atk["power"]), int(e["atk"]), t, false, 0, e)
 	if e["weak"]:
-		dmg = maxi(0, dmg - 1)
+		dmg = _rattled(dmg)
 	if t["guard"]:
 		dmg = int(ceil(dmg * _guard_mult(t)))
 	return dmg
@@ -3614,7 +3619,7 @@ func _slide(node: CanvasItem, to: Vector2, animate: bool) -> void:
 	create_tween().tween_property(node, "position", to, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
-## Stunned (loses their next turn) and attack down (CRACKLE's rattle: their next attack does 1 less)
+## Stunned (loses their next turn) and attack down (CRACKLE's rattle: their next attack does 25% less, at least 1 less)
 ## are flags on the fighter, not counted effects; they get an icon by the turn badge while they're on.
 func _sync_flag_icons(c: Dictionary) -> void:
 	if not c.has("badge"):

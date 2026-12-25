@@ -115,18 +115,8 @@
 					"power": 2,
 					"all": true,
 					"weaken": true,
-					"desc": "Lightning from his hand hits every enemy and rattles them: their next attack does 1 less. 2 BASE POWER.",
+					"desc": "Lightning from his hand hits every enemy and rattles them: their next attack does 25% less damage (always at least 1 less). 2 BASE POWER.",
 					"mana": 2,
-					"kind": "magic"
-				},
-				{
-					"id": "gravity_well",
-					"name": "GRAVITY WELL",
-					"anim": "gravity_well",
-					"power": 3,
-					"pin": true,
-					"desc": "A gravity ring slams one enemy into the floor and PINS them: they lose their next turn. They lose a 2nd turn too if his INTELLECT beats the higher of their ATTACK or INTELLECT. 3 BASE POWER.",
-					"mana": 3,
 					"kind": "magic"
 				},
 				{
@@ -215,6 +205,21 @@
 			"battle": "damage",
 			"power": 4,
 			"desc": "A robotics battery. Throw it at an enemy: 4 damage, ignores DEFENSE."
+		},
+		"Gravity Well": {
+			"icon": "gravity_well",
+			"desc": "A spell scroll from Dr. Godwin. Sanjeev learns GRAVITY WELL: a gravity ring slams one enemy into the floor (3 BASE POWER, 3 MANA) and PINS them, so they lose their next turn, and a 2nd one if his INTELLECT beats the higher of their ATTACK or INTELLECT. He can only prepare it after a Long Rest.",
+			"spell": {
+				"id": "gravity_well",
+				"name": "GRAVITY WELL",
+				"icon": "gravity_well",
+				"anim": "gravity_well",
+				"power": 3,
+				"pin": true,
+				"desc": "A gravity ring slams one enemy into the floor and PINS them: they lose their next turn. They lose a 2nd turn too if his INTELLECT beats the higher of their ATTACK or INTELLECT. 3 BASE POWER.",
+				"mana": 3,
+				"kind": "magic"
+			}
 		},
 		"Greyson's Note": {
 			"icon": "note",

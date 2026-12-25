@@ -310,20 +310,20 @@ func known_spells(id: String) -> Array:
 	return out
 
 
-## The spells they'll have in a fight: the prepared ones (or the first spell_slots known).
+## The spells they'll have in a fight: the ones prepared at the last Long Rest. Before he has ever
+## prepared, his own starting spells. A spell bought from Dr. Godwin is only known until then: it
+## can't be cast until a Long Rest (spell_prep.gd) prepares it.
 func prepared_spells(id: String) -> Array:
 	var known := known_spells(id)
-	if id != "sanjeev" or spells_prepared.is_empty():
-		return known.slice(0, spell_slots()) if id == "sanjeev" else known
-	var out := known.filter(func(m: Dictionary) -> bool: return spells_prepared.has(String(m["name"])))
-	# Free slots take the other known spells in order (so a spell he got after preparing, like
-	# GRAVITY WELL on an older save, shows up without a trip to the spell list).
-	for m: Dictionary in known:
-		if out.size() >= spell_slots():
-			break
-		if not out.has(m):
-			out.append(m)
-	return out
+	if id != "sanjeev":
+		return known
+	if spells_prepared.is_empty():
+		var own: Array = []
+		for m: Dictionary in member(id)["moves"]:
+			if m.get("kind", "physical") == "magic":
+				own.append(m)
+		return own.slice(0, spell_slots())
+	return known.filter(func(m: Dictionary) -> bool: return spells_prepared.has(String(m["name"])))
 
 
 ## A member's moves as fights and the menu see them: the physical ones and the prepared spells.
