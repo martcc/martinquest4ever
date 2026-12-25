@@ -310,11 +310,11 @@
 		},
 		"Staff Key": {
 			"icon": "key",
-			"desc": "A staff key. It should open the locked box in Greyson's office. [PLACEHOLDER: from Dr. Monkey.]"
+			"desc": "A staff key from Dr. Monkey. It should open the locked box in Greyson's office."
 		},
 		"RA Keycard": {
 			"icon": "key",
-			"desc": "An RA's keycard. It opens the doors to the boys' dorm. [PLACEHOLDER: Martin to write.]"
+			"desc": "An RA's keycard from Greyson's locked box. It unlocks the door to the boys' dorm."
 		},
 		"Torch": {
 			"icon": "torch",
