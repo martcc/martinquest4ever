@@ -243,7 +243,7 @@ func _gauge(x: float, y: float, w: float, tag: String, v: float, m: float, pair:
 
 
 ## HP, STAMINA and MANA as they are now (a rest or an item brings them back; after a won fight HP
-## and STAMINA get back half of what's missing).
+## gets back a third of what's missing and STAMINA half).
 func _pools(x: float, y: float, w: float, id: String, lh := 22.0) -> void:
 	_gauge(x, y, w, "HP", RPG.hp_now(id), RPG.pool_of(id, "hp"), T["hp"], RPG.locked(id, "hp"))
 	_gauge(x, y + lh, w, "STA", RPG.sta_now(id), RPG.pool_of(id, "stamina"), T["sta"], RPG.locked(id, "stamina"))

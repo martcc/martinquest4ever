@@ -1592,6 +1592,12 @@
 				]
 			},
 			{
+				"line": [
+					"COACH O'CONNOR",
+					"Your HP comes back a little after a fight too, about a third of what you lost. To get fully patched up, you'll need a potion or a long rest."
+				]
+			},
+			{
 				"menu": "turn",
 				"auto": "ACTIONS"
 			},
