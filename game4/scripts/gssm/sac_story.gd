@@ -207,7 +207,13 @@ const LINES := {
 		["ben", "It’s over Greyson, you can all rest now."],
 	],
 	"greyson_lockbox": [["player", "It's locked. I need a staff key to open it."]],
-	"greyson_lockbox_open": [["player", "The staff key fits... There's an [b]RA Keycard[/b] inside! That gets us into the boys' dorm!"]],
+	# The Staff Key from Dr. Monkey opens it (the key is used up); the RA Keycard is inside.
+	"greyson_lockbox_open": [
+		["player", "This is an [b]RA Keycard[/b]!"],
+		["player", "We can use this to unlock the door to the boys' dorm, and get up to my room!"],
+		["joseph", "We're one step closer to restoring Mabel and Kevius' memory!"],
+		["joseph", "Let's find those spells!"],
+	],
 	"greyson_lockbox_empty": [["player", "It's empty now."]],
 	"greyson_note_first": [["player", "There's a note on the desk... it's Greyson's handwriting."]],
 	"greyson_body_again": [["player", "This is fucked up."]],
@@ -411,8 +417,12 @@ func run(scene: String, thing: Dictionary) -> void:
 				await level.say_lines(LINES["greyson_lockbox_empty"])
 			elif int(RPG.items.get("Staff Key", 0)) > 0:
 				RPG.set_flag("side_office/lockbox_open")
-				await level.say_lines(LINES["greyson_lockbox_open"])
+				RPG.use_item("Staff Key")
 				RPG.add_item("RA Keycard", 1)
+				level._refresh_bag()
+				await level.say_lines(LINES["greyson_lockbox_open"])
+				var got: Array[String] = ["1x RA Keycard"]
+				level._show_loot(got)
 			else:
 				await level.say_lines(LINES["greyson_lockbox"])
 		"security_safe":
@@ -2932,7 +2942,7 @@ func _bunn_bed(t: Dictionary) -> void:
 		await level.say_lines([
 			["sanjeev", "..."],
 			["sanjeev", "To bed?"],
-			["bunn", "Monkeys sleep on the bed."],
+			["bunn", "Monkeys sleep in the cage."],
 			["sanjeev", "..."],
 			["sanjeev", "You’re not serious...?"],
 		])

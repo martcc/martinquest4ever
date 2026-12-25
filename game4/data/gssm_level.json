@@ -330,7 +330,20 @@
 				{"tex": "res://assets/gssm/jungle_chicken.png", "x": 313, "y": 127, "unless": ["monkey_jungle/chicken_2", "monkey_jungle/dr_monkey"]},
 				{"tex": "res://assets/gssm/jungle_chicken.png", "x": 332, "y": 127, "unless": ["monkey_jungle/chicken_3", "monkey_jungle/dr_monkey"]},
 				{"tex": "res://assets/gssm/jungle_hennessy_broken.png", "x": 177, "y": 102, "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/hennessy_out"},
-				{"tex": "res://assets/gssm/jungle_bucket_broken.png", "x": 306, "y": 122, "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/chicken_out"}
+				{"tex": "res://assets/gssm/jungle_bucket_broken.png", "x": 306, "y": 122, "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/chicken_out"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 58, "y": 123, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 96, "y": 96, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_0.png", "x": 232, "y": 76, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 260, "y": 124, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 352, "y": 88, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 404, "y": 128, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 140, "y": 114, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 520, "y": 126, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_0.png", "x": 18, "y": 78, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 210, "y": 102, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 282, "y": 112, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 440, "y": 99, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_crushed.png", "x": 398, "y": 86, "if": "monkey_jungle/dr_monkey", "_note": "Dr. Monkey under the ceiling she brought down in DIVERSITY DAY; rubble everywhere (tools/build_dr_monkey_rocks.py)"}
 			],
 			"_about": "Dr. Monkey's floor, up the teacher hallway's stairs (tools/build_monkey_jungle.py), from Martin's D&D map (assets/gssm/source/monkey_refs/monkey_dungeon_map.png) turned on its side: jungle walled in by brambles. Left to right: the top of the stairs (back down), the rock, a tree, the liquor crate, a tree, the KFC sign and buckets in a bush, a tree, the banana pile, the river, the crashed Hellcat in the bushes at the far end (a Diffus render, pixelated). The lines are drafts for Martin to rewrite.",
 			"things": [
@@ -353,7 +366,7 @@
 					"take_lines": [[["sanjeev", "OH MY GOD THIS IS THE BEST DAY OF MY LIFE"]], [["sanjeev", "DON’T STOP, DON’T STOP, DON’T STOP!"], ["sanjeev", "I’M ALMOST THERE!"]]]},
 				{"id": "bananas_after", "kind": "inspect", "x": 1784, "label": "BANANAS", "if": "monkey_jungle/dr_monkey",
 					"lines": [["sanjeev", "I thought I had hit the jackpot..."]]},
-				{"id": "dr_monkey_down", "kind": "npc", "x": 1990, "actor": "dr_monkey", "face": -1, "anim": "down", "if": "monkey_jungle/dr_monkey", "_note": "Dr. Monkey after her fight, sat dazed with a banana peel on her head. Before it she hides in the banana pile (bananas)."},
+				{"id": "dr_monkey_crushed", "kind": "inspect", "x": 1880, "label": "DR. MONKEY", "if": "monkey_jungle/dr_monkey", "lines": [["ben", "Yep. Still under there."]], "_note": "Dr. Monkey after her fight, crushed under the rocks (decal jungle_crushed.png). Before it she hides in the banana pile (bananas)."},
 				{"id": "river", "kind": "inspect", "x": 2096, "label": "RIVER",
 					"lines": [["player", "There's a river running through the classroom."]]}
 			]

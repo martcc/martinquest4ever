@@ -8,6 +8,10 @@ extends RefCounted
 ##   5. everyone drops to 1 HP
 ##   6. the lines that finish her off (battles.dr_monkey "finale_lines", Martin's), then she goes down
 ##      and they get out of the chairs; the fight is won.
+##   then (Martin): the boys break down (finale_lines), GHOST COC materializes (ghost_lines), the whole
+##   place shakes, she freaks out and the ceiling comes down on her: rocks bury her, dead silence for
+##   5 seconds while blood seeps out from under the pile (Ghost COC there the whole time), and Ben's
+##   crushed_lines; then the victory screen.
 ## battle.gd starts it (_finale_pending, set in _hurt); this only runs the show on battle's stage.
 
 const CHAIR_TEX := "res://assets/enemies/dr_monkey_chair.png"
@@ -20,6 +24,14 @@ var e: Dictionary  # Dr. Monkey
 var _chairs: Array[Node2D] = []
 var _tied: Array[Node2D] = []
 var _case: Node2D
+var _ghost: AnimatedSprite2D
+var _pile: Node2D
+
+const ROCKS := ["res://assets/enemies/dr_monkey_rock_big.png", "res://assets/enemies/dr_monkey_rock_mid.png",
+	"res://assets/enemies/dr_monkey_rubble.png"]
+const HEAP := "res://assets/enemies/dr_monkey_rock_heap.png"
+const CRUSHED := "res://assets/enemies/dr_monkey_crushed.png"   # the heap with her legs out from under it
+const ROCK_SCALE := 2.75
 
 
 func play(battle: Node, boss: Dictionary) -> void:
@@ -40,7 +52,11 @@ func play(battle: Node, boss: Dictionary) -> void:
 	await _pull_down_screen()
 	await _presentation()
 	await _everyone_to_one()
-	await b.level.say_lines(b.data.get("finale_lines", []))
+	await b.level.say_lines(b.data.get("finale_lines", []))      # the boys can't take the lecture
+	await _ghost_coc()
+	await b.level.say_lines(b.data.get("ghost_lines", []))       # Ghost COC: "...That's... Retarded."
+	await _collapse()
+	await b.level.say_lines(b.data.get("crushed_lines", []))     # Ben: "Oh yeah. This shit is all retarded."
 	await _her_end()
 
 
@@ -293,39 +309,176 @@ func _everyone_to_one() -> void:
 	await b._wait(1.4)
 
 
-# ------------------------------------------------------------------ 6. the end of her
+# ------------------------------------------------------------------ 6. GHOST COC
+
+func _ghost_coc() -> void:
+	_ghost = b._enemy_sprite(load("res://scripts/battle/battle.gd").ENEMY_ART["ghost_coc"])
+	var spot := Vector2(540, 470)
+	_ghost.position = spot
+	_ghost.scale = Vector2.ONE * 2.6
+	_ghost.flip_h = true          # facing the boys
+	_ghost.z_index = int(spot.y) - 300
+	_ghost.modulate = Color(1, 1, 1, 0)
+	_ghost.play(&"idle")
+	b._stage.add_child(_ghost)
+	_sfx("res://assets/sfx/reveal.wav")
+	# shimmers in: flickers, then settles see-through, bobbing
+	var tw := b.create_tween()
+	for k in 5:
+		tw.tween_property(_ghost, "modulate:a", 0.7, 0.12)
+		tw.tween_property(_ghost, "modulate:a", 0.15, 0.1)
+	tw.tween_property(_ghost, "modulate:a", 0.85, 0.4)
+	await tw.finished
+	var bob := b.create_tween().set_loops()
+	bob.tween_property(_ghost, "position:y", spot.y - 8.0, 0.9).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(_ghost, "position:y", spot.y, 0.9).set_trans(Tween.TRANS_SINE)
+	_ghost.set_meta("bob", bob)
+	await b._wait(0.3)
+
+
+# ------------------------------------------------------------------ 7. the collapse
+
+func _collapse() -> void:
+	var node: Node2D = e["node"]
+	var spr := node as AnimatedSprite2D
+	var home := node.position
+	# the whole place shakes; she freaks out (flinching, looking every way)
+	_sfx("res://assets/sfx/rumble.wav")
+	b._shake_screen(3.2)
+	if spr != null:
+		spr.play(&"hurt")
+	for k in 16:
+		if spr != null:
+			spr.flip_h = k % 4 < 2
+		node.position = home + Vector2(randf_range(-10, 10), randf_range(-4, 2))
+		await b._wait(0.1)
+	node.position = home
+	b._say("The ceiling gives way!")
+	# the screen comes down first
+	var fall := b.create_tween()
+	fall.tween_property(_case, "position:y", 700.0, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	fall.parallel().tween_property(_case, "rotation", 0.5, 0.5)
+	# then the rocks, onto her: small ones, then the big ones, then the heap that buries her
+	var order := [2, 1, 2, 0, 1, 0]
+	for k in order.size():
+		await _drop_rock(load(ROCKS[order[k]]), home + Vector2(randf_range(-70, 70), randf_range(-6, 10)), k)
+	await _drop_heap(home)
+	if spr != null:
+		spr.visible = false
+	b._say("")
+	# dead silence: the music's gone, nothing moves but the blood seeping out from under the rocks
+	b._music_stop()
+	await _blood(home)
+
+
+func _drop_rock(tex: Texture2D, at: Vector2, k: int) -> void:
+	var r := Sprite2D.new()
+	r.texture = tex
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.offset = Vector2(0, -tex.get_height() / 2.0 + 1.0)
+	r.scale = Vector2.ONE * ROCK_SCALE
+	r.position = Vector2(at.x, -80.0)
+	r.rotation = randf_range(-0.6, 0.6)
+	r.z_index = int(at.y) - 300 + 2 + k
+	b._stage.add_child(r)
+	var tw := b.create_tween().set_parallel()
+	tw.tween_property(r, "position:y", at.y, 0.32).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(r, "rotation", randf_range(-0.15, 0.15), 0.32)
+	await tw.finished
+	b._heavy_sfx.play()
+	_quake(9.0)
+	_dust(at, 10)
+	(e["node"] as Node2D).modulate = Color(1.5, 0.6, 0.6)
+	b.create_tween().tween_property(e["node"], "modulate", Color(1.35, 0.75, 0.7), 0.15)
+	await b._wait(0.12)
+
+
+func _drop_heap(at: Vector2) -> void:
+	var tex: Texture2D = load(HEAP)
+	_pile = Sprite2D.new()
+	(_pile as Sprite2D).texture = tex
+	(_pile as Sprite2D).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	(_pile as Sprite2D).offset = Vector2(0, -tex.get_height() / 2.0 + 3.0)
+	_pile.scale = Vector2.ONE * ROCK_SCALE
+	_pile.position = Vector2(at.x, -200.0)
+	_pile.z_index = int(at.y) - 300 + 20
+	b._stage.add_child(_pile)
+	var tw := b.create_tween()
+	tw.tween_property(_pile, "position:y", at.y + 6.0, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	await tw.finished
+	b._heavy_sfx.play()
+	b._rumble()
+	b._shake_screen(0.8)
+	_dust(at, 30)
+	# under the dust: her legs, sticking out from under it
+	var crushed: Texture2D = load(CRUSHED)
+	(_pile as Sprite2D).texture = crushed
+	(_pile as Sprite2D).centered = false
+	(_pile as Sprite2D).offset = Vector2(-tex.get_width() / 2.0, -crushed.get_height() + 4.0)
+	await b._wait(0.9)
+
+
+func _dust(at: Vector2, n: int) -> void:
+	for k in n:
+		var d := ColorRect.new()
+		d.color = Color(0.6, 0.56, 0.48, 0.85)
+		var sz := randf_range(6.0, 14.0)
+		d.size = Vector2(sz, sz)
+		d.position = at + Vector2(randf_range(-90, 90), randf_range(-30, 0))
+		d.z_index = 600
+		b._stage.add_child(d)
+		var t := b.create_tween().set_parallel()
+		t.tween_property(d, "position", d.position + Vector2(randf_range(-60, 60), randf_range(-70, -20)), 0.9)
+		t.tween_property(d, "modulate:a", 0.0, 0.9)
+		t.chain().tween_callback(d.queue_free)
+
+
+## Five seconds of nothing: a dark pool slowly spreads out from under the pile.
+func _blood(at: Vector2) -> void:
+	var pool := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for k in 28:
+		var ang := TAU * k / 28.0
+		var rr := 1.0 + randf_range(-0.12, 0.12)
+		pts.append(Vector2(cos(ang) * 120.0 * rr, sin(ang) * 26.0 * rr))
+	pool.polygon = pts
+	pool.color = Color(0.42, 0.02, 0.03, 0.92)
+	pool.position = at + Vector2(60, 4)   # under the heap and her legs
+	pool.scale = Vector2(0.05, 0.05)
+	pool.z_index = _pile.z_index - 1
+	b._stage.add_child(pool)
+	var shine := Polygon2D.new()
+	var sp := PackedVector2Array()
+	for k in 12:
+		var ang := TAU * k / 12.0
+		sp.append(Vector2(cos(ang) * 30.0 - 40.0, sin(ang) * 4.0 + 6.0))
+	shine.polygon = sp
+	shine.color = Color(0.75, 0.15, 0.15, 0.5)
+	pool.add_child(shine)
+	var tw := b.create_tween()
+	tw.tween_property(pool, "scale", Vector2.ONE, 5.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	await b._wait(0.6)
+
+
+# ------------------------------------------------------------------ 8. the end of her
 
 func _her_end() -> void:
-	var spr := e["node"] as AnimatedSprite2D
-	b._hit_sfx.pitch_scale = 0.6
-	b._hit_sfx.play()
-	await b._shake(e["node"])
 	e["hp"] = 0
 	e["down"] = true
 	b._clear_effects(e)
-	if spr != null:
-		spr.play(&"down")
-	b._say("%s is finished." % e["name"])
 	b._refresh()
-	# the screen rolls back up, the straps come off, the chairs go
-	var cloth: ColorRect = _case.get_node("Cloth")
-	for ch in cloth.get_children():
-		ch.queue_free()
-	var up := b.create_tween().set_parallel()
-	up.tween_property(cloth, "size:y", 0.0, 0.35)
-	up.tween_property(_case.get_node("Rail"), "position:y", 12.0, 0.35)
-	(_case.get_node("Cord") as Line2D).visible = false
-	await up.finished
-	var gone := b.create_tween().set_parallel()
-	gone.tween_property(_case, "position:y", -60.0, 0.3)
+	# the straps come off, the chairs go; the rocks, the blood and Ghost COC stay
 	for t in _tied:
 		t.queue_free()
 	for c: Dictionary in b.party:
 		(c["node"] as PartyMember).sprite.visible = true
+	var gone := b.create_tween().set_parallel()
 	for ch in _chairs:
 		gone.tween_property(ch, "modulate:a", 0.0, 0.5)
 	await gone.finished
-	_case.queue_free()
 	for ch in _chairs:
 		ch.queue_free()
-	await b._wait(0.6)
+	if is_instance_valid(_case):
+		_case.queue_free()
+	await b._wait(0.4)
