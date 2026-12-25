@@ -11,7 +11,7 @@ signal _done(ok: bool)
 
 const FONT := preload("res://assets/fonts/PressStart2P-Regular.ttf")
 const BEEP := preload("res://assets/sfx/blip.wav")
-const WRONG := preload("res://assets/sfx/disc_error.wav")
+const WRONG := preload("res://assets/sfx/pin_wrong.wav")   # soft double beep (tools/sfx_recorded/build_pin_wrong.py)
 const RIGHT := preload("res://assets/sfx/door_open.wav")
 const KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "CLR", "0", "OK"]
 const LED_OFF := Color(0.25, 0.08, 0.07)
