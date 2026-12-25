@@ -1846,25 +1846,115 @@ func _explode_into_treasure() -> void:
 	var fade := create_tween()
 	fade.tween_property(flash, "modulate:a", 0.0, 0.5)
 	fade.tween_callback(flash.queue_free)
-	# gold, silver and green bits fly out and rain down into a pile where she stood
-	var bits: Array = []
+	# she bursts: chunks of her own body (cut from her sprite), blood and gobs of flesh spray out,
+	# blood splashes across the floor, and the treasure she was full of rains down into a pile
+	var spr := node as AnimatedSprite2D
+	var tex: Texture2D = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame) if spr != null else null
+	var sc: Vector2 = node.scale
+	var flying: Array = []
 	var fly := create_tween().set_parallel()
-	for i in 70:
+	if tex != null:
+		var img := tex.get_image()
+		var used := img.get_used_rect()
+		for i in 14:
+			var w := randi_range(10, 22)
+			var h := randi_range(10, 22)
+			var rx := used.position.x + randi_range(0, maxi(0, used.size.x - w))
+			var ry := used.position.y + randi_range(0, maxi(0, used.size.y - h))
+			var piece := img.get_region(Rect2i(rx, ry, w, h))
+			piece.convert(Image.FORMAT_RGBA8)
+			# torn, not square: only a ragged blob of it, its edge darkened with blood
+			var cx := w / 2.0
+			var cy := h / 2.0
+			for py in h:
+				for px in w:
+					var dd := Vector2((px - cx) / (w * 0.5), (py - cy) / (h * 0.5)).length() + randf_range(-0.18, 0.18)
+					if dd > 0.95:
+						piece.set_pixel(px, py, Color(0, 0, 0, 0))
+					elif dd > 0.7 and piece.get_pixel(px, py).a > 0.0:
+						piece.set_pixel(px, py, piece.get_pixel(px, py).lerp(Color(0.45, 0.02, 0.03), 0.7))
+			if piece.get_used_rect().size.x < 4:
+				continue
+			var chunk := Sprite2D.new()
+			chunk.texture = ImageTexture.create_from_image(piece)
+			chunk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			chunk.scale = Vector2(absf(sc.x), sc.y)
+			chunk.modulate = Color(1.0, 0.85, 0.82)   # bloodied
+			chunk.position = mid + Vector2(randf_range(-30, 30), randf_range(-40, 40))
+			chunk.z_index = int(node.z_index) + 2
+			_stage.add_child(chunk)
+			flying.append(chunk)
+			var land := Vector2(feet.x + randf_range(-330, 330), feet.y - randf_range(10, 60))
+			var peak := Vector2(lerpf(chunk.position.x, land.x, 0.5), mid.y - randf_range(80, 220))
+			var t_air := randf_range(0.6, 0.9)
+			var from := chunk.position
+			fly.tween_method(func(k: float) -> void:
+				chunk.position = from.lerp(peak, k).lerp(peak.lerp(land, k), k), 0.0, 1.0, t_air)
+			fly.tween_property(chunk, "rotation", randf_range(-9.0, 9.0), t_air)
+	var blood_cols := [Color(0.55, 0.02, 0.03), Color(0.42, 0.0, 0.02), Color(0.7, 0.06, 0.05), Color(0.3, 0.05, 0.03), Color(0.36, 0.5, 0.16)]
+	for i in 90:
 		var r := ColorRect.new()
-		var sz := randf_range(5.0, 11.0)
-		r.size = Vector2(sz, sz * randf_range(0.6, 1.0))
-		var roll := randf()
-		r.color = Color(1.0, 0.82, 0.25) if roll < 0.45 else (Color(0.85, 0.87, 0.92) if roll < 0.8 else (Color(0.9, 0.2, 0.25) if roll < 0.88 else Color(0.45, 0.75, 0.25)))
+		var sz := randf_range(4.0, 12.0)
+		r.size = Vector2(sz, sz * randf_range(0.5, 1.0))
+		r.color = blood_cols[randi() % blood_cols.size()]
 		r.position = mid
-		r.z_index = int(node.z_index) + 1
+		r.z_index = int(node.z_index) + 2
 		_stage.add_child(r)
-		bits.append(r)
-		var out := mid + Vector2(randf_range(-260, 260), randf_range(-260, -40))
-		# a heap: most land near the middle, stacked higher there
+		flying.append(r)
+		var out := mid + Vector2(randf_range(-340, 340), randf_range(-280, 20))
+		var land := Vector2(out.x + randf_range(-40, 40), feet.y - randf_range(0, 60))
+		fly.tween_property(r, "position", out, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		fly.tween_property(r, "position", land, 0.45).set_delay(0.3 + randf_range(0.0, 0.2)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		fly.tween_property(r, "size", Vector2(r.size.x * 2.2, r.size.y * 0.6), 0.1).set_delay(0.85)   # splats
+	# a red mist where she stood
+	for i in 60:
+		var m := ColorRect.new()
+		m.size = Vector2(6, 6)
+		m.color = Color(0.5, 0.02, 0.03, 0.55)
+		m.position = mid + Vector2(randf_range(-20, 20), randf_range(-20, 20))
+		m.z_index = int(node.z_index) + 3
+		_stage.add_child(m)
+		var mt := create_tween().set_parallel()
+		mt.tween_property(m, "position", m.position + Vector2(randf_range(-160, 160), randf_range(-160, 60)), 0.9)
+		mt.tween_property(m, "scale", Vector2.ONE * randf_range(0.5, 1.4), 0.9)
+		mt.tween_property(m, "modulate:a", 0.0, 0.9)
+		mt.chain().tween_callback(m.queue_free)
+	# pools of blood on the floor
+	for i in 7:
+		var pool := Polygon2D.new()
+		var pts := PackedVector2Array()
+		var rad := randf_range(26.0, 70.0)
+		for k in 14:
+			var ang := TAU * k / 14.0
+			pts.append(Vector2(cos(ang) * rad * randf_range(0.75, 1.2), sin(ang) * rad * 0.28 * randf_range(0.75, 1.2)))
+		pool.polygon = pts
+		pool.color = Color(0.38, 0.0, 0.02, 0.0)
+		pool.position = Vector2(feet.x + randf_range(-220, 220), feet.y - randf_range(10, 50))
+		pool.z_index = int(node.z_index) - 1
+		_stage.add_child(pool)
+		flying.append(pool)
+		create_tween().tween_property(pool, "color:a", 0.85, 0.6).set_delay(0.6 + randf_range(0.0, 0.3))
+	# the treasure: gold and silver coins, a few potion bottles, rain down into a heap
+	for i in 80:
+		var c := ColorRect.new()
+		var sz := randf_range(6.0, 11.0)
+		c.size = Vector2(sz, sz * 0.7)
+		var roll := randf()
+		c.color = Color(1.0, 0.8, 0.22) if roll < 0.5 else (Color(0.82, 0.84, 0.9) if roll < 0.85 else (Color(0.85, 0.15, 0.2) if roll < 0.93 else Color(0.3, 0.45, 0.95)))
+		c.position = mid
+		c.z_index = int(node.z_index) + 1
+		_stage.add_child(c)
+		flying.append(c)
 		var dx := randf_range(-1.0, 1.0)
-		var land := Vector2(feet.x + dx * 95.0, feet.y - 4.0 - (1.0 - absf(dx)) * randf_range(0.0, 48.0))
-		fly.tween_property(r, "position", out, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-		fly.tween_property(r, "position", land, 0.55).set_delay(0.35 + randf_range(0.0, 0.25)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		var land := Vector2(feet.x + dx * 110.0, feet.y - 40.0 - (1.0 - absf(dx)) * randf_range(0.0, 70.0))
+		var out := mid + Vector2(randf_range(-200, 200), randf_range(-240, -60))
+		fly.tween_property(c, "position", out, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		fly.tween_property(c, "position", land, 0.55).set_delay(0.4 + randf_range(0.0, 0.35)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var quake := create_tween()
+	var base_pos := _stage.position
+	for q in 8:
+		quake.tween_property(_stage, "position", base_pos + Vector2(randf_range(-10, 10), randf_range(-8, 8)), 0.05)
+	quake.tween_property(_stage, "position", base_pos, 0.05)
 	await fly.finished
 	await _wait(0.5)
 	await level.say_lines([["ben", "..."], ["joseph", "WE’RE RICH!"]])
