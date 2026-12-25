@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev only: Dr. Monkey's jungle. Shots along the room, left to right, then up the stairs from the hallway.
-##   godot --path game4 -s res://scripts/dev/jungle_shot.gd -- --shots=DIR
+##   godot --path game4 -s res://scripts/dev/jungle_shot.gd -- --shots=DIR [--after]
 func _initialize() -> void:
 	_go.call_deferred()
 
@@ -21,6 +21,8 @@ func _go() -> void:
 	game.load_save_file("res://data/test_saves/gssm_west_hall.cfg")
 	game.change_scene(game.chapter_scene(), 0.1, -1.0)
 	await create_timer(2.5).timeout
+	if "--after" in OS.get_cmdline_user_args():   # after Dr. Monkey's fight: rubble, her under the rocks
+		root.get_node("RPG").set_flag("monkey_jungle/dr_monkey")
 	var lvl := current_scene
 	var i := 0
 	for x in [200.0, 760.0, 1250.0, 1790.0, 2250.0, 2500.0]:

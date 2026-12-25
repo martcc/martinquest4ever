@@ -253,6 +253,18 @@
 			"special": {"name": "GOBLIN SHIELD", "kind": "goblin_shield", "hp": 3,
 				"desc": "Once a fight, and it doesn't use your turn: a goblin rushes in and stands in front of you until it's knocked out. It has 3 HP and takes every hit meant for you, whole, however big. The hit that knocks it out doesn't reach you either."}
 		},
+		"Diversity Day Slide Clicker": {
+			"icon": "slide_clicker",
+			"desc": "Dr. Monkey's presentation remote, out of the rubble. Wear it in an item slot (E in this menu) for a SPECIAL in fights: LECTURE.",
+			"equip": true,
+			"special": {
+				"name": "LECTURE",
+				"kind": "lecture",
+				"def_down": 0.3,
+				"turns": 2,
+				"desc": "Once a fight, and it doesn't use your turn: a projector screen rolls down over one enemy and flashes DEI at them. Their DEFENSE drops 30% for 2 turns."
+			}
+		},
 		"Medium Health Potion": {
 			"icon": "potion_medium",
 			"battle": "support",
@@ -894,7 +906,7 @@
 			],
 			"bg": "res://assets/gssm/bg_monkey_jungle.png",
 			"bg_x": 1800,
-			"_about": "Dr. Monkey's boss fight in the jungle. She stands in the middle enemy spot (\"spots\"). It starts when the party takes a third banana from the pile she's hiding in (scripts/gssm/monkey_ambush.gd).",
+			"_about": "Dr. Monkey's boss fight in the jungle. She stands in the middle enemy spot (\"spots\"). It starts when the third thing is taken up there (scripts/gssm/monkey_ambush.gd). Her end is DIVERSITY DAY (scripts/battle/diversity_day.gd): finale_lines after the DEI slide, ghost_lines when Ghost COC shows up, then the ceiling crushes her and crushed_lines; loot then after_loot (which line depends on whether they found Greyson, side_office/greyson).",
 			"floor": [
 				0.2,
 				0.32,
@@ -907,8 +919,114 @@
 			],
 			"finale_lines": [
 				[
+					"ben",
+					"OH GOD!"
+				],
+				[
+					"ben",
+					"SHE'S EDUCATING US ON SYSTEMIC INJUSTICE!"
+				],
+				[
 					"sanjeev",
-					"[PLACEHOLDER: Martin writes the lines that finish her off.]"
+					"MAKE IT STOP! AHHHHHH!"
+				],
+				[
+					"joseph",
+					"MY WHITE PRIVILEGE... IT'S BEING DRAINED......"
+				]
+			],
+			"ghost_lines": [
+				[
+					"ghost_coc",
+					"HEY THERE BOYS!"
+				],
+				[
+					"sanjeev",
+					"GHOST COC! HELP! WE CAN'T HANDLE MUCH MORE CRITICAL RACE THEORY!"
+				],
+				[
+					"ghost_coc",
+					"..."
+				],
+				[
+					"ghost_coc",
+					"Huh?"
+				],
+				[
+					"ghost_coc",
+					"That's..."
+				],
+				[
+					"ghost_coc",
+					"[b]Retarded.[/b]"
+				]
+			],
+			"crushed_lines": [
+				[
+					"ben",
+					"Oh yeah."
+				],
+				[
+					"ben",
+					"This shit is all retarded."
+				],
+				[
+					"ben",
+					"I forgot."
+				]
+			],
+			"loot": [
+				[
+					"Staff Key",
+					1
+				],
+				[
+					"Diversity Day Slide Clicker",
+					1
+				],
+				[
+					"Silver",
+					30
+				],
+				[
+					"Banana",
+					1
+				],
+				[
+					"Large Health Potion",
+					1
+				],
+				[
+					"Arrow",
+					2
+				]
+			],
+			"after_loot": [
+				{
+					"if": "side_office/greyson",
+					"line": [
+						"{leader}",
+						"The [b]Staff Key[/b]! This is what we need to open the box in Greyson's office!"
+					]
+				},
+				{
+					"unless": "side_office/greyson",
+					"line": [
+						"{leader}",
+						"A [b]Staff Key[/b]! Maybe we can use this in the center office to get into the boys' dorm."
+					]
+				},
+				[
+					"ghost_coc",
+					"You just got a new [b]EQUIPABLE ITEM[/b]!"
+				],
+				[
+					"ghost_coc",
+					"The [b]Diversity Day Slide Clicker[/b] gives you the once a fight special ability to [b]Lecture[/b] an enemy and drop their Defense by 30% for 2 turns!"
+				],
+				[
+					"ghost_coc",
+					"GHOST COC! OUT!"
 				]
 			]
 		}

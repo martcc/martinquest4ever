@@ -21,6 +21,26 @@ func _film(prefix: String) -> void:
 
 
 ## Taps E for a while (to get through lines said mid-fight).
+var _tapping := false
+
+
+## Presses interact every `every` seconds until _tapping is cleared (gets the talk boxes through).
+func _keep_tapping(every: float) -> void:
+	_tapping = true
+	while _tapping:
+		await create_timer(every).timeout
+		if not _tapping:
+			break
+		var e := InputEventAction.new()
+		e.action = &"interact"
+		e.pressed = true
+		Input.parse_input_event(e)
+		await create_timer(0.05).timeout
+		var r := InputEventAction.new()
+		r.action = &"interact"
+		Input.parse_input_event(r)
+
+
 func _tap(times: int) -> void:
 	for i in times:
 		await create_timer(0.5).timeout
@@ -93,17 +113,22 @@ func _go() -> void:
 	_filming = false
 	print("after feast hp ", e["hp"])
 	await create_timer(0.3).timeout
-	# knocked to 0 again: DIVERSITY DAY
+	# knocked to 0 again, by the party for real this time: the round loop runs DIVERSITY DAY,
+	# then the victory screen and the loot (tapping picks ATTACK on her and gets the talk through)
 	for p: Dictionary in bt.party:
 		p["hp"] = p["max"]
-	await bt._hurt(e, 99, bt.party[0])
-	print("after 2nd 0 hit: hp ", e["hp"], " finale ", bt._finale_pending)
-	bt._finale_pending = false
-	bt.data = bt.data.duplicate()
-	bt.data["finale_lines"] = []
+	e["hp"] = 1
+	e["feasted"] = true
+	e["finale_done"] = false
 	_film("finale")
-	await preload("res://scripts/battle/diversity_day.gd").new().play(bt, e)
+	_keep_tapping(1.6)
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(bt) and bt.is_inside_tree() and Time.get_ticks_msec() - t0 < 240000:
+		await create_timer(0.5).timeout
+	print("end: battle over ", not (is_instance_valid(bt) and bt.is_inside_tree()), " her hp ", e["hp"], " finale_done ", e.get("finale_done"))
+	await create_timer(4.0).timeout   # the jungle after
+	_tapping = false
 	_filming = false
-	print("end: her hp ", e["hp"], " down ", e["down"], " party ", bt.party.map(func(p: Dictionary) -> int: return p["hp"]))
+	print("Staff Key ", root.get_node("RPG").items.get("Staff Key", 0))
 	await create_timer(0.5).timeout
 	quit()

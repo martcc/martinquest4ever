@@ -1211,12 +1211,96 @@ func _special_option(c: Dictionary) -> Dictionary:
 ## Uses a SPECIAL. It doesn't use the turn: the menu comes back after.
 func _do_special(c: Dictionary, act: Dictionary) -> void:
 	var sp: Dictionary = act.get("special", {})
+	var t: Dictionary = {}
+	if String(sp.get("kind", "")) == "lecture":
+		var picked: Variant = await _choose_target(_alive(enemies))
+		if picked == null:
+			return   # went back: not used
+		t = picked
 	_specials_used[c["id"]] = true
 	Game.log_beat("battle: %s special %s" % [c["id"], sp.get("name", "")])
 	match String(sp.get("kind", "")):
 		"goblin_shield":
 			await _goblin_shield(c, sp)
+		"lecture":
+			await _lecture(c, sp, t)
 	_refresh()
+
+
+## LECTURE (the Diversity Day Slide Clicker): a projector screen rolls down over one enemy, flashes
+## DEI three times, and their DEFENSE drops (sp "def_down", 0.3 = -30%) for sp "turns" of their turns.
+func _lecture(c: Dictionary, sp: Dictionary, t: Dictionary) -> void:
+	_say("%s clicks the Diversity Day Slide Clicker..." % String(c["name"]).capitalize())
+	var click := AudioStreamPlayer.new()
+	click.stream = load("res://assets/sfx/whoosh.wav")
+	add_child(click)
+	var w := 230.0
+	var h := 130.0
+	var case := Node2D.new()
+	case.z_index = 450
+	case.position = Vector2(clampf(float(t["x"]) - w / 2.0, 8.0, 1016.0 - w), -30.0)
+	_stage.add_child(case)
+	var bar := ColorRect.new()
+	bar.color = Color(0.2, 0.2, 0.22)
+	bar.size = Vector2(w + 16, 14)
+	bar.position = Vector2(-8, 0)
+	case.add_child(bar)
+	var cloth := ColorRect.new()
+	cloth.color = Color(0.95, 0.95, 0.92)
+	cloth.size = Vector2(w, 0)
+	cloth.position = Vector2(0, 12)
+	cloth.clip_contents = true
+	case.add_child(cloth)
+	var rail := ColorRect.new()
+	rail.color = Color(0.25, 0.25, 0.27)
+	rail.size = Vector2(w + 6, 6)
+	rail.position = Vector2(-3, 10)
+	case.add_child(rail)
+	var top_y := clampf(float(t["top"]) - h - 40.0, 8.0, 200.0)
+	var drop := create_tween()
+	drop.tween_property(case, "position:y", top_y, 0.3).set_ease(Tween.EASE_OUT)
+	await drop.finished
+	click.play()
+	var roll := create_tween().set_parallel()
+	roll.tween_property(cloth, "size:y", h, 0.3).set_ease(Tween.EASE_IN)
+	roll.tween_property(rail, "position:y", 10.0 + h, 0.3).set_ease(Tween.EASE_IN)
+	await roll.finished
+	_heavy_sfx.play()
+	var dei := Label.new()
+	dei.text = "DEI"
+	dei.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dei.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dei.add_theme_font_size_override("font_size", 64)
+	dei.add_theme_color_override("font_outline_color", Color.BLACK)
+	dei.add_theme_constant_override("outline_size", 8)
+	cloth.add_child(dei)
+	dei.position = Vector2.ZERO
+	dei.size = Vector2(w, h)
+	var cols := [Color(0.9, 0.15, 0.15), Color(0.2, 0.45, 0.95), Color(0.95, 0.8, 0.15)]
+	for i in 6:   # DEI, three times
+		dei.visible = i % 2 == 0
+		cloth.color = Color(0.95, 0.95, 0.92) if i % 2 == 0 else Color(0.15, 0.15, 0.18)
+		if i % 2 == 0:
+			dei.add_theme_color_override("font_color", cols[i / 2])
+			_hit_sfx.pitch_scale = 1.4 + 0.1 * i
+			_hit_sfx.play()
+			_shake(t["node"])
+		await _wait(0.3)
+	await _rider({"name": "LECTURE", "def_down": float(sp.get("def_down", 0.3)), "turns": int(sp.get("turns", 2)),
+		"wear": "lecture"}, t)
+	_say("%s is being EDUCATED! DEFENSE -%d%% for %d turns." % [t["name"], int(round(float(sp.get("def_down", 0.3)) * 100.0)), int(sp.get("turns", 2))])
+	await _wait(0.8)
+	# rolls back up and away
+	click.play()
+	var up := create_tween().set_parallel()
+	up.tween_property(cloth, "size:y", 0.0, 0.25)
+	up.tween_property(rail, "position:y", 10.0, 0.25)
+	await up.finished
+	var gone := create_tween()
+	gone.tween_property(case, "position:y", -40.0, 0.25)
+	await gone.finished
+	case.queue_free()
+	click.queue_free()
 
 
 ## GOBLIN SHIELD (the Crown of the Mother Goblin): a goblin runs in and stands in front of them until
@@ -2327,7 +2411,7 @@ func _rider(atk: Dictionary, t: Dictionary) -> void:
 				_remove_effect(t, old_e)
 		var pct := int(round(float(atk["def_down"]) * 100.0))
 		_add_effect(t, "def_down", "def_down", int(atk.get("turns", 3)),
-			{"def_bonus": -float(atk["def_down"]), "label": "%s" % atk["name"]})
+			{"def_bonus": -float(atk["def_down"]), "label": "%s" % atk["name"], "wear": String(atk.get("wear", "dizziness"))})
 		_float_number(t, "-%d%% DEF" % pct, Color(0.85, 0.45, 1.0))
 		_refresh()
 		await _wait(0.25)
@@ -3270,7 +3354,7 @@ func _tick_effects(c: Dictionary) -> void:
 			if e["kind"] == "sick":
 				_say("%s isn't SICK anymore." % c["name"])
 			else:
-				_say("%s's %s wears off." % [c["name"], {"rizz": "rizz", "def_down": "dizziness"}.get(e["kind"], "blessing")])
+				_say("%s's %s wears off." % [c["name"], {"rizz": "rizz", "def_down": String(e.get("wear", "dizziness"))}.get(e["kind"], "blessing")])
 			await _wait(0.4)
 		else:
 			(e["num"] as Label).text = str(e["turns"])
