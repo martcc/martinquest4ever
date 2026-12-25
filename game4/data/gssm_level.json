@@ -161,7 +161,7 @@
 					"lines": [["player", "These stairs are a no-go..."], ["player", "But I think there was another set at the end of the classrooms hallway?"]]},
 				{"id": "tunnel_end", "kind": "door", "x": 1950, "edge": "right", "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
 				{"id": "glass_doors", "kind": "blocked", "x": 1844, "label": "GLASS DOORS",
-					"lines": [["player", "The courtyard doors. The bodies are piled up against them from the outside."], ["player", "[PLACEHOLDER: Martin's line for seeing the pile from inside.]"]]},
+					"lines": [["player", "This is the door the teachers’ bodies were blocking in the courtyard."]]},
 				{"id": "tied_up", "kind": "trigger", "x": 1975, "dir": "left", "story": "blue_room_tied", "if": "dirt_tunnel/thief", "unless": "goblins/rescued", "_note": "the leader who chased the thief sits tied up at sac_story TIED_X (put back every visit)"},
 				{"id": "captor_1", "kind": "npc", "x": 880, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
 				{"id": "captor_2", "kind": "npc", "x": 1110, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
