@@ -716,8 +716,6 @@ func _vishnu_lines(who: String, p1: String, p2: String) -> Array:
 ## The gym: Mabel, standing around with her hands behind her back, spots the party: "!" over her
 ## head, a little hop, and she runs over to the leader. Martin is still writing the rest; the scene
 ## stops after Sanjeev's "You're still studying here?" and hands control back (the fight is still on).
-const ALERT_EXCLAIM := preload("res://assets/sfx/alert_exclaim.wav")
-const ALERT_QUESTION := preload("res://assets/sfx/alert_question.wav")
 const REVEAL := preload("res://assets/sfx/reveal_sting.wav")
 const DOOR_OPEN := preload("res://assets/sfx/door_open.wav")
 const RISER := preload("res://assets/sfx/tv_static.wav")   # analog TV static creeping in
@@ -733,7 +731,7 @@ func _mabel() -> void:
 	var lead: PartyMember = level.player
 	for m in [lead] + level.followers:
 		m.face_towards(mabel.position.x)
-	await _pop(mabel, "!", ALERT_EXCLAIM)
+	await _pop(mabel, "!")
 	# she runs over and stops in front of the leader
 	var to := lead.position.x + (-110.0 if mabel.position.x < lead.position.x else 110.0)
 	mabel.flip_h = to < mabel.position.x
@@ -753,7 +751,7 @@ func _mabel() -> void:
 		["player", "Why are you here? And why do you look so… young?"],
 		["mabel", "What do you mean?"],
 	])
-	await _pop(mabel, "?", ALERT_QUESTION)
+	await _pop(mabel, "?")
 	await level.say_lines([
 		["joseph", "Wait, I’m sorry—"],
 		["joseph", "I don’t want to be rude, but there’s some serious voodoo shit going on here."],
@@ -1477,9 +1475,8 @@ func _actor_walk(who: AnimatedSprite2D, x: float, speed: float, anim: StringName
 	who.play(&"idle")
 
 
-## A "!" or "?" over someone's head with a sound, while they hop twice ("oh, what's that?").
-func _pop(who: Node2D, mark: String, sound: AudioStream, above := 300.0) -> void:
-	_sfx(sound, -4.0)
+## A "!" or "?" over someone's head, while they hop twice ("oh, what's that?"). No sound.
+func _pop(who: Node2D, mark: String, above := 300.0) -> void:
 	var l := Label.new()
 	l.text = mark
 	l.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
@@ -2610,7 +2607,6 @@ func _after_ambush(who: String) -> void:
 		[who, "Ok maybe the %s bit off a bit more than he can chew this time." % title],
 	])
 	# they all jump: "!", and run off scared into the rubble
-	_sfx(ALERT_EXCLAIM, -4.0)
 	var marks: Array = []
 	var hop := create_tween().set_parallel()
 	for g: AnimatedSprite2D in swarm:
@@ -2662,13 +2658,22 @@ func _after_ambush(who: String) -> void:
 	mom.play(&"walk")
 	mom.speed_scale = 2.5
 	var charge := create_tween()
-	charge.tween_property(mom, "position:x", lead.position.x - 60.0, 0.25).set_ease(Tween.EASE_IN)
-	_sfx(ALERT_EXCLAIM, -2.0)
-	level.shake(0.4, 8.0)
+	charge.tween_property(mom, "position:x", lead.position.x - 60.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	await charge.finished
+	# the moment she hits them: a jolt and a white flash, and the fight is already up underneath it
+	level.shake(0.3, 10.0)
+	var flash := ColorRect.new()
+	flash.color = Color.WHITE
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var flash_layer := CanvasLayer.new()
+	flash_layer.layer = 50
+	flash_layer.add_child(flash)
+	add_child(flash_layer)
+	var fade := create_tween()
+	fade.tween_property(flash, "color:a", 0.0, 0.3)
+	fade.tween_callback(flash_layer.queue_free)
 	mom.play(&"idle")
 	mom.speed_scale = 1.0
-	await get_tree().create_timer(0.4).timeout
 	var third_id := ""
 	for f: PartyMember in level.followers:
 		if f.id != second_id:
@@ -2866,12 +2871,12 @@ func _bunn_enter() -> void:
 	_hold(true)
 	var bunn: Node2D = level.npcs.get("bunn_npc")
 	if bunn != null:
-		await _pop(bunn, "!", ALERT_EXCLAIM, 215.0)
+		await _pop(bunn, "!", 215.0)
 	await level.say_lines([["bunn", "Kids! Hi!"]])
 	var jo := _member("joseph")
 	if jo != null:
 		jo.face(1)
-		await _pop(jo, "!", ALERT_EXCLAIM, 300.0)
+		await _pop(jo, "!", 300.0)
 	await level.say_lines([["joseph", "MRS. BUNN!"]])
 	if jo != null:
 		# a dash to the desk
@@ -2985,7 +2990,6 @@ func _bunn_bed(t: Dictionary) -> void:
 			["sanjeev", "You’re not serious...?"],
 		])
 		level.shake(0.9, 16.0)
-		_sfx(ALERT_EXCLAIM, -2.0)
 		await level.say_lines([["bunn", "DIRTY RETARDED ASS MONKEYS SLEEP IN THE CAGE!"]])
 		await level.say_lines([["sanjeev", "OK OK OK!"]])
 		if sanj != null:
