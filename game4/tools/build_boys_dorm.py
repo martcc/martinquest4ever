@@ -506,14 +506,53 @@ def end_window(c, light):
             y += dy // abs(dy) if r.random() < 0.7 else 0
             c.px(x, y, (150, 160, 166))
     c.rect(EW, CEIL + 2, EW + 1, FLOOR_Y, (246, 242, 230))         # the corner, lit
-    # the light: warmer and brighter toward the window, and shafts falling down-left from it
-    yy, xx = np.mgrid[0:H, 0:W]
-    light += 0.22 * np.exp(-((xx - W) / 90.0) ** 2)
-    for k in range(3):
-        x0 = EW - 6 - k * 26
-        shaft = np.exp(-(((xx - (x0 - (yy - 24) * 0.9)) / (6.0 + 2 * k)) ** 2)) * (yy > 24) * (xx < EW + 4)
-        light += (0.28 - 0.06 * k) * shaft
-        c.img[:] = np.clip(c.img + (shaft[..., None] * np.array([18, 12, 0]) * (0.9 - 0.2 * k)), 0, 255).astype(np.int16)
+    # the light, cast for real: every pixel of the back wall (and what stands against it) and of the floor
+    # is traced back toward the sun; if the ray leaves the room through a pane of the window (not the frame,
+    # a mullion or the middle rail) it is sunlit. So the patches on the wall and floor are the window's
+    # own shape, panes and bars, stretched along the sun's direction.
+    sun_light(c, light)
+
+
+# the sun: per 1 px travelled to the left the light drops SUN_DY px and comes SUN_DZ px back toward the wall
+SUN_DY, SUN_DZ = 0.42, 0.34
+WIN_Y = (CEIL + 2 + 0.08 * (FLOOR_Y - CEIL - 2), CEIL + 2 + 0.84 * (FLOOR_Y - CEIL - 2))   # pane band, wall height
+
+
+def _end_wall_z(x):
+    """Depth (floor px toward the camera) of a column of the end wall drawn at screen x."""
+    return (x - EW) / (RW - EW) * (H - FLOOR_Y) * 0.9
+
+
+def _in_pane(Y, Z):
+    zl, zr = _end_wall_z(EW + 3), _end_wall_z(RW - 1)
+    if not (WIN_Y[0] + 0.6 < Y < WIN_Y[1] - 0.6 and zl + 0.4 < Z < zr - 0.4):
+        return False
+    if abs(Y - (WIN_Y[0] + WIN_Y[1]) / 2) < 0.9:                   # the middle rail
+        return False
+    for mx in (EW + 11, EW + 18):                                  # mullions
+        if abs(Z - _end_wall_z(mx + 0.5)) < 0.8:
+            return False
+    return True
+
+
+def sun_light(c, light):
+    lit = np.zeros((H, c.W), np.float32)
+    for y in range(CEIL + 2, H):
+        for x in range(0, EW):
+            t = EW - x
+            if y < FLOOR_Y:                      # on the back wall (z = 0) or furniture against it
+                Y, Z = y - SUN_DY * t, SUN_DZ * t
+            else:                                # on the floor, depth z
+                Y, Z = FLOOR_Y - SUN_DY * t, (y - FLOOR_Y) / 0.9 + SUN_DZ * t
+            if _in_pane(Y, Z):
+                lit[y, x] = 1.0
+    # soft 1 px edge (penumbra), then light it: brighter and warmer where the sun falls
+    soft = lit.copy()
+    soft[1:-1, 1:-1] = (lit[1:-1, 1:-1] * 4 + lit[:-2, 1:-1] + lit[2:, 1:-1] + lit[1:-1, :-2] + lit[1:-1, 2:]) / 8
+    light += 0.34 * soft
+    c.img[:] = np.clip(c.img + soft[..., None] * np.array([22, 14, 0]), 0, 255).astype(np.int16)
+    yy, xx = np.mgrid[0:H, 0:c.W]
+    light += 0.10 * np.exp(-((xx - c.W) / 80.0) ** 2)             # the room a touch brighter near the window
 
 
 def dorm_room(c, light, bed_x=(190, 230)):
