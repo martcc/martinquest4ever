@@ -120,7 +120,8 @@
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
 				{"id": "pile_talk", "kind": "trigger", "x": 2950, "story": "office_pile", "unless": "west_hall/pile_talk", "_note": "a little before the office door, with the first body just in the torchlight: Sanjeev sees it, they walk up to the pile and talk (sac_story.gd)"},
 				{"id": "office_door", "kind": "door", "x": 2968, "label": "OFFICE", "to": "side_office:door"},
-				{"id": "boys_window", "kind": "inspect", "x": 3220, "label": "BOYS' DORM", "story": "boys_window"},
+				{"id": "boys_window", "kind": "inspect", "x": 3220, "label": "BOYS' DORM", "story": "boys_window", "unless": "west_hall/boys_open", "_note": "with the RA Keycard in the bag E unlocks the glass door for good (sac_story.gd _boys_door_unlock)"},
+				{"id": "boys_door", "kind": "door", "x": 3220, "title": "BOYS' DORM", "label": "BOYS' DORM", "to": "boys_lobby:glass", "if": "west_hall/boys_open"},
 				{"id": "pile", "kind": "inspect", "x": 3688, "label": "PILE OF BODIES", "story": "office_pile_look"},
 				{"id": "girls_window", "kind": "inspect", "x": 4240, "label": "GIRLS' DORM",
 					"lines": [["player", "Yeah, no one is getting in THERE."]]},
@@ -441,6 +442,30 @@
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:music_door"},
 				{"id": "piano", "kind": "inspect", "x": 640, "label": "PIANO",
 					"lines": [["player", "I pressed a key. The piano plays a note, slightly out of tune."]]}
+			]
+		},
+		"boys_lobby": {
+			"name": "BOYS' DORM", "width": 1280, "pitch_black": true, "map": [0.3, 0.3],
+			"_about": "The elevator room behind the glass in the main office (tools/build_boys_dorm.py): the stairwell on the left is buried, the rubble goes up through the ceiling to the 2nd floor; the elevator on the right is dead.",
+			"things": [
+				{"id": "rubble", "kind": "door", "x": 208, "verb": "CLIMB", "label": "UP THE RUBBLE", "title": "2ND FLOOR", "to": "dorm2_hall:rubble"},
+				{"id": "glass", "kind": "door", "x": 640, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"}
+			]
+		},
+		"dorm2_hall": {
+			"name": "2ND FLOOR", "width": 3840, "pitch_black": true, "map": [0.3, 0.26],
+			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, dorm rooms along the hall, the elevator and a small end room on the right. Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
+			"things": [
+				{"id": "rubble", "kind": "door", "x": 224, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble"},
+				{"id": "room_1", "kind": "blocked", "x": 704, "label": "DORM ROOM", "lines": [["player", "[PLACEHOLDER: dorm room 1]"]]},
+				{"id": "room_2", "kind": "blocked", "x": 1048, "label": "DORM ROOM", "lines": [["player", "[PLACEHOLDER: dorm room 2]"]]},
+				{"id": "room_3", "kind": "blocked", "x": 1520, "label": "DORM ROOM", "lines": [["player", "[PLACEHOLDER: dorm room 3 (the open one)]"]]},
+				{"id": "room_4", "kind": "blocked", "x": 1864, "label": "DORM ROOM", "lines": [["player", "[PLACEHOLDER: dorm room 4]"]]},
+				{"id": "room_5", "kind": "blocked", "x": 2336, "label": "DORM ROOM", "lines": [["player", "[PLACEHOLDER: dorm room 5]"]]},
+				{"id": "room_6", "kind": "blocked", "x": 2680, "label": "DORM ROOM", "lines": [["player", "[PLACEHOLDER: dorm room 6]"]]},
+				{"id": "room_7", "kind": "blocked", "x": 3040, "label": "DORM ROOM", "lines": [["player", "[PLACEHOLDER: dorm room 7]"]]},
+				{"id": "elevator", "kind": "blocked", "x": 3384, "label": "ELEVATOR", "lines": [["player", "[PLACEHOLDER: the elevator]"]]},
+				{"id": "end_room", "kind": "blocked", "x": 3712, "label": "END ROOM", "lines": [["player", "[PLACEHOLDER: the small room at the end]"]]}
 			]
 		}
 	}

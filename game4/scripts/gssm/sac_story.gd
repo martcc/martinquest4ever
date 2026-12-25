@@ -402,7 +402,9 @@ func run(scene: String, thing: Dictionary) -> void:
 				RPG.set_flag("west_hall/pile_looked")
 				await level.say_lines(LINES["office_pile_look"])
 		"boys_window":
-			if RPG.has_flag("west_hall/boys_window"):
+			if int(RPG.items.get("RA Keycard", 0)) > 0:
+				await _boys_door_unlock()
+			elif RPG.has_flag("west_hall/boys_window"):
 				await level.say_lines(LINES["boys_window_again"])
 			else:
 				RPG.set_flag("west_hall/boys_window")
@@ -1601,6 +1603,21 @@ func _vishnu_body() -> void:
 		return
 	RPG.set_flag("west_hall/vishnu_done")   # (saves from before the flies went quiet)
 	await level.say_lines(LINES["vishnu_body"])   # just the line, no close-up
+
+
+## The boys' dorm glass door with the RA Keycard: the reader beeps, the lock clunks, and from then on
+## the door is a plain door into the elevator room (boys_lobby). The card is kept (it's a keycard).
+func _boys_door_unlock() -> void:
+	RPG.set_flag("west_hall/boys_open")
+	for s: AudioStream in [preload("res://assets/sfx/blip.wav"), preload("res://assets/sfx/door_open.wav")]:
+		var p := AudioStreamPlayer.new()
+		p.stream = s
+		p.volume_db = -6.0
+		add_child(p)
+		p.play()
+		await p.finished
+		p.queue_free()
+	level._build_marks()
 
 
 ## The security office door. First time: the talk, Sanjeev types Joseph's 0000 on the pad (a beep a
