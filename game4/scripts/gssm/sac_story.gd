@@ -2564,7 +2564,7 @@ func _after_ambush(who: String) -> void:
 		[who, "YEAH! And STAY out!"],
 	])
 	await _rumble()
-	# out of the rubble: their mother [PLACEHOLDER art until Martin's reference]
+	# out of the rubble: their mother
 	var mom: AnimatedSprite2D = level.make_actor("mother_goblin")
 	mom.position = Vector2(MOTHER_FROM - 80.0, level.GROUND_Y)
 	mom.play(&"walk")

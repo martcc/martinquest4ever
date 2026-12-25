@@ -156,7 +156,7 @@
 			"things": [
 				{"id": "hall_door", "kind": "door", "x": 688, "title": "THE HALLWAY", "label": "HALLWAY", "to": "teacher_hall:blue_doors"},
 				{"id": "offices", "kind": "blocked", "x": 555, "label": "OFFICES",
-					"lines": [["player", "[PLACEHOLDER: Martin's line. The door to the offices is buried under the rubble.]"]]},
+					"lines": [["player", "Fuck. I was hoping we could find a staff key in the offices. But the offices are completely caved in."], ["player", "Guess we’ll have to keep looking..."]]},
 				{"id": "stairs_up", "kind": "blocked", "x": 600, "label": "STAIRS",
 					"lines": [["player", "[PLACEHOLDER: Martin's line. The stairs are full of rubble, no way up.]"]]},
 				{"id": "tunnel_end", "kind": "door", "x": 1950, "edge": "right", "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
