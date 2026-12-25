@@ -22,3 +22,16 @@ deep dark purple vortex in its centre, heavy violet energy columns slamming down
 dust pressed flat, cracks of light. Frame 4: the ring fading and thinning out, last wisps sinking into the
 ground. Vivid magenta, purple and violet glow with white hot highlights, clean shapes, game VFX concept art,
 pure solid black background, no ground texture, no characters, no text, no labels.
+
+## Move icon (2026-12-25, second pass)
+
+- `diffus_gravity_well_icon.png`: Diffus render (Seedream 5.0 Pro, Text to Image, 1:1, 1024 x 1024) of a
+  gravity orb on white, the same kind of source as the Firebolt and Crackle icons (`assets/icons/source/sheets/`).
+- `cut_icon.py`: white cut to `cut/icon_cut.png`, then the item-icon pixelation to
+  `assets/icons/gravity_well_{16,24,32,64}.png` (replaces the ones `make_icons.py` made from the impact frame).
+
+Prompt: A single magic gravity orb, centred, filling about half the picture: a small pitch black sphere like a
+tiny black hole, wrapped in a bright glowing magenta and violet ring tilted like a planet ring, with a few violet
+energy streaks curving inward into it. Vivid purple glow with white hot highlights, crisp clean shapes, readable
+silhouette, like a fantasy game spell icon rendered as a photorealistic studio product photo. Plain pure white
+background, soft even light, no shadow, no text, nothing else in the picture.

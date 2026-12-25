@@ -95,7 +95,8 @@ def load(i: int, alpha_min: int, rows: tuple) -> np.ndarray:
 if __name__ == "__main__":
     # rows of the cut frame (ring centre on row 467): the move keeps the lower part of the columns
     # slamming in; the status is the ring alone
-    for name, frame, amin, rows in (("gravity_well", 2, 150, (180, 560)), ("pin", 1, 150, (385, 550))):
+    # (the move icon gravity_well_* now comes from cut_icon.py; only PINNED is made here)
+    for name, frame, amin, rows in (("pin", 1, 150, (385, 550)),):
         rg = load(frame, amin, rows)
         for N in (16, 24, 32, 64):
             px = pixel(rg, N)
