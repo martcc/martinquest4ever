@@ -1227,9 +1227,13 @@ func _open_shop(t: Dictionary) -> void:
 	shop.keeper_lines = t.get("keeper_lines", {})
 	shop.buys = t.get("buys", [])
 	add_child(shop)
+	var spell := [false]   # the shop frees itself on close: note a bought spell first
+	shop.closed.connect(func() -> void: spell[0] = shop.learned_spell)
 	await shop.closed
 	await get_tree().process_frame
 	_refresh_bag()
+	if spell[0]:
+		await _run_story("spell_bought", t)
 
 
 ## An inn ("inn": price in silver, in the level file): after the keeper's lines, REST HERE? If you

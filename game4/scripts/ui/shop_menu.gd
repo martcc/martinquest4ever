@@ -23,6 +23,7 @@ var title := "SHOP"
 var goods: Array = []          # [[item name, price], ...]
 var buys: Array = []           # [[item name, what he pays], ...]
 var _mode := "buy"             # or "sell"
+var learned_spell := false     # bought a spell: the shop closes and Ghost COC tells him about it (level.gd)
 var _confirm: Array = []       # SELL: [item, price] waiting on a yes (E) or no (Q)
 var keeper := ""               # what he's called over his lines ("DR. GODWIN")
 var keeper_lines: Dictionary = {}   # {"hello": [...], "thanks": [...], "poor": [...]}
@@ -324,7 +325,8 @@ func _buy() -> void:
 		Game.log_beat("shop: learned %s for %d" % [item, price])
 		_note = "SANJEEV LEARNED %s!" % item.to_upper()
 		_note_col = T["good"]
-		_talk("thanks")
+		learned_spell = true
+		_leave()   # out of the menu: Ghost COC has something to say (sac_story.gd "spell_bought")
 		return
 	RPG.silver -= price
 	RPG.add_item(item, 1)          # (saves)
