@@ -3,7 +3,6 @@ extends CanvasLayer
 ##   await dice.ask("ROLL PERCEPTION?", "SANJEEV  +2")                  -> true for YES
 ##   await dice.check("PERCEPTION (BEN)", Dice.d20(), 2, 12, "DC")      -> true on a pass
 ##   await dice.raw("PERCEPTION")                                       -> the face rolled, 1-20
-##   await dice.damage("RIZZ BOLT", Dice.roll("1d12"))
 ## check() throws a real d20: a 3D die tumbles across a tray with physics, slowed down, and the
 ## face that ends up on top is the roll (the d passed in only matters for advantage/disadvantage,
 ## whose second die is rolled the plain way). The pixelated tray matches the game's look.

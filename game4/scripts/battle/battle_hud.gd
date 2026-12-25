@@ -239,14 +239,12 @@ func _empty_card(x: float) -> void:
 	UI.text(self, T, r.position.x, r.get_center().y - 10, "- EMPTY -", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
-## Little icons for what's on someone: guarding, a shield, blessed, rizzed, pinned, -DEFENSE, SICK,
-## Stunned, attack down (CRACKLE's rattle), zapping.
+## Little icons for what's on someone: guarding, blessed, rizzed, pinned, -DEFENSE, SICK,
+## Stunned, attack down (CRACKLE's rattle).
 func _effect_icons(c: Dictionary) -> Array:
 	var out := []
 	if c.get("guard", false):
 		out.append("guard")
-	if int(c.get("shield", 0)) > 0:
-		out.append("helmet")
 	for e: Dictionary in c.get("effects", []):
 		var k := String(e.get("kind", ""))
 		if k == "prayer" and not out.has("halo"):
@@ -263,9 +261,6 @@ func _effect_icons(c: Dictionary) -> Array:
 		out.append("stun")
 	if c.get("weak", false) and not c.get("down", false):
 		out.append("atk_down")
-	var z: Variant = c.get("zap")
-	if z != null and z is Dictionary and not (z as Dictionary).get("down", true):
-		out.append("crackle")
 	return out
 
 

@@ -19,8 +19,6 @@ extends CanvasLayer
 ## - Turn order: everyone is ranked by STAMINA points once at the start of the fight (ties decided at random)
 ##   and numbered 1 to n; each fighter has a little numbered triangle over their head, blue for the
 ##   party, red for enemies, green for whoever's turn it is.
-## - Joseph's Rizz Bolt keeps zapping its target for 1 at the start of his turns until he gets hit.
-##   Dropping an enemy with a Joseph move gives him a 2 HP shield (Rizz Absorption).
 ## - Sanjeev's monkey meter fills when he gets hit (+1) and when Ben provokes him (+2). Full: three
 ##   turns of Monkey Mode.
 ## - Joseph: PRAY (free) kneels with the glizzy glowing until his next turn, then a star of David
@@ -757,7 +755,7 @@ func _setup() -> void:
 			"spd": int(e.get("stamina", 0)), "attacks": e["attacks"],
 			"mana": RPG.pool(int(e.get("mana", 0))), "mana_max": RPG.pool(int(e.get("mana", 0))),
 			"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
-			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
+			"node": t, "down": false, "stun": false, "weak": false, "guard": false,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 		if e.has("boss"):
 			c["boss"] = e["boss"]   # Dr. Monkey's rage and banana feast (_boss_beat)
@@ -777,7 +775,7 @@ func _member_stats(id: String) -> Dictionary:
 		"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
 		"spd": RPG.stat(id, "stamina"),
 		"mana": RPG.mana_now(id), "mana_max": RPG.pool_of(id, "mana"), "stamina": RPG.sta_now(id), "sta_max": sta,
-		"down": false, "guard": false, "shield": 0, "zap": null, "dealt": 0}
+		"down": false, "guard": false, "dealt": 0}
 
 
 ## Fastest first; a tie is a coin flip (shuffle first, then a stable sort on speed).
@@ -925,8 +923,6 @@ func _refresh() -> void:
 		b["fill"].size.x = 80.0 * f
 		b["fill"].color = HP_COLOR
 		var tags := ""
-		if c["shield"] > 0:
-			tags += "  [%d]" % c["shield"]
 		if c["guard"]:
 			tags += "  GUARD"
 		if c.get("gob") != null:
@@ -965,10 +961,6 @@ func _refresh() -> void:
 			note += "GUARD  "
 		if c.get("gob") != null:
 			note += "GOBLIN %d  " % int(c["gob"]["hp"])
-		if c["shield"] > 0:
-			note += "SHIELD %d  " % c["shield"]
-		if c["zap"] != null and not c["zap"]["down"]:
-			note += "ZAPPING  "
 		if c["id"] == "sanjeev":
 			if _has_monkey():
 				note += "MONKEY %s" % ("MODE!" if monkey_turns > 0 else "%d/%d" % [monkey_meter, _monkey()["meter"]])
@@ -1070,9 +1062,6 @@ func _party_turn(c: Dictionary) -> void:
 		await _wait(1.0)
 		return
 	if c["id"] == "joseph":
-		await _joseph_start(c)
-		if c["down"]:
-			return
 		if not _prayer.is_empty():
 			await _bless(c)
 	if c["id"] == "sanjeev" and _has_monkey() and monkey_turns == 0 and monkey_meter >= int(_monkey()["meter"]):
@@ -1131,21 +1120,6 @@ func _party_turn(c: Dictionary) -> void:
 			_say("Sanjeev calms down. He's a boy again.")
 			await _wait(0.8)
 	_refresh()
-
-
-## Start of Joseph's turn: his shields wear off and the Rizz Bolt zaps again.
-func _joseph_start(c: Dictionary) -> void:
-	for p in party:
-		if p.get("shield_from_joseph", false):
-			p["shield"] = 0
-			p["shield_from_joseph"] = false
-	_refresh()
-	var z: Variant = c["zap"]
-	if z != null and not z["down"]:
-		_say("The Rizz Bolt is still crackling on %s." % z["name"])
-		await _wait(0.5)
-		await _hurt(z, 1, c)
-		await _wait(0.4)
 
 
 ## The whole turn menu: ACTIONS (PHYSICAL / MAGIC > moves), ITEMS, GUARD, then a target.
@@ -1630,14 +1604,6 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	if act.has("prayer"):
 		await _kneel(c, act["prayer"], target)
 		return
-	if act.has("shield"):
-		target["shield"] = int(act["shield"])
-		target["shield_from_joseph"] = true
-		_say("RIZZ SHIELD! %s glows. (%d HP shield)" % [target["name"], act["shield"]])
-		_float_number(target, "+%d SHIELD" % act["shield"], Color(0.6, 0.8, 1))
-		_refresh()
-		await _wait(0.8)
-		return
 	if act.has("provoke"):
 		var sj: Variant = _member("sanjeev")
 		_say("Ben: \"Take 10 or give 10, Sanjeev.\"")
@@ -1681,8 +1647,6 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 			t["weak"] = true
 		if act.get("pin", false) and not t["down"]:
 			await _pin(t, _pin_turns(c, t))
-		if act.has("charge") and not t["down"]:
-			c["zap"] = t
 	if c["node"] is PartyMember and String(act.get("anim", "")) in ["bash", "rizz"]:
 		(c["node"] as PartyMember).sprite.play(&"idle")
 		(c["node"] as PartyMember).rotation = 0.0
@@ -2349,10 +2313,10 @@ func _banana_feast(e: Dictionary) -> void:
 ## What it goes for (_victim_score):
 ## - a knockout above all: a member who's down loses every turn after, so a hit that finishes
 ##   someone wins out, and the more dangerous they are the better
-## - otherwise as much real damage as it can do: it sees DEFENSE, GUARD, shields, the goblin
+## - otherwise as much real damage as it can do: it sees DEFENSE, GUARD, the goblin
 ##   shield and its own weakness the way the hit will, so it hits the unguarded, unshielded ones
 ## - whoever is the biggest threat (_threat): who has done the most damage this fight, hits
-##   hardest, is in Monkey Mode, or is zapping or praying; and whoever hit it last (payback)
+##   hardest, is in Monkey Mode, or is praying; and whoever hit it last (payback)
 ## - the hurt ones: the lower someone's HP, the more it wants to finish them off
 ## - Stunned / SICK / -DEFENSE moves go on the ones that don't already have them, and a stun goes
 ##   on the biggest threat; MONKEY DANCE's -30% DEFENSE is worth more the more of the party it
@@ -2425,8 +2389,8 @@ func _victim_score(e: Dictionary, atk: Dictionary, t: Dictionary) -> float:
 			wasted += per_hit
 			h += 1
 		dmg -= wasted
-	var left := int(t["hp"]) + int(t["shield"])
-	var real := mini(dmg - mini(int(t["shield"]), dmg), int(t["hp"]))   # HP it actually takes off
+	var left := int(t["hp"])
+	var real := mini(dmg, int(t["hp"]))   # HP it actually takes off
 	var threat := _threat(e, t)
 	var score := 2.0 * real + threat
 	var survives := dmg < left
@@ -2448,7 +2412,7 @@ func _victim_score(e: Dictionary, atk: Dictionary, t: Dictionary) -> float:
 
 
 ## The damage one hit of this enemy move does to t, worked out the way the hit itself will be
-## (_enemy_turn): DEFENSE and -DEFENSE, the enemy's weakness, GUARD. Shields come off after.
+## (_enemy_turn): DEFENSE and -DEFENSE, the enemy's weakness, GUARD.
 func _enemy_hit(e: Dictionary, atk: Dictionary, t: Dictionary) -> int:
 	if int(atk.get("power", 0)) <= 0:
 		return 0
@@ -2461,14 +2425,12 @@ func _enemy_hit(e: Dictionary, atk: Dictionary, t: Dictionary) -> int:
 
 
 ## How dangerous a party member looks to an enemy right now: damage done this fight, how hard they
-## can hit, Sanjeev's Monkey Mode, Joseph's Rizz Bolt and prayer, and payback for the last hit on it.
+## can hit, Sanjeev's Monkey Mode, Joseph's prayer, and payback for the last hit on it.
 func _threat(e: Dictionary, t: Dictionary) -> float:
 	var thr := 0.6 * float(t.get("dealt", 0)) + 0.4 * maxi(int(t.get("atk", 0)), int(t.get("int", 0)))
 	if t["id"] == "sanjeev" and monkey_turns > 0:
 		thr += 4.0
 	if t["id"] == "joseph":
-		if t.get("zap") != null:
-			thr += 1.5
 		if not _prayer.is_empty():
 			thr += 1.5
 	for fx: Dictionary in _effects(t):
@@ -2827,10 +2789,6 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		return
 	t["blocked"] = false
 	var dmg := amount
-	if t["shield"] > 0 and dmg > 0:
-		var soak := mini(t["shield"], dmg)
-		t["shield"] -= soak
-		dmg -= soak
 	t["hp"] = maxi(0, t["hp"] - dmg)
 	if data.get("tutorial", false):
 		t["hp"] = t["max"]   # sparring: the number shows, the HP bar doesn't move
@@ -2865,19 +2823,13 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 	if t["side"] == "party" and dmg > 0:
 		if t["id"] == "sanjeev" and _has_monkey() and monkey_turns == 0:
 			monkey_meter = mini(int(_monkey()["meter"]), monkey_meter + 1)
-		if t["id"] == "joseph" and t["zap"] != null:
-			t["zap"] = null
-			_say("Joseph gets hit and loses focus. The Rizz Bolt fizzles.")
-			await _wait(0.7)
 	if t["hp"] <= 0 and not t["down"]:
 		t["down"] = true
-		t["shield"] = 0
 		if t.get("gob") != null:
 			_gob_leave(t, "")
 		_clear_effects(t)
 		if t["side"] == "party":
 			(t["node"] as PartyMember).knock_down()
-			t["zap"] = null
 			if t["id"] == "joseph" and not _prayer.is_empty():
 				_prayer = {}
 				_end_glow()
@@ -2898,9 +2850,6 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				tw.tween_property(node, "rotation", PI / 2.2, 0.35)
 				tw.tween_property(node, "modulate", Color(0.45, 0.45, 0.5, 0.8), 0.35)
 			_say("%s goes down!" % t["name"])
-			if source.get("id", "") == "joseph":
-				source["shield"] = maxi(source["shield"], 2)
-				_say("%s goes down!  RIZZ ABSORPTION: Joseph gets a 2 HP shield." % t["name"])
 			if _alive(enemies).is_empty() and (not data.has("boss") or _boss_done):
 				_music_stop()   # the last enemy just dropped: the music cuts right here
 		Game.log_beat("battle: %s down" % t["name"])
@@ -3334,7 +3283,7 @@ func _star_player_arrives() -> void:
 		"spd": int(e.get("stamina", 0)), "attacks": e["attacks"],
 		"mana": RPG.pool(int(e.get("mana", 0))), "mana_max": RPG.pool(int(e.get("mana", 0))),
 		"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
-		"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
+		"node": t, "down": false, "stun": false, "weak": false, "guard": false,
 		"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
 	c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 	enemies.append(c)
