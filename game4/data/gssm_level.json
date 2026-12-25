@@ -471,7 +471,9 @@
 			"wade": {"y": 124},
 			"decals": [{"tex": "res://assets/gssm/pickle_room_juice_front.png", "x": 0, "y": 124, "front": true}],
 			"things": [
-				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:pickle_door"}
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:pickle_door"},
+				{"id": "dera_npc", "kind": "npc", "x": 860, "actor": "dera", "face": -1, "unless": "pickle_room/dera_beaten", "_note": "Dera standing in the juice, facing the door"},
+				{"id": "dera", "kind": "inspect", "x": 800, "verb": "TALK TO", "label": "DERA", "story": "dera_fight", "unless": "pickle_room/dera_beaten"}
 			]
 		},
 		"white_room": {

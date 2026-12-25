@@ -502,6 +502,28 @@
 			"xp": 20,
 			"_about": "[PLACEHOLDER stats and moves, Martin to set] Ben & Sanjeev's AI master computer (art: battle.gd ENEMY_ART ai_computer, tools/build_master_computer.py). CLAW SLAM: its upper arms wind up and crash down; SYSTEM SHOCK: the screen flares and bolts arc at the party. Beaten: white_room/ai_beaten swaps its room decal for the wreck."
 		},
+		"dera": {
+			"name": "DERA",
+			"token": "goblin",
+			"hp": 26,
+			"atk": 3,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "ANGRY PUNCH",
+					"power": 3
+				},
+				{
+					"name": "PICKLE TOSS",
+					"power": 2,
+					"cooldown": 2
+				}
+			],
+			"xp": 16,
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Joseph's pissed-off roommate, soaked in pickle brine, giant gold L chain (art: battle.gd ENEMY_ART dera, tools/build_dera.py). ANGRY PUNCH: wind-up and a straight punch; PICKLE TOSS: grabs a pickle from his jar and throws it."
+		},
 		"dr_monkey": {
 			"smart": true,
 			"name": "DR. MONKEY",
@@ -937,7 +959,7 @@
 		},
 		"pickle_room": {
 			"enemies": [
-				"goblin"
+				"dera"
 			],
 			"bg": "res://assets/gssm/bg_pickle_room.png",
 			"bg_x": 0,
@@ -948,7 +970,7 @@
 			"spots": [
 				1
 			],
-			"_about": "[PLACEHOLDER enemy: a goblin stands in for Dera until his art is made] The fight in Joseph & Dera's flooded room: shin deep in pickle juice, so every fighter wades (\"wade\": feet and shins hidden, a waterline and a ripple ring). Not started by anything yet."
+			"_about": "The fight with Dera in Joseph & Dera's flooded room, started by talking to him (sac_story dera_fight); won, pickle_room/dera_beaten is set and he's gone. Shin deep in pickle juice, so every fighter wades (\"wade\": feet and shins hidden, a waterline and a ripple ring)."
 		},
 		"ai_computer": {
 			"enemies": [

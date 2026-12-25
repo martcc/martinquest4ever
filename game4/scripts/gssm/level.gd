@@ -327,7 +327,6 @@ func _enter_area(id: String, x: float) -> void:
 				_searched[t["id"]] = true
 	RPG.set_flag("visited/" + id)
 	refresh_decals()
-	_make_wade_rings()
 	_build_marks()
 	build_npcs()
 	_map.queue_redraw()
@@ -468,7 +467,11 @@ func _make_wade_rings() -> void:
 	for i in 21:
 		var a := i * TAU / 20.0
 		pts.append(Vector2(cos(a) * 13.0, sin(a) * 2.4) * SCALE)
-	for m: Node2D in [player] + followers:
+	var waders: Array = [player] + followers
+	for n in npcs.values():
+		if n is AnimatedSprite2D:
+			waders.append(n)   # someone standing in the juice (Dera)
+	for m: Node2D in waders:
 		var ring := Line2D.new()
 		ring.points = pts
 		ring.width = SCALE
@@ -675,6 +678,7 @@ func build_npcs() -> void:
 	for t: Dictionary in area["things"]:
 		if t["kind"] == "pass_ball" and _present(t) and npcs.has(t["a"]) and npcs.has(t["b"]):
 			_pass_ball(npcs[t["a"]], npcs[t["b"]], float(t.get("period", 0.96)), float(t.get("start", 0.32)))
+	_make_wade_rings()   # the party and anyone standing in the juice
 
 
 func _pass_ball(a: Node2D, b: Node2D, half: float, _start: float) -> void:
