@@ -2795,7 +2795,8 @@ func _equip_walkthrough() -> void:
 	menu.highlight("item_info")
 	await level.say_lines([
 		["ghost_coc", "This item will give you access to an action in the [b]SPECIAL[/b] tab of the battle menu in a fight!"],
-		["ghost_coc", "This specific item lets you summon a goblin once per fight to tank hits for you, while you attack from behind him. He only has 3 HP, but he stays until he’s knocked out, and he takes the whole hit, no matter how big. That’s certainly useful!"],
+		["ghost_coc", "This specific item lets you summon a goblin once per fight to tank hits for you, while you attack from behind him."],
+		["ghost_coc", "He only has 3 HP, but he stays until he’s knocked out, and he takes the whole hit, no matter how big. That’s certainly useful!"],
 		["ghost_coc", "And you won’t lose your action!"],
 	])
 	menu.highlight("")
