@@ -2740,14 +2740,11 @@ func _after_mother() -> void:
 		["sanjeev", "BRO."],
 		["sanjeev", "Ok let me like. Let me try something..."],
 	])
-	# he steps out in front of the others, casts, and the mana shows up as Coach's ghost
-	if sanj != null:
-		var front := sanj.position.x
-		for m in [level.player] + Array(level.followers):
-			front = maxf(front, (m as PartyMember).position.x)
-		if front > sanj.position.x:
-			await _walk_to(sanj, front + 80.0)
-	var gx: float = (sanj.position.x if sanj != null else level.player.position.x) + 230.0
+	# everyone walks to their marks first, so the party and the ghost are all on screen together
+	# (they come out of the fight up against the right wall, and the ghost used to pop up past it)
+	var stage := await _stage_for_ghost(sanj)
+	var gx: float = stage["gx"]
+	var focus: Node2D = stage["focus"]
 	if sanj != null:
 		sanj.face(1)
 		sanj.sprite.play(&"cast")
@@ -2791,7 +2788,53 @@ func _after_mother() -> void:
 		["sanjeev", "Now let’s keep going forward, we still need to find a way to get into the boys’ dorm."],
 		["joseph", "We should probably have someone equip that crown too. It sounds OP."],
 	])
+	level.cam_focus = null
+	focus.queue_free()
 	RPG.set_flag("blue_room/ghost_coc")
+
+
+## The after-mother ghost scene's marks: a spot the camera can sit on with the whole stage in the
+## room, the other two on the left (in the order they're standing), Sanjeev in front of them, and
+## the ghost to his right. They all walk there together and the camera holds on the middle.
+func _stage_for_ghost(sanj: PartyMember) -> Dictionary:
+	var half: float = level.get_viewport_rect().size.x / 2.0
+	var lo: float = level._room_left() + half
+	var hi: float = level._room_right() - half
+	var members: Array = [level.player] + Array(level.followers)
+	var mid := 0.0
+	for m in members:
+		mid += (m as PartyMember).position.x
+	mid /= float(members.size())
+	var cx: float = (lo + hi) / 2.0 if lo > hi else clampf(mid, lo, hi)
+	var focus := Node2D.new()
+	focus.position = Vector2(cx, level.GROUND_Y)
+	level.add_child(focus)
+	level.cam_focus = focus
+	var others: Array = members.filter(func(m): return m != sanj)
+	others.sort_custom(func(a, b): return (a as PartyMember).position.x < (b as PartyMember).position.x)
+	var marks: Array = []
+	var x := cx - 70.0 - 125.0 * float(others.size())
+	for m in others:
+		marks.append([m, x])
+		x += 125.0
+	if sanj != null:
+		marks.append([sanj, cx - 70.0])
+	var longest: PartyMember = null
+	var far := -1.0
+	for mk in marks:
+		var d := absf(float(mk[1]) - (mk[0] as PartyMember).position.x)
+		if d > far:
+			far = d
+			longest = mk[0]
+	for mk in marks:
+		if mk[0] != longest:
+			_walk_to(mk[0], mk[1])
+	if longest != null:
+		await _walk_to(longest, float(marks.filter(func(mk): return mk[0] == longest)[0][1]))
+	await get_tree().create_timer(0.15).timeout
+	for mk in marks:
+		(mk[0] as PartyMember).face(1)
+	return {"gx": cx + 250.0, "focus": focus}
 
 
 ## Ghost COC opens the TAB menu on the crown and explains equipping and SPECIAL.
