@@ -233,6 +233,15 @@ const BOX_H := 128.0
 const PARTY_COLOR := Color(0.35, 0.6, 1.0)
 const ENEMY_COLOR := Color(0.95, 0.35, 0.3)
 const TURN_COLOR := Color(0.35, 1.0, 0.45)
+## GRAVITY WELL (fx_gravity_well.png, tools: assets/fx/source/gravity_well/): 4 frames of GW_W x GW_H,
+## ring centre (the target's feet) on row GW_FLOOR. Played [frame, seconds]; the slam lands on GW_SLAM.
+## A pinned fighter keeps the last GW_LOOP_FRAMES frames (the fading ring) pulsing under their feet.
+const GW_W := 96
+const GW_FLOOR := 88.0
+const GW_SEQ := [[0, 0.12], [1, 0.16], [2, 0.38], [3, 0.2]]
+const GW_SLAM := 2
+const GW_LOOP_FRAMES := 1
+const PIN_COLOR := Color(0.8, 0.45, 1.0)
 ## The NIGHT SHIFT look (menu option A): battle_hud.gd draws the whole battle UI from this script's
 ## state; the old blue windows, stage HP bars and turn triangles stay built but are never shown.
 const NIGHT := true
@@ -1662,6 +1671,8 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		await _hurt(t, dmg, c)
 		if act.get("weaken", false) and not t["down"]:
 			t["weak"] = true
+		if act.get("pin", false) and not t["down"]:
+			await _pin(t, _pin_turns(c, t))
 		if act.has("charge") and not t["down"]:
 			c["zap"] = t
 	if c["node"] is PartyMember and String(act.get("anim", "")) in ["bash", "rizz"]:
@@ -1734,6 +1745,9 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 		return
 	if node is PartyMember and String(act.get("anim", "")) == "rizz":
 		await _rizz_pose(node as PartyMember)
+		return
+	if node is PartyMember and String(act.get("anim", "")) == "gravity_well":
+		await _gravity_well(node as PartyMember, focus)
 		return
 	# Moves with their own animation ("anim" in rpg_stats.json).
 	if node is PartyMember and act.has("anim"):
@@ -1846,6 +1860,93 @@ func _firebolt(pm: PartyMember, focus: Dictionary) -> void:
 	var boom := _fx_sprite("res://assets/fx/fx_explosion.png", 40, 11.0, false, 3.3)
 	boom.position = end
 	boom.animation_finished.connect(boom.queue_free)
+
+
+## GRAVITY WELL: Sanjeev throws his arm out (his crackle pose) and a purple gravity ring opens on the
+## floor under the target, then slams down: the target is squashed flat for a moment.
+## fx_gravity_well.png: GW_W x GW_H frames, the ring centred on GW_FLOOR (floor row) in each frame.
+func _gravity_well(pm: PartyMember, focus: Dictionary) -> void:
+	if pm.sprite.sprite_frames.has_animation(&"crackle"):
+		await _frames(pm, &"crackle", [[0, 0.25], [1, 0.1]])
+	var ring := _fx_sprite("res://assets/fx/fx_gravity_well.png", GW_W, 12.0, false, _gw_scale(focus))
+	ring.stop()
+	ring.centered = false
+	ring.offset = Vector2(-GW_W / 2.0, -GW_FLOOR)
+	ring.position = Vector2(focus["x"], focus["y"])
+	var node: Node2D = focus["node"]
+	ring.z_index = node.z_index + 2   # over them: the columns slam down in front
+	var base_scale := node.scale
+	var base_pos := node.position
+	# frames: GW_SEQ = [[frame, seconds], ...]; the slam lands on GW_SLAM
+	for step in GW_SEQ:
+		ring.frame = int(step[0])
+		if int(step[0]) == GW_SLAM:
+			var tw := create_tween()
+			tw.tween_property(node, "scale", Vector2(base_scale.x * 1.12, base_scale.y * 0.72), 0.06)
+			tw.tween_property(node, "scale", Vector2(base_scale.x * 1.05, base_scale.y * 0.86), 0.12)
+			_shake_small()
+		await _wait(float(step[1]))
+	var back := create_tween().set_parallel()
+	back.tween_property(node, "scale", base_scale, 0.15)
+	back.tween_property(node, "position", base_pos, 0.15)
+	ring.queue_free()
+	if pm.sprite.sprite_frames.has_animation(&"crackle"):
+		pm.sprite.frame = 5
+	await _wait(0.15)
+
+
+## The ring is drawn at the target's own pixel size (their art's scale on the stage), so it fits under
+## a small goblin and a big boss alike.
+func _gw_scale(t: Dictionary) -> float:
+	var n: Node2D = t["node"]
+	var sc := absf(n.scale.y)
+	return 1.25 * (sc if sc >= 1.0 else 2.5)
+
+
+## A quick, light camera shake (the gravity slam).
+func _shake_small() -> void:
+	var base := _stage.position
+	var tw := create_tween()
+	for i in 4:
+		tw.tween_property(_stage, "position", base + Vector2(0.0, 6.0 if i % 2 == 0 else -3.0), 0.04)
+	tw.tween_property(_stage, "position", base, 0.04)
+
+
+## PINNED turns from GRAVITY WELL: the 1st is sure; the 2nd only if the caster's INTELLECT is
+## higher than the target's ATTACK or INTELLECT, whichever of those is higher.
+func _pin_turns(caster: Dictionary, t: Dictionary) -> int:
+	var their := maxi(int(t.get("atk", 0)), int(t.get("int", 0)))
+	return 2 if int(caster.get("int", 0)) > their else 1
+
+
+## Pins a fighter for some of their turns (a fresh pin never shortens one already on them), with a
+## small gravity ring looping under their feet while it lasts.
+func _pin(t: Dictionary, turns: int) -> void:
+	for e: Dictionary in _effects(t):
+		if e["kind"] == "pin":
+			e["turns"] = maxi(int(e["turns"]), turns)
+			(e["num"] as Label).text = str(e["turns"])
+			_float_number(t, "PINNED %d" % int(e["turns"]), PIN_COLOR)
+			_say("%s is PINNED for %d %s." % [t["name"], int(e["turns"]), "TURN" if int(e["turns"]) == 1 else "TURNS"])
+			return
+	var ring := _fx_sprite("res://assets/fx/fx_gravity_well.png", GW_W, 8.0, true, _gw_scale(t) * 0.85)
+	var frames := ring.sprite_frames
+	# the loop: the last (fading) frames only
+	while frames.get_frame_count(&"default") > GW_LOOP_FRAMES:
+		frames.remove_frame(&"default", 0)
+	ring.centered = false
+	ring.offset = Vector2(-GW_W / 2.0, -GW_FLOOR)
+	ring.position = Vector2(t["x"], t["y"])
+	ring.z_index = (t["node"] as Node2D).z_index - 1   # under their feet
+	ring.play(&"default")
+	var pulse := ring.create_tween().set_loops()
+	pulse.tween_property(ring, "modulate:a", 0.45, 0.6)
+	pulse.tween_property(ring, "modulate:a", 0.9, 0.6)
+	_add_effect(t, "pin", "pin", turns, {"ring": ring})
+	_float_number(t, "PINNED", PIN_COLOR)
+	_say("%s is PINNED to the floor for %d %s!" % [t["name"], turns, "TURN" if turns == 1 else "TURNS"])
+	_refresh()
+	await _wait(0.6)
 
 
 ## CRACKLE: lightning pours from Sanjeev's hand to every enemy at once, Palpatine style.
@@ -1973,6 +2074,12 @@ func _enemy_turn(e: Dictionary) -> void:
 		_refresh()
 		await _wait(0.9)
 		return
+	if _has_effect(e, "pin"):
+		_say("%s is PINNED to the floor and can't move." % e["name"])
+		_float_number(e, "PINNED", PIN_COLOR)
+		_refresh()
+		await _wait(1.0)
+		return   # _tick_effects counts the pin down after this turn
 	if e.has("boss") and await _boss_beat(e):
 		return
 	var atk := _pick_attack(e)
@@ -3308,6 +3415,8 @@ func _remove_effect(c: Dictionary, e: Dictionary) -> void:
 	_effects(c).erase(e)
 	if is_instance_valid(e["node"]):
 		(e["node"] as Node).queue_free()
+	if e.get("ring") != null and is_instance_valid(e["ring"]):
+		(e["ring"] as Node).queue_free()
 	_layout_badge(c)
 
 
@@ -3354,7 +3463,7 @@ func _tick_effects(c: Dictionary) -> void:
 			if e["kind"] == "sick":
 				_say("%s isn't SICK anymore." % c["name"])
 			else:
-				_say("%s's %s wears off." % [c["name"], {"rizz": "rizz", "def_down": String(e.get("wear", "dizziness"))}.get(e["kind"], "blessing")])
+				_say("%s's %s wears off." % [c["name"], {"rizz": "rizz", "def_down": String(e.get("wear", "dizziness")), "pin": "gravity well"}.get(e["kind"], "blessing")])
 			await _wait(0.4)
 		else:
 			(e["num"] as Label).text = str(e["turns"])

@@ -2932,7 +2932,7 @@ func _bunn_bed(t: Dictionary) -> void:
 		await level.say_lines([
 			["sanjeev", "..."],
 			["sanjeev", "To bed?"],
-			["bunn", "Monkeys sleep on the bed."],
+			["bunn", "Monkeys sleep in the cage."],
 			["sanjeev", "..."],
 			["sanjeev", "You’re not serious...?"],
 		])

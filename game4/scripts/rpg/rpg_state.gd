@@ -314,7 +314,15 @@ func prepared_spells(id: String) -> Array:
 	var known := known_spells(id)
 	if id != "sanjeev" or spells_prepared.is_empty():
 		return known.slice(0, spell_slots()) if id == "sanjeev" else known
-	return known.filter(func(m: Dictionary) -> bool: return spells_prepared.has(String(m["name"])))
+	var out := known.filter(func(m: Dictionary) -> bool: return spells_prepared.has(String(m["name"])))
+	# Free slots take the other known spells in order (so a spell he got after preparing, like
+	# GRAVITY WELL on an older save, shows up without a trip to the spell list).
+	for m: Dictionary in known:
+		if out.size() >= spell_slots():
+			break
+		if not out.has(m):
+			out.append(m)
+	return out
 
 
 ## A member's moves as fights and the menu see them: the physical ones and the prepared spells.
