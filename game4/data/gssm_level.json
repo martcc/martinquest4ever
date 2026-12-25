@@ -312,11 +312,7 @@
 			"name": "THE HALLWAY", "width": 2560, "map": [0.66, 0.44],
 			"things": [
 				{"id": "blue_doors", "kind": "door", "x": 70, "edge": "left", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"},
-				{"id": "door_1", "kind": "blocked", "x": 448, "label": "CLASSROOM",
-					"lines": [["player", "[PLACEHOLDER: Martin's line. The ceiling came down right in front of this door.]"]]},
 				{"id": "godwin_door", "kind": "door", "x": 864, "label": "GODWIN", "to": "godwin_class:door"},
-				{"id": "door_3", "kind": "blocked", "x": 1280, "label": "CLASSROOM",
-					"lines": [["player", "[PLACEHOLDER: Martin's line. A beam crushed the door frame, it won't open.]"]]},
 				{"id": "bunn_door", "kind": "door", "x": 1696, "label": "MRS. BUNN", "to": "bunn_room:door"},
 				{"id": "stairs", "kind": "door", "x": 2128, "label": "STAIRS UP", "verb": "GO UP THE", "to": "monkey_jungle:stairs"}
 			]
