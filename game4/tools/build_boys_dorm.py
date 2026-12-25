@@ -427,14 +427,62 @@ def oak_box(c, x0, y0, x1, y1, drawers=0, doors=0):
         c.rect(m + 2, y0 + 8, m + 3, y0 + 14, (200, 200, 196))
 
 
+def decay(c, light):
+    """Every room falling apart a little differently (its own seed): cracks running across the wall,
+    peeling paint, water stains under the ceiling, a ceiling tile or two gone, grime along the floor."""
+    r = c.rnd
+    for _ in range(r.randint(2, 4)):                               # cracks: a wandering line with a branch
+        x, y = r.randint(60, 240), r.randint(CEIL + 4, 40)
+        for _ in range(r.randint(14, 40)):
+            c.px(x, y, (120, 112, 96))
+            if r.random() < 0.15:
+                bx, by = x, y
+                for _ in range(r.randint(3, 8)):
+                    bx += r.choice((-1, 1))
+                    by += 1
+                    c.px(bx, by, (140, 132, 116))
+            x += r.choice((-1, 0, 1))
+            y += 1
+            if y >= FLOOR_Y - 5:
+                break
+    for _ in range(r.randint(2, 5)):                               # paint peeling off in flakes
+        x, y = r.randint(60, 246), r.randint(CEIL + 6, FLOOR_Y - 14)
+        w, h = r.randint(3, 8), r.randint(2, 5)
+        c.rect(x, y, x + w, y + h, (196, 190, 176))
+        c.rect(x, y + h, x + w, y + h + 1, (160, 152, 136))
+    for _ in range(r.randint(1, 3)):                               # water stains from the ceiling down
+        x, w = r.randint(50, 230), r.randint(8, 22)
+        for y in range(CEIL + 2, CEIL + 2 + r.randint(10, 30)):
+            for xx in range(x, x + w):
+                if noise(xx, y, 41) < 0.55 - (y - CEIL) * 0.012:
+                    c.img[y, xx] = np.clip(c.img[y, xx] * 0.88 + np.array([150, 120, 80]) * 0.12, 0, 255)
+    for _ in range(r.randint(0, 2)):                               # a ceiling tile gone, the dark above
+        tx = r.randrange(5, c.W // 12 - 1) * 12
+        c.rect(tx + 1, 1 if r.random() < 0.5 else 8, tx + 12, 7 if r.random() < 0.5 else CEIL, (30, 28, 26))
+    for x in range(c.W):                                           # grime along the baseboard
+        if noise(x, 3, 43) < 0.4:
+            c.px(x, FLOOR_Y, (120, 110, 90))
+            c.px(x, FLOOR_Y + 1, (150, 140, 120))
+
+
 def dorm_room(c, light, bed_x=(190, 252), window=(150, 200)):
     """What every dorm room had (Martin's photos of his room): cream walls, beige vinyl tile, the sink
     vanity, the bathroom door to the suite (the hall is through the cut-off left edge), a window with blinds, an oak desk with a drawer
     pedestal and a chair, an oak wardrobe, and a lofted oak bed frame. Returns nothing; rooms add on top."""
     room_shell(c, CREAM, vinyl, light, hall_door=False)
+    decay(c, light)
     # the sink vanity right inside the door: white counter, oak cabinet, a mirror and light over it
     c.rect(66, 58, 92, 78, (170, 184, 190))                        # mirror
     c.rect(66, 58, 92, 59, (220, 230, 234))
+    hx, hy = 74 + c.rnd.randint(-3, 6), 64 + c.rnd.randint(-2, 6)  # the mirror cracked from one hit
+    for dx, dy in ((1, -1), (1, 1), (-1, 1), (-1, -1), (1, 0), (0, 1)):
+        x, y = hx, hy
+        for i in range(c.rnd.randint(4, 12)):
+            x += dx if c.rnd.random() < 0.8 else 0
+            y += dy if c.rnd.random() < 0.8 else 0
+            if 66 <= x < 92 and 59 <= y < 78:
+                c.px(x, y, (226, 236, 240))
+    c.rect(hx - 1, hy - 1, hx + 1, hy + 1, (90, 100, 106))
     c.rect(64, 54, 94, 57, (236, 232, 222))                        # light bar
     oak_box(c, 64, 88, 94, FLOOR_Y + 1, doors=1)
     c.rect(62, 84, 96, 89, (238, 236, 230))                        # counter
@@ -445,6 +493,12 @@ def dorm_room(c, light, bed_x=(190, 252), window=(150, 200)):
     c.rect(bx - 3, DT - 3, bx + DW + 3, FLOOR_Y, BLUE)
     th.wood_leaf(c, bx, bx + DW, top=DT, bottom=FLOOR_Y, k=0.95)
     c.rect(bx + DW - 6, DT + 32, bx + DW - 3, DT + 35, (190, 190, 186))   # knob
+    # the little divider island beside the vanity: a short stub of wall, cream, a lit face and dark side
+    c.rect(100, 46, 108, FLOOR_Y + 2, _shade(CREAM, 1.02))
+    c.rect(100, 46, 101, FLOOR_Y + 2, (240, 234, 220))
+    c.rect(108, 46, 111, FLOOR_Y + 1, _shade(CREAM, 0.72))
+    c.rect(100, 46, 111, 48, (244, 240, 230))
+    c.rect(100, FLOOR_Y - 3, 111, FLOOR_Y + 2, (60, 52, 48))
     # window with blinds
     w0, w1 = window
     c.rect(w0 - 2, 26, w1 + 2, 66, (236, 234, 228))
