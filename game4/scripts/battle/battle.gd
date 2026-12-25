@@ -251,6 +251,62 @@ const ENEMY_ART := {
 		},
 		"moves": {"SCYTHE LEGS": ["slash", 3]},
 	},
+	# The floor 3 robot people (regular enemies, tools/build_floor3_bots.py, originals in assets/enemies/source/<bot>).
+	"firbot": {
+		"scale": 2.75, "height": 68.0,
+		"anims": {
+			"idle": ["res://assets/enemies/firbot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/firbot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 120.0, true],
+			"attack": ["res://assets/enemies/firbot_attack.png", 128, [0, 1, 1, 2, 2], 1000.0 / 140.0, false],
+			"hurt": ["res://assets/enemies/firbot_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/firbot_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"ROBOT PUNCH": ["attack", 3]},
+	},
+	"irtijbot": {
+		"scale": 2.75, "height": 68.0,
+		"anims": {
+			"idle": ["res://assets/enemies/irtijbot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/irtijbot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 120.0, true],
+			"attack": ["res://assets/enemies/irtijbot_attack.png", 128, [0, 1, 1, 2, 2], 1000.0 / 140.0, false],
+			"hurt": ["res://assets/enemies/irtijbot_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/irtijbot_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"WRENCH SMASH": ["attack", 3]},
+	},
+	"jakebot": {
+		"scale": 2.75, "height": 68.0,
+		"anims": {
+			"idle": ["res://assets/enemies/jakebot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/jakebot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 120.0, true],
+			"attack": ["res://assets/enemies/jakebot_attack.png", 128, [0, 1, 1, 2, 2], 1000.0 / 140.0, false],
+			"hurt": ["res://assets/enemies/jakebot_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/jakebot_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"UPPERCUT": ["attack", 3]},
+	},
+	"jamesbot": {
+		"scale": 2.75, "height": 68.0,
+		"anims": {
+			"idle": ["res://assets/enemies/jamesbot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/jamesbot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 120.0, true],
+			"attack": ["res://assets/enemies/jamesbot_attack.png", 128, [0, 1, 1, 2, 2], 1000.0 / 140.0, false],
+			"hurt": ["res://assets/enemies/jamesbot_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/jamesbot_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"ROBO HOOK": ["attack", 3]},
+	},
+	"kimreybot": {
+		"scale": 2.75, "height": 68.0,
+		"anims": {
+			"idle": ["res://assets/enemies/kimreybot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/kimreybot_idle.png", 128, [0, 1, 2, 1], 1000.0 / 120.0, true],
+			"attack": ["res://assets/enemies/kimreybot_attack.png", 128, [0, 1, 1, 2, 2], 1000.0 / 140.0, false],
+			"hurt": ["res://assets/enemies/kimreybot_hurt.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/kimreybot_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"EYE LASER": ["attack", 3]},
+	},
 	"mother_goblin": {
 		"scale": 2.75, "height": 100.0,
 		"anims": {

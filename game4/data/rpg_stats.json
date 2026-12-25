@@ -524,6 +524,91 @@
 			"xp": 16,
 			"_about": "[PLACEHOLDER stats and moves, Martin to set] Joseph's pissed-off roommate, soaked in pickle brine, giant gold L chain (art: battle.gd ENEMY_ART dera, tools/build_dera.py). ANGRY PUNCH: wind-up and a straight punch; PICKLE TOSS: grabs a pickle from his jar and throws it."
 		},
+		"firbot": {
+			"name": "FIRBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "ROBOT PUNCH",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART firbot, tools/build_floor3_bots.py)."
+		},
+		"irtijbot": {
+			"name": "IRTIJBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "WRENCH SMASH",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART irtijbot, tools/build_floor3_bots.py)."
+		},
+		"jakebot": {
+			"name": "JAKEBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "UPPERCUT",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART jakebot, tools/build_floor3_bots.py)."
+		},
+		"jamesbot": {
+			"name": "JAMESBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "ROBO HOOK",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART jamesbot, tools/build_floor3_bots.py)."
+		},
+		"kimreybot": {
+			"name": "KIMREYBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "EYE LASER",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART kimreybot, tools/build_floor3_bots.py)."
+		},
 		"robo_kirti": {
 			"smart": true,
 			"name": "ROBO KIRTI",
@@ -992,6 +1077,25 @@
 			],
 			"explode": true,
 			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
+		},
+		"floor3_bots_test": {
+			"enemies": [
+				"firbot",
+				"irtijbot",
+				"jamesbot"
+			],
+			"bg": "res://assets/gssm/bg_dorm3_hall.png",
+			"bg_x": 0,
+			"_about": "[PLACEHOLDER] A test fight for the robot people's art; nothing starts it."
+		},
+		"floor3_bots_test2": {
+			"enemies": [
+				"jakebot",
+				"kimreybot"
+			],
+			"bg": "res://assets/gssm/bg_dorm3_hall.png",
+			"bg_x": 0,
+			"_about": "[PLACEHOLDER] A test fight for the robot people's art; nothing starts it."
 		},
 		"robo_kirti_test": {
 			"enemies": [
