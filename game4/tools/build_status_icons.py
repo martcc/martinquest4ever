@@ -49,4 +49,11 @@ for name, rows in ICONS.items():
             if ch != ".":
                 im.putpixel((x, y), C[ch] + (255,))
     im.save(ROOT / "assets/fx" / f"icon_{name}.png")
+# the battle HUD's copies (cards and enemy tags, UI.icon: assets/icons/<name>_16.png), 13x13 centred in 16x16,
+# for these and the older def_down and sick icons
+for name in list(ICONS) + ["def_down", "sick"]:
+    im = Image.open(ROOT / "assets/fx" / f"icon_{name}.png").convert("RGBA")
+    out = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    out.alpha_composite(im, ((16 - im.width) // 2, (16 - im.height) // 2))
+    out.save(ROOT / "assets/icons" / f"{name}_16.png")
 print("wrote", ", ".join(ICONS))
