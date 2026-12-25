@@ -55,7 +55,7 @@ func _go() -> void:
 	root.get_viewport().get_texture().get_image().save_png("%s/aic_idle.png" % out)
 	var e: Dictionary = bt.enemies[0]
 	var all: Array = e["attacks"]
-	for mv in ["CLAW SLAM", "SYSTEM SHOCK", "STAB", "ANGRY PUNCH", "PICKLE TOSS"]:
+	for mv in ["CLAW SLAM", "SYSTEM SHOCK", "STAB", "ANGRY PUNCH", "PICKLE TOSS", "ARM CANNON"]:
 		if not all.any(func(a: Dictionary) -> bool: return a["name"] == mv):
 			continue
 		for p: Dictionary in bt.party:

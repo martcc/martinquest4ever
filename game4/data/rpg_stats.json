@@ -524,6 +524,24 @@
 			"xp": 16,
 			"_about": "[PLACEHOLDER stats and moves, Martin to set] Joseph's pissed-off roommate, soaked in pickle brine, giant gold L chain (art: battle.gd ENEMY_ART dera, tools/build_dera.py). ANGRY PUNCH: wind-up and a straight punch; PICKLE TOSS: grabs a pickle from his jar and throws it."
 		},
+		"mecha_kirti": {
+			"smart": true,
+			"name": "MECHA KIRTI",
+			"token": "goblin",
+			"hp": 60,
+			"atk": 3,
+			"def": 3,
+			"stamina": 3,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "ARM CANNON",
+					"power": 4
+				}
+			],
+			"xp": 40,
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Floor 3 boss from Martin's token (art: battle.gd ENEMY_ART mecha_kirti, tools/build_mecha_kirti.py). ARM CANNON: rolls up on his treads, aims and fires. Where he's fought (the lounge) isn't built yet."
+		},
 		"dr_monkey": {
 			"smart": true,
 			"name": "DR. MONKEY",
@@ -956,6 +974,17 @@
 			],
 			"explode": true,
 			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
+		},
+		"mecha_kirti_test": {
+			"enemies": [
+				"mecha_kirti"
+			],
+			"bg": "res://assets/gssm/bg_dorm3_hall.png",
+			"bg_x": 0,
+			"spots": [
+				1
+			],
+			"_about": "[PLACEHOLDER] A test fight for Mecha Kirti's art until the lounge is built; nothing starts it."
 		},
 		"pickle_room": {
 			"enemies": [

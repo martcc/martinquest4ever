@@ -225,6 +225,19 @@ const ENEMY_ART := {
 		},
 		"moves": {"ANGRY PUNCH": ["punch", 2], "PICKLE TOSS": ["throw", 2]},
 	},
+	# MECHA KIRTI (floor 3 boss): suit and tie, mech arms, an arm cannon, tank treads (tools/build_mecha_kirti.py,
+	# originals in assets/enemies/source/mecha_kirti). 160 x 120 frames, facing right.
+	"mecha_kirti": {
+		"scale": 2.75, "height": 84.0,
+		"anims": {
+			"idle": ["res://assets/enemies/mecha_kirti_idle.png", 160, [0, 1, 2, 1], 1000.0 / 280.0, true],
+			"walk": ["res://assets/enemies/mecha_kirti_walk.png", 160, [0, 1], 1000.0 / 140.0, true],
+			"cannon": ["res://assets/enemies/mecha_kirti_cannon.png", 160, [0, 1, 1, 2, 2, 3], 1000.0 / 130.0, false],
+			"hurt": ["res://assets/enemies/mecha_kirti_hurt.png", 160, [0], 1.0, false],
+			"down": ["res://assets/enemies/mecha_kirti_down.png", 160, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"ARM CANNON": ["cannon", 3]},
+	},
 	"mother_goblin": {
 		"scale": 2.75, "height": 100.0,
 		"anims": {

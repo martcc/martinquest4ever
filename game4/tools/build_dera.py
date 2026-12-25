@@ -119,34 +119,40 @@ def throw_figs():
     return figs, feet
 
 
-punch, pb = figures("punch")
-k_p = STAND / (pb[1][3] - pb[1][1])          # wind-up pose stands tallest and straight
-throw, tfeet = throw_figs()
-tb = json.load(open(SRC / "throw_boxes.json"))
-k_t = STAND / (tb[0][3] - tb[0][1])
-walk, wb = figures("walk")
-k_w = STAND / (wb[1][3] - wb[1][1])          # passing pose, legs together
-hurt, hb = figures("hurt")
-k_h = STAND / (hb[0][3] - hb[0][1]) * 1.02   # flinch leans back a little
+def main():
+    punch, pb = figures("punch")
+    k_p = STAND / (pb[1][3] - pb[1][1])          # wind-up pose stands tallest and straight
+    throw, tfeet = throw_figs()
+    tb = json.load(open(SRC / "throw_boxes.json"))
+    k_t = STAND / (tb[0][3] - tb[0][1])
+    walk, wb = figures("walk")
+    k_w = STAND / (wb[1][3] - wb[1][1])          # passing pose, legs together
+    hurt, hb = figures("hurt")
+    k_h = STAND / (hb[0][3] - hb[0][1]) * 1.02   # flinch leans back a little
 
-anims = {
-    "idle": breathe(frame(punch[0], k_p)),
-    "punch": [frame(f, k_p) for f in punch],
-    "throw": [frame(f, k_t, cx) for f, cx in list(zip(throw, tfeet))[:3]],   # pose 4 turned away, dropped
-    "walk": [frame(f, k_w) for f in walk],
-    "hurt": [frame(hurt[0], k_h)],
-    "down": breathe(frame(hurt[3], k_h), 0.5, 0.3),
-}
-names = list(anims)
-allf = np.concatenate([f for n in names for f in anims[n]], 1)
-rgb = Image.fromarray(np.ascontiguousarray(allf[..., :3]))
-rgb = ImageEnhance.Color(rgb).enhance(1.1)
-q = rgb.quantize(colors=40, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-allf[..., :3] = np.asarray(q)
-allf[allf[..., 3] == 0, :3] = 0
-i = 0
-for n in names:
-    c = len(anims[n])
-    Image.fromarray(allf[:, i * FW:(i + c) * FW], "RGBA").save(OUT / f"dera_{n}.png")
-    i += c
-    print(n, c, "frames")
+    anims = {
+        "idle": breathe(frame(punch[0], k_p)),
+        "punch": [frame(f, k_p) for f in punch],
+        "throw": [frame(f, k_t, cx) for f, cx in list(zip(throw, tfeet))[:3]],   # pose 4 turned away, dropped
+        "walk": [frame(f, k_w) for f in walk],
+        "hurt": [frame(hurt[0], k_h)],
+        "down": breathe(frame(hurt[3], k_h), 0.5, 0.3),
+    }
+    names = list(anims)
+    allf = np.concatenate([f for n in names for f in anims[n]], 1)
+    rgb = Image.fromarray(np.ascontiguousarray(allf[..., :3]))
+    rgb = ImageEnhance.Color(rgb).enhance(1.1)
+    q = rgb.quantize(colors=40, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    allf[..., :3] = np.asarray(q)
+    allf[allf[..., 3] == 0, :3] = 0
+    i = 0
+    for n in names:
+        c = len(anims[n])
+        Image.fromarray(allf[:, i * FW:(i + c) * FW], "RGBA").save(OUT / f"dera_{n}.png")
+        i += c
+        print(n, c, "frames")
+
+
+
+if __name__ == "__main__":
+    main()
