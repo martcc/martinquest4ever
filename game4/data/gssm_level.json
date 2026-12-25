@@ -313,6 +313,8 @@
 			"things": [
 				{"id": "blue_doors", "kind": "door", "x": 70, "edge": "left", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"},
 				{"id": "godwin_door", "kind": "door", "x": 864, "label": "GODWIN", "to": "godwin_class:door"},
+				{"id": "door_3", "kind": "blocked", "x": 1280, "label": "CLASSROOM",
+					"lines": [["joseph", "I think this is the classroom where I got that 7 on my Electromagnetism exam."], ["ben", "It’s completely caved in..."], ["joseph", "Good."]]},
 				{"id": "bunn_door", "kind": "door", "x": 1696, "label": "MRS. BUNN", "to": "bunn_room:door"},
 				{"id": "stairs", "kind": "door", "x": 2128, "label": "STAIRS UP", "verb": "GO UP THE", "to": "monkey_jungle:stairs"}
 			]
