@@ -159,9 +159,8 @@ func set_stamina(id: String, value: int) -> void:
 	save()
 
 
-## HP left: carries over between fights and outside them (progress[id]["hp_lost"]). After a won
-## fight you get back a third of what's missing (rounded up, battle.gd); a long rest fills it.
-## Never below 1 out of a fight.
+## HP left: carries over between fights and outside them (progress[id]["hp_lost"]), with no
+## recovery after a fight; only potions and a long rest fill it. Never below 1 out of a fight.
 func hp_now(id: String) -> int:
 	var full := pool(stat(id, "hp"))
 	return clampi(full - int(_prog(id).get("hp_lost", 0)), 1, full)
