@@ -2410,7 +2410,7 @@ func _goblin_ambush() -> void:
 
 ## Martin's titles for them (the character select's), for the leader's victory yell.
 const TITLES := {"joseph": "Glizzy Rabi", "ben": "Shadow Born", "sanjeev": "Duke Wizard"}
-const SACK_TEX := "res://assets/gssm/goblin_sack.png"   # tools/build_goblin_tunnel.py
+const SACK_TEX := "res://assets/gssm/loot_sack.png"   # tools/build_loot_sack.py
 const MOTHER_FROM := 360.0   # she comes out of the rubble on the left
 
 ## After the ambush: the four goblins lie where they fell, the stolen sack beside them. The other one
@@ -2441,6 +2441,10 @@ func _after_ambush(who: String) -> void:
 	level._party.add_child(sack)
 	level._party.move_child(sack, 0)
 	level.npcs["sack"] = sack
+	# a slow glint, so it's seen
+	var glint := sack.create_tween().set_loops()
+	glint.tween_property(sack, "modulate", Color(1.35, 1.3, 1.1), 0.6).set_trans(Tween.TRANS_SINE)
+	glint.tween_property(sack, "modulate", Color.WHITE, 0.6).set_trans(Tween.TRANS_SINE)
 	for m in [level.player] + level.followers:
 		m.face(-1)
 	await get_tree().create_timer(0.5).timeout
