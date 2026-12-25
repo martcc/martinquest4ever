@@ -72,13 +72,20 @@ func _go() -> void:
 	await _snap("dorm_07b_pickle_window")
 	await lvl._use(_thing("door"))
 	await create_timer(1.5).timeout
+	await lvl._use(_thing("martin_door"))
+	await create_timer(1.5).timeout
+	print("area ", lvl.area["name"])
+	await _stand(600.0)
+	await _snap("dorm_07c_martin_room")
+	await lvl._use(_thing("door"))
+	await create_timer(1.5).timeout
 	await lvl._use(_thing("white_door"))
 	await create_timer(1.5).timeout
 	await _stand(600.0)
 	await _snap("dorm_08_white_room")
 	await _stand(1000.0)
 	await _snap("dorm_09_corner")
-	await _stand(668.0)
+	await _stand(610.0)
 	lvl._use(_thing("assistant"))
 	await create_timer(1.0).timeout
 	await _snap("dorm_10_ladder_line")

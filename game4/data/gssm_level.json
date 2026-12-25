@@ -461,6 +461,7 @@
 				{"id": "rubble", "kind": "door", "x": 224, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble"},
 				{"id": "pickle_door", "kind": "door", "x": 944, "title": "JOSEPH & DERA'S ROOM", "label": "JOSEPH'S ROOM", "to": "pickle_room:door"},
 				{"id": "white_door", "kind": "door", "x": 1488, "title": "BEN & SANJEEV'S ROOM", "label": "BEN & SANJEEV'S ROOM", "to": "white_room:door"},
+				{"id": "martin_door", "kind": "door", "x": 2000, "title": "MARTIN'S ROOM", "label": "MARTIN'S ROOM", "to": "martin_room:door"},
 				{"id": "elevator", "kind": "blocked", "x": 2964, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
 				{"id": "elevator_down", "kind": "door", "x": 2964, "label": "ELEVATOR", "title": "BOYS' DORM", "to": "boys_lobby:elevator_up", "if": "dorm/floor3_clear"}
 			]
@@ -477,8 +478,15 @@
 			"decals": [{"tex": "res://assets/gssm/white_room_ladder.png", "x": 256, "y": 0, "if": "white_room/ladder_down"}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:white_door"},
-				{"id": "assistant", "kind": "inspect", "x": 668, "verb": "ACCESS", "label": "AI SYSTEM", "story": "ai_ladder"},
+				{"id": "assistant", "kind": "inspect", "x": 610, "verb": "ACCESS", "label": "AI SYSTEM", "story": "ai_ladder"},
 				{"id": "ladder", "kind": "door", "x": 1072, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_down", "to": "pit_room:ladder"}
+			]
+		},
+		"martin_room": {
+			"name": "MARTIN'S ROOM", "width": 1216, "pitch_black": true, "map": [0.33, 0.44],
+			"_note": "Martin's room (Martin, 2026-12-25): the dorm room layout with a bunk bed, dressed from his photos (gaming PC, red chair, posters and drawings, the sombrero, sticky notes, grey rug).",
+			"things": [
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:martin_door"}
 			]
 		},
 		"dorm3_hall": {

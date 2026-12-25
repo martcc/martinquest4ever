@@ -303,6 +303,8 @@ def hall2():
     carpet2(c)
     for cx in DOORS2:
         door(c, cx)
+    for (dx, dy, col) in ((-8, 70, (240, 220, 90)), (-3, 74, (120, 200, 230)), (2, 69, (240, 140, 170))):
+        c.rect(DOORS2[0] + dx, dy, DOORS2[0] + dx + 4, dy + 4, col)     # Martin's door: sticky notes
     # the pickle room: its door hanging open, the dark green inside, a jar smashed on the threshold
     door(c, GREEN_DOOR, "open")
     c.rect(GREEN_DOOR - 6, DT + 4, GREEN_DOOR + DW // 2, FLOOR_Y - 1, (26, 40, 30))
@@ -588,7 +590,8 @@ def dorm_room(c, light, bed_x=(190, 230)):
     c.rect(100, 78, 111, 80, (244, 240, 230))
     c.rect(100, FLOOR_Y - 3, 111, FLOOR_Y + 2, (60, 52, 48))
     end_window(c, light)
-    bunk_bed(c, *bed_x)
+    if bed_x:
+        bunk_bed(c, *bed_x)
 
 
 def bunk_bed(c, b0, b1, quilts=((44, 58, 96), (128, 40, 50)), seed=0):
@@ -695,6 +698,73 @@ def bunk_bed(c, b0, b1, quilts=((44, 58, 96), (128, 40, 50)), seed=0):
     c.img[47:49, b0 + 5:b1 - 5] = (c.img[47:49, b0 + 5:b1 - 5] * 0.85).astype(np.int16)
 
 
+def single_bed(c, b0, b1, quilt, seed=0, head_left=True):
+    """One oak twin bed, not bunked (Joseph and Dera's: two of these, Martin), seen side on: a tall
+    headboard post end, a low footboard, the mattress about knee high, pillow, a quilt draped over the
+    side, the dark gap under it with stuff shoved in."""
+    r = c.rnd
+    hx0, hx1 = (b0, b0 + 5) if head_left else (b1 - 5, b1)
+    fx0, fx1 = (b1 - 5, b1) if head_left else (b0, b0 + 5)
+    m0, m1 = b0 + 5, b1 - 5
+    ry, mt = 96, 86
+    # shadow on the wall behind
+    c.img[mt - 6:103, b0 + 3:min(c.W, b1 + 3)] = (c.img[mt - 6:103, b0 + 3:min(c.W, b1 + 3)] * 0.86).astype(np.int16)
+    c.rect(m0, 103, m1, FLOOR_Y + 1, (50, 42, 38))                 # under the bed
+    for sx in range(m0 + 2, m1 - 1, 6):
+        c.rect(sx, 103, sx + 3, 105, (78, 60, 42))
+    c.rect(m0 + 26, 105, m0 + 42, FLOOR_Y + 1, (120, 100, 70))      # a cardboard box shoved under
+    c.rect(m0 + 26, 105, m0 + 42, 106, (150, 126, 90))
+    MAT = (122, 140, 150)
+    c.rect(m0, mt, m1, ry + 3, MAT)
+    c.rect(m0, mt + 1, m1, mt + 2, _shade(MAT, 1.18))
+    c.rect(m0, mt - 1, m1, mt + 1, (236, 236, 238))
+    p0 = m0 + 1 if head_left else m1 - 13
+    for x in range(p0, p0 + 12):
+        hgt = 5 - (1 if x in (p0, p0 + 11) else 0) - (1 if x in (p0 + 5, p0 + 6) else 0)
+        c.rect(x, mt - 1 - hgt, x + 1, mt, (242, 242, 244))
+        c.px(x, mt - 1 - hgt, (252, 252, 252))
+        c.px(x, mt - 1, (206, 206, 212))
+    q0, q1 = (m0 + 14, m1 + 1) if head_left else (m0 - 1, m1 - 14)
+    hang = ry + 5
+    for x in range(q0, q1):
+        t = (x - q0) / max(1, q1 - q0)
+        lump = int(round(1.6 * np.sin(t * 7.0 + seed) + 1.2 * np.sin(t * 15 + 1)))
+        qt = mt - 2 - max(0, lump)
+        for y in range(qt, hang):
+            k = 1.25 if y == qt else (1.0 - 0.18 * (y - qt) / max(1, hang - qt))
+            c.px(x, y, _shade(quilt, k))
+    ex = q0 if head_left else q1 - 2
+    c.rect(ex, mt - 2, ex + 2, hang, _shade(quilt, 1.3))
+    for n, fx in enumerate(range(q0 + 6, q1 - 2, 6)):
+        ln = 4 + (n * 5 + seed) % 6
+        for k in range(ln):
+            c.px(fx - k // 3, hang - 1 - k, _shade(quilt, 0.66))
+            c.px(fx + 1 - k // 3, hang - 1 - k, _shade(quilt, 1.12))
+    for x in range(q0, q1):
+        if (x * 7 + seed) % 5 < 2:
+            c.px(x, hang, _shade(quilt, 0.8))
+    # side rail
+    for x in range(m0, m1):
+        for y in range(ry + 4, ry + 9):
+            c.px(x, y, _shade(OAK, 0.93 + 0.1 * noise(x * 3, y // 4 + seed * 17, 11)))
+    c.rect(m0, ry + 4, m1, ry + 5, OAK_L)
+    c.rect(m0, ry + 8, m1, ry + 9, OAK_D)
+    for bx in (m0 + 2, m1 - 3):
+        c.px(bx, ry + 6, (110, 100, 90))
+    # the headboard end: a tall post with a panel; the footboard end: a low post
+    for (x0, x1, top) in ((hx0, hx1, 64), (fx0, fx1, 80)):
+        for x in range(x0, x1):
+            for y in range(top, FLOOR_Y + 2):
+                c.px(x, y, _shade(OAK, 0.93 + 0.1 * noise(x * 3, y // 4 + seed * 7, 11)))
+        c.rect(x0, top, x0 + 1, FLOOR_Y + 2, OAK_L)
+        c.rect(x1 - 1, top, x1, FLOOR_Y + 2, OAK_D)
+        c.rect(x0 - 1, top - 2, x1 + 1, top, OAK_L)
+        c.rect(x0 - 1, FLOOR_Y, x1 + 1, FLOOR_Y + 2, (60, 50, 44))
+    # the headboard panel, seen edge on as it runs back to the wall: a thin darker board beside the post
+    px0 = hx1 if head_left else hx0 - 2
+    c.rect(px0, 66, px0 + 2, ry + 4, OAK_D)
+
+
 def chair(c, x, seat=(36, 44, 80)):
     c.rect(x, 96, x + 12, 99, OAK)
     c.rect(x + 1, 96, x + 11, 98, seat)
@@ -716,11 +786,13 @@ def pickle_room():
     c = Canvas(DRW, 731)
     r = c.rnd
     light = np.full((H, DRW), 0.7, np.float32)
-    dorm_room(c, light, bed_x=(214, 278))
-    desk(c, 162, 200)
-    chair(c, 170, (120, 30, 40))
+    dorm_room(c, light, bed_x=None)
+    single_bed(c, 114, 176, (60, 110, 70), seed=2, head_left=True)      # Joseph's: pickle green
+    single_bed(c, 216, 278, (150, 100, 40), seed=5, head_left=False)    # Dera's
+    desk(c, 178, 214)
+    chair(c, 184, (120, 30, 40))
     # pickle jars lined up on the desk and the vanity, some tipped
-    for jx in (176, 184, 192):
+    for jx in (184, 192, 200):
         c.rect(jx, 76, jx + 6, 84, (150, 160, 90))
         c.rect(jx, 74, jx + 6, 76, (200, 180, 60))
         c.rect(jx + 2, 78, jx + 4, 83, (90, 110, 40))
@@ -765,7 +837,7 @@ def white_room():
     # the master computer, feet on the floor, right up against the bed
     spr = np.asarray(Image.open(OUT / "white_room_master_take1.png").convert("RGBA")).astype(np.int16)
     sh, sw = spr.shape[:2]
-    sx, sy = 190 - sw, FLOOR_Y + 2 - sh
+    sx, sy = (111 + 194) // 2 - sw // 2, FLOOR_Y + 2 - sh          # centred between the island and the bed
     c.img[FLOOR_Y:FLOOR_Y + 2, sx + 6:sx + sw - 6] = (c.img[FLOOR_Y:FLOOR_Y + 2, sx + 6:sx + sw - 6] * 0.6).astype(np.int16)
     m = spr[..., 3] > 0
     reg = c.img[sy:sy + sh, sx:sx + sw]
@@ -792,6 +864,70 @@ def white_room():
         d.rect(4, y, 21, y + 2, (140, 144, 148))
         d.rect(4, y, 21, y + 1, (186, 190, 194))
     d.save("white_room_ladder.png")
+
+
+def martin_room():
+    """Martin's room (Martin, 2026-12-25: same layout, bunk beds), dressed from his photos of it: the gaming
+    PC on the desk with a red desk chair, posters and drawings taped up over it, the striped sombrero
+    hanging off the bed post, sticky notes on the bathroom door, a grey rug, checkered bedding. Abandoned
+    like the rest: the screen dark, things knocked over."""
+    c = Canvas(DRW, 735)
+    r = c.rnd
+    light = np.full((H, DRW), 0.72, np.float32)
+    dorm_room(c, light, bed_x=(194, 258))
+    # checkered bedding over the bottom bunk's quilt (the grey check from the photo)
+    for y in range(84, 102):
+        for x in range(213, 254):
+            if c.img[y, x][2] > c.img[y, x][0] + 20:              # the blue quilt's pixels
+                k = 1.18 if ((x // 3) + (y // 3)) % 2 else 0.86
+                c.px(x, y, _shade((128, 128, 134), k))
+    # the desk with the gaming PC: wide monitor, tower, keyboard, headphones
+    desk(c, 120, 176)
+    c.rect(128, 64, 158, 82, (26, 28, 34))                          # monitor
+    c.rect(130, 66, 156, 80, (18, 26, 44))
+    c.rect(131, 67, 138, 68, (40, 60, 96))                          # a glint on the dead screen
+    c.rect(141, 82, 145, 84, (26, 28, 34))
+    c.rect(136, 83, 150, 84, (40, 42, 48))
+    c.rect(134, 82, 154, 84, (60, 62, 68))                          # keyboard
+    c.rect(161, 66, 170, 84, (30, 30, 36))                          # PC tower, a blue fan ring, dark
+    c.rect(163, 70, 168, 75, (40, 56, 90))
+    c.rect(122, 78, 126, 84, (40, 40, 44))                          # headphones on their stand
+    c.rect(121, 76, 127, 78, (40, 40, 44))
+    chair(c, 140, (150, 40, 44))                                    # the red desk chair
+    # posters and drawings taped up on the wall over the desk
+    c.rect(118, 28, 134, 52, (30, 28, 40))                          # a dark poster
+    c.rect(121, 31, 131, 44, (70, 60, 110))
+    c.rect(121, 46, 131, 48, (180, 176, 170))
+    c.rect(138, 26, 154, 48, (60, 40, 70))                          # a colourful one: purple, flowers
+    for _ in range(14):
+        x, y = r.randint(139, 152), r.randint(27, 46)
+        c.px(x, y, ((220, 90, 120), (240, 200, 80), (120, 180, 220))[r.randint(0, 2)])
+    for (x, y) in ((160, 34), (170, 30), (176, 44), (158, 50), (168, 52)):   # drawings and notes taped up
+        c.rect(x, y, x + 8, y + 10, (238, 236, 230))
+        c.px(x + 2, y + 3, (60, 90, 160)); c.px(x + 4, y + 5, (200, 70, 70)); c.px(x + 5, y + 3, (60, 60, 60))
+        c.px(x, y, (220, 210, 150)); c.px(x + 7, y, (220, 210, 150))
+    c.rect(170, 31, 178, 41, (238, 236, 230))
+    # sticky notes on the bathroom door
+    for (x, y, col) in ((32, 70, (240, 220, 90)), (38, 74, (120, 200, 230)), (44, 70, (240, 140, 170)),
+                        (35, 80, (140, 220, 120)), (46, 82, (240, 220, 90))):
+        c.rect(x, y, x + 4, y + 4, col)
+    # the sombrero, black and white bands, hanging off the bed's head post
+    hx, hy = 196, 50
+    c.rect(hx - 9, hy + 6, hx + 10, hy + 8, (236, 232, 220))        # brim
+    c.rect(hx - 8, hy + 7, hx + 9, hy + 8, (40, 38, 36))
+    c.rect(hx - 4, hy - 2, hx + 5, hy + 6, (236, 232, 220))         # crown
+    for y in (hy, hy + 3):
+        c.rect(hx - 4, y, hx + 5, y + 1, (40, 38, 36))
+    # the grey rug, seen flat on the floor, and a few things knocked down
+    for y in range(FLOOR_Y + 8, FLOOR_Y + 30):
+        sk = (y - FLOOR_Y) * 0.5
+        for x in range(int(110 - sk), int(186 + sk)):
+            if 0 <= x < c.W:
+                c.px(x, y, _shade((128, 126, 124), 0.9 + 0.15 * noise(x, y, 7)))
+    for _ in range(6):
+        x, y = r.randint(60, 270), r.randint(FLOOR_Y + 4, H - 6)
+        c.rect(x, y, x + 6, y + 4, (240, 238, 226))
+    finish(c, light, "bg_martin_room.png")
 
 
 # ------------------------------------------------------------------ the 3rd floor (Martin's photo: maroon)
@@ -901,5 +1037,6 @@ if __name__ == "__main__":
     hall2()
     pickle_room()
     white_room()
+    martin_room()
     hall3()
     pit_room()
