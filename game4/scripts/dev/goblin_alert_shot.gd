@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev only: the goblins' attack cue (sac_story._alert): a red "!" slams down over a goblin in the
-## dirt tunnel, then over the leader. Frames of each.
+## dirt tunnel. Frames of it.
 ##   godot --path game4 -s res://scripts/dev/goblin_alert_shot.gd -- --shots=DIR
 func _initialize() -> void:
 	_go.call_deferred()
@@ -36,8 +36,4 @@ func _go() -> void:
 	for i in 8:
 		await _shot(out, "goblin_alert_%02d" % i)
 		await create_timer(0.05).timeout
-	await create_timer(1.0).timeout
-	story._alert(lvl.player)
-	await create_timer(0.3).timeout
-	await _shot(out, "leader_alert")
 	quit()
