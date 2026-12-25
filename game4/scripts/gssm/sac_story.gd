@@ -200,6 +200,17 @@ const LINES := {
 		["sanjeev", "Well we need to find something to get in there."],
 	],
 	"boys_window_again": [["player", "No one has a keycard. We need to find something that will get us in."]],
+	# The first time up on the boys' dorm 2nd floor (Martin's lines; the area's enter_scene, plays once).
+	"floor2_enter": [
+		["ben", "This is it…"],
+		["sanjeev", "Our room was on this floor, but it’s been so long… I’m not exactly sure which it is."],
+		["joseph", "Yeah, my room was on this floor too."],
+		["ben", "…"],
+		["ben", "Ok?"],
+		["sanjeev", "Your point is…?"],
+		["joseph", "GOD, I’M SORRY!"],
+		["joseph", "I WAS JUST CONTRIBUTING TO THE CONVERSATION WITH A FUN FACT."],
+	],
 	# The boys' dorm elevator, before the 3rd floor is cleared (Martin's lines); then "lobby_elevator_again".
 	"lobby_elevator": [
 		["joseph", "Call the elevator."],
@@ -452,6 +463,8 @@ func run(scene: String, thing: Dictionary) -> void:
 		"dera_fight":
 			await level.say_lines(LINES["dera_fight"])
 			await level.start_battle_spec({"id": "dera_beaten", "battle": "pickle_room"})
+		"floor2_enter":
+			await level.say_lines(LINES["floor2_enter"])
 		"elevator_ride":
 			await _elevator_ride(int(thing.get("floor", 1)))
 		"lobby_elevator":

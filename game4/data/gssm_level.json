@@ -456,7 +456,7 @@
 			]
 		},
 		"dorm2_hall": {
-			"name": "2ND FLOOR", "width": 3840, "pitch_black": true, "map": [0.3, 0.26],
+			"name": "2ND FLOOR", "width": 3840, "pitch_black": true, "enter_scene": "floor2_enter", "map": [0.3, 0.26],
 			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, dorm rooms along the hall, the elevator and a small end room on the right. Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 224, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble"},
