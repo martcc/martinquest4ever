@@ -167,12 +167,20 @@ const ENEMY_ART := {
 			"dance": ["res://assets/enemies/dr_monkey_dance.png", 160, [0, 1, 2, 3, 0, 1, 2, 3], 1000.0 / 200.0, false],
 			"pound": ["res://assets/enemies/dr_monkey_pound.png", 160, [0, 0, 1, 2, 3, 3, 3, 0], 1000.0 / 110.0, false],
 			"throw": ["res://assets/enemies/dr_monkey_throw.png", 160, [0, 1, 1, 2, 3, 3], 1000.0 / 120.0, false],
+			"punch": ["res://assets/enemies/dr_monkey_punch.png", 160, [0,1,2,2,2,3], 1000.0/110.0, false],
+			# DIVERSITY DAY (diversity_day.gd): she leaps for the screen's cord, yanks it down, points and lectures
+			"present_jump": ["res://assets/enemies/dr_monkey_present.png", 160, [0], 1.0, false],
+			"present_pull": ["res://assets/enemies/dr_monkey_present.png", 160, [1], 1.0, false],
+			"present_point": ["res://assets/enemies/dr_monkey_present.png", 160, [2,2,3,3,3,2], 1000.0/260.0, true],
+			"eat": ["res://assets/enemies/dr_monkey_eat.png", 160, [0,0,1,2,1,2,1,2,3,3,3], 1000.0/220.0, false],
+			"chest_punch": ["res://assets/enemies/dr_monkey_chest_punch.png", 160, [0,1,2,1,2,1,2,3,3,4,5,6,6,6,7], 1000.0/120.0, false],
 			"hurt": ["res://assets/enemies/dr_monkey_hurt.png", 160, [0], 1.0, false],
 			"down": ["res://assets/enemies/dr_monkey_down.png", 160, [0, 1, 2, 1], 1000.0 / 300.0, true],
 			# her floor show in the jungle: beat the chest and roar, then dance, over and over
 			"show": ["res://assets/enemies/dr_monkey_show.png", 160, [0, 1, 2, 1, 2, 1, 2, 3, 3, 3, 4, 5, 6, 7, 4, 5, 6, 7], 1000.0 / 170.0, true],
 		},
-		"moves": {"BANANA THROW": ["throw", 4], "GROUND POUND": ["pound", 4], "CHEST BEAT": ["chest_bang", 7], "MONKEY DANCE": ["dance", 7]},
+		"moves": {"BANANA THROW": ["throw", 4], "GROUND POUND": ["pound", 4], "CHEST BEAT": ["chest_punch", 11],
+			"MONKEY DANCE": ["dance", 7], "GORILLA RUSH": ["punch", 2]},
 	},
 	# The tunnel goblins (tools/build_goblin_tunnel.py): a dagger-ready crouch, a lunging STAB (hit on
 	# frame 2), the nurse goblin's run to walk up and back. "dance" and "run_bag" are the thief in the
@@ -250,6 +258,7 @@ var round_no := 0
 # STAR PLAYER (the gym's second phase, "boss" in the battle's data)
 var _boss_done := false
 var _eat_pending := false
+var _finale_pending := false   # Dr. Monkey hit 0 after her feast: DIVERSITY DAY next (diversity_day.gd)
 var _eaten := false
 var _coach: Dictionary = {}
 var _bonus_xp := 0
@@ -736,6 +745,8 @@ func _setup() -> void:
 			"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
 			"node": t, "down": false, "stun": false, "weak": false, "guard": false, "shield": 0,
 			"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
+		if e.has("boss"):
+			c["boss"] = e["boss"]   # Dr. Monkey's rage and banana feast (_boss_beat)
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		c["shadow"] = shadow
 		enemies.append(c)
@@ -994,6 +1005,9 @@ func _run() -> void:
 			await _play_events(_next_up_is_party(oi))
 			if _eat_pending and not _alive(party).is_empty():
 				await _coach_eats()
+			if _finale_pending:
+				_finale_pending = false
+				await preload("res://scripts/battle/diversity_day.gd").new().play(self, _finale_boss())
 		_current = {}
 		if _alive(party).is_empty():
 			await _defeat()
@@ -1587,16 +1601,17 @@ func _step_back(c: Dictionary) -> void:
 
 
 ## Walks a fighter to a spot, with the walk animation for party members.
-func _walk(node: Node2D, to: Vector2, z: int) -> void:
+func _walk(node: Node2D, to: Vector2, z: int, speed := 520.0) -> void:
 	var dist := node.position.distance_to(to)
 	if dist < 2.0:
 		return
-	var time := clampf(dist / 520.0, 0.25, 0.8)
+	var time := clampf(dist / speed, 0.25 * 520.0 / speed, 0.8)
 	_face(node, 1 if to.x > node.position.x else -1)
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"walk")
 	elif node is AnimatedSprite2D:
 		(node as AnimatedSprite2D).play(&"walk")
+		(node as AnimatedSprite2D).speed_scale = speed / 520.0   # a charge (GORILLA RUSH) runs the walk faster
 	node.z_index = z
 	# Further back is smaller: the spot scales grow in step with the distance below DEPTH_Y0, so a
 	# fighter walking forward or back to someone in another row grows or shrinks to match them.
@@ -1607,6 +1622,7 @@ func _walk(node: Node2D, to: Vector2, z: int) -> void:
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"idle")
 	elif node is AnimatedSprite2D:
+		(node as AnimatedSprite2D).speed_scale = 1.0
 		(node as AnimatedSprite2D).play(&"idle")
 
 
@@ -1866,6 +1882,8 @@ func _enemy_turn(e: Dictionary) -> void:
 		_refresh()
 		await _wait(0.9)
 		return
+	if e.has("boss") and await _boss_beat(e):
+		return
 	var atk := _pick_attack(e)
 	var pool := _alive(party)
 	# Rizzed: leaves Joseph alone while anyone else is still up.
@@ -1886,6 +1904,9 @@ func _enemy_turn(e: Dictionary) -> void:
 			if not t["down"]:
 				await _birth(e, atk, t, move)
 		targets.clear()
+	if atk.get("in_place", false):
+		await _in_place_move(e, atk, move, targets)
+		targets.clear()
 	# One target at a time: walk up to them, attack, the damage lands, then on to the next one
 	# (a move that hits everyone visits each of them in turn), then back to his spot.
 	for t in targets:
@@ -1897,7 +1918,7 @@ func _enemy_turn(e: Dictionary) -> void:
 		if t["guard"]:
 			dmg = int(ceil(dmg * _guard_mult(t)))
 		_enemy_aim = {"atk": atk, "t": t, "dmg": dmg}
-		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299)
+		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299, 1500.0 if atk.get("rush", false) else 520.0)
 		_face(node, -1)
 		if not move.is_empty() and node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(StringName(move[0])):
 			var spr := node as AnimatedSprite2D
@@ -1926,6 +1947,100 @@ func _enemy_turn(e: Dictionary) -> void:
 	_refresh()
 
 
+func _finale_boss() -> Dictionary:
+	for c in enemies:
+		if c.get("finale_done", false):
+			return c
+	return enemies[0]
+
+
+## A move that doesn't walk up to anyone ("in_place": Dr. Monkey's MONKEY DANCE): the animation plays
+## once from her own spot, then whatever it does lands on every target, with no damage.
+func _in_place_move(e: Dictionary, atk: Dictionary, move: Array, targets: Array[Dictionary]) -> void:
+	var node: Node2D = e["node"]
+	_face(node, -1)
+	if not move.is_empty() and node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(StringName(move[0])):
+		var spr := node as AnimatedSprite2D
+		spr.play(StringName(move[0]))
+		await spr.animation_finished
+		spr.play(&"idle")
+	else:
+		await _wait(0.6)
+	for t in targets:
+		if not t["down"]:
+			await _rider(atk, t)
+	if atk.has("def_down"):
+		_say("Everyone's DEFENSE drops %d%%!" % int(round(float(atk["def_down"]) * 100.0)))
+		await _wait(0.7)
+
+
+## A boss's extra beats at the start of its turn (data "boss", Dr. Monkey). Returns true when that
+## used up the turn.
+##   rage_at: f            below that share of her HP she goes into a RAGE, once: her "show" animation,
+##                         and every cooldown is rage_cooldown_cut shorter from then on (free, she still attacks)
+##   feast_at / feast_hp   once per fight, below that share of her HP, she eats her whole banana pile
+##                         and gets feast_hp back (takes her turn)
+func _boss_beat(e: Dictionary) -> bool:
+	var b: Dictionary = e["boss"]
+	var node: Node2D = e["node"]
+	var spr := node as AnimatedSprite2D
+	var share := float(e["hp"]) / float(e["max"])
+	if b.has("rage_at") and not e.get("raged", false) and share <= float(b["rage_at"]):
+		e["raged"] = true
+		e["rage_cut"] = int(b.get("rage_cooldown_cut", 1))
+		_say("%s is ENRAGED!" % e["name"])
+		node.modulate = Color(1.35, 0.75, 0.7)
+		_rumble()
+		if spr != null and spr.sprite_frames.has_animation(&"chest_bang"):
+			spr.play(&"chest_bang")
+			await spr.animation_finished
+			spr.play(&"idle")
+		else:
+			await _wait(1.0)
+		_float_number(e, "RAGE", Color(1, 0.35, 0.25))
+		await _wait(0.6)
+	if b.has("feast_at") and not e.get("feasted", false) and share <= float(b["feast_at"]):
+		e["feasted"] = true
+		_say("%s eats her ENTIRE banana pile!" % e["name"])
+		await _banana_feast(e)
+		_heal(e, int(b.get("feast_hp", 15)))
+		_say("%s gets back %d HP!" % [e["name"], int(b.get("feast_hp", 15))])
+		await _wait(1.0)
+		return true
+	return false
+
+
+## Dr. Monkey's feast: bananas stream off the pile (left, in the jungle background) into her mouth while
+## she plays "eat" (her "throw" wind-up if there's no "eat").
+func _banana_feast(e: Dictionary) -> void:
+	var node: Node2D = e["node"]
+	var spr := node as AnimatedSprite2D
+	var mouth := Vector2(float(e["x"]) - 20.0, float(e["top"]) + 60.0)
+	var anim := &"eat" if spr != null and spr.sprite_frames.has_animation(&"eat") else &"idle"
+	if spr != null:
+		spr.play(anim)
+	for i in 28:
+		var b := ColorRect.new()
+		b.color = Color(1.0, 0.85, 0.2) if i % 3 else Color(0.95, 0.75, 0.1)
+		b.size = Vector2(14, 6)
+		b.pivot_offset = b.size / 2.0
+		b.position = Vector2(randf_range(30.0, 230.0), randf_range(170.0, 250.0))
+		b.z_index = 600
+		_stage.add_child(b)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(b, "position:x", mouth.x, 0.55)
+		tw.tween_property(b, "position:y", mouth.y - 120.0, 0.28).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(b, "position:y", mouth.y, 0.27).set_delay(0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(b, "rotation", randf_range(-8.0, 8.0), 0.55)
+		tw.chain().tween_callback(b.queue_free)
+		await _wait(0.07)
+	await _wait(0.6)
+	if spr != null:
+		if spr.is_playing() and not spr.sprite_frames.get_animation_loop(anim):
+			await spr.animation_finished
+		spr.play(&"idle")
+
+
 ## An enemy's move for this turn: any move that's ready, at random. A move with a "cooldown" can't be
 ## used again for that many of its turns after it's used (the mother goblin's big moves), so the plain
 ## one (SWIPE) fills the turns between.
@@ -1942,7 +2057,8 @@ func _pick_attack(e: Dictionary) -> Dictionary:
 		ready = e["attacks"]
 	var atk: Dictionary = ready[randi() % ready.size()]
 	if int(atk.get("cooldown", 0)) > 0:
-		cool[atk["name"]] = int(atk["cooldown"]) + 1   # counts down at the start of each of its turns
+		# counts down at the start of each of its turns; Dr. Monkey's rage makes them shorter
+		cool[atk["name"]] = maxi(1, int(atk["cooldown"]) + 1 - int(e.get("rage_cut", 0)))
 	return atk
 
 
@@ -2166,6 +2282,7 @@ func _birth(e: Dictionary, atk: Dictionary, t: Dictionary, move: Array) -> void:
 ## "stun": true   Stunned, they lose their next turn (the mother goblin's BELLY FLOP)
 ## "sick": n      SICK for n turns: 1 HP lost at the end of each of their turns; Nausea Tablets cure it
 ##                (her ACID PUKE)
+## "def_down": f   DEFENSE cut by f (0.3 = -30%) for "turns" turns (Dr. Monkey's MONKEY DANCE)
 func _rider(atk: Dictionary, t: Dictionary) -> void:
 	if t["down"] or t.get("blocked", false):
 		return
@@ -2190,6 +2307,16 @@ func _rider(atk: Dictionary, t: Dictionary) -> void:
 		_say("%s is SICK!" % t["name"])
 		_refresh()
 		await _wait(0.6)
+	if atk.has("def_down"):
+		for old_e: Dictionary in _effects(t).duplicate():
+			if old_e["kind"] == "def_down":
+				_remove_effect(t, old_e)
+		var pct := int(round(float(atk["def_down"]) * 100.0))
+		_add_effect(t, "def_down", "def_down", int(atk.get("turns", 3)),
+			{"def_bonus": -float(atk["def_down"]), "label": "%s" % atk["name"]})
+		_float_number(t, "-%d%% DEF" % pct, Color(0.85, 0.45, 1.0))
+		_refresh()
+		await _wait(0.25)
 
 
 func _hold_point(spr: AnimatedSprite2D) -> void:
@@ -2305,6 +2432,13 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 	if t["id"] == _boss_id() and not _eaten and t["hp"] <= int(ceil(t["max"] * float(data["boss"].get("heal_at", 0.4)))):
 		t["hp"] = maxi(1, t["hp"])
 		_eat_pending = true
+	# Dr. Monkey won't go down: knocked to 0 she's back on 1 HP, to eat her banana pile if she
+	# hasn't yet, and after that for DIVERSITY DAY, her last move (diversity_day.gd)
+	if t["hp"] <= 0 and t.has("boss") and t["boss"].has("feast_at") and not t.get("finale_done", false):
+		t["hp"] = 1
+		if t.get("feasted", false) or not t["boss"].has("feast_hp"):
+			t["finale_done"] = true
+			_finale_pending = true
 	_float_number(t, "-%d" % dmg if dmg > 0 else "0", Color(1, 0.35, 0.3) if dmg > 0 else Color(0.8, 0.8, 0.85))
 	if dmg > 0:
 		_hit_sfx.pitch_scale = randf_range(0.92, 1.06)
@@ -3118,7 +3252,7 @@ func _tick_effects(c: Dictionary) -> void:
 			if e["kind"] == "sick":
 				_say("%s isn't SICK anymore." % c["name"])
 			else:
-				_say("%s's %s wears off." % [c["name"], "rizz" if e["kind"] == "rizz" else "blessing"])
+				_say("%s's %s wears off." % [c["name"], {"rizz": "rizz", "def_down": "dizziness"}.get(e["kind"], "blessing")])
 			await _wait(0.4)
 		else:
 			(e["num"] as Label).text = str(e["turns"])

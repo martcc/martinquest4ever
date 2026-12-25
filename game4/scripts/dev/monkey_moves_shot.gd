@@ -1,0 +1,92 @@
+extends SceneTree
+## Dev only: Dr. Monkey's boss moves, filmed in her real fight: CHEST BEAT (chest beat then punch),
+## MONKEY DANCE (-30% DEF), GORILLA RUSH, her rage at half HP, the banana feast, and DIVERSITY DAY.
+##   godot --path game4 -s res://scripts/dev/monkey_moves_shot.gd -- --shots=DIR
+var out := "/tmp"
+var _filming := false
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _film(prefix: String) -> void:
+	_filming = true
+	var i := 0
+	while _filming:
+		await RenderingServer.frame_post_draw
+		root.get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [out, prefix, i])
+		i += 1
+		await create_timer(0.2).timeout
+
+
+func _go() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			out = a.get_slice("=", 1)
+	var game := root.get_node("Game")
+	game.autopilot = true            # never touch the real save
+	game.load_save_file("res://data/test_saves/gssm_west_hall.cfg")
+	game.change_scene(game.chapter_scene(), 0.1, -1.0)
+	await create_timer(2.5).timeout
+	var lvl := current_scene
+	lvl._enter_area("monkey_jungle", 1650.0)
+	await create_timer(1.0).timeout
+	lvl.start_battle_spec({"id": "dr_monkey", "battle": "dr_monkey"})
+	await create_timer(4.0).timeout
+	var bt: Node = null
+	for n in root.find_children("*", "", true, false):
+		if n.get("enemies") != null and n.get("party") != null and n.has_method("_enemy_turn"):
+			bt = n
+	if bt == null:
+		push_error("no battle")
+		quit()
+		return
+	# let the real round get to a party member's menu first, so it isn't running her turn alongside
+	for i in 200:
+		if String(bt._current.get("side", "")) == "party":
+			break
+		await create_timer(0.2).timeout
+	var e: Dictionary = bt.enemies[0]
+	var all: Array = e["attacks"]
+	for mv in ["CHEST BEAT", "MONKEY DANCE", "GORILLA RUSH"]:
+		for p: Dictionary in bt.party:
+			p["hp"] = p["max"]
+			p["stun"] = false
+		e["attacks"] = all.filter(func(a: Dictionary) -> bool: return a["name"] == mv)
+		e["cool"] = {}
+		_film(mv.replace(" ", "_").to_lower())
+		await bt._enemy_turn(e)
+		await create_timer(0.6).timeout
+		_filming = false
+		await create_timer(0.3).timeout
+	# rage
+	e["hp"] = 24
+	e["attacks"] = all.filter(func(a: Dictionary) -> bool: return a["name"] == "BANANA THROW")
+	_film("rage")
+	await bt._enemy_turn(e)
+	_filming = false
+	print("RAGE cut ", e.get("rage_cut"), " cool ", e.get("cool"))
+	await create_timer(0.3).timeout
+	# knocked to 0 before the feast: back on 1, then she feasts
+	await bt._hurt(e, 99, bt.party[0])
+	print("after 0 hit, before feast: hp ", e["hp"], " finale ", bt._finale_pending)
+	_film("feast")
+	await bt._enemy_turn(e)
+	_filming = false
+	print("after feast hp ", e["hp"])
+	await create_timer(0.3).timeout
+	# knocked to 0 again: DIVERSITY DAY
+	for p: Dictionary in bt.party:
+		p["hp"] = p["max"]
+	await bt._hurt(e, 99, bt.party[0])
+	print("after 2nd 0 hit: hp ", e["hp"], " finale ", bt._finale_pending)
+	bt._finale_pending = false
+	bt.data = bt.data.duplicate()
+	bt.data["finale_lines"] = []
+	_film("finale")
+	await preload("res://scripts/battle/diversity_day.gd").new().play(bt, e)
+	_filming = false
+	print("end: her hp ", e["hp"], " down ", e["down"], " party ", bt.party.map(func(p: Dictionary) -> int: return p["hp"]))
+	await create_timer(0.5).timeout
+	quit()
