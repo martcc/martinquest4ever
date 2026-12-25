@@ -893,10 +893,6 @@
 					25
 				],
 				[
-					"Small Health Potion",
-					5
-				],
-				[
 					"Medium Health Potion",
 					2
 				],
@@ -1323,12 +1319,12 @@
 				"give": [
 					[
 						"Small Health Potion",
-						2
+						1
 					]
 				],
 				"line": [
 					"COACH O'CONNOR",
-					"I actually have a couple of extra potions, take these."
+					"I actually have an extra potion, take this."
 				]
 			},
 			{
