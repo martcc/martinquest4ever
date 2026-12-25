@@ -230,7 +230,7 @@ func _card(c: Dictionary, x: float, now: bool, dim: bool) -> void:
 	var gw := CARD_W - 2 * inner - 12
 	# HP lives over their head now (_enemy_tag); the card keeps STAMINA and MANA.
 	UI.gauge(self, T, tx, ty + 30, gw, "STA", c["stamina"], c["sta_max"], T["sta"])
-	UI.gauge(self, T, tx, ty + 52, gw, "MANA", c["mana"], maxi(1, c["mana_max"]), T["mana"])
+	UI.gauge(self, T, tx, ty + 52, gw, "MANA", c["mana"], c["mana_max"], T["mana"])
 
 
 func _empty_card(x: float) -> void:
