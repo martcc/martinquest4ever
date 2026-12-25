@@ -1828,6 +1828,7 @@ func _pick_up_torch() -> void:
 
 const FIREBALL_MANA := 2
 const FIREBALL_HURT := 4
+const FIREBALL_BOOM := preload("res://assets/sfx/fireball_boom.wav")   # real CC0 blast (tools/sfx_recorded/build_fireball.py)
 
 ## YES: Sanjeev casts the big fireball in the pitch-black nurse's office. In the dark you only see the
 ## fire: it gathers in his hand (a MANA bar over his head drains by 2), flies, and blows up. The blast
@@ -1907,6 +1908,7 @@ func _nurse_fireball() -> void:
 	var anim := create_tween()
 	anim.tween_property(boom, "frame", 5, 0.55).from(0)
 	anim.tween_callback(boom.queue_free)
+	_sfx(FIREBALL_BOOM, 0.0)
 	level.dark_flash = 1.0
 	_shake(0.5)
 	for m: PartyMember in members:

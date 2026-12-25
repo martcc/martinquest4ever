@@ -32,3 +32,4 @@ Not touched in this pass: Martín's recorded voices, the whistles, sniff.wav, fl
 | `daggers_drawn.wav` | [RPG Audio](https://opengameart.org/content/50-rpg-sound-effects) by Kenney (CC0): drawKnife1–3 (built by `tools/sfx_recorded/build_foley.py`) |
 | `stomp_charge.wav` | [RPG Audio](https://opengameart.org/content/50-rpg-sound-effects) by Kenney (CC0): footsteps, chop (built by `tools/sfx_recorded/build_foley.py`) |
 | `desk_slam.wav` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) by rubberduck (CC0): wooden_01<br>[RPG Audio](https://opengameart.org/content/50-rpg-sound-effects) by Kenney (CC0): chop (built by `tools/sfx_recorded/build_foley.py`) |
+| `fireball_boom.wav` | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) by rubberduck (CC0): cannon_01, bang_03, bang_09, fw_loop (built by `tools/sfx_recorded/build_fireball.py`) |
