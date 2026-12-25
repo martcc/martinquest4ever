@@ -1170,7 +1170,7 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 			continue
 		# ACTIONS
 		# someone with no spells (Ben) sees MAGIC grayed out
-		var moves: Array = RPG.member(c["id"])["moves"]
+		var moves: Array = RPG.moves_of(c["id"])
 		if c["id"] == "sanjeev" and monkey_turns > 0:
 			moves = _monkey()["moves"]
 		var has_magic := moves.any(func(m: Dictionary) -> bool: return m.get("kind", "physical") == "magic")
@@ -1345,7 +1345,7 @@ func _arrows_menu(bow: Dictionary) -> Variant:
 
 
 func _moves_menu(c: Dictionary, kind: String) -> Variant:
-	var moves: Array = RPG.member(c["id"])["moves"]
+	var moves: Array = RPG.moves_of(c["id"])
 	if c["id"] == "sanjeev" and monkey_turns > 0:
 		moves = _monkey()["moves"]
 	var opts: Array = []

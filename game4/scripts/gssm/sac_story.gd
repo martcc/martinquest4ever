@@ -289,6 +289,10 @@ func run(scene: String, thing: Dictionary) -> void:
 	match scene:
 		"gym_enter":
 			await level.say_lines(LINES["gym_enter"])
+		"bunn_talk":
+			await _bunn_spell_news()
+		"bunn_bed":
+			await _bunn_bed(thing)
 		"bunn_enter":
 			await _bunn_enter()
 		"godwin_enter":
@@ -1683,7 +1687,7 @@ func _member(id: String) -> PartyMember:
 	return null
 
 
-func _walk_to(m: PartyMember, x: float) -> void:
+func _walk_to(m: PartyMember, x: float, speed := 0.0) -> void:
 	x = clampf(x, m.min_x + 10.0, m.max_x - 10.0) if m == level.player else x
 	var d := absf(x - m.position.x)
 	if d < 4.0:
@@ -1697,7 +1701,7 @@ func _walk_to(m: PartyMember, x: float) -> void:
 	# stepped with physics, like the followers: a tween on the frame clock left physics ticks where
 	# the leader hadn't moved, the followers thought he'd stopped and flicked to their idle
 	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tw.tween_property(m, "position:x", x, d / walk_speed)
+	tw.tween_property(m, "position:x", x, d / (speed if speed > 0.0 else walk_speed))
 	await tw.finished
 	m.sprite.play(&"idle")
 	m.scripted = was_scripted
@@ -2840,7 +2844,135 @@ func _bunn_enter() -> void:
 		["bunn", "Rest here, I promise it’s safe!"],
 		["bunn", "Only 1 Silver a night for a safe [b]Long Rest[/b]!"],
 	])
+	await _bunn_spell_news()
 	_hold(false)
+
+
+## Sanjeev bought a spell from Dr. Godwin and hasn't rested since: Ghost COC pops out to say a long
+## rest lets him prepare it (once a new spell; the prep screen clears it).
+func _bunn_spell_news() -> void:
+	if not RPG.has_flag("sanjeev/new_spell") or RPG.has_flag("sanjeev/new_spell_told"):
+		return
+	_hold(true)
+	var sanj := _member("sanjeev")
+	var gx: float = (sanj.position.x if sanj != null else level.player.position.x) + 200.0
+	if sanj != null:
+		sanj.face(1)
+		sanj.sprite.play(&"cast")
+		await get_tree().create_timer(0.4).timeout
+	var ghost := await _ghost_in(gx)
+	if sanj != null:
+		sanj.sprite.play(&"idle")
+	await level.say_lines([
+		["ghost_coc", "[b]GHOST COC[/b] HERE!"],
+		["ghost_coc", "Sanjeev, you learned a new spell just now, this [b]Long Rest[/b] will allow you to equip it!"],
+	])
+	await _ghost_out(ghost)
+	RPG.set_flag("sanjeev/new_spell_told")
+	_hold(false)
+
+
+## Ghost COC fades in at x, bobbing, facing left (at the party). Returns him for _ghost_out.
+func _ghost_in(gx: float) -> AnimatedSprite2D:
+	var ghost: AnimatedSprite2D = level.make_actor("ghost_coc")
+	ghost.position = Vector2(gx, level.GROUND_Y - 30.0)
+	ghost.modulate = Color(1.6, 1.8, 2.0, 0.0)
+	ghost.flip_h = true
+	level._party.add_child(ghost)
+	_sparkle_burst(ghost.position + Vector2(0, -110))
+	var appear := create_tween()
+	appear.tween_property(ghost, "modulate", Color(1, 1, 1, 0.92), 0.9)
+	var bob := ghost.create_tween().set_loops()
+	bob.tween_property(ghost, "position:y", level.GROUND_Y - 44.0, 0.9).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(ghost, "position:y", level.GROUND_Y - 30.0, 0.9).set_trans(Tween.TRANS_SINE)
+	ghost.set_meta("bob", bob)
+	await appear.finished
+	for m in [level.player] + Array(level.followers):
+		(m as PartyMember).face_towards(gx)
+	return ghost
+
+
+func _ghost_out(ghost: AnimatedSprite2D) -> void:
+	_sparkle_burst(ghost.position + Vector2(0, -110))
+	var gone := create_tween().set_parallel()
+	gone.tween_property(ghost, "modulate", Color(1.6, 1.8, 2.0, 0.0), 0.7)
+	gone.tween_property(ghost, "scale:y", ghost.scale.y * 1.4, 0.7)
+	await gone.finished
+	(ghost.get_meta("bob") as Tween).kill()
+	ghost.queue_free()
+	await get_tree().create_timer(0.3).timeout
+
+
+## Bedtime at Bunn's, after paying: the first time, Sanjeev heads for a bed and gets sent to the cage;
+## after that, "You know the drill." Then everyone walks slowly to their spot (level._inn lies them
+## down and turns the lights off).
+func _bunn_bed(t: Dictionary) -> void:
+	_hold(true)
+	var sanj := _member("sanjeev")
+	var spots := {}   # who -> x to stand at (the middle of their bed / the cage)
+	for s: Dictionary in t.get("inn_sleep", []):
+		var x := float(s["x"])
+		if s.has("tex"):
+			var tex: Texture2D = load(String(s["tex"]))
+			x += tex.get_width() / float(s.get("frames", 4)) * PartyMember.pixel_scale(String(s["who"])) * 0.5
+		spots[String(s["who"])] = x
+	if not RPG.has_flag("bunn_room/caged"):
+		await level.say_lines([["sanjeev", "Thanks a lot Mrs. Bunn."]])
+		if sanj != null:
+			await _walk_to(sanj, sanj.position.x + 150.0)
+		var bunn: Node2D = level.npcs.get("bunn_npc")
+		await level.say_lines([["bunn", "Where do you think YOU’RE going?"]])
+		if sanj != null:
+			sanj.face_towards(bunn.position.x if bunn != null else 452.0)
+		await level.say_lines([
+			["sanjeev", "..."],
+			["sanjeev", "To bed?"],
+			["bunn", "Monkeys sleep on the bed."],
+			["sanjeev", "..."],
+			["sanjeev", "You’re not serious...?"],
+		])
+		level.shake(0.9, 16.0)
+		_sfx(ALERT_EXCLAIM, -2.0)
+		await level.say_lines([["bunn", "DIRTY RETARDED ASS MONKEYS SLEEP IN THE CAGE!"]])
+		await level.say_lines([["sanjeev", "OK OK OK!"]])
+		if sanj != null:
+			var was := walk_speed
+			walk_speed = was * 2.4
+			sanj.sprite.speed_scale = 1.9
+			await _walk_to(sanj, float(spots.get("sanjeev", 272.0)))
+			sanj.sprite.speed_scale = 1.0
+			walk_speed = was
+			sanj.sprite.play(&"crouch_idle")
+		await level.say_lines([["bunn", "Sleep well dears!"]])
+		RPG.set_flag("bunn_room/caged")
+	else:
+		await level.say_lines([
+			["bunn", "You know the drill."],
+			["sanjeev", "Yeah, I got it."],
+		])
+		if sanj != null and spots.has("sanjeev"):
+			await _slow_walk(sanj, float(spots["sanjeev"]))
+			sanj.sprite.play(&"crouch_idle")
+	# Joseph and Ben, slowly, to their beds (side by side)
+	var walking := [0]
+	for who in ["joseph", "ben"]:
+		var m := _member(who)
+		if m != null and spots.has(who):
+			walking[0] += 1
+			(func() -> void:
+				await _slow_walk(m, float(spots[who]))
+				walking[0] -= 1).call()
+	while walking[0] > 0:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.6).timeout
+	_hold(false)
+
+
+## A tired walk: half speed, legs slow.
+func _slow_walk(m: PartyMember, x: float) -> void:
+	m.sprite.speed_scale = 0.55
+	await _walk_to(m, x, walk_speed * 0.45)
+	m.sprite.speed_scale = 1.0
 
 
 ## A "!" or "?" over someone, left up until it's freed (for a crowd all at once).

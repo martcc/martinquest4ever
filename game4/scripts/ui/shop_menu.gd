@@ -277,6 +277,20 @@ func _buy() -> void:
 		_note_col = T["bad"]
 		_talk("poor")
 		return
+	# a spell (Dr. Godwin's): Sanjeev learns it instead of it going in the bag
+	if RPG.stats["items"].get(item, {}).has("spell"):
+		if RPG.spells_learned.has(item):
+			_note = "SANJEEV ALREADY KNOWS THAT ONE."
+			_note_col = T["bad"]
+			return
+		RPG.silver -= price
+		RPG.learn_spell(item)          # (saves)
+		Game.play_select()
+		Game.log_beat("shop: learned %s for %d" % [item, price])
+		_note = "SANJEEV LEARNED %s!" % item.to_upper()
+		_note_col = T["good"]
+		_talk("thanks")
+		return
 	RPG.silver -= price
 	RPG.add_item(item, 1)          # (saves)
 	Game.play_select()
