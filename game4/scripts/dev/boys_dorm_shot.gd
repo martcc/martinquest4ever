@@ -60,7 +60,18 @@ func _go() -> void:
 	await create_timer(1.5).timeout
 	print("area ", lvl.area["name"])
 	await _snap("dorm_05_hall2_in")
-	for x in [700.0, 1520.0, 2400.0, 3384.0, 3712.0]:
+	for x in [944.0, 1488.0, 2400.0, 2964.0, 3500.0]:
 		await _stand(x)
 		await _snap("dorm_06_hall2_%d" % int(x))
+	await _stand(944.0)
+	await lvl._use(_thing("pickle_door"))
+	await create_timer(1.5).timeout
+	await _stand(600.0)
+	await _snap("dorm_07_pickle_room")
+	await lvl._use(_thing("door"))
+	await create_timer(1.5).timeout
+	await lvl._use(_thing("white_door"))
+	await create_timer(1.5).timeout
+	await _stand(600.0)
+	await _snap("dorm_08_white_room")
 	quit()

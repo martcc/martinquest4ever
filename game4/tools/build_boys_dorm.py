@@ -13,7 +13,9 @@ Decayed like the rest of the school. No people, no text anywhere.
 
 Draws, 150 px tall, shown 4x (level x = bg x * 4):
   assets/gssm/bg_boys_lobby.png   320 x 150   rubble 52, glass doors 160, elevator 262
-  assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, doors DOORS2 below, elevator 846, end room 928
+  assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, elevator 741
+  assets/gssm/bg_pickle_room.png  256 x 150   door 42
+  assets/gssm/bg_white_room.png   256 x 150   door 42
 Unscaled renders (before the palette cut) go to assets/gssm/source/<name>_src.png.
 Scale: the party stands ~52 px tall with their feet at y 134; the back wall meets the floor at y 112.
 Run from game4/:  python tools/build_boys_dorm.py
@@ -38,8 +40,16 @@ CARPET = (128, 104, 94)
 TILE, TBAR = (220, 220, 214), (182, 182, 176)
 STEEL = (150, 154, 158)
 DW, DT = 30, 50               # door leaf width, door top
-DOORS2 = [176, 262, 380, 466, 584, 670, 760]   # 2nd floor dorm doors (centres, bg px)
-PILLARS2 = [130, 334, 538, 714]                # box pillars between pairs of doors
+# 2nd floor, after Martin's session 2 map ("floor 2 NO LADDER"): the hall runs 22 squares, map x 210-1750
+# -> bg 0-960. Cave-ins at both ends, the pickle room (dark green) above map x 280-980, the white bedroom
+# below map x 420-840, the elevator in the top wall at map x 1330-1470, the hall pinched to one square at
+# map x 1540-1610 and a last stretch past it.
+GREEN_DOOR, WHITE_DOOR = 236, 372             # the two rooms' doors (both drawn on the back wall)
+DOORS2 = [500, 600]                            # other dorm doors, shut (scenery)
+PILLARS2 = [130, 300, 430, 650]                # box pillars
+ELEV2 = 741
+PINCH = (826, 872)                             # the narrow neck
+
 noise = th.noise
 
 
@@ -270,32 +280,51 @@ def hall2():
     c = Canvas(W, 2025)
     r = c.rnd
     light = np.full((H, W), 0.72, np.float32)
-    ceiling(c, light, vents=[90, 300, 520, 740])
+    ceiling(c, light, vents=[90, 300, 520, 690, 900])
     wall(c)
     carpet(c)
-    for i, cx in enumerate(DOORS2):
-        door(c, cx, "open" if i == 2 else "shut")
+    for cx in DOORS2:
+        door(c, cx)
+    # the pickle room: its door hanging open, the dark green inside, a jar smashed on the threshold
+    door(c, GREEN_DOOR, "open")
+    c.rect(GREEN_DOOR - 6, DT + 4, GREEN_DOOR + DW // 2, FLOOR_Y - 1, (26, 40, 30))
+    for _ in range(10):
+        x, y = r.randint(GREEN_DOOR - 20, GREEN_DOOR + 24), r.randint(FLOOR_Y + 2, FLOOR_Y + 14)
+        c.rect(x, y, x + 3, y + 1, (100, 120, 40))                  # pickles spilled out
+    c.rect(GREEN_DOOR + 4, FLOOR_Y + 6, GREEN_DOOR + 18, FLOOR_Y + 12, (120, 112, 60))   # brine
+    c.rect(GREEN_DOOR - 2, FLOOR_Y + 4, GREEN_DOOR + 4, FLOOR_Y + 9, (190, 200, 170))   # jar shards
+    # the white bedroom: shut, its card reader the only one still lit
+    door(c, WHITE_DOOR)
+    c.px(WHITE_DOOR + DW // 2 + 8, DT + 27, (60, 200, 80))
     for px in PILLARS2:
         pillar(c, px)
-    fire_alarm(c, PILLARS2[1] + 6, 40)
-    fire_alarm(c, PILLARS2[3] + 6, 40)
-    elevator(c, 846, pried=True)
-    # the end wall: a small room's door under the exit sign, a fire extinguisher cabinet
-    c.rect(900, CEIL + 2, 904, FLOOR_Y, WHITE_D)
-    door(c, 928)
-    exit_sign(c, 921, CEIL + 8)
-    c.rect(880, 62, 892, 86, (200, 60, 54))
-    c.rect(881, 63, 891, 85, (150, 160, 170))
-    c.rect(884, 68, 888, 82, (190, 40, 40))
     for y in range(CEIL + 10, FLOOR_Y - 10, 3):                   # the pillar by the cave-in, its casing split
         c.px(PILLARS2[0] + 8 + (y % 5) - 2, y, (16, 20, 34))
+    fire_alarm(c, PILLARS2[1] + 6, 40)
+    fire_alarm(c, PILLARS2[3] + 6, 40)
+    elevator(c, ELEV2, pried=True)
+    # the neck: the walls step in to one square wide, seen as two thick returns and a dark gap
+    a, b = PINCH
+    c.rect(a, CEIL + 2, b, FLOOR_Y, WHITE_D)
+    c.rect(a, CEIL + 2, a + 3, FLOOR_Y, (236, 234, 228))
+    c.rect(a + 8, DT - 6, b - 8, FLOOR_Y, (34, 32, 32))           # the opening through
+    c.rect(a + 8, DT - 6, b - 8, DT - 4, BLUE)
+    exit_sign(c, a + 16, CEIL + 8)
+    c.rect(a, FLOOR_Y - 4, b, FLOOR_Y, (70, 58, 52))
+    # the last stretch: a fire extinguisher cabinet, then the right-hand cave-in
+    c.rect(884, 62, 896, 86, (200, 60, 54))
+    c.rect(885, 63, 895, 85, (150, 160, 170))
+    c.rect(888, 68, 892, 82, (190, 40, 40))
+    hole_up(c, 914, 960)
+    th.heap(c, 900, 975, FLOOR_Y - 40, H, 40, ["wall", "tile", "concrete", "carpet", "pillar"])
+    th.dust(c, 900, FLOOR_Y + 16, 40, 12)
     # the cave-in on the left: the floor gone, the heap from the ground floor coming up through it,
     # the ceiling broken above it too
     hole_up(c, 4, 96)
     for x in range(0, 104):                                       # the wall torn open, jagged edge
         edge = 92 + int(8 * np.sin(x * 0.23)) + int(noise(x, 2, 8) * 8)
         for y in range(CEIL + 2, FLOOR_Y):
-            if (x < 70 and y > CEIL + 2) or (x < edge * 0.0 + 70 + (FLOOR_Y - y) * 0.4 and y < edge):
+            if (x < 70 and y > CEIL + 2) or (x < 70 + (FLOOR_Y - y) * 0.4 and y < edge):
                 c.px(x, y, _shade((40, 38, 38), 0.8 + 0.3 * noise(x, y, 1)))
     for x in range(0, 112):                                       # the carpet's torn edge, then the void
         edge = 100 + int(6 * np.sin(x * 0.4)) + int(noise(x, 1, 3) * 6)
@@ -307,12 +336,10 @@ def hall2():
     for _ in range(18):                                           # carpet shreds lifted at the hole's lip
         x = r.randint(80, 118)
         c.line(x, FLOOR_Y + r.randint(2, 30), x + r.randint(-4, 4), FLOOR_Y + r.randint(-4, 6), (104, 84, 76))
-    # things the boys left in the hall: a pizza box, a shoe, a bag of chips by a door
-    c.rect(300, 126, 318, 130, (196, 160, 110))
-    c.rect(300, 126, 318, 127, (220, 190, 140))
-    c.rect(612, 120, 620, 132, (236, 232, 222))                   # a box, like by the wall in the photo
+    c.rect(560, 126, 578, 130, (196, 160, 110))                   # a pizza box
+    c.rect(560, 126, 578, 127, (220, 190, 140))
+    c.rect(612, 120, 620, 132, (236, 232, 222))                   # a box by the wall, like in the photo
     c.rect(621, 122, 626, 132, (80, 170, 60))
-    c.rect(500, 130, 508, 134, (50, 50, 54))
     debris(c, 0, W, 260)
     yy, xx = np.mgrid[0:H, 0:W]
     light *= np.clip(0.9 + 0.1 * np.cos(xx / 140.0), 0, 1.2)
@@ -320,6 +347,107 @@ def hall2():
     finish(c, light, "bg_dorm2_hall.png")
 
 
+# ------------------------------------------------------------------ the two rooms off the 2nd floor
+RW = 256                      # small rooms: 1024 level px, the door at 42 (level 170)
+
+
+def room_shell(c, wall_col, floor_fn, light):
+    ceiling(c, light, vents=[120])
+    for x in range(RW):
+        for y in range(CEIL + 2, FLOOR_Y - 4):
+            c.px(x, y, _shade(wall_col, 0.94 + 0.08 * noise(x, y, 2)))
+        for y in range(FLOOR_Y, H):
+            c.px(x, y, floor_fn(x, y))
+    c.rect(0, FLOOR_Y - 4, RW, FLOOR_Y, (60, 52, 48))
+    # the way out, the inside of the door, standing open onto the black hall
+    c.rect(42 - DW // 2 - 3, DT - 3, 42 + DW // 2 + 3, FLOOR_Y, BLUE)
+    c.rect(42 - DW // 2, DT, 42 + DW // 2, FLOOR_Y, (14, 14, 16))
+    c.rect(42 + DW // 2 - 6, DT, 42 + DW // 2, FLOOR_Y, _shade(WOOD, 0.7))
+
+
+def pickle_room():
+    """The dark green room on the map: green floor, a wall partition, jars smashed everywhere, pickles."""
+    c = Canvas(RW, 731)
+    r = c.rnd
+    light = np.full((H, RW), 0.66, np.float32)
+    GF = (44, 62, 48)
+    room_shell(c, (96, 116, 84), lambda x, y: _shade(GF, 0.9 + 0.14 * noise(x, y, 4))
+               if (x % 14 and (y - FLOOR_Y) % 8) else _shade(GF, 0.78), light)
+    # the partition from the map: a freestanding wall section in the middle of the room
+    c.rect(130, 40, 138, FLOOR_Y + 2, (110, 130, 96))
+    c.rect(138, 40, 141, FLOOR_Y + 1, (70, 86, 62))
+    c.rect(130, 40, 141, 42, (130, 150, 112))
+    # shelves on the back wall, mostly emptied: a few whole jars left
+    for sy in (40, 62):
+        c.rect(160, sy, 240, sy + 2, (120, 96, 64))
+        for jx in range(164, 236, 12):
+            if r.random() < 0.45:
+                c.rect(jx, sy - 10, jx + 7, sy, (150, 160, 90))
+                c.rect(jx, sy - 12, jx + 7, sy - 10, (200, 180, 60))     # gold lid
+                c.rect(jx + 2, sy - 8, jx + 4, sy - 2, (90, 110, 40))    # a pickle inside
+    # smashed jars and pickles all over the floor, brine puddles
+    for _ in range(9):
+        cx, cy = r.randint(70, 250), r.randint(FLOOR_Y + 6, H - 6)
+        for y in range(cy - 3, cy + 4):
+            for x in range(cx - 12, cx + 13):
+                if ((x - cx) / 12) ** 2 + ((y - cy) / 3.5) ** 2 < 1:
+                    c.px(x, y, _shade((92, 100, 52), 0.9 + 0.2 * noise(x, y, 3)))
+    for _ in range(6):
+        jx, jy = r.randint(70, 250), r.randint(FLOOR_Y + 8, H - 8)
+        if r.random() < 0.5:                                        # a jar on its side
+            c.rect(jx, jy - 5, jx + 10, jy, (150, 160, 90))
+            c.rect(jx + 10, jy - 5, jx + 12, jy, (200, 180, 60))
+        else:                                                       # shards
+            for _ in range(5):
+                c.px(jx + r.randint(-4, 4), jy + r.randint(-2, 2), (200, 214, 190))
+    for _ in range(46):
+        x, y = r.randint(64, 252), r.randint(FLOOR_Y + 3, H - 3)
+        ln = r.randint(3, 5)
+        c.rect(x, y, x + ln, y + 2, (96, 118, 36))
+        c.rect(x, y, x + ln, y + 1, (126, 148, 50))
+    finish(c, light, "bg_pickle_room.png")
+
+
+def white_room():
+    """The white bedroom below the hall on the map: white tile, a dresser and a cabinet on the left, the
+    bed on the right. (The machine on the map's bottom wall is left out until Martin says what it is.)"""
+    c = Canvas(RW, 733)
+    r = c.rnd
+    light = np.full((H, RW), 0.76, np.float32)
+    room_shell(c, WHITE, lambda x, y: (176, 176, 170) if (x % 12 == 0 or (y - FLOOR_Y) % 7 == 0)
+               else _shade((232, 232, 226), 0.95 + 0.06 * noise(x, y, 4)), light)
+    # dresser
+    c.rect(72, 66, 104, FLOOR_Y + 1, (150, 110, 70))
+    for dy in range(70, FLOOR_Y - 2, 10):
+        c.rect(74, dy, 102, dy + 8, (172, 128, 82))
+        c.rect(86, dy + 3, 90, dy + 5, (60, 50, 40))
+    # the cabinet with the two round dials (the map's other box on that wall): a mini fridge / hot plate
+    c.rect(108, 76, 132, FLOOR_Y + 1, (214, 214, 208))
+    c.rect(108, 76, 132, 78, (240, 240, 236))
+    for dx in (113, 123):
+        c.rect(dx, 80, dx + 5, 85, (40, 40, 44))
+        c.px(dx + 2, 82, (160, 160, 160))
+    c.rect(111, 90, 129, 91, (150, 150, 146))
+    # the bed, head against the right wall
+    c.rect(186, 92, 250, 104, (236, 236, 240))                      # mattress
+    c.rect(186, 92, 250, 94, (250, 250, 252))
+    c.rect(192, 96, 246, 104, (110, 140, 170))                      # blanket, kicked down
+    c.rect(236, 86, 252, 96, (246, 246, 246))                       # pillow
+    c.rect(184, 104, 252, 108, (90, 70, 50))                        # frame
+    c.rect(184, 108, 188, FLOOR_Y + 6, (70, 54, 40))
+    c.rect(248, 80, 252, FLOOR_Y + 6, (70, 54, 40))
+    # papers and tools on the floor
+    for _ in range(8):
+        x, y = r.randint(60, 180), r.randint(FLOOR_Y + 4, H - 6)
+        c.rect(x, y, x + 6, y + 4, (240, 238, 226))
+    for _ in range(5):
+        x, y = r.randint(60, 180), r.randint(FLOOR_Y + 6, H - 6)
+        c.line(x, y, x + r.randint(5, 9), y + r.randint(-2, 2), (90, 92, 98))
+    finish(c, light, "bg_white_room.png")
+
+
 if __name__ == "__main__":
     lobby()
     hall2()
+    pickle_room()
+    white_room()
