@@ -10,6 +10,8 @@ liquor crate, a tree, the KFC bush, a tree, the banana pile, the river across th
 into the bushes at the far end, where the brambles close it off. It is still the second floor of the school:
 a few ceiling tiles and a dead fluorescent tube hang in the canopy.
 Run from game4/:  python tools/build_monkey_jungle.py
+The shipped background has had things laid over it since (the Hellcat); the wider doorway with the stairs
+going down was pasted in alone (x 11-58, y 40-150), so a full re-run redraws the rest from scratch.
 """
 from pathlib import Path
 import math
@@ -162,19 +164,27 @@ brambles(0, 14, 11)
 brambles(W - 14, W, 12)
 
 # ------------------------------------------------------------------ the top of the stairs: a school doorway in the brambles, the way back down
-DX0, DX1 = 20, 48
+DX0, DX1 = 14, 54                     # a wide school doorway (Martin: "should be wider")
 rect(DX0 - 3, 44, DX1 + 3, FEET + 2, (34, 46, 98))                     # the hallway's navy frame
-rect(DX0, 47, DX1, FEET + 2, (18, 18, 22))                             # dark down there
+rect(DX0, 47, DX1, H, (18, 18, 22))                                    # dark down there (the stairwell drops below the floor)
 rect(DX0, 47, DX1, 50, (60, 60, 66))                                   # the ceiling over the stairwell
-for i in range(7):                                                     # the stairs, dropping away from the landing
-    y = FEET - 2 - i * 5
-    shade = max(14, 150 - i * 20)
-    x0 = DX0 + 2 + i * 2
-    rect(x0, y - 4, DX1 - 2, y - 3, (shade, shade, shade + 4))         # each tread's lit nose
-    rect(x0, y - 3, DX1 - 2, y, (shade // 2, shade // 2, shade // 2 + 3))
-line(DX0 + 1, FEET - 18, DX1 - 3, 62, (150, 154, 160))                 # the handrail going down
-line(DX0 + 1, FEET - 17, DX1 - 3, 63, (90, 92, 96))
-rect(DX0, FEET - 1, DX1, FEET + 2, (176, 180, 186))                    # the landing's white tile
+# the stairs go DOWN (it's the second floor): from the landing at the door they step down to the right,
+# below the floor line, into the dark of the floor under it
+rect(DX0, FEET - 1, DX0 + 8, FEET + 2, (176, 180, 186))               # the landing's white tile
+for i in range(8):
+    x0 = DX0 + 8 + i * 5
+    y = FEET + 1 + i * 3                                               # each step 3 px lower
+    shade = max(16, 150 - i * 17)
+    rect(x0, y - 1, min(DX1, x0 + 5), y, (shade, shade, shade + 4))    # the tread's lit nose
+    rect(x0, y, min(DX1, x0 + 5), H, (shade // 3, shade // 3, shade // 3 + 3))
+# the sloped ceiling of the stairwell coming down with them
+for x in range(DX0 + 10, DX1):
+    t = (x - DX0 - 10) / max(1, DX1 - DX0 - 10)
+    rect(x, 50, x + 1, int(50 + t * 30), (44, 44, 50))
+# the handrail, going down to the right
+line(DX0 + 2, FEET - 16, DX1 - 1, FEET + 6, (150, 154, 160))
+line(DX0 + 2, FEET - 15, DX1 - 1, FEET + 7, (90, 92, 96))
+line(DX0 + 2, FEET - 16, DX0 + 2, FEET - 1, (120, 124, 130))           # its post on the landing
 for y in range(46, FEET, 4):                                           # vines over the frame
     px(DX0 - 3 + (y // 4) % 2, y, LEAF[2]); px(DX1 + 2 - (y // 5) % 2, y + 1, LEAF[3])
 bush(DX0 - 2, 46, 7, 31, dark=0.1); bush(DX1 + 4, 50, 6, 32, dark=0.1)

@@ -733,11 +733,12 @@ func _mabel() -> void:
 	var lead: PartyMember = level.player
 	for m in [lead] + level.followers:
 		m.face_towards(mabel.position.x)
-	await _pop(mabel, "!")
+	await _pop(mabel, "!", 300.0, CLOTH_TURN)
 	# she runs over and stops in front of the leader
 	var to := lead.position.x + (-110.0 if mabel.position.x < lead.position.x else 110.0)
 	mabel.flip_h = to < mabel.position.x
 	mabel.play(&"run")
+	_sfx(RUN_STEPS, -6.0)
 	var tw := create_tween()
 	tw.tween_property(mabel, "position:x", to, absf(to - mabel.position.x) / 520.0)
 	await tw.finished
@@ -753,7 +754,7 @@ func _mabel() -> void:
 		["player", "Why are you here? And why do you look so… young?"],
 		["mabel", "What do you mean?"],
 	])
-	await _pop(mabel, "?")
+	await _pop(mabel, "?", 300.0, CLOTH_TURN_2)
 	await level.say_lines([
 		["joseph", "Wait, I’m sorry—"],
 		["joseph", "I don’t want to be rude, but there’s some serious voodoo shit going on here."],
@@ -1477,8 +1478,11 @@ func _actor_walk(who: AnimatedSprite2D, x: float, speed: float, anim: StringName
 	who.play(&"idle")
 
 
-## A "!" or "?" over someone's head, while they hop twice ("oh, what's that?"). No sound.
-func _pop(who: Node2D, mark: String, above := 300.0) -> void:
+## A "!" or "?" over someone's head, while they hop twice ("oh, what's that?"), with a real foley
+## sound if one is given (a clothes rustle as they turn, etc.; tools/sfx_recorded/build_foley.py).
+func _pop(who: Node2D, mark: String, above := 300.0, sound: AudioStream = null) -> void:
+	if sound != null:
+		_sfx(sound, -4.0)
 	var l := Label.new()
 	l.text = mark
 	l.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
@@ -1498,8 +1502,11 @@ func _pop(who: Node2D, mark: String, above := 300.0) -> void:
 	l.queue_free()
 
 
-## The goblins' attack cue: no hop, no sound. A blood-red "!" slams down over the head with a jolt of shake.
-func _alert(who: Node2D, above := 300.0) -> void:
+## The goblins' attack cue: no hop. A blood-red "!" slams down over the head with a jolt of shake,
+## and a real foley sound if one is given (blades drawn, clothes rustle).
+func _alert(who: Node2D, above := 300.0, sound: AudioStream = null) -> void:
+	if sound != null:
+		_sfx(sound, -3.0)
 	level.shake(0.18, 5.0)
 	var l := Label.new()
 	l.text = "!"
@@ -1521,6 +1528,17 @@ func _alert(who: Node2D, above := 300.0) -> void:
 	var out := create_tween()
 	out.tween_property(l, "modulate:a", 0.0, 0.15)
 	out.tween_callback(l.queue_free)
+
+
+## Foley for the story scenes (tools/sfx_recorded/build_foley.py, CC0).
+const CLOTH_TURN := preload("res://assets/sfx/cloth_turn.wav")
+const CLOTH_TURN_2 := preload("res://assets/sfx/cloth_turn_2.wav")
+const CLOTH_TURN_3 := preload("res://assets/sfx/cloth_turn_3.wav")
+const RUN_STEPS := preload("res://assets/sfx/run_steps.wav")
+const SCURRY := preload("res://assets/sfx/scurry.wav")
+const DAGGERS_DRAWN := preload("res://assets/sfx/daggers_drawn.wav")
+const STOMP_CHARGE := preload("res://assets/sfx/stomp_charge.wav")
+const DESK_SLAM := preload("res://assets/sfx/desk_slam.wav")
 
 
 func _sfx(stream: AudioStream, db: float) -> AudioStreamPlayer:
@@ -2278,10 +2296,11 @@ func _goblin_thief() -> void:
 	# it spins round, sees them, and bolts with the sack
 	g.flip_h = true
 	g.play(&"hurt")
-	await _alert(g, GOBLIN_ABOVE)
+	await _alert(g, GOBLIN_ABOVE, CLOTH_TURN)
 	await get_tree().create_timer(0.15).timeout
 	g.flip_h = false
 	g.play(&"run_bag")
+	_sfx(RUN_STEPS, -7.0)
 	level.npcs.erase("thief")
 	var run := create_tween()
 	run.tween_property(g, "position:x", g.position.x + 1500.0, 1500.0 / 640.0)
@@ -2325,7 +2344,7 @@ func _goblin_guards() -> void:
 	_hold(true)
 	for m in [level.player] + level.followers:
 		m.face(1)
-	await _alert(gs[0], GOBLIN_ABOVE)
+	await _alert(gs[0], GOBLIN_ABOVE, DAGGERS_DRAWN)
 	await level.start_battle_spec({"id": "guards", "battle": "tunnel_goblins"})
 	_hold(false)
 
@@ -2447,6 +2466,7 @@ func _goblin_ambush() -> void:
 		g.play(&"stab")
 		jump.tween_property(g, "position:x", lerpf(g.position.x, mid, 0.6), 0.3)
 		jump.tween_property(g, "position:y", level.GROUND_Y - 120.0, 0.3).set_ease(Tween.EASE_OUT)
+	_sfx(DAGGERS_DRAWN, -2.0)
 	var flash := ColorRect.new()
 	flash.color = Color(1, 1, 1, 0)
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2621,6 +2641,7 @@ func _after_ambush(who: String) -> void:
 	await get_tree().create_timer(0.5).timeout
 	for l: Node in marks:
 		l.queue_free()
+	_sfx(SCURRY, -4.0)
 	var flee := create_tween().set_parallel()
 	for g: AnimatedSprite2D in swarm:
 		g.flip_h = true
@@ -2659,6 +2680,7 @@ func _after_ambush(who: String) -> void:
 	# she charges
 	mom.play(&"walk")
 	mom.speed_scale = 2.5
+	_sfx(STOMP_CHARGE, 0.0)
 	var charge := create_tween()
 	charge.tween_property(mom, "position:x", lead.position.x - 60.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	await charge.finished
@@ -2874,18 +2896,19 @@ func _bunn_enter() -> void:
 	_hold(true)
 	var bunn: Node2D = level.npcs.get("bunn_npc")
 	if bunn != null:
-		await _pop(bunn, "!", 215.0)
+		await _pop(bunn, "!", 215.0, CLOTH_TURN)
 	await level.say_lines([["bunn", "Kids! Hi!"]])
 	var jo := _member("joseph")
 	if jo != null:
 		jo.face(1)
-		await _pop(jo, "!", 300.0)
+		await _pop(jo, "!", 300.0, CLOTH_TURN_3)
 	await level.say_lines([["joseph", "MRS. BUNN!"]])
 	if jo != null:
 		# a dash to the desk
 		var was := walk_speed
 		walk_speed = was * 2.4
 		jo.sprite.speed_scale = 1.9
+		_sfx(RUN_STEPS, -6.0)
 		await _walk_to(jo, 360.0)
 		jo.sprite.speed_scale = 1.0
 		walk_speed = was
@@ -3008,6 +3031,7 @@ func _bunn_bed(t: Dictionary) -> void:
 			["sanjeev", "You’re not serious...?"],
 		])
 		level.shake(0.9, 16.0)
+		_sfx(DESK_SLAM, -1.0)
 		await level.say_lines([["bunn", "DIRTY RETARDED ASS MONKEYS SLEEP IN THE CAGE!"]])
 		await level.say_lines([["sanjeev", "OK OK OK!"]])
 		if sanj != null:
@@ -3017,7 +3041,7 @@ func _bunn_bed(t: Dictionary) -> void:
 			await _walk_to(sanj, float(spots.get("sanjeev", 272.0)))
 			sanj.sprite.speed_scale = 1.0
 			walk_speed = was
-			sanj.sprite.play(&"crouch_idle")
+			await _into_cage(sanj, t)
 		await level.say_lines([["bunn", "Sleep well dears!"]])
 		RPG.set_flag("bunn_room/caged")
 	else:
@@ -3027,7 +3051,7 @@ func _bunn_bed(t: Dictionary) -> void:
 		])
 		if sanj != null and spots.has("sanjeev"):
 			await _slow_walk(sanj, float(spots["sanjeev"]))
-			sanj.sprite.play(&"crouch_idle")
+			await _into_cage(sanj, t)
 	# Joseph and Ben, slowly, to their beds (side by side)
 	var walking := [0]
 	for who in ["joseph", "ben"]:
@@ -3041,6 +3065,42 @@ func _bunn_bed(t: Dictionary) -> void:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.6).timeout
 	_hold(false)
+
+
+## Sanjeev crawls into the dog crate: down on all fours, in through the door (back to where he sleeps,
+## "inn_sleep"'s y), and the bars close over him (the "over" picture; level._inn frees it once the
+## night's sleepers are laid out).
+func _into_cage(sanj: PartyMember, t: Dictionary) -> void:
+	var spot: Dictionary = {}
+	for s: Dictionary in t.get("inn_sleep", []):
+		if String(s["who"]) == "sanjeev":
+			spot = s
+	sanj.face(-1)
+	sanj.sprite.play(&"crouch_idle")
+	await get_tree().create_timer(0.25).timeout
+	if spot.is_empty():
+		return
+	var anims: SpriteFrames = sanj.sprite.sprite_frames
+	sanj.sprite.play(&"crouch_walk" if anims.has_animation(&"crouch_walk") else &"crouch_idle")
+	var crawl := create_tween()
+	crawl.tween_property(sanj, "position", Vector2(float(spot["x"]), float(spot["y"])), 0.8)
+	await crawl.finished
+	sanj.sprite.play(&"crouch_idle")
+	sanj.face(1 if not bool(spot.get("flip", false)) else -1)
+	if spot.has("over"):
+		var bars := Sprite2D.new()
+		bars.texture = load(String(spot["over"]))
+		bars.centered = false
+		bars.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bars.scale = Vector2.ONE * level.SCALE
+		level._party.add_child(bars)
+		level.inn_props.append(bars)
+		var click := AudioStreamPlayer.new()   # the crate door shuts
+		click.stream = load("res://assets/sfx/die_tick.wav")
+		add_child(click)
+		click.play()
+		click.finished.connect(click.queue_free)
+	await get_tree().create_timer(0.3).timeout
 
 
 ## A tired walk: half speed, legs slow.
