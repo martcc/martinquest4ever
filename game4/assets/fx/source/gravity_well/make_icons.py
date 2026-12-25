@@ -54,6 +54,38 @@ def pixel(rgba,N,pal=20):
     return out
 
 
+# a down arrow pressing into the ring (the PINNED icon), drawn on a 16 x 16 grid: 1 = ink, 2 = light, 3 = core
+ARROW16 = [
+    "..11111..",
+    "..13331..",
+    "..13331..",
+    "111333111",
+    "123333321",
+    ".1233321.",
+    "..12321..",
+    "...121...",
+    "....1....",
+]
+ARROW_COL = {"1": (12, 10, 20), "2": (225, 170, 255), "3": (255, 245, 255)}
+
+
+def with_arrow(icon: np.ndarray) -> np.ndarray:
+    """Paints the down arrow, top centre, scaled to the icon's size in whole pixels."""
+    n = icon.shape[0]
+    k = max(1, n // 16)
+    rows = [r.replace(" ", "")[:9].ljust(9, ".") for r in ARROW16]
+    w = 9 * k
+    x0 = (n - w) // 2
+    y0 = 0
+    out = icon.copy()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in ARROW_COL:
+                out[y0 + y * k:y0 + (y + 1) * k, x0 + x * k:x0 + (x + 1) * k, :3] = ARROW_COL[ch]
+                out[y0 + y * k:y0 + (y + 1) * k, x0 + x * k:x0 + (x + 1) * k, 3] = 255
+    return out
+
+
 def load(i: int, alpha_min: int, rows: tuple) -> np.ndarray:
     c = np.array(Image.open(HERE / "cut" / f"frame{i}.png").convert("RGBA"))[rows[0]:rows[1]]
     c[..., 3] = np.where(c[..., 3] >= alpha_min, 255, 0)
@@ -66,5 +98,12 @@ if __name__ == "__main__":
     for name, frame, amin, rows in (("gravity_well", 2, 150, (180, 560)), ("pin", 1, 150, (385, 550))):
         rg = load(frame, amin, rows)
         for N in (16, 24, 32, 64):
-            Image.fromarray(pixel(rg, N)).save(DST / f"{name}_{N}.png")
-    Image.fromarray(pixel(load(1, 150, (385, 550)), 13)).save(HERE.parent.parent / "icon_pin.png")
+            px = pixel(rg, N)
+            if name == "pin":
+                # the ring sits in the lower part, the arrow comes down into it from above
+                px = np.roll(px, N // 5, axis=0)
+                px[: N // 5] = 0
+                px = with_arrow(px)
+            Image.fromarray(px).save(DST / f"{name}_{N}.png")
+    Image.fromarray(np.array(Image.open(DST / "pin_16.png").resize((13, 13), Image.NEAREST))).save(
+        HERE.parent.parent / "icon_pin.png")

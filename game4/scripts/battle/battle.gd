@@ -237,11 +237,14 @@ const TURN_COLOR := Color(0.35, 1.0, 0.45)
 ## ring centre (the target's feet) on row GW_FLOOR. Played [frame, seconds]; the slam lands on GW_SLAM.
 ## A pinned fighter keeps the last GW_LOOP_FRAMES frames (the fading ring) pulsing under their feet.
 const GW_W := 96
+const GW_FRAMES := 4
 const GW_FLOOR := 88.0
 const GW_SEQ := [[0, 0.12], [1, 0.16], [2, 0.38], [3, 0.2]]
 const GW_SLAM := 2
 const GW_LOOP_FRAMES := 1
 const PIN_COLOR := Color(0.8, 0.45, 1.0)
+## How a PINNED fighter is squished (x, y) for as long as the pin lasts.
+const PIN_SQUISH := Vector2(1.08, 0.8)
 ## The NIGHT SHIFT look (menu option A): battle_hud.gd draws the whole battle UI from this script's
 ## state; the old blue windows, stage HP bars and turn triangles stay built but are never shown.
 const NIGHT := true
@@ -1784,18 +1787,14 @@ func _firebolt(pm: PartyMember, focus: Dictionary) -> void:
 func _gravity_well(pm: PartyMember, focus: Dictionary) -> void:
 	if pm.sprite.sprite_frames.has_animation(&"crackle"):
 		await _frames(pm, &"crackle", [[0, 0.25], [1, 0.1]])
-	var ring := _fx_sprite("res://assets/fx/fx_gravity_well.png", GW_W, 12.0, false, _gw_scale(focus))
-	ring.stop()
-	ring.centered = false
-	ring.offset = Vector2(-GW_W / 2.0, -GW_FLOOR)
-	ring.position = Vector2(focus["x"], focus["y"])
 	var node: Node2D = focus["node"]
-	ring.z_index = node.z_index + 2   # over them: the columns slam down in front
+	var ring := _gw_sprites(focus, 12.0, false, _gw_scale(focus), range(GW_FRAMES))
 	var base_scale := node.scale
 	var base_pos := node.position
 	# frames: GW_SEQ = [[frame, seconds], ...]; the slam lands on GW_SLAM
 	for step in GW_SEQ:
-		ring.frame = int(step[0])
+		for r: AnimatedSprite2D in ring:
+			r.frame = int(step[0])
 		if int(step[0]) == GW_SLAM:
 			var tw := create_tween()
 			tw.tween_property(node, "scale", Vector2(base_scale.x * 1.12, base_scale.y * 0.72), 0.06)
@@ -1805,10 +1804,44 @@ func _gravity_well(pm: PartyMember, focus: Dictionary) -> void:
 	var back := create_tween().set_parallel()
 	back.tween_property(node, "scale", base_scale, 0.15)
 	back.tween_property(node, "position", base_pos, 0.15)
-	ring.queue_free()
+	for r: AnimatedSprite2D in ring:
+		r.queue_free()
 	if pm.sprite.sprite_frames.has_animation(&"crackle"):
 		pm.sprite.frame = 5
 	await _wait(0.15)
+
+
+## GRAVITY WELL's ring in two layers around a fighter: the back half (everything above the ring's
+## centre row: the far rim and the columns) behind them, the near rim in front of their feet, so they
+## stand inside it. Returns [back, front], stopped on the first of `frames` (strip frame numbers).
+func _gw_sprites(t: Dictionary, fps: float, loop: bool, scale_px: float, frames: Array) -> Array[AnimatedSprite2D]:
+	var tex: Texture2D = load("res://assets/fx/fx_gravity_well.png")
+	var h := float(tex.get_height())
+	var node: Node2D = t["node"]
+	var out: Array[AnimatedSprite2D] = []
+	for front in [false, true]:
+		var sf := SpriteFrames.new()
+		sf.set_animation_speed(&"default", fps)
+		sf.set_animation_loop(&"default", loop)
+		for i: int in frames:
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(i * GW_W, GW_FLOOR if front else 0.0, GW_W, h - GW_FLOOR if front else GW_FLOOR)
+			sf.add_frame(&"default", at)
+		var s := AnimatedSprite2D.new()
+		s.sprite_frames = sf
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.centered = false
+		s.offset = Vector2(-GW_W / 2.0, 0.0 if front else -GW_FLOOR)
+		s.scale = Vector2.ONE * scale_px
+		s.position = Vector2(t["x"], t["y"])
+		s.z_as_relative = false
+		s.z_index = node.z_index + (1 if front else -1)
+		_stage.add_child(s)
+		s.animation = &"default"
+		s.frame = 0
+		out.append(s)
+	return out
 
 
 ## The ring is drawn at the target's own pixel size (their art's scale on the stage), so it fits under
@@ -1845,20 +1878,20 @@ func _pin(t: Dictionary, turns: int) -> void:
 			_float_number(t, "PINNED %d" % int(e["turns"]), PIN_COLOR)
 			_say("%s is PINNED for %d %s." % [t["name"], int(e["turns"]), "TURN" if int(e["turns"]) == 1 else "TURNS"])
 			return
-	var ring := _fx_sprite("res://assets/fx/fx_gravity_well.png", GW_W, 8.0, true, _gw_scale(t) * 0.85)
-	var frames := ring.sprite_frames
-	# the loop: the last (fading) frames only
-	while frames.get_frame_count(&"default") > GW_LOOP_FRAMES:
-		frames.remove_frame(&"default", 0)
-	ring.centered = false
-	ring.offset = Vector2(-GW_W / 2.0, -GW_FLOOR)
-	ring.position = Vector2(t["x"], t["y"])
-	ring.z_index = (t["node"] as Node2D).z_index - 1   # under their feet
-	ring.play(&"default")
-	var pulse := ring.create_tween().set_loops()
-	pulse.tween_property(ring, "modulate:a", 0.45, 0.6)
-	pulse.tween_property(ring, "modulate:a", 0.9, 0.6)
-	_add_effect(t, "pin", "pin", turns, {"ring": ring})
+	# the fading ring (the last GW_LOOP_FRAMES frames) pulsing around their feet
+	var ring := _gw_sprites(t, 8.0, true, _gw_scale(t) * 0.85, range(GW_FRAMES - GW_LOOP_FRAMES, GW_FRAMES))
+	var holder := Node2D.new()   # one node to free when the pin ends
+	_stage.add_child(holder)
+	for r: AnimatedSprite2D in ring:
+		r.reparent(holder)
+		r.play(&"default")
+		var pulse := r.create_tween().set_loops()
+		pulse.tween_property(r, "modulate:a", 0.45, 0.6)
+		pulse.tween_property(r, "modulate:a", 0.9, 0.6)
+	_add_effect(t, "pin", "pin", turns, {"ring": holder})
+	# squished flat while pinned (feet stay planted: enemy art hangs from its feet)
+	var tn: Node2D = t["node"]
+	create_tween().tween_property(tn, "scale", Vector2(tn.scale.x * PIN_SQUISH.x, tn.scale.y * PIN_SQUISH.y), 0.12)
 	_float_number(t, "PINNED", PIN_COLOR)
 	_say("%s is PINNED to the floor for %d %s!" % [t["name"], turns, "TURN" if turns == 1 else "TURNS"])
 	_refresh()
@@ -3333,6 +3366,14 @@ func _remove_effect(c: Dictionary, e: Dictionary) -> void:
 		(e["node"] as Node).queue_free()
 	if e.get("ring") != null and is_instance_valid(e["ring"]):
 		(e["ring"] as Node).queue_free()
+	if e["kind"] == "pin" and c.get("node") is Node2D:
+		# un-squish (straight away if they're going down, their fall has its own tweens)
+		var n: Node2D = c["node"]
+		var to := Vector2(n.scale.x / PIN_SQUISH.x, n.scale.y / PIN_SQUISH.y)
+		if c.get("down", false):
+			n.scale = to
+		else:
+			create_tween().tween_property(n, "scale", to, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_layout_badge(c)
 
 
