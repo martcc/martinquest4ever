@@ -64,6 +64,11 @@ var _fg: Sprite2D
 var _marks: Node2D
 var _decals: Node2D
 var _front_decals: Node2D
+## An area with "wade": {"y": bg px} (the pickle room, shin deep in juice): its front decal hides
+## everyone's feet; these are the ripple rings round each of them at the surface, a still one and one
+## that keeps spreading out.
+var _wade_layer: Node2D
+var _wade_rings: Array = []
 ## Drawn over everything in the room, darkness included: fire, the mana bar, HP bars (story scenes).
 var fx_layer: Node2D
 ## The darkness of a pitch-black room (decals with "dark_mask"): torches and fire light holes in it.
@@ -165,6 +170,8 @@ func _ready() -> void:
 	add_child(_fg)
 	_front_decals = Node2D.new()
 	add_child(_front_decals)
+	_wade_layer = Node2D.new()   # ripple rings round whoever's wading (an area with "wade")
+	add_child(_wade_layer)
 	fx_layer = Node2D.new()
 	add_child(fx_layer)
 	_dark_mat = ShaderMaterial.new()
@@ -320,6 +327,7 @@ func _enter_area(id: String, x: float) -> void:
 				_searched[t["id"]] = true
 	RPG.set_flag("visited/" + id)
 	refresh_decals()
+	_make_wade_rings()
 	_build_marks()
 	build_npcs()
 	_map.queue_redraw()
@@ -450,6 +458,49 @@ func _run_story(scene: String, t: Dictionary) -> void:
 ## "unless" one is. tex is a full-size layer (same size as the background) unless it gives "x"/"y".
 ## "add": true draws it as light, "pulse": true fades it in and out.
 ## "front": true draws it in front of the party, like fg_<area>.png (timber posts they walk behind).
+func _make_wade_rings() -> void:
+	for c in _wade_layer.get_children():
+		c.queue_free()
+	_wade_rings.clear()
+	if not area.has("wade"):
+		return
+	var pts := PackedVector2Array()
+	for i in 21:
+		var a := i * TAU / 20.0
+		pts.append(Vector2(cos(a) * 13.0, sin(a) * 2.4) * SCALE)
+	for m: Node2D in [player] + followers:
+		var ring := Line2D.new()
+		ring.points = pts
+		ring.width = SCALE
+		ring.default_color = Color(0.84, 0.86, 0.6, 0.75)
+		_wade_layer.add_child(ring)
+		var wave := Line2D.new()
+		wave.points = pts
+		wave.width = SCALE * 0.75
+		wave.default_color = Color(0.84, 0.86, 0.6, 0.5)
+		_wade_layer.add_child(wave)
+		_wade_rings.append([m, ring, wave, randf()])
+
+
+func _sync_wade_rings() -> void:
+	if _wade_rings.is_empty():
+		return
+	var y := float(area["wade"]["y"]) * SCALE
+	for r: Array in _wade_rings:
+		var m: Node2D = r[0]
+		if not is_instance_valid(m):
+			continue
+		var ring: Line2D = r[1]
+		var wave: Line2D = r[2]
+		ring.visible = m.visible
+		ring.position = Vector2(m.position.x, y)
+		var t := fmod(Time.get_ticks_msec() / 1600.0 + float(r[3]), 1.0)
+		wave.visible = m.visible
+		wave.position = ring.position
+		wave.scale = Vector2.ONE * (1.0 + 0.7 * t)
+		wave.modulate.a = 1.0 - t
+
+
 func refresh_decals() -> void:
 	for c in _decals.get_children() + _front_decals.get_children():
 		c.queue_free()
@@ -1055,6 +1106,7 @@ func toast(text: String) -> void:
 
 func _process(delta: float) -> void:
 	_update_dark()
+	_sync_wade_rings()
 	if _lv_badge:
 		_lv_badge.visible = _keys_hint.visible and RPG.any_level_up()
 		if _lv_badge.visible:

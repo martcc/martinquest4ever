@@ -941,7 +941,7 @@
 			],
 			"bg": "res://assets/gssm/bg_pickle_room.png",
 			"bg_x": 0,
-			"floor": [0.47, 0.48, 0.2],
+			"floor": [0.39, 0.41, 0.19],
 			"boards": false,
 			"court": false,
 			"wade": {"h": 44, "line": [0.84, 0.86, 0.6]},

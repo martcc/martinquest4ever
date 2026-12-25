@@ -808,15 +808,12 @@ func _setup() -> void:
 		for c: Dictionary in party + enemies:
 			var root: Node2D = c["node"]
 			var spr: CanvasItem = root.get("sprite") if root.get("sprite") != null else root
-			_wade(root, spr)
-		for n in _stage.get_children():   # no hard shadows on the juice, just a murk
-			if n is Polygon2D and (n as Polygon2D).color.r == 0.0 and (n as Polygon2D).color.a > 0.4:
-				(n as Polygon2D).color = Color(0.1, 0.14, 0.02, 0.18)
+			_wade(root, spr, c)
 	_rank()
 	_refresh()
 
 
-func _wade(root: Node2D, spr: CanvasItem) -> void:
+func _wade(root: Node2D, spr: CanvasItem, c: Dictionary) -> void:
 	var mat := ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = WADE_SHADER
@@ -835,7 +832,12 @@ func _wade(root: Node2D, spr: CanvasItem) -> void:
 	ring.width = 2.0
 	ring.default_color = Color(0.86, 0.88, 0.62, 0.7)
 	_stage.add_child(ring)
-	_waders.append([root, spr, mat, ring])
+	var wave := Line2D.new()          # a second ring that keeps spreading out from them and fading
+	wave.points = pts
+	wave.width = 1.5
+	wave.default_color = Color(0.86, 0.88, 0.62, 0.5)
+	_stage.add_child(wave)
+	_waders.append([root, spr, mat, ring, wave, randf(), c])
 
 
 func _sync_wade() -> void:
@@ -848,13 +850,21 @@ func _sync_wade() -> void:
 			continue
 		# everything shrinks toward the back in proportion to (y - DEPTH_Y0)
 		var sc := (root.global_position.y - DEPTH_Y0) / (452.0 - DEPTH_Y0)
-		var cut := root.global_position.y - h * sc
+		# knocked down, they lie floating on top: only what's flat on the floor goes under
+		var cut := root.global_position.y - (8.0 if (wd[6] as Dictionary).get("down", false) else h) * sc
 		(wd[2] as ShaderMaterial).set_shader_parameter("cut_y", cut)
 		var ring: Line2D = wd[3]
 		ring.visible = root.visible and root.is_visible_in_tree()
 		ring.global_position = Vector2(root.global_position.x, cut)
 		ring.scale = Vector2.ONE * sc * 1.6
 		ring.z_index = root.z_index + 1
+		var wave: Line2D = wd[4]
+		var t := fmod(Time.get_ticks_msec() / 1600.0 + float(wd[5]), 1.0)
+		wave.visible = ring.visible
+		wave.global_position = ring.global_position
+		wave.scale = ring.scale * (1.0 + 0.6 * t)
+		wave.modulate.a = 1.0 - t
+		wave.z_index = root.z_index - 1
 
 
 ## A party member's fighting numbers: HP, MANA and STAMINA as they were left.
@@ -963,8 +973,25 @@ func _draw_floor(n: Node2D) -> void:
 		var t := (HORIZON_Y - VANISH.y) / (bottom - VANISH.y)
 		var top_x := vx + (bx - vx) * t
 		n.draw_line(Vector2(top_x, HORIZON_Y), Vector2(bx, bottom), seam, 2.0)
-	# Court line and the wall's skirting.
-	n.draw_rect(Rect2(0, HORIZON_Y - 4, 1024, 6), Color(0.24, 0.22, 0.2))
+	# Under juice (the pickle room): glints on the surface and pickles floating, smaller toward the back,
+	# sliding with the floor when the camera pans
+	if data.has("wade"):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 731
+		for i in 70:
+			var py := HORIZON_Y + pow(rng.randf(), 1.4) * (bottom - HORIZON_Y)
+			var kd := (py - DEPTH_Y0) / (452.0 - DEPTH_Y0)
+			var px := fposmod(rng.randf() * 1400.0 + _floor_dx * kd, 1400.0) - 180.0
+			if i % 3 == 0:   # a pickle, its dark ring under it
+				var pw := 16.0 * kd
+				var ph := 6.0 * kd
+				n.draw_rect(Rect2(px - 2.0 * kd, py + ph, pw + 4.0 * kd, 2.0 * kd), base.darkened(0.25))
+				n.draw_rect(Rect2(px, py, pw, ph), Color(0.27, 0.38, 0.1))
+				n.draw_rect(Rect2(px + 2.0 * kd, py, pw - 4.0 * kd, 2.0 * kd), Color(0.5, 0.6, 0.2))
+			else:            # a glint
+				n.draw_rect(Rect2(px, py, (20.0 + rng.randf() * 40.0) * kd, maxf(2.0, 3.0 * kd)), base.lightened(0.28))
+	# Court line and the wall's skirting (under the juice, the foam line where it meets the wall instead).
+	n.draw_rect(Rect2(0, HORIZON_Y - 4, 1024, 6), base.lightened(0.32) if data.has("wade") else Color(0.24, 0.22, 0.2))
 	if data.get("court", true):
 		n.draw_line(Vector2(0, 432), Vector2(1024, 432), Color(0.85, 0.82, 0.75, 0.7), 3.0)
 
@@ -977,7 +1004,8 @@ func _shadow(spot: Array, mul := 1.0) -> Polygon2D:
 		var a := i * TAU / 16.0
 		pts.append(Vector2(cos(a) * w, sin(a) * w * 0.22))
 	sh.polygon = pts
-	sh.color = Color(0, 0, 0, 0.45)
+	# no shadow on the floor when it's under juice (the pickle room): the ripple ring takes its place
+	sh.color = Color(0, 0, 0, 0.0 if data.has("wade") else 0.45)
 	sh.position = Vector2(spot[0], spot[1])
 	_stage.add_child(sh)
 	return sh
