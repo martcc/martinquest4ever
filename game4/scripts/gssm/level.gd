@@ -1306,8 +1306,16 @@ func _inn(t: Dictionary) -> void:
 	await rest.play(order)
 	for n: Node in sleepers:
 		n.queue_free()
+	for f in followers:
+		f.hold = false   # an "inn_story" keeps them held at their beds through the night (sac_story._bunn_bed)
 	for m: PartyMember in [player] + followers:
 		m.visible = true
+		m.scripted = false
+		m.sprite.play(&"crouch_idle" if m.force_crouch else &"idle")
+		if m.has_meta("inn_floor"):   # out of the cage, back on the floor with everyone (in front of the desk)
+			m.position = m.get_meta("inn_floor")
+			m.remove_meta("inn_floor")
+	refresh_torch()   # Sanjeev takes his torch back up (he left it outside the cage at Mrs. Bunn's)
 	# the Duke Wizard picks his spells for tomorrow (only after a long rest, with Sanjeev along)
 	if t.has("inn_spells") and order.has("sanjeev"):
 		var prep: CanvasLayer = load("res://scripts/ui/spell_prep.gd").new()

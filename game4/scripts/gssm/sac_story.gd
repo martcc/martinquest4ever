@@ -3109,7 +3109,8 @@ func _bunn_bed(t: Dictionary) -> void:
 	while walking[0] > 0:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.6).timeout
-	_hold(false)
+	# still held: let go here and the followers walk back to the leader (out of bed, out of the cage)
+	# while the lights go down (Martin). level._inn lets them go once they wake up.
 
 
 ## Sanjeev crawls into the dog crate: down on all fours, in through the door (back to where he sleeps,
@@ -3121,6 +3122,8 @@ func _into_cage(sanj: PartyMember, t: Dictionary) -> void:
 		if String(s["who"]) == "sanjeev":
 			spot = s
 	sanj.face(-1)
+	sanj.set_torch(false, false)   # the torch stays outside the crate (Martin); level._inn gives it back after the rest
+	sanj.set_meta("inn_floor", sanj.position)   # where he gets up to in the morning (level._inn)
 	sanj.sprite.play(&"crouch_idle")
 	await get_tree().create_timer(0.25).timeout
 	if spot.is_empty():
