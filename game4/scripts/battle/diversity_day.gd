@@ -410,7 +410,9 @@ func _drop_heap(at: Vector2) -> void:
 	b._rumble()
 	b._shake_screen(0.8)
 	_dust(at, 30)
-	# under the dust: her legs, sticking out from under it
+	# under the dust: her legs, sticking out from under it. She goes at the same instant, so she's
+	# never seen standing over her own legs (Martin: "the standing and the dead laying overlap").
+	(e["node"] as CanvasItem).visible = false
 	var crushed: Texture2D = load(CRUSHED)
 	(_pile as Sprite2D).texture = crushed
 	(_pile as Sprite2D).centered = false
