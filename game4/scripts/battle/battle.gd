@@ -258,6 +258,7 @@ var round_no := 0
 # STAR PLAYER (the gym's second phase, "boss" in the battle's data)
 var _boss_done := false
 var _eat_pending := false
+var _feast_pending := {}       # Dr. Monkey just dropped low: she eats her banana pile between turns
 var _finale_pending := false   # Dr. Monkey hit 0 after her feast: DIVERSITY DAY next (diversity_day.gd)
 var _eaten := false
 var _coach: Dictionary = {}
@@ -1005,6 +1006,10 @@ func _run() -> void:
 			await _play_events(_next_up_is_party(oi))
 			if _eat_pending and not _alive(party).is_empty():
 				await _coach_eats()
+			if not _feast_pending.is_empty():
+				var fe: Dictionary = _feast_pending
+				_feast_pending = {}
+				await _feast(fe)
 			if _finale_pending:
 				_finale_pending = false
 				await preload("res://scripts/battle/diversity_day.gd").new().play(self, _finale_boss())
@@ -1977,7 +1982,8 @@ func _in_place_move(e: Dictionary, atk: Dictionary, move: Array, targets: Array[
 ##   rage_at: f            below that share of her HP she goes into a RAGE, once: her "show" animation,
 ##                         and every cooldown is rage_cooldown_cut shorter from then on (free, she still attacks)
 ##   feast_at / feast_hp   once per fight, below that share of her HP, she eats her whole banana pile
-##                         and gets feast_hp back (takes her turn)
+##                         and gets feast_hp back. Not here: it happens the moment she drops that low,
+##                         between turns, where she stands, and uses nobody's turn (_hurt, _feast)
 func _boss_beat(e: Dictionary) -> bool:
 	var b: Dictionary = e["boss"]
 	var node: Node2D = e["node"]
@@ -1997,15 +2003,18 @@ func _boss_beat(e: Dictionary) -> bool:
 			await _wait(1.0)
 		_float_number(e, "RAGE", Color(1, 0.35, 0.25))
 		await _wait(0.6)
-	if b.has("feast_at") and not e.get("feasted", false) and share <= float(b["feast_at"]):
-		e["feasted"] = true
-		_say("%s eats her ENTIRE banana pile!" % e["name"])
-		await _banana_feast(e)
-		_heal(e, int(b.get("feast_hp", 15)))
-		_say("%s gets back %d HP!" % [e["name"], int(b.get("feast_hp", 15))])
-		await _wait(1.0)
-		return true
 	return false
+
+
+func _feast(e: Dictionary) -> void:
+	if e["down"]:
+		return
+	var hp := int(e["boss"].get("feast_hp", 10))
+	_say("%s eats her ENTIRE banana pile!" % e["name"])
+	await _banana_feast(e)
+	_heal(e, hp)
+	_say("%s gets back %d HP!" % [e["name"], hp])
+	await _wait(1.0)
 
 
 ## Dr. Monkey's feast: bananas stream off the pile (left, in the jungle background) into her mouth while
@@ -2437,6 +2446,10 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		if t.get("feasted", false) or not t["boss"].has("feast_hp"):
 			t["finale_done"] = true
 			_finale_pending = true
+	if t.has("boss") and t["boss"].has("feast_at") and not t.get("feasted", false) \
+			and t["hp"] > 0 and float(t["hp"]) / float(t["max"]) <= float(t["boss"]["feast_at"]):
+		t["feasted"] = true
+		_feast_pending = t
 	_float_number(t, "-%d" % dmg if dmg > 0 else "0", Color(1, 0.35, 0.3) if dmg > 0 else Color(0.8, 0.8, 0.85))
 	if dmg > 0:
 		_hit_sfx.pitch_scale = randf_range(0.92, 1.06)

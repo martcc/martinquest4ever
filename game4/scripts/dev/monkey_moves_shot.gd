@@ -70,9 +70,10 @@ func _go() -> void:
 	await create_timer(0.3).timeout
 	# knocked to 0 before the feast: back on 1, then she feasts
 	await bt._hurt(e, 99, bt.party[0])
-	print("after 0 hit, before feast: hp ", e["hp"], " finale ", bt._finale_pending)
+	print("after 0 hit, before feast: hp ", e["hp"], " finale ", bt._finale_pending, " feast ", not bt._feast_pending.is_empty())
 	_film("feast")
-	await bt._enemy_turn(e)
+	bt._feast_pending = {}
+	await bt._feast(e)
 	_filming = false
 	print("after feast hp ", e["hp"])
 	await create_timer(0.3).timeout

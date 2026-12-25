@@ -12,7 +12,8 @@ extends RefCounted
 
 const CHAIR_TEX := "res://assets/enemies/dr_monkey_chair.png"
 const CHAIR_SCALE := 2.75     # same pixel scale as the party
-const SCREEN := Rect2(300, 26, 360, 236)   # the projector screen, rolled all the way down
+const SCREEN := Rect2(330, 6, 320, 176)    # the projector screen, rolled all the way down: between the
+                                            # party and her, above the party's name tags
 
 var b: Node        # the battle
 var e: Dictionary  # Dr. Monkey
@@ -61,10 +62,15 @@ func _drop_chairs() -> void:
 		chair.z_index = node.z_index - 1
 		b._stage.add_child(chair)
 		_chairs.append(chair)
-		var delay := 0.18 * i
-		tw.tween_property(chair, "position:y", node.position.y, 0.42).set_delay(delay) \
-			.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tw.tween_callback(_thud).set_delay(delay + 0.42)
+		var delay := 0.35 * i
+		var land := node.position.y
+		var seq := b.create_tween()
+		seq.tween_interval(delay)
+		seq.tween_property(chair, "position:y", land, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		seq.tween_callback(_thud.bind(chair))
+		seq.tween_property(chair, "position:y", land - 10.0, 0.08).set_ease(Tween.EASE_OUT)
+		seq.tween_property(chair, "position:y", land, 0.08).set_ease(Tween.EASE_IN)
+		tw.tween_interval(delay + 0.6)
 		i += 1
 	await tw.finished
 	await b._wait(0.5)
@@ -78,9 +84,30 @@ func _sfx(path: String) -> void:
 	p.finished.connect(p.queue_free)
 
 
-func _thud() -> void:
+func _thud(chair: Node2D) -> void:
 	b._heavy_sfx.play()
-	b._rumble()
+	_quake(6.0)
+	# a puff of dust out from under its legs
+	for k in 8:
+		var d := ColorRect.new()
+		d.color = Color(0.55, 0.5, 0.4, 0.8)
+		d.size = Vector2(6, 6)
+		d.position = chair.position + Vector2(randf_range(-40.0, 40.0), -4.0)
+		d.z_index = chair.z_index + 1
+		b._stage.add_child(d)
+		var t := b.create_tween().set_parallel()
+		t.tween_property(d, "position", d.position + Vector2((d.position.x - chair.position.x) * 0.8, -randf_range(8.0, 22.0)), 0.45)
+		t.tween_property(d, "modulate:a", 0.0, 0.45)
+		t.chain().tween_callback(d.queue_free)
+
+
+## A short shake of the stage (no white flash: battle's _rumble is for bigger moments).
+func _quake(amp: float) -> void:
+	var tw := b.create_tween()
+	var base: Vector2 = b._stage.position
+	for k in 6:
+		tw.tween_property(b._stage, "position", base + Vector2((amp if k % 2 == 0 else -amp) * (1.0 - k / 7.0), 0.0), 0.04)
+	tw.tween_property(b._stage, "position", base, 0.04)
 
 
 # ------------------------------------------------------------------ 2. strapped in
@@ -90,6 +117,8 @@ func _strap_in() -> void:
 		var c: Dictionary = b.party[i]
 		var pm := c["node"] as PartyMember
 		var chair := _chairs[i]
+		if c["down"]:
+			await pm.get_up(0.3)   # knocked out: hauled up anyway
 		# yanked up off their feet and slammed down into the seat
 		var tw := b.create_tween()
 		tw.tween_property(pm, "position:y", pm.position.y - 70.0, 0.14).set_ease(Tween.EASE_OUT)
@@ -124,8 +153,11 @@ func _strap_in() -> void:
 			strap.add_child(buckle)
 			var s := b.create_tween()
 			s.tween_property(strap, "scale:x", 1.0, 0.1)
+			s.tween_property(strap, "scale:y", 1.8, 0.05)    # pulled tight
+			s.tween_property(strap, "scale:y", 1.0, 0.08)
 			await s.finished
-		b._float_number(c, "STRAPPED IN", Color(0.85, 0.45, 1.0))
+			b._hit_sfx.pitch_scale = 1.5
+			b._hit_sfx.play()
 		b._say("%s is strapped in!" % c["name"])
 		await b._wait(0.45)
 
@@ -224,10 +256,12 @@ func _presentation() -> void:
 	dei.size = cloth.size
 	dei.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dei.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dei.add_theme_font_size_override("font_size", 120)
+	dei.add_theme_font_size_override("font_size", 96)
 	dei.add_theme_color_override("font_outline_color", Color.BLACK)
 	dei.add_theme_constant_override("outline_size", 10)
 	cloth.add_child(dei)
+	dei.position = Vector2.ZERO          # the whole screen, text centred both ways
+	dei.size = SCREEN.size
 	var cols := [Color(0.9, 0.15, 0.15), Color(0.2, 0.45, 0.95), Color(0.95, 0.8, 0.15), Color(0.6, 0.25, 0.85), Color(0.2, 0.75, 0.35)]
 	for i in 14:
 		dei.visible = i % 2 == 0
