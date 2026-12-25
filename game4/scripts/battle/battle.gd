@@ -2919,8 +2919,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				(t["node"] as Node2D).modulate = Color.WHITE
 			_say("%s is knocked out!" % t["name"])
 			if _alive(party).is_empty() and not data.get("tutorial", false):
-				_blackout(true)   # the last one standing just went down: lights out at once
-				_death_sound()
+				_lights_out()   # the last one standing just went down: everything black, this frame
 		else:
 			var node: Node2D = t["node"]
 			var tw := create_tween().set_parallel()
@@ -3571,6 +3570,21 @@ func _blackout(on: bool) -> void:
 	_black.z_index = 900   # over the fighters and their name tags too
 	add_child(_black)
 	move_child(_black, _stage.get_index() + 1)
+
+
+## The party's last one just went down: the whole screen (menu, log, everything) goes black on
+## this very frame, the music and room sound cut dead, and the death sound plays alone.
+func _lights_out() -> void:
+	Game.set_black(true)   # the top layer, over every menu
+	_blackout(true)
+	_hide_menu()
+	if is_instance_valid(music):
+		if _music_tw:
+			_music_tw.kill()
+		music.stop()
+	if is_instance_valid(level) and level.get("_amb") is AudioStreamPlayer:
+		(level.get("_amb") as AudioStreamPlayer).stop()
+	_death_sound()
 
 
 ## The high school game's death sound (Springtrap), played the moment the last one goes down.

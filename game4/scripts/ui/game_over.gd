@@ -51,7 +51,7 @@ func _ready() -> void:
 	_counter.texture = _frames[0]
 	_phone = AudioStreamPlayer.new()
 	_phone.stream = load(DIR + "phone_call.mp3")
-	_phone.volume_db = -12.0
+	_phone.volume_db = 0.0   # the file is levelled so the voice sits up with the rest of the game
 	add_child(_phone)
 	_phone.play()
 	Game.log_beat("game over: %s" % ", ".join(party))
