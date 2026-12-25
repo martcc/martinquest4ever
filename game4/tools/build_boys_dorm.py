@@ -381,7 +381,7 @@ def hall2():
 RW = 256                      # small rooms: 1024 level px, the door at 42 (level 170)
 
 
-def room_shell(c, wall_col, floor_fn, light):
+def room_shell(c, wall_col, floor_fn, light, hall_door=True):
     ceiling(c, light, vents=[120])
     for x in range(RW):
         for y in range(CEIL + 2, FLOOR_Y - 4):
@@ -389,6 +389,8 @@ def room_shell(c, wall_col, floor_fn, light):
         for y in range(FLOOR_Y, H):
             c.px(x, y, floor_fn(x, y))
     c.rect(0, FLOOR_Y - 4, RW, FLOOR_Y, (60, 52, 48))
+    if not hall_door:     # dorm rooms: the way out is the cut-off left edge (Martin, 2026-12-25)
+        return
     # the way out, the inside of the door, standing open onto the black hall
     c.rect(42 - DW // 2 - 3, DT - 3, 42 + DW // 2 + 3, FLOOR_Y, BLUE)
     c.rect(42 - DW // 2, DT, 42 + DW // 2, FLOOR_Y, (14, 14, 16))
@@ -427,9 +429,9 @@ def oak_box(c, x0, y0, x1, y1, drawers=0, doors=0):
 
 def dorm_room(c, light, bed_x=(190, 252), window=(150, 200)):
     """What every dorm room had (Martin's photos of his room): cream walls, beige vinyl tile, the sink
-    vanity by the door, the bathroom door to the suite, a window with blinds, an oak desk with a drawer
+    vanity, the bathroom door to the suite (the hall is through the cut-off left edge), a window with blinds, an oak desk with a drawer
     pedestal and a chair, an oak wardrobe, and a lofted oak bed frame. Returns nothing; rooms add on top."""
-    room_shell(c, CREAM, vinyl, light)
+    room_shell(c, CREAM, vinyl, light, hall_door=False)
     # the sink vanity right inside the door: white counter, oak cabinet, a mirror and light over it
     c.rect(66, 58, 92, 78, (170, 184, 190))                        # mirror
     c.rect(66, 58, 92, 59, (220, 230, 234))
@@ -438,11 +440,11 @@ def dorm_room(c, light, bed_x=(190, 252), window=(150, 200)):
     c.rect(62, 84, 96, 89, (238, 236, 230))                        # counter
     c.rect(74, 85, 84, 87, (200, 204, 206))                        # basin
     c.rect(78, 80, 80, 85, (170, 172, 176))                        # tap
-    # the bathroom door between the rooms of the suite: wood, frame in the floor's trim colour
-    bx = 114
-    c.rect(bx - 3, DT - 3, bx + 25, FLOOR_Y, BLUE)
-    th.wood_leaf(c, bx, bx + 22, top=DT, bottom=FLOOR_Y, k=0.95)
-    c.rect(bx + 17, DT + 32, bx + 20, DT + 35, (190, 190, 186))    # knob
+    # the bathroom door between the rooms of the suite, shut, where the hall door used to be drawn
+    bx = 42 - DW // 2
+    c.rect(bx - 3, DT - 3, bx + DW + 3, FLOOR_Y, BLUE)
+    th.wood_leaf(c, bx, bx + DW, top=DT, bottom=FLOOR_Y, k=0.95)
+    c.rect(bx + DW - 6, DT + 32, bx + DW - 3, DT + 35, (190, 190, 186))   # knob
     # window with blinds
     w0, w1 = window
     c.rect(w0 - 2, 26, w1 + 2, 66, (236, 234, 228))
