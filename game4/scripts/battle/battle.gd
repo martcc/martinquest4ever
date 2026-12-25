@@ -245,6 +245,7 @@ const GW_LOOP_FRAMES := 1
 const PIN_COLOR := Color(0.8, 0.45, 1.0)
 ## How a PINNED fighter is squished (x, y) for as long as the pin lasts.
 const PIN_SQUISH := Vector2(1.08, 0.8)
+const PIN_LINE_COLORS := [Color(1.0, 0.96, 1.0), Color(0.88, 0.67, 1.0), Color(0.8, 0.45, 1.0)]
 ## The NIGHT SHIFT look (menu option A): battle_hud.gd draws the whole battle UI from this script's
 ## state; the old blue windows, stage HP bars and turn triangles stay built but are never shown.
 const NIGHT := true
@@ -1891,11 +1892,54 @@ func _pin(t: Dictionary, turns: int) -> void:
 	_add_effect(t, "pin", "pin", turns, {"ring": holder})
 	# squished flat while pinned (feet stay planted: enemy art hangs from its feet)
 	var tn: Node2D = t["node"]
-	create_tween().tween_property(tn, "scale", Vector2(tn.scale.x * PIN_SQUISH.x, tn.scale.y * PIN_SQUISH.y), 0.12)
+	var sq := Vector2(tn.scale.x * PIN_SQUISH.x, tn.scale.y * PIN_SQUISH.y)
+	var squash := create_tween()   # slams past flat, then settles
+	squash.tween_property(tn, "scale", Vector2(sq.x * 1.06, sq.y * 0.82), 0.08)
+	squash.tween_property(tn, "scale", sq, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pin_lines(t, holder, 6)   # a burst as it lands, then a steady press (runs until holder is freed)
 	_float_number(t, "PINNED", PIN_COLOR)
 	_say("%s is PINNED to the floor for %d %s!" % [t["name"], turns, "TURN" if turns == 1 else "TURNS"])
 	_refresh()
 	await _wait(0.6)
+
+
+## Motion lines while PINNED: short pixel streaks (one art pixel wide, at the enemy's own pixel
+## scale) keep shooting down onto their head and fading, like something heavy pressing on them.
+## Lives in `holder` (the pin's node): stops by itself once the pin ends and holder is freed.
+func _pin_lines(t: Dictionary, holder: Node2D, burst: int) -> void:
+	var node: Node2D = t["node"]
+	var px := maxf(3.0, roundf(_gw_scale(t) / 1.25) + 1.0)
+	var first := true
+	while is_instance_valid(holder) and is_instance_valid(node):
+		var h := (float(t["y"]) - float(t["top"])) * PIN_SQUISH.y   # their squished height
+		var half_w := (float(t["y"]) - float(t["top"])) * 0.32
+		var head := float(t["y"]) - h
+		for k in (burst if first else 3):
+			# a bright streak with a dark rim so it reads on any background
+			var line := ColorRect.new()
+			var ln := px * float(randi_range(8, 14))
+			line.size = Vector2(px + 2.0, ln + 2.0)
+			line.color = Color(0.2, 0.05, 0.3, 0.85)
+			var core := ColorRect.new()
+			core.size = Vector2(px, ln)
+			core.position = Vector2(1.0, 1.0)
+			core.color = PIN_LINE_COLORS[randi() % PIN_LINE_COLORS.size()]
+			line.add_child(core)
+			line.z_as_relative = false
+			line.z_index = node.z_index + 2
+			# down the sides of the body (not over the face), snapped to the art-pixel grid
+			var side := -1.0 if randf() < 0.5 else 1.0
+			var x := roundf((float(t["x"]) + side * randf_range(0.45, 1.05) * half_w) / px) * px
+			var y0 := head - px * float(randi_range(4, 12)) - ln * 0.5
+			line.position = Vector2(x, y0)
+			holder.add_child(line)
+			var drop := h * randf_range(0.35, 0.5)
+			var tw := line.create_tween().set_parallel()
+			tw.tween_property(line, "position:y", y0 + drop, 0.3).set_ease(Tween.EASE_IN)
+			tw.tween_property(line, "modulate:a", 0.0, 0.1).set_delay(0.2)
+			tw.chain().tween_callback(line.queue_free)
+		first = false
+		await _wait(randf_range(0.12, 0.2))
 
 
 ## CRACKLE: lightning pours from Sanjeev's hand to every enemy at once, Palpatine style.
