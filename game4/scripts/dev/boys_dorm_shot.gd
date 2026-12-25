@@ -56,10 +56,29 @@ func _go() -> void:
 	for x in [208.0, 1000.0]:
 		await _stand(x)
 		await _snap("dorm_04_lobby_%d" % int(x))
+	rpg.set_flag("dorm2_hall/enter_scene")   # Martin's first-time lines wait for input
+	await _stand(208.0)
+	lvl._use(_thing("rubble"))
+	for i in 4:
+		await create_timer(0.9).timeout
+		await _snap("dorm_04c_climb_up_%d" % i)
+	await create_timer(1.6).timeout
+	for i in 3:
+		await _snap("dorm_05_climb_in_%d" % i)
+		await create_timer(0.7).timeout
+	await create_timer(2.0).timeout
+	print("area ", lvl.area["name"], " y ", lvl.player.position.y)
+	await _snap("dorm_05_hall2_in")
+	await _stand(520.0)
+	lvl._use(_thing("rubble"))
+	for i in 3:
+		await create_timer(0.6).timeout
+		await _snap("dorm_05b_climb_down_%d" % i)
+	await create_timer(3.5).timeout
+	print("area ", lvl.area["name"])
+	await _snap("dorm_05c_lobby_back")
 	await lvl._use(_thing("rubble"))
 	await create_timer(1.5).timeout
-	print("area ", lvl.area["name"])
-	await _snap("dorm_05_hall2_in")
 	for x in [944.0, 1488.0, 2400.0, 2964.0, 3500.0]:
 		await _stand(x)
 		await _snap("dorm_06_hall2_%d" % int(x))
@@ -70,13 +89,6 @@ func _go() -> void:
 	await _snap("dorm_07_pickle_room")
 	await _stand(1000.0)
 	await _snap("dorm_07b_pickle_window")
-	await lvl._use(_thing("door"))
-	await create_timer(1.5).timeout
-	await lvl._use(_thing("martin_door"))
-	await create_timer(1.5).timeout
-	print("area ", lvl.area["name"])
-	await _stand(600.0)
-	await _snap("dorm_07c_martin_room")
 	await lvl._use(_thing("door"))
 	await create_timer(1.5).timeout
 	await lvl._use(_thing("white_door"))
@@ -116,9 +128,17 @@ func _go() -> void:
 	await lvl._use(_thing("door"))
 	await create_timer(1.5).timeout
 	await _snap("dorm_14_hall3_pit")
-	for x in [512.0, 3616.0, 4400.0, 5100.0]:
+	for x in [512.0, 2448.0, 3616.0, 4400.0, 5100.0]:
 		await _stand(x)
 		await _snap("dorm_15_hall3_%d" % int(x))
+	await lvl._use(_thing("martin_door"))
+	await create_timer(1.5).timeout
+	print("area ", lvl.area["name"])
+	await _stand(600.0)
+	await _snap("dorm_07c_martin_room")
+	await lvl._use(_thing("door"))
+	await create_timer(1.5).timeout
+	print("back in ", lvl.area["name"], " x ", lvl.player.position.x)
 	rpg.set_flag("dorm/floor3_clear")
 	lvl._enter_area("dorm2_hall", 2964.0)
 	await create_timer(1.5).timeout

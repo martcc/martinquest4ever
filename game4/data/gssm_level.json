@@ -449,7 +449,7 @@
 			"name": "BOYS' DORM", "width": 1280, "pitch_black": true, "map": [0.3, 0.3],
 			"_about": "The elevator room behind the glass in the main office (tools/build_boys_dorm.py): the stairwell on the left is buried, the rubble goes up through the ceiling to the 2nd floor; the elevator on the right is dead.",
 			"things": [
-				{"id": "rubble", "kind": "door", "x": 208, "verb": "CLIMB", "label": "UP THE RUBBLE", "title": "2ND FLOOR", "to": "dorm2_hall:rubble"},
+				{"id": "rubble", "kind": "door", "x": 208, "verb": "CLIMB", "label": "UP THE RUBBLE", "title": "2ND FLOOR", "to": "dorm2_hall:rubble", "climb": {"path": [[62, 134], [57, 118], [51, 96], [45, 72], [39, 48], [34, 24]], "fade_at": 0.7}, "climb_in": [[34, 24], [40, 48], [46, 72], [52, 96], [58, 118], [64, 134], [80, 134]], "_note": "climb / climb_in (level.gd climb_party): the party climbs the heap up out of the lobby, and comes back down it (Martin)"},
 				{"id": "glass", "kind": "door", "x": 640, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"},
 				{"id": "elevator", "kind": "inspect", "x": 1048, "label": "ELEVATOR", "story": "lobby_elevator", "unless": "dorm/floor3_clear", "_note": "Joseph calls it, it's jammed upstairs (Martin's lines); again: Ben, the elevator is NOT coming"},
 				{"id": "elevator_ride", "kind": "inspect", "x": 1048, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 1, "if": "dorm/floor3_clear", "_note": "Martin: the elevator runs once the 3rd floor is cleared; no dialogue, just the floor box (sac_story.gd _elevator_ride)"}
@@ -457,18 +457,19 @@
 		},
 		"dorm2_hall": {
 			"name": "2ND FLOOR", "width": 3840, "pitch_black": true, "enter_scene": "floor2_enter", "map": [0.3, 0.26],
+			"walk_min": 470,
+			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true}],
 			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, dorm rooms along the hall, the elevator and a small end room on the right. Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
 			"things": [
-				{"id": "rubble", "kind": "door", "x": 224, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble"},
-				{"id": "pickle_door", "kind": "door", "x": 944, "title": "JOSEPH & DERA'S ROOM", "label": "JOSEPH'S ROOM", "to": "pickle_room:door"},
-				{"id": "white_door", "kind": "door", "x": 1488, "title": "BEN & SANJEEV'S ROOM", "label": "BEN & SANJEEV'S ROOM", "to": "white_room:door"},
-				{"id": "martin_door", "kind": "door", "x": 2000, "title": "MARTIN'S ROOM", "label": "MARTIN'S ROOM", "to": "martin_room:door"},
+				{"id": "rubble", "kind": "door", "x": 520, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble", "climb": {"path": [[122, 134], [104, 132], [84, 139], [66, 152], [50, 172]], "fade_at": 0.6}, "climb_in": [[48, 178], [64, 154], [82, 139], [102, 131], [122, 134], [140, 134]], "_note": "the hole in the floor where the heap comes up (Martin): the party climbs up out of it, and back down into it (level.gd climb_party); the front lip (decal) hides their legs in the hole"},
+				{"id": "pickle_door", "kind": "door", "x": 944, "title": "DERA'S ROOM", "label": "DERA'S ROOM", "to": "pickle_room:door"},
+				{"id": "white_door", "kind": "door", "x": 1488, "title": "SANJEEV'S ROOM", "label": "SANJEEV'S ROOM", "to": "white_room:door"},
 				{"id": "elevator", "kind": "blocked", "x": 2964, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
 				{"id": "elevator_ride", "kind": "inspect", "x": 2964, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"}
 			]
 		},
 		"pickle_room": {
-			"name": "JOSEPH & DERA'S ROOM", "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25). Flooded shin deep in pickle juice: the front decal (the juice from the party's feet down) hides feet and shins.", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
+			"name": "DERA'S ROOM", "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25). Flooded shin deep in pickle juice: the front decal (the juice from the party's feet down) hides feet and shins.", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
 			"wade": {"y": 124},
 			"decals": [{"tex": "res://assets/gssm/pickle_room_juice_front.png", "x": 0, "y": 124, "front": true}],
 			"things": [
@@ -478,7 +479,7 @@
 			]
 		},
 		"white_room": {
-			"name": "BEN & SANJEEV'S ROOM", "width": 1216, "pitch_black": true, "map": [0.3, 0.32],
+			"name": "SANJEEV'S ROOM", "width": 1216, "pitch_black": true, "map": [0.3, 0.32],
 			"_note": "Ben and Sanjeev's room (Martin, 2026-12-25). Their AI master computer stands beside the bunk bed. Accessing it brings the hidden ladder down from the ceiling hatch in the corner (story ai_ladder sets white_room/ladder_down): then it shows (decal) and you can climb it to the 3rd floor.",
 			"decals": [{"tex": "res://assets/gssm/white_room_ladder.png", "x": 256, "y": 0, "if": "white_room/ladder_down"},
 				{"tex": "res://assets/gssm/white_room_master_take1.png", "x": 130, "y": 74, "unless": "white_room/ai_beaten"},
@@ -493,7 +494,7 @@
 			"name": "MARTIN'S ROOM", "width": 1216, "pitch_black": true, "map": [0.33, 0.44],
 			"_note": "Martin's room (Martin, 2026-12-25): the dorm room layout with a bunk bed, dressed from his photos (gaming PC, red chair, posters and drawings, the sombrero, sticky notes, grey rug).",
 			"things": [
-				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:martin_door"}
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:martin_door"}
 			]
 		},
 		"dorm3_hall": {
@@ -509,7 +510,8 @@
 				{"id": "elevator", "kind": "blocked", "x": 3616, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
 				{"id": "elevator_ride", "kind": "inspect", "x": 3616, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 3, "if": "dorm/floor3_clear"},
 				{"id": "end_room", "kind": "blocked", "x": 5120, "label": "ROOM", "lines": [["player", "[PLACEHOLDER: the room at the end of the red hall]"]]},
-				{"id": "pit_door", "kind": "door", "x": 1824, "title": "THE PIT", "label": "THE PIT", "to": "pit_room:door"}
+				{"id": "pit_door", "kind": "door", "x": 1824, "title": "THE PIT", "label": "THE PIT", "to": "pit_room:door"},
+				{"id": "martin_door", "kind": "door", "x": 2448, "title": "MARTIN'S ROOM", "label": "MARTIN'S ROOM", "to": "martin_room:door"}
 			]
 		},
 		"pit_room": {

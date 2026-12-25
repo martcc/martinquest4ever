@@ -299,6 +299,10 @@ func _enter_area(id: String, x: float) -> void:
 	for f in followers:
 		f.min_x = player.min_x
 	player.max_x = width - 50.0
+	if area.has("walk_min"):   # the floor stops short of the left edge (the 2nd floor's hole: no walking into it)
+		player.min_x = float(area["walk_min"])
+		for f in followers:
+			f.min_x = player.min_x
 	_apply_block()
 	# (inside a small room's bounds too: an edge door's x is out in the black bar)
 	player.position = Vector2(clampf(x, player.min_x + 10.0, minf(width - 60.0, _room_right() - 50.0)), GROUND_Y)
@@ -592,7 +596,19 @@ func _arrive(target_area: String, target_door: String) -> void:
 	var w := float(RPG.level["areas"][target_area]["width"])
 	player.face(1 if x < w / 2.0 else -1)
 	_enter_area(target_area, x)
-	await Game.fade_to(0.0, 0.35)
+	var climb_in: Array = []
+	for other: Dictionary in area["things"]:
+		if other["id"] == target_door and other.has("climb_in"):
+			climb_in = other["climb_in"]
+	if climb_in.is_empty():
+		await Game.fade_to(0.0, 0.35)
+	else:
+		# coming up out of the hole (or down off the heap): everyone starts at the path's first point
+		var start := _climb_point(climb_in[0])
+		for m: PartyMember in [player] + followers:
+			m.position = start
+		Game.fade_to(0.0, 0.35)
+		await climb_party(climb_in, -1.0, true)
 	await _enter_scene()
 	# Back out of the tunnel: whoever went in tells the others (sac_story.gd decides if it plays).
 	if from_area == "tunnel" and target_area == "gym":
@@ -1632,9 +1648,82 @@ func _go_through(t: Dictionary) -> void:
 	var to: String = t["to"]
 	var target_area := to.get_slice(":", 0)
 	var target_door := to.get_slice(":", 1)
-	await Game.fade_to(1.0, 0.35)
+	if t.has("climb"):
+		# the boys' dorm rubble: the party climbs up (or down into the hole) and the screen goes black
+		# once the leader is far enough along
+		await climb_party(t["climb"]["path"], float(t["climb"].get("fade_at", 0.75)))
+	else:
+		await Game.fade_to(1.0, 0.35)
 	# Come out of the door facing into the room.
 	await _arrive(target_area, target_door)
+
+
+## A point of a climb path, [x, feet y] in background px, in level px.
+func _climb_point(p: Array) -> Vector2:
+	return Vector2(float(p[0]) * SCALE, GROUND_Y + (float(p[1]) - 134.0) * SCALE)
+
+
+## The party climbs along a path ([x, feet y] background points; feet y 134 is the floor), one after
+## another, walking, with a bob on the steep bits (hands and knees over the rubble). With fade_at >= 0
+## the screen fades to black once the leader is that far along, and it returns then (the climb out of an
+## area); otherwise it returns when the last one is off the path, back on their feet at the floor.
+func climb_party(path: Array, fade_at := -1.0, arriving := false) -> void:
+	var pts: Array[Vector2] = []
+	for p in path:
+		pts.append(_climb_point(p))
+	var members: Array = [player] + followers
+	player.scripted = true
+	for f in followers:
+		f.hold = true
+	var tweens: Array[Tween] = []
+	var speed := 230.0
+	var lead_time := 0.0
+	for i in members.size():
+		var m: PartyMember = members[i]
+		var route: Array[Vector2] = [m.position]
+		route.append_array(pts)
+		var lens: Array[float] = [0.0]
+		for k in range(1, route.size()):
+			lens.append(lens[k - 1] + route[k].distance_to(route[k - 1]))
+		var total: float = lens[-1]
+		var dur := maxf(0.2, total / speed)
+		if i == 0:
+			lead_time = dur
+		m.sprite.play(&"walk")
+		var tw := create_tween()
+		if arriving:
+			m.visible = false   # waiting their turn off screen (in the hole, up the heap)
+		tw.tween_interval(i * 0.45)
+		tw.tween_callback(func() -> void: m.visible = true)
+		tw.tween_method(func(s: float) -> void:
+			var k := 1
+			while k < lens.size() - 1 and lens[k] < s:
+				k += 1
+			var a: Vector2 = route[k - 1]
+			var b: Vector2 = route[k]
+			var seg: float = maxf(0.001, lens[k] - lens[k - 1])
+			var u := clampf((s - lens[k - 1]) / seg, 0.0, 1.0)
+			var pos := a.lerp(b, u)
+			var steep := absf(b.y - a.y) / maxf(1.0, absf(b.x - a.x))
+			if steep > 0.25:
+				pos.y -= absf(sin(s / 22.0)) * 10.0   # pulling up hand over hand
+			m.position = pos
+			if absf(b.x - a.x) > 1.0:
+				m.face(1 if b.x > a.x else -1), 0.0, total, dur)
+		tw.tween_callback(func() -> void: m.sprite.play(&"idle"))
+		tweens.append(tw)
+	if fade_at >= 0.0:
+		await get_tree().create_timer(lead_time * fade_at).timeout
+		await Game.fade_to(1.0, 0.35)
+		for tw in tweens:
+			tw.kill()
+	else:
+		await tweens[-1].finished
+	for m: PartyMember in members:
+		m.position.y = GROUND_Y
+	player.scripted = false
+	for f in followers:
+		f.hold = false
 
 
 func _talk_to(f: Follower) -> void:

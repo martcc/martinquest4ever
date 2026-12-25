@@ -47,10 +47,12 @@ DW, DT = 30, 50               # door leaf width, door top
 # below map x 420-840, the elevator in the top wall at map x 1330-1470, the hall pinched to one square at
 # map x 1540-1610 and a last stretch past it.
 GREEN_DOOR, WHITE_DOOR = 236, 372             # the two rooms' doors (both drawn on the back wall)
-DOORS2 = [500, 600]                            # other dorm doors, shut (scenery)
+DOORS2 = []                                    # no other doors on floor 2 (Martin: just Dera's and Sanjeev's)
 PILLARS2 = [130, 300, 430, 650]                # box pillars
 ELEV2 = 741
 PINCH = (826, 872)                             # the narrow neck
+HOLE = (66, 131, 66, 15)                       # the 2nd floor's hole: centre x, y, half width, half height
+HOLE_LIP = 143                                 # the near lip from this row down (dorm2_hole_front.png)
 
 noise = th.noise
 
@@ -111,17 +113,21 @@ def wall(c, x0=0, x1=None):
     c.rect(x0, FLOOR_Y - 4, x1, FLOOR_Y - 3, (96, 84, 76))
 
 
+def carpet2_px(x, y):
+    n = noise(x // 2, y, 21)
+    m = noise(x // 3 + y * 7, y // 2, 13)
+    col = (58, 74, 104) if (n + 0.4 * m) < 0.62 else (118, 112, 76)
+    if m < 0.08:
+        col = (40, 52, 80)
+    return _shade(col, 0.88 + 0.16 * noise(x, y, 9))
+
+
 def carpet2(c):
     """The 2nd floor carpet (Martin's 2nd-floor photo): a navy and olive-khaki weave in short horizontal
     dashes, darker right at the wall."""
     for x in range(c.W):
         for y in range(FLOOR_Y, H):
-            n = noise(x // 2, y, 21)
-            m = noise(x // 3 + y * 7, y // 2, 13)
-            col = (58, 74, 104) if (n + 0.4 * m) < 0.62 else (118, 112, 76)
-            if m < 0.08:
-                col = (40, 52, 80)
-            c.px(x, y, _shade(col, 0.88 + 0.16 * noise(x, y, 9)))
+            c.px(x, y, carpet2_px(x, y))
     for x in range(0, c.W):
         c.px(x, FLOOR_Y, (36, 44, 64))
         c.px(x, FLOOR_Y + 1, (50, 62, 88))
@@ -303,8 +309,6 @@ def hall2():
     carpet2(c)
     for cx in DOORS2:
         door(c, cx)
-    for (dx, dy, col) in ((-8, 70, (240, 220, 90)), (-3, 74, (120, 200, 230)), (2, 69, (240, 140, 170))):
-        c.rect(DOORS2[0] + dx, dy, DOORS2[0] + dx + 4, dy + 4, col)     # Martin's door: sticky notes
     # the pickle room: its door hanging open, the dark green inside, a jar smashed on the threshold
     door(c, GREEN_DOOR, "open")
     c.rect(GREEN_DOOR - 6, DT + 4, GREEN_DOOR + DW // 2, FLOOR_Y - 1, (26, 40, 30))
@@ -358,16 +362,42 @@ def hall2():
         for y in range(CEIL + 2, FLOOR_Y):
             if (x < 70 and y > CEIL + 2) or (x < 70 + (FLOOR_Y - y) * 0.4 and y < edge):
                 c.px(x, y, _shade((40, 38, 38), 0.8 + 0.3 * noise(x, y, 1)))
-    for x in range(0, 112):                                       # the carpet's torn edge, then the void
-        edge = 100 + int(6 * np.sin(x * 0.4)) + int(noise(x, 1, 3) * 6)
+    # the hole in the floor (Martin): a ragged ellipse in the carpet, seen from above and in front. The far
+    # rim shows the slab's broken edge (concrete, rebar), the heap from the ground floor comes up through
+    # it, and the near lip (rows from HOLE_LIP down, also a front decal) hides the party's legs in the hole.
+    hx, hy, ha, hb = HOLE
+    def inside(x, y):
+        rag = 0.06 * np.sin(x * 0.9) + 0.05 * noise(x, y, 4)
+        return ((x - hx) / ha) ** 2 + ((y - hy) / hb) ** 2 < 1.0 - rag
+    for x in range(0, hx + ha + 2):
         for y in range(FLOOR_Y, H):
-            if x < edge - (y - FLOOR_Y) * 0.6:
-                c.px(x, y, (16, 14, 14))
-    th.heap(c, -10, 108, FLOOR_Y - 46, H, 80, ["wall", "tile", "concrete", "carpet", "pillar", "wood"])
-    th.dust(c, 110, FLOOR_Y + 16, 50, 14)
-    for _ in range(18):                                           # carpet shreds lifted at the hole's lip
-        x = r.randint(80, 118)
-        c.line(x, FLOOR_Y + r.randint(2, 30), x + r.randint(-4, 4), FLOOR_Y + r.randint(-4, 6), (104, 84, 76))
+            if inside(x, y):
+                c.px(x, y, _shade((14, 12, 12), 0.8 + 0.3 * noise(x, y, 2)))
+    for x in range(0, hx + ha + 2):                               # the slab's edge along the far rim
+        ys = [y for y in range(FLOOR_Y, H) if inside(x, y)]
+        if not ys:
+            continue
+        top = ys[0]
+        for y in range(top, min(top + 5, ys[-1])):
+            c.px(x, y, _shade((150, 146, 138) if y > top else (110, 106, 100), 0.85 + 0.25 * noise(x, y, 7)))
+        if x % 9 == 3:                                            # rebar sticking out of the break
+            c.line(x, top + 2, x + r.randint(-3, 3), top + 9 + r.randint(0, 5), (120, 70, 50))
+    th.heap(c, 24, 102, FLOOR_Y - 36, hy + 5, 64, ["wall", "tile", "concrete", "carpet", "pillar", "wood"])
+    th.dust(c, 120, FLOOR_Y + 16, 40, 12)
+    for x in range(0, hx + ha + 2):                               # the near lip, drawn over the heap's foot
+        for y in range(HOLE_LIP, H):
+            if not inside(x, y):
+                c.px(x, y, carpet2_px(x, y))
+        ys = [y for y in range(FLOOR_Y, H) if inside(x, y)]
+        if ys and ys[-1] >= HOLE_LIP - 1:                          # torn carpet and the slab's top along the lip
+            yl = max(HOLE_LIP, ys[-1] - 1)
+            c.px(x, yl, (88, 70, 62))
+            c.px(x, min(H - 1, yl + 1), (170, 166, 158))
+    for _ in range(26):                                           # carpet shreds lifted round the rim
+        t_ = r.uniform(-1.4, 1.4)
+        x = int(hx + ha * np.sin(t_))
+        y = int(hy - hb * np.cos(t_) * r.choice([1, -1]))
+        c.line(x, y, x + r.randint(-4, 4), y + r.randint(-3, 3), (104, 84, 76))
     c.rect(560, 126, 578, 130, (196, 160, 110))                   # a pizza box
     c.rect(560, 126, 578, 127, (220, 190, 140))
     c.rect(612, 120, 620, 132, (236, 232, 222))                   # a box by the wall, like in the photo
@@ -377,6 +407,8 @@ def hall2():
     light *= np.clip(0.9 + 0.1 * np.cos(xx / 140.0), 0, 1.2)
     light[:, :6] *= 0.85
     finish(c, light, "bg_dorm2_hall.png")
+    bg = Image.open(OUT / "bg_dorm2_hall.png").convert("RGBA")
+    bg.crop((0, HOLE_LIP, HOLE[0] + HOLE[2] + 4, H)).save(OUT / "dorm2_hole_front.png")   # the near lip
 
 
 # ------------------------------------------------------------------ the two rooms off the 2nd floor
@@ -979,8 +1011,8 @@ def trim(cols):
 # which expands and opens up when the mecha people attack). Map hall x 220-1335 (display px) -> bg 0-960,
 # then the neck, a small square room, and the red stretch out to bg 1340 with a room above its far end.
 # Every room door is on the back wall (side view); rooms below on the map sit next to the ones above.
-DOORS3 = {"kitchen": 44, "lockers": 234, "desk_room": 396, "pit": 456, "workshop": 663, "weapons": 732,
-          "lab": 128}
+DOORS3 = {"kitchen": 44, "lockers": 234, "desk_room": 396, "pit": 456, "martin": 612, "workshop": 663,
+          "weapons": 732, "lab": 128}   # Martin's room is on the 3rd floor (Martin)
 ELEV3 = 904
 W3 = 1340
 
@@ -1008,6 +1040,8 @@ def hall3():
             door(c, cx, "open" if name == "pit" else "shut")
     for px in (88, 180, 300, 560, 790):
         pillar(c, px)
+    for (dx, dy, col) in ((-8, 70, (240, 220, 90)), (-3, 74, (120, 200, 230)), (2, 69, (240, 140, 170))):
+        c.rect(DOORS3["martin"] + dx, dy, DOORS3["martin"] + dx + 4, dy + 4, col)   # Martin's door: sticky notes
     fire_alarm(c, 186, 40)
     fire_alarm(c, 566, 40)
     elevator(c, ELEV3)
