@@ -414,7 +414,7 @@
 						"nobuy": ["Hang on to that one. I don't need it."]
 					}},
 				{"id": "whiteboard", "kind": "inspect", "x": 600, "label": "WHITEBOARD",
-					"lines": [["player", "[PLACEHOLDER: Martin's line. Godwin's notes are still up, under that giant sticker.]"]]},
+					"lines": [["sanjeev", "I remember when Godwin taught us all these equations."], ["sanjeev", "Good times."]]},
 				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "STUDENT DESKS", "items": [["Silver", 6]],
 					"lines": [["player", "Something's wedged in one of these desks... Got it out. [b]6 Silver Coins[/b]!"]]}
 			]
