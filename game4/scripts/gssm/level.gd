@@ -19,6 +19,7 @@ const FRIENDS_TALK := false
 const WAKE_SCENE := preload("res://scripts/gssm/wake_scene.gd")
 const FLIES := preload("res://scripts/gssm/flies.gd")
 const PILE_SCENE := preload("res://scripts/gssm/pile_scene.gd")
+const MONKEY_AMBUSH := preload("res://scripts/gssm/monkey_ambush.gd")
 const SAC_STORY := preload("res://scripts/gssm/sac_story.gd")
 ## Where the other two wake up in the courtyard, scattered away from you (x, from where you lie).
 const WAKE_SPOTS := [-390.0, 260.0]
@@ -1379,6 +1380,14 @@ func _use(t: Dictionary) -> void:
 				add_child(scene)
 				await scene.play()
 				scene.queue_free()
+			elif t.get("scene", "") == "monkey_bananas":
+				# Dr. Monkey's banana pile: rumbles, rumbles harder, then she jumps out (monkey_ambush.gd)
+				var amb := MONKEY_AMBUSH.new()
+				amb.level = self
+				amb.thing = t
+				add_child(amb)
+				await amb.play()
+				amb.queue_free()
 			elif t.has("story"):
 				await _run_story(String(t["story"]), t)
 				_build_marks()
