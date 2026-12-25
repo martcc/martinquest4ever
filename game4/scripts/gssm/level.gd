@@ -1425,6 +1425,11 @@ func _use(t: Dictionary) -> void:
 			if t.has("story"):   # a talk instead of plain lines (the caf's back doors)
 				await _run_story(String(t["story"]), t)
 			await say_lines(t.get("lines", []))
+	# "once": a flag set after the first look; with the same flag as its "unless" the thing is gone
+	# after that (the hallway's caved-in classroom: just scenery once Joseph's said his piece)
+	if t.has("once"):
+		RPG.set_flag(String(t["once"]))
+		_build_marks()
 	_end()
 
 
