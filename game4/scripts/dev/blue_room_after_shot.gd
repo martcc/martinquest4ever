@@ -1,7 +1,8 @@
 extends SceneTree
 ## Dev only: the blue room after the goblin ambush, filmed: untying the leader (the third one walks
 ## along), the sack coming back in the YOU GOT box, and the mother goblin's lines inside the fight.
-##   godot --path game4 -s res://scripts/dev/blue_room_after_shot.gd -- --shots=DIR [--who=sanjeev]
+##   godot --path game4 -s res://scripts/dev/blue_room_after_shot.gd -- --shots=DIR [--who=sanjeev] [--not-robbed]
+## (--not-robbed: nothing was stolen at the nurse's cot, so the sack is empty)
 var out := "/tmp"
 var who := "sanjeev"
 
@@ -22,7 +23,10 @@ func _tap() -> void:
 
 
 func _go() -> void:
+	var robbed := true
 	for a in OS.get_cmdline_user_args():
+		if a == "--not-robbed":
+			robbed = false
 		if a.begins_with("--shots="):
 			out = a.get_slice("=", 1)
 		if a.begins_with("--who="):
@@ -36,7 +40,9 @@ func _go() -> void:
 	rpg.set_flag("blue_room/ambush")
 	rpg.add_item("Arrow", 6)
 	rpg.add_item("Small Health Potion", 2)
-	rpg.steal_bag()
+	if robbed:
+		rpg.set_flag("nurse/robbed")
+		rpg.steal_bag()
 	game.change_scene(game.chapter_scene(), 0.1, -1.0)
 	await create_timer(2.5).timeout
 	var lvl := current_scene

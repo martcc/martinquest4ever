@@ -154,6 +154,8 @@ const LINES := {
 		["player", "…"],
 		["player", "Should we follow him?"],
 	],
+	# The blue room, the leader opening the goblins' sack when they were never robbed.
+	"sack_empty": [["player", "These little green fuckers didn’t have SHIT."]],
 	# The main office, in the torchlight: the first body shows, then they walk up to the pile.
 	"office_pile_see": [["sanjeev", "What’s that…"]],
 	"office_pile": [
@@ -2662,6 +2664,8 @@ func _after_ambush(who: String) -> void:
 		_sfx(REVEAL, -14.0)
 		level._show_loot(got)
 		await get_tree().create_timer(3.3).timeout
+	else:
+		await level.say_lines([[who, LINES["sack_empty"][0][1]]])   # never robbed: nothing of theirs in it
 	var title := String(TITLES.get(who, ""))
 	await level.say_lines([
 		[who, "YEAH!"],
