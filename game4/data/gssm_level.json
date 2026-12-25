@@ -158,7 +158,7 @@
 				{"id": "offices", "kind": "blocked", "x": 555, "label": "OFFICES",
 					"lines": [["player", "Fuck. I was hoping we could find a staff key in the offices. But the offices are completely caved in."], ["player", "Guess we’ll have to keep looking..."]]},
 				{"id": "stairs_up", "kind": "blocked", "x": 600, "label": "STAIRS",
-					"lines": [["player", "[PLACEHOLDER: Martin's line. The stairs are full of rubble, no way up.]"]]},
+					"lines": [["player", "These stairs are a no-go..."], ["player", "But I think there was another set at the end of the classrooms hallway?"]]},
 				{"id": "tunnel_end", "kind": "door", "x": 1950, "edge": "right", "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
 				{"id": "glass_doors", "kind": "blocked", "x": 1844, "label": "GLASS DOORS",
 					"lines": [["player", "The courtyard doors. The bodies are piled up against them from the outside."], ["player", "[PLACEHOLDER: Martin's line for seeing the pile from inside.]"]]},
