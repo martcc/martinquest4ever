@@ -289,6 +289,22 @@ func run(scene: String, thing: Dictionary) -> void:
 	match scene:
 		"gym_enter":
 			await level.say_lines(LINES["gym_enter"])
+		"godwin_enter":
+			# the first time in Dr. Godwin's shop: he's alive, and running a shop
+			await level.say_lines([
+				["sanjeev", "What? Dr. Godwin, is that you?"],
+				["godwin", "Oh, hey Sanjeev."],
+				["sanjeev", "What are you doing here????"],
+				["godwin", "I dunno I mean things change all the time around here. I’ve learned to adapt."],
+				["godwin", "I have what I need to do demonstrations of various Modern Physics concepts, so I’m content."],
+				["ben", "I guess that makes sense."],
+				["ben", "I mean, all this fucked up shit aside-"],
+				["ben", "Who would ever kill Godwin."],
+				["joseph", "Wensink I understand, like I’m not COOL with it..."],
+				["joseph", "Cus it’s murder type shit. But like..."],
+				["joseph", "I can see it. That’s all I’m saying."],
+				["ben", "Joseph we all know you’re just saying that because he kicked you out of his class."],
+			])
 		"rubble":
 			await _rubble(thing)
 		"gym_return":
