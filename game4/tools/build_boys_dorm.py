@@ -590,47 +590,108 @@ def dorm_room(c, light, bed_x=(190, 230)):
     bunk_bed(c, *bed_x)
 
 
-def bunk_bed(c, b0, b1, quilts=((44, 58, 96), (128, 40, 50))):
-    """A full-length oak bunk bed against the back wall, seen side on. Scaled to the door (62 px = 80 in),
-    so a twin XL is ~62 px long: lower bunk about knee high, upper bunk about shoulder high, a guard rail
-    on top and a ladder at the foot end on the near side."""
-    top = 48
-    for px in (b0, b1 - 5):                                        # the four posts (near two seen)
-        c.rect(px, top, px + 5, FLOOR_Y + 2, OAK)
+def bunk_bed(c, b0, b1, quilts=((44, 58, 96), (128, 40, 50)), seed=0):
+    """A full-length oak bunk bed against the back wall, seen side on, no ladder (Martin). Scaled to the
+    door (62 px = 80 in), so a twin XL is ~62 px long: lower bunk about knee high, upper about shoulder
+    high, a guard rail along the top. Grain in the oak, bolts in the rails, rounded mattresses with
+    piping, quilts draping over the rails with folds, a shadow cast on the wall behind."""
+    r = c.rnd
+    top = 40
+    def grain(x0, y0, x1, y1, base):
+        for x in range(x0, x1):
+            for y in range(y0, y1):
+                k = 0.93 + 0.1 * noise(x * 3, y // 4 + seed * 17, 11) + (0.05 if (x + y // 7) % 3 == 0 else 0)
+                c.px(x, y, _shade(base, k))
+    # the bed's shadow on the wall behind it: down and right, away from the window light
+    for (x0, y0, x1, y1) in ((b0 + 3, 45, b1 + 3, 50), (b0 + 3, 54, b1 + 3, 70), (b0 + 3, 84, b1 + 3, 103)):
+        y0, y1, x0, x1 = max(0, y0), min(FLOOR_Y, y1), max(0, x0), min(c.W, x1)
+        c.img[y0:y1, x0:x1] = (c.img[y0:y1, x0:x1] * 0.84).astype(np.int16)
+    # the gloom under the top bunk, on the wall over the lower mattress
+    for y in range(76, 86):
+        c.img[y, b0 + 5:b1 - 5] = (c.img[y, b0 + 5:b1 - 5] * (0.72 + 0.025 * (y - 76))).astype(np.int16)
+    # the dark gap under the lower bunk, the slats above it, a storage bin and sneakers shoved under
+    c.rect(b0 + 5, 103, b1 - 5, FLOOR_Y + 1, (50, 42, 38))
+    for sx in range(b0 + 7, b1 - 6, 6):
+        c.rect(sx, 103, sx + 3, 105, (78, 60, 42))
+    c.rect(b0 + 9, 104, b0 + 28, FLOOR_Y + 1, (66, 86, 110))         # a plastic bin, lid on
+    c.rect(b0 + 9, 104, b0 + 28, 105, (100, 124, 150))
+    c.rect(b0 + 16, 106, b0 + 21, 107, (40, 54, 70))
+    c.rect(b1 - 22, FLOOR_Y - 3, b1 - 15, FLOOR_Y + 1, (226, 222, 214))   # sneakers
+    c.rect(b1 - 22, FLOOR_Y, b1 - 15, FLOOR_Y + 1, (150, 40, 40))
+    c.rect(b1 - 14, FLOOR_Y - 2, b1 - 8, FLOOR_Y + 1, (210, 206, 198))
+    for (ry, mt, q, drape) in ((96, 86, quilts[0], 0), (66, 56, quilts[1], 1)):
+        # mattress: the dorm-issue blue-grey vinyl, rounded ends, piping, a fitted sheet over the top
+        m0, m1 = b0 + 5, b1 - 5
+        MAT = (122, 140, 150)
+        c.rect(m0, mt, m1, ry + 3, MAT)
+        c.rect(m0, mt + 1, m1, mt + 2, _shade(MAT, 1.18))
+        c.rect(m0, ry + 1, m1, ry + 2, _shade(MAT, 0.8))
+        c.rect(m0, mt - 1, m1, mt + 1, (236, 236, 238))                      # the sheet over the top
+        c.px(m0, mt - 1, _shade(CREAM, 0.9)); c.px(m1 - 1, mt - 1, _shade(CREAM, 0.9))
+        # the pillow: plump and rounded, a dent in it, a shaded underside
+        for x in range(m0 + 1, m0 + 13):
+            hgt = 5 - (1 if x in (m0 + 1, m0 + 12) else 0) - (1 if x in (m0 + 6, m0 + 7) else 0)
+            c.rect(x, mt - 1 - hgt, x + 1, mt, (242, 242, 244))
+            c.px(x, mt - 1 - hgt, (252, 252, 252))
+            c.px(x, mt - 1, (206, 206, 212))
+        c.px(m0 + 4, mt - 4, (222, 222, 228)); c.px(m0 + 9, mt - 3, (222, 222, 228))
+        # the quilt: lumpy on top where it's bunched, shaded down its face, hanging over the side rail
+        q0 = m0 + 14
+        hang = ry + 5
+        for x in range(q0, m1 + 1):
+            t = (x - q0) / max(1, m1 - q0)
+            lump = int(round(1.6 * np.sin(t * 7.0 + seed) + 1.2 * np.sin(t * 15 + 1)))
+            qt = mt - 2 - max(0, lump)
+            for y in range(qt, hang):
+                k = 1.25 if y == qt else (1.0 - 0.18 * (y - qt) / max(1, hang - qt))
+                c.px(x, y, _shade(q, k))
+        c.rect(q0, mt - 2, q0 + 2, hang, _shade(q, 1.3))                     # the turned-back edge
+        c.rect(q0 + 2, mt - 1, q0 + 3, hang, _shade(q, 0.62))
+        for n, fx in enumerate(range(q0 + 7, m1 - 1, 6)):                     # folds falling diagonally
+            ln = 4 + (n * 5 + seed) % 6
+            for k in range(ln):
+                c.px(fx - k // 3, hang - 1 - k, _shade(q, 0.66))
+                c.px(fx + 1 - k // 3, hang - 1 - k, _shade(q, 1.12))
+        for x in range(q0, m1 + 1):                                          # a soft wavy hem
+            if (x * 7 + seed) % 5 < 2:
+                c.px(x, hang, _shade(q, 0.8))
+        if q == quilts[0]:                                                   # plaid on the bottom quilt
+            for x in range(q0 + 4, m1, 8):
+                c.rect(x, mt, x + 1, hang - 1, _shade(q, 1.22))
+            c.rect(q0 + 3, mt + 4, m1, mt + 5, _shade(q, 1.22))
+        if drape:                                                            # the top quilt slid off the foot end
+            c.rect(m1 - 10, ry, m1 + 2, ry + 15, q)
+            c.rect(m1 - 10, ry, m1 - 9, ry + 15, _shade(q, 1.25))
+            c.rect(m1 - 5, ry + 2, m1 - 4, ry + 15, _shade(q, 0.7))
+            for x in range(m1 - 10, m1 + 2):
+                if x % 3:
+                    c.px(x, ry + 15, _shade(q, 0.8))
+        # side rail: oak with grain, a chamfered top, two bolts at each end, a shadow under it
+        rr = ry + 4
+        grain(m0, rr, m1, rr + 5, OAK)
+        c.rect(m0, rr, m1, rr + 1, OAK_L)
+        c.rect(m0, rr + 4, m1, rr + 5, OAK_D)
+        for bx in (m0 + 2, m1 - 3):
+            c.px(bx, rr + 2, (110, 100, 90))
+        c.rect(m0, rr + 5, m1, rr + 6, _shade((70, 56, 40), 1.0))
+    # posts, near side: grain, beveled edges, turned finials on top, rubber feet
+    for px in (b0, b1 - 5):
+        grain(px, top, px + 5, FLOOR_Y + 2, OAK)
         c.rect(px, top, px + 1, FLOOR_Y + 2, OAK_L)
         c.rect(px + 4, top, px + 5, FLOOR_Y + 2, OAK_D)
-        c.rect(px - 1, top - 2, px + 6, top, OAK_L)                # rounded caps
-        c.rect(px, top - 3, px + 5, top - 2, OAK_L)
-    for (ry, mt, q) in ((96, 86, quilts[0]), (66, 56, quilts[1])):
-        # mattress, quilt and pillow, then the side rail across the front of it
-        c.rect(b0 + 5, mt, b1 - 5, ry, (236, 236, 238))
-        c.rect(b0 + 5, mt, b1 - 5, mt + 1, (250, 250, 252))
-        c.rect(b0 + 18, mt + 1, b1 - 5, ry, q)                      # the quilt, pulled back at the head
-        c.rect(b0 + 18, mt + 1, b1 - 5, mt + 2, _shade(q, 1.35))
-        c.rect(b0 + 18, mt + 2, b0 + 19, ry, _shade(q, 0.7))
-        for fx in range(b0 + 24, b1 - 6, 7):                       # rumpled folds
-            c.px(fx, mt + 4 + (fx % 3), _shade(q, 0.75))
-            c.px(fx + 1, mt + 5 + (fx % 3), _shade(q, 0.75))
-        c.rect(b0 + 6, mt - 3, b0 + 16, mt + 1, (244, 244, 246))   # pillow
-        c.rect(b0 + 6, mt - 3, b0 + 16, mt - 2, (252, 252, 252))
-        c.rect(b0 + 6, mt, b0 + 16, mt + 1, (210, 210, 214))
-        c.rect(b0 + 5, ry, b1 - 5, ry + 5, OAK_D)                  # side rail
-        c.rect(b0 + 5, ry, b1 - 5, ry + 1, OAK)
-        c.rect(b0 + 5, ry + 5, b1 - 5, ry + 7, (70, 56, 40))        # shadow under it
-    c.rect(b0 + 5, 103, b1 - 5, FLOOR_Y + 1, (54, 46, 40))          # the dark gap under the lower bunk
-    c.rect(b0 + 10, 105, b0 + 26, FLOOR_Y + 1, (90, 70, 50))        # a storage box shoved under
-    c.rect(b0 + 10, 105, b0 + 26, 106, (120, 96, 66))
-    # the guard rail along the top bunk, open at the ladder end
-    c.rect(b0 + 5, 50, b1 - 20, 53, OAK)
-    c.rect(b0 + 5, 50, b1 - 20, 51, OAK_L)
-    # the ladder at the foot end, leaning on the rails
-    lx0, lx1 = b1 - 18, b1 - 7
-    for lx in (lx0, lx1):
-        c.rect(lx, 52, lx + 2, FLOOR_Y + 2, OAK)
-        c.rect(lx, 52, lx + 1, FLOOR_Y + 2, OAK_L)
-    for ry in range(58, FLOOR_Y, 9):
-        c.rect(lx0, ry, lx1 + 2, ry + 2, OAK_D)
-        c.rect(lx0, ry, lx1 + 2, ry + 1, OAK)
+        c.rect(px - 1, FLOOR_Y, px + 6, FLOOR_Y + 2, (60, 50, 44))
+        c.rect(px + 1, top - 4, px + 4, top, OAK_L)                     # finial
+        c.rect(px, top - 3, px + 5, top - 1, OAK)
+        c.rect(px + 1, top - 3, px + 2, top - 1, (236, 200, 140))
+        c.rect(px - 1, top, px + 6, top + 1, OAK_D)
+        for jy in (70, 100):                                            # the joints where the rails bolt on
+            c.rect(px + 1, jy, px + 4, jy + 1, OAK_D)
+            c.px(px + 2, jy + 2, (100, 90, 80))
+    # the guard rail the length of the top bunk, a hand's width over the quilt
+    c.rect(b0 + 5, 43, b1 - 5, 47, OAK)
+    c.rect(b0 + 5, 43, b1 - 5, 44, OAK_L)
+    c.rect(b0 + 5, 46, b1 - 5, 47, OAK_D)
+    c.img[47:49, b0 + 5:b1 - 5] = (c.img[47:49, b0 + 5:b1 - 5] * 0.85).astype(np.int16)
 
 
 def chair(c, x, seat=(36, 44, 80)):
