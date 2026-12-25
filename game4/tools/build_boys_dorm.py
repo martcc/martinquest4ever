@@ -379,16 +379,17 @@ def hall2():
 
 # ------------------------------------------------------------------ the two rooms off the 2nd floor
 RW = 256                      # small rooms: 1024 level px, the door at 42 (level 170)
+DRW = 304                     # the dorm rooms, a little longer (Martin): 1216 level px
 
 
 def room_shell(c, wall_col, floor_fn, light, hall_door=True):
     ceiling(c, light, vents=[120])
-    for x in range(RW):
+    for x in range(c.W):
         for y in range(CEIL + 2, FLOOR_Y - 4):
             c.px(x, y, _shade(wall_col, 0.94 + 0.08 * noise(x, y, 2)))
         for y in range(FLOOR_Y, H):
             c.px(x, y, floor_fn(x, y))
-    c.rect(0, FLOOR_Y - 4, RW, FLOOR_Y, (60, 52, 48))
+    c.rect(0, FLOOR_Y - 4, c.W, FLOOR_Y, (60, 52, 48))
     if not hall_door:     # dorm rooms: the way out is the cut-off left edge (Martin, 2026-12-25)
         return
     # the way out, the inside of the door, standing open onto the black hall
@@ -465,7 +466,7 @@ def decay(c, light):
             c.px(x, FLOOR_Y + 1, (150, 140, 120))
 
 
-EW = 232                       # where the back wall turns into the end wall (dorm rooms)
+EW = DRW - 24                  # where the back wall turns into the end wall (dorm rooms)
 
 
 def end_window(c, light):
@@ -519,11 +520,11 @@ WIN_Y = (CEIL + 2 + 0.08 * (FLOOR_Y - CEIL - 2), CEIL + 2 + 0.84 * (FLOOR_Y - CE
 
 def _end_wall_z(x):
     """Depth (floor px toward the camera) of a column of the end wall drawn at screen x."""
-    return (x - EW) / (RW - EW) * (H - FLOOR_Y) * 0.9
+    return (x - EW) / (DRW - EW) * (H - FLOOR_Y) * 0.9
 
 
 def _in_pane(Y, Z):
-    zl, zr = _end_wall_z(EW + 3), _end_wall_z(RW - 1)
+    zl, zr = _end_wall_z(EW + 3), _end_wall_z(DRW - 1)
     if not (WIN_Y[0] + 0.6 < Y < WIN_Y[1] - 0.6 and zl + 0.4 < Z < zr - 0.4):
         return False
     for mx in (EW + 11, EW + 18):                                  # mullions
@@ -712,32 +713,32 @@ def desk(c, x0, x1):
 def pickle_room():
     """Joseph and Dera's room (Martin, 2026-12-25): Joseph spilled pickles everywhere one day. A dorm room
     like the rest; the dark green on the map is the floor gone green with brine, jars smashed all over."""
-    c = Canvas(RW, 731)
+    c = Canvas(DRW, 731)
     r = c.rnd
-    light = np.full((H, RW), 0.7, np.float32)
-    dorm_room(c, light, bed_x=(166, 230))
-    desk(c, 114, 152)
-    chair(c, 122, (120, 30, 40))
+    light = np.full((H, DRW), 0.7, np.float32)
+    dorm_room(c, light, bed_x=(214, 278))
+    desk(c, 162, 200)
+    chair(c, 170, (120, 30, 40))
     # pickle jars lined up on the desk and the vanity, some tipped
-    for jx in (128, 136, 144):
+    for jx in (176, 184, 192):
         c.rect(jx, 76, jx + 6, 84, (150, 160, 90))
         c.rect(jx, 74, jx + 6, 76, (200, 180, 60))
         c.rect(jx + 2, 78, jx + 4, 83, (90, 110, 40))
     c.rect(84, 80, 94, 84, (150, 160, 90))                         # one tipped on the vanity
     # the floor: brine soaked green, puddles, smashed jars, pickles everywhere
-    for x in range(RW):
+    for x in range(DRW):
         for y in range(FLOOR_Y, H):
             k = 0.6 * noise(x, y, 31) + 0.4 * (0.5 + 0.5 * np.sin(x * 0.07 + np.sin(y * 0.3) * 2))
             if k < 0.5:
                 c.img[y, x] = np.clip(c.img[y, x] * 0.45 + np.array([40, 66, 40]) * 0.55, 0, 255)
     for _ in range(9):
-        cx, cy = r.randint(60, 250), r.randint(FLOOR_Y + 6, H - 6)
+        cx, cy = r.randint(60, 298), r.randint(FLOOR_Y + 6, H - 6)
         for y in range(cy - 3, cy + 4):
             for x in range(cx - 12, cx + 13):
                 if ((x - cx) / 12) ** 2 + ((y - cy) / 3.5) ** 2 < 1:
                     c.px(x, y, _shade((92, 100, 52), 0.9 + 0.2 * noise(x, y, 3)))
     for _ in range(6):
-        jx, jy = r.randint(60, 250), r.randint(FLOOR_Y + 8, H - 8)
+        jx, jy = r.randint(60, 298), r.randint(FLOOR_Y + 8, H - 8)
         if r.random() < 0.5:
             c.rect(jx, jy - 5, jx + 10, jy, (150, 160, 90))
             c.rect(jx + 10, jy - 5, jx + 12, jy, (200, 180, 60))
@@ -745,7 +746,7 @@ def pickle_room():
             for _ in range(5):
                 c.px(jx + r.randint(-4, 4), jy + r.randint(-2, 2), (200, 214, 190))
     for _ in range(46):
-        x, y = r.randint(56, 252), r.randint(FLOOR_Y + 3, H - 3)
+        x, y = r.randint(56, 300), r.randint(FLOOR_Y + 3, H - 3)
         ln = r.randint(3, 5)
         c.rect(x, y, x + ln, y + 2, (96, 118, 36))
         c.rect(x, y, x + ln, y + 1, (126, 148, 50))
@@ -753,46 +754,35 @@ def pickle_room():
 
 
 def white_room():
-    """Ben and Sanjeev's room (Martin, 2026-12-25): a dorm room like the rest, their AI room assistant (the
-    four-armed machine on the map) by the desk, and in the corner a hidden ladder up to the 3rd floor."""
-    c = Canvas(RW, 733)
+    """Ben and Sanjeev's room (Martin, 2026-12-25): a dorm room like the rest, their AI master computer
+    (generated on Diffus, white_room_master_take1.png) standing where a desk would be, beside the bunk bed.
+    In the corner by the window a ceiling hatch, shut: once the AI system is accessed the ladder comes
+    down out of it (decal white_room_ladder.png at bg x 256) and leads up to the 3rd floor."""
+    c = Canvas(DRW, 733)
     r = c.rnd
-    light = np.full((H, RW), 0.74, np.float32)
-    dorm_room(c, light, bed_x=(146, 210))
-    desk(c, 113, 143)
-    c.rect(116, 70, 132, 84, (30, 34, 40))                         # a monitor on the desk, dark
-    c.rect(118, 72, 130, 82, (20, 30, 50))
-    c.rect(122, 84, 126, 85, (30, 34, 40))
-    # the AI room assistant, switched off, on the floor by the bathroom door
-    ax, ay = 172, 92
-    c.rect(ax - 3, ay + 14, ax + 3, FLOOR_Y + 1, (60, 62, 66))
-    c.rect(ax - 8, FLOOR_Y - 2, ax + 8, FLOOR_Y + 1, (50, 52, 56))
-    for (dx, dy, ex, ey) in ((-10, 2, -16, -8), (10, 2, 16, -8), (-10, 9, -17, 15), (10, 9, 17, 15)):
-        mx, my = ax + dx + (ex - dx) // 2, ay + dy + (ey - dy) // 2 - 3
-        c.line(ax + dx, ay + dy, mx, my, (70, 72, 78))
-        c.line(mx, my, ax + ex, ay + ey, (70, 72, 78))
-        c.rect(mx - 1, my - 1, mx + 1, my + 1, (110, 112, 118))
-        sgn = 1 if ex > 0 else -1
-        c.line(ax + ex, ay + ey, ax + ex + 3 * sgn, ay + ey - 3, (40, 42, 46))
-        c.line(ax + ex, ay + ey, ax + ex + 3 * sgn, ay + ey + 3, (40, 42, 46))
-    c.rect(ax - 10, ay - 2, ax + 10, ay + 12, (46, 48, 52))
-    c.rect(ax - 10, ay - 2, ax + 10, ay - 1, (90, 92, 98))
-    c.rect(ax - 7, ay + 1, ax + 7, ay + 6, (16, 18, 22))
-    for lx in range(ax - 6, ax + 7, 4):
-        c.px(lx, ay + 9, (70, 80, 70))
-    # the corner: a ceiling hatch, shut, and a wall panel a hair off-white (the hidden ladder: decal)
-    c.rect(210, 2, 230, 6, (196, 196, 190))
-    c.rect(210, 6, 230, 7, (150, 150, 146))
-    c.rect(212, CEIL + 4, 230, FLOOR_Y - 4, _shade(CREAM, 0.93))
-    c.rect(212, CEIL + 4, 213, FLOOR_Y - 4, _shade(CREAM, 0.85))
+    light = np.full((H, DRW), 0.74, np.float32)
+    dorm_room(c, light, bed_x=(194, 258))
+    # the master computer, feet on the floor, right up against the bed
+    spr = np.asarray(Image.open(OUT / "white_room_master_take1.png").convert("RGBA")).astype(np.int16)
+    sh, sw = spr.shape[:2]
+    sx, sy = 190 - sw, FLOOR_Y + 2 - sh
+    c.img[FLOOR_Y:FLOOR_Y + 2, sx + 6:sx + sw - 6] = (c.img[FLOOR_Y:FLOOR_Y + 2, sx + 6:sx + sw - 6] * 0.6).astype(np.int16)
+    m = spr[..., 3] > 0
+    reg = c.img[sy:sy + sh, sx:sx + sw]
+    reg[m] = spr[..., :3][m]
+    lreg = light[sy:sy + sh, sx:sx + sw]
+    lreg[m] = np.maximum(lreg[m], 0.92)                               # its screen and lights glow in the dark
+    # the corner: a ceiling hatch, shut
+    c.rect(258, 2, 278, 6, (196, 196, 190))
+    c.rect(258, 6, 278, 7, (150, 150, 146))
     for _ in range(8):
-        x, y = r.randint(60, 230), r.randint(FLOOR_Y + 4, H - 6)
+        x, y = r.randint(60, 278), r.randint(FLOOR_Y + 4, H - 6)
         c.rect(x, y, x + 6, y + 4, (240, 238, 226))
     for _ in range(5):
-        x, y = r.randint(60, 230), r.randint(FLOOR_Y + 6, H - 6)
+        x, y = r.randint(60, 278), r.randint(FLOOR_Y + 6, H - 6)
         c.line(x, y, x + r.randint(5, 9), y + r.randint(-2, 2), (90, 92, 98))
     finish(c, light, "bg_white_room.png")
-    # the hidden ladder up to the 3rd floor, shown once found (decal at bg x 208, y 0)
+    # the ladder down out of the hatch, once the AI system's been accessed (decal at bg x 256, y 0)
     d = Canvas(24, 1, alpha=True)
     d.rect(2, 0, 22, 4, (20, 18, 18))                               # the hatch open above
     for x in (4, 19):

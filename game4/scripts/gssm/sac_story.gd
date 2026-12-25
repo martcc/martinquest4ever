@@ -166,6 +166,12 @@ const LINES := {
 	],
 	"office_pile_again": [["player", "I can’t stand to look at them."]],
 	# The window onto the boys' dorm elevator room.
+	"ai_ladder": [
+		["player", "[PLACEHOLDER: accessing Ben and Sanjeev's AI system; it brings the ladder down]"],
+	],
+	"ai_ladder_again": [
+		["player", "[PLACEHOLDER: the AI system again, the ladder already down]"],
+	],
 	"boys_window": [
 		["sanjeev", "This is the way into the boy’s dorm. If I really have a spell collection, it would be on the 2nd floor."],
 		["sanjeev", "The stairs don’t look like an option, but I think we can climb the rubble to get to the 2nd floor."],
@@ -401,6 +407,12 @@ func run(scene: String, thing: Dictionary) -> void:
 			else:
 				RPG.set_flag("west_hall/pile_looked")
 				await level.say_lines(LINES["office_pile_look"])
+		"ai_ladder":
+			if RPG.has_flag("white_room/ladder_down"):
+				await level.say_lines(LINES["ai_ladder_again"])
+			else:
+				await level.say_lines(LINES["ai_ladder"])
+				await _ai_ladder_down()
 		"boys_window":
 			if int(RPG.items.get("RA Keycard", 0)) > 0:
 				await _boys_door_unlock()
@@ -1607,6 +1619,23 @@ func _vishnu_body() -> void:
 
 ## The boys' dorm glass door with the RA Keycard: the reader beeps, the lock clunks, and from then on
 ## the door is a plain door into the elevator room (boys_lobby). The card is kept (it's a keycard).
+## Ben and Sanjeev's AI system: accessed, it beeps and the hidden ladder slides down out of the ceiling
+## hatch in the corner (the decal shows from the flag on); then it can be climbed to the 3rd floor.
+func _ai_ladder_down() -> void:
+	RPG.set_flag("white_room/ladder_down")
+	for s: AudioStream in [preload("res://assets/sfx/blip.wav"), preload("res://assets/sfx/chain_rattle.wav")]:
+		var p := AudioStreamPlayer.new()
+		p.stream = s
+		p.volume_db = -6.0
+		add_child(p)
+		p.play()
+		if s == preload("res://assets/sfx/chain_rattle.wav"):
+			level.refresh_decals()
+		await p.finished
+		p.queue_free()
+	level._build_marks()
+
+
 func _boys_door_unlock() -> void:
 	RPG.set_flag("west_hall/boys_open")
 	for s: AudioStream in [preload("res://assets/sfx/blip.wav"), preload("res://assets/sfx/door_open.wav")]:

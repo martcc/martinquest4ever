@@ -68,15 +68,18 @@ func _go() -> void:
 	await create_timer(1.5).timeout
 	await _stand(600.0)
 	await _snap("dorm_07_pickle_room")
+	await _stand(1000.0)
+	await _snap("dorm_07b_pickle_window")
 	await lvl._use(_thing("door"))
 	await create_timer(1.5).timeout
 	await lvl._use(_thing("white_door"))
 	await create_timer(1.5).timeout
 	await _stand(600.0)
 	await _snap("dorm_08_white_room")
-	await _stand(968.0)
+	await _stand(1000.0)
 	await _snap("dorm_09_corner")
-	lvl._use(_thing("ladder_panel"))
+	await _stand(668.0)
+	lvl._use(_thing("assistant"))
 	await create_timer(1.0).timeout
 	await _snap("dorm_10_ladder_line")
 	for i in 3:
@@ -90,10 +93,12 @@ func _go() -> void:
 		Input.parse_input_event(r)
 		await create_timer(0.6).timeout
 	await create_timer(1.0).timeout
-	print("ladder ", rpg.has_flag("white_room/ladder_panel"))
+	print("ladder ", rpg.has_flag("white_room/ladder_down"))
 	await _snap("dorm_11_ladder")
+	await _stand(1000.0)
+	await _snap("dorm_12_ladder_down")
 	await create_timer(1.5).timeout
-	lvl._enter_area("white_room", 968.0)
+	lvl._enter_area("white_room", 1072.0)
 	await create_timer(1.5).timeout
 	await lvl._use(_thing("ladder"))
 	await create_timer(1.5).timeout
