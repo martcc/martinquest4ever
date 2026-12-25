@@ -110,6 +110,7 @@ const EDGE_WALK_OUT := 24.0
 var _talk_turn := 0
 ## "solo" areas (the tunnel, Dr. Parshall's office): only whoever went into the tunnel is there.
 var _solo := ""
+var inn_props: Array = []   # things a story scene left up until the night is laid out (the cage bars)
 var _away := ""   # who is off the party right now (SAC_STORY.away_who)
 ## The bottom-right key hint (no "S CROUCH" where you're crouched anyway).
 var _keys_hint: Label
@@ -1262,6 +1263,10 @@ func _inn(t: Dictionary) -> void:
 		await _run_story(String(t["inn_story"]), t)
 		await rest.fade_out(0.5)
 		sleepers = _tuck_in(t["inn_sleep"], order, false)
+		for n: Node in inn_props:
+			if is_instance_valid(n):
+				n.queue_free()
+		inn_props.clear()
 		await rest.fade_in(0.5, false)
 		await get_tree().create_timer(1.0).timeout
 		await say_lines(t.get("inn_night", []))

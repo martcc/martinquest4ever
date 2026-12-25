@@ -3017,7 +3017,7 @@ func _bunn_bed(t: Dictionary) -> void:
 			await _walk_to(sanj, float(spots.get("sanjeev", 272.0)))
 			sanj.sprite.speed_scale = 1.0
 			walk_speed = was
-			sanj.sprite.play(&"crouch_idle")
+			await _into_cage(sanj, t)
 		await level.say_lines([["bunn", "Sleep well dears!"]])
 		RPG.set_flag("bunn_room/caged")
 	else:
@@ -3027,7 +3027,7 @@ func _bunn_bed(t: Dictionary) -> void:
 		])
 		if sanj != null and spots.has("sanjeev"):
 			await _slow_walk(sanj, float(spots["sanjeev"]))
-			sanj.sprite.play(&"crouch_idle")
+			await _into_cage(sanj, t)
 	# Joseph and Ben, slowly, to their beds (side by side)
 	var walking := [0]
 	for who in ["joseph", "ben"]:
@@ -3041,6 +3041,42 @@ func _bunn_bed(t: Dictionary) -> void:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.6).timeout
 	_hold(false)
+
+
+## Sanjeev crawls into the dog crate: down on all fours, in through the door (back to where he sleeps,
+## "inn_sleep"'s y), and the bars close over him (the "over" picture; level._inn frees it once the
+## night's sleepers are laid out).
+func _into_cage(sanj: PartyMember, t: Dictionary) -> void:
+	var spot: Dictionary = {}
+	for s: Dictionary in t.get("inn_sleep", []):
+		if String(s["who"]) == "sanjeev":
+			spot = s
+	sanj.face(-1)
+	sanj.sprite.play(&"crouch_idle")
+	await get_tree().create_timer(0.25).timeout
+	if spot.is_empty():
+		return
+	var anims: SpriteFrames = sanj.sprite.sprite_frames
+	sanj.sprite.play(&"crouch_walk" if anims.has_animation(&"crouch_walk") else &"crouch_idle")
+	var crawl := create_tween()
+	crawl.tween_property(sanj, "position", Vector2(float(spot["x"]), float(spot["y"])), 0.8)
+	await crawl.finished
+	sanj.sprite.play(&"crouch_idle")
+	sanj.face(1 if not bool(spot.get("flip", false)) else -1)
+	if spot.has("over"):
+		var bars := Sprite2D.new()
+		bars.texture = load(String(spot["over"]))
+		bars.centered = false
+		bars.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bars.scale = Vector2.ONE * level.SCALE
+		level._party.add_child(bars)
+		level.inn_props.append(bars)
+		var click := AudioStreamPlayer.new()   # the crate door shuts
+		click.stream = load("res://assets/sfx/die_tick.wav")
+		add_child(click)
+		click.play()
+		click.finished.connect(click.queue_free)
+	await get_tree().create_timer(0.3).timeout
 
 
 ## A tired walk: half speed, legs slow.
