@@ -2348,6 +2348,7 @@ func _spring_break(c: Dictionary) -> void:
 	_sfx_play("res://assets/sfx/fireball_boom.wav", -14.0, 1.6)
 	_stage_flash(Color(1.0, 0.9, 0.5), 0.3, 0.1, 0.6)
 	_motes(Vector2(mid, top - 150.0), [Color(1, 0.85, 0.3), Color(1, 1, 1), Color(0.95, 0.45, 0.6), Color(0.45, 0.8, 1)], 60, 360.0, 220.0, 1.6, 6.0)
+	var text := _spring_text()   # the text message (Martin's screenshot) pops up at the top of the screen
 	for p: Dictionary in _alive(party):
 		var node: Node2D = p["node"]
 		var g := create_tween()
@@ -2364,9 +2365,35 @@ func _spring_break(c: Dictionary) -> void:
 	var fade := create_tween()
 	fade.tween_property(scroll, "modulate:a", 0.0, 0.5)
 	fade.tween_callback(scroll.queue_free)
+	var tf := create_tween()
+	tf.tween_property(text, "modulate:a", 0.0, 0.5)
+	tf.tween_callback(text.queue_free)
 	_spirit_gone(c, sp)
 	_refresh()
 	await _wait(0.6)
+
+
+## SPRING BREAK's text message: "I cracked Katelyn" and a row of emojis (fx_spring_text.png, cut from
+## Martin's screenshot by tools/build_spring_text.py) pops in at the top of the screen with a ding.
+## It sits in screen space, so it stays put while the camera moves, just under the scroll.
+func _spring_text() -> Sprite2D:
+	var t := Sprite2D.new()
+	t.texture = load("res://assets/fx/fx_spring_text.png")
+	t.position = Vector2(512, 168)
+	t.scale = Vector2(0.2, 0.2)
+	t.modulate.a = 0.0
+	t.z_index = 802
+	add_child(t)   # the battle screen itself is a CanvasLayer: screen space
+	_sfx_play("res://assets/sfx/text_ding.wav", -6.0, 1.0)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(t, "modulate:a", 1.0, 0.12)
+	tw.tween_property(t, "scale", Vector2(1.08, 1.08), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(t, "scale", Vector2.ONE, 0.1)
+	var bob := create_tween().set_loops(3)   # a little buzz, like a phone getting the text
+	bob.tween_property(t, "rotation", 0.03, 0.05)
+	bob.tween_property(t, "rotation", -0.03, 0.05)
+	bob.tween_property(t, "rotation", 0.0, 0.05)
+	return t
 
 
 ## GRAVITY WELL: Sanjeev throws his arm out (his crackle pose) and a purple gravity ring opens on the
