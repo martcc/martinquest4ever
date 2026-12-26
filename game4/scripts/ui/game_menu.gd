@@ -397,7 +397,15 @@ func _big_chart(o: Vector2, rad: float, id: String, sel_key: String) -> void:
 		UI.text(ci, T, tx, ty, txt, T["small_fs"], T["good"] if add > 0 else (T["accent"] if lit else T["label"]))
 
 
+## The MOVES list: the fighting moves and prepared (active) spells, then the passive spells at the
+## bottom (always on, for the story, never prepared or used in battle).
+func _menu_moves(id: String) -> Array:
+	return RPG.moves_of(id) + RPG.passive_spells(id)
+
+
 func _move_cost(mv: Dictionary) -> Array:
+	if mv.get("passive", false):
+		return ["PASSIVE", Color(1.0, 0.84, 0.4)]
 	if int(mv.get("mana", 0)) > 0:
 		return ["%d MANA" % int(mv["mana"]), T["mana"][1]]
 	if int(mv.get("stamina", 0)) > 0:
@@ -490,7 +498,7 @@ func _draw_moves(m: Dictionary) -> void:
 	UI.panel(ci, T, mr)
 	_hl_rects["moves"] = mr.grow(4)
 	UI.head(ci, T, mr.position.x + inner + 10, mr.position.y + inner + 6, "MOVES", T["label"] if not _on_moves else T["accent"])
-	var moves: Array = RPG.moves_of(_page)
+	var moves: Array = _menu_moves(_page)
 	if moves.is_empty():
 		return
 	var cur := clampi(_move_index, 0, moves.size() - 1)
@@ -531,6 +539,23 @@ func _draw_moves(m: Dictionary) -> void:
 	if mv.has("power"):
 		lines.push_front("%d BASE POWER" % pw)
 	var cols := [T["label"]] if mv.has("power") else []
+	# spells say which kind they are: active (prepared, cast in battle) or passive (always on, story only)
+	var kind := ""
+	var kcol: Color = T["text"]
+	if mv.get("passive", false):
+		kind = "PASSIVE SPELL: ALWAYS ON. USED IN THE STORY, NOT IN BATTLE. NO PREPARING."
+		kcol = Color(1.0, 0.84, 0.4)
+	elif mv.get("kind", "") == "magic":
+		kind = "ACTIVE SPELL: PREPARED AFTER A LONG REST, CAST IN BATTLE."
+		kcol = T["mana"][1]
+	if kind != "":
+		while cols.size() < lines.size():
+			cols.append(T["text"])
+		var kl := Array(UI.lines(T, kind, dr.size.x - 28, int(T["small_fs"])))
+		kl.reverse()
+		for l in kl:
+			lines.push_front(l)
+			cols.push_front(kcol)
 	UI.scroll_text(ci, T, Rect2(dr.position.x + 14, dr.position.y + 10, dr.size.x - 28, dr.size.y - 20), lines,
 		int(T["small_fs"]), T["text"], 19.0, (Time.get_ticks_msec() - _desc_t0) / 1000.0, cols)
 
@@ -688,7 +713,7 @@ func _move(d: int) -> void:
 		_redraw()
 		return
 	if _page != "" and _focus == "moves":
-		_move_index = wrapi(_move_index + d, 0, maxi(1, RPG.moves_of(_page).size()))
+		_move_index = wrapi(_move_index + d, 0, maxi(1, _menu_moves(_page).size()))
 		_desc_t0 = Time.get_ticks_msec()
 	elif _page != "" and _focus == "stats":
 		_stat_index = wrapi(_stat_index + d, 0, RPG.STATS.size())

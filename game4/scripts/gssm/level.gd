@@ -40,6 +40,7 @@ const NPC_INFO := {
 	"godwin": {"name": "DR. GODWIN", "color": Color(0.72, 0.5, 0.3), "pitch": 0.7},
 	"bunn": {"name": "MRS. BUNN", "color": Color(0.36, 0.74, 0.8), "pitch": 1.1},
 	"dera": {"name": "DERA", "color": Color(0.9, 0.74, 0.22), "pitch": 0.7},
+	"computer": {"name": "COMPUTER", "color": Color(0.45, 1.0, 0.55), "pitch": 1.5},
 	# the mana, showing itself as Coach (tools/build_ghost_coc.py): his full name the first time
 	"ghost_coach": {"name": "GHOST COACH O'CONNOR", "color": Color(0.55, 0.85, 1.0), "pitch": 0.6},
 	"ghost_coc": {"name": "GHOST COC", "color": Color(0.55, 0.85, 1.0), "pitch": 0.6},

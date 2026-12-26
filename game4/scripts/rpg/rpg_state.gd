@@ -355,6 +355,20 @@ func learn_passive(item_name: String) -> bool:
 	return true
 
 
+## The passive spells a member knows, as menu rows ({"name", "passive": true, "desc", "id" = icon}).
+## Story spells: always on, never prepared, not used in battle (Martin: kept apart from the active ones).
+func passive_spells(id: String) -> Array:
+	var out: Array = []
+	if id != "sanjeev":
+		return out
+	for n: String in spells_learned:
+		var info: Dictionary = stats["items"].get(n, {})
+		if info.has("passive"):
+			out.append({"name": n.to_upper(), "passive": true, "id": String(info.get("icon", "")),
+				"desc": String(info.get("menu_desc", info.get("desc", "")))})
+	return out
+
+
 ## PASSIVE LIGHT: Sanjeev glows in the dark himself, so he doesn't carry the torch any more.
 func has_light_aura() -> bool:
 	return spells_learned.has("Passive Light")

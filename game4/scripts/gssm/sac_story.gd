@@ -183,6 +183,59 @@ const LINES := {
 	"ai_ladder": [
 		["player", "[PLACEHOLDER: accessing Ben and Sanjeev's AI system; it wakes up and attacks]"],
 	],
+	# Sanjeev's room, the first time in (Martin)
+	"white_enter": [
+		["sanjeev", "This is it."],
+		["ben", "Everything is exactly how I remember it…"],
+		["joseph", "Alright, where is your spell collection Sanjeev?"],
+		["sanjeev", "I don’t know…"],
+		["sanjeev", "In highschool I didn’t HAVE a spell collection."],
+		["sanjeev", "So I’m not sure where it would be HERE."],
+		["ben", "We’ll just have to keep looking."],
+	],
+	# The Sanjeev Central Intelligence System (Martin)
+	"scis_hello": [
+		["joseph", "I don’t think this was here before."],
+		["computer", "HELLO."],
+		["computer", "I AM THE SANJEEV CENTRAL INTELLIGENCE SYSTEM."],
+		["ben", "This must be Sanjeev’s computer."],
+		["ben", "Sanjeev, ask if it has the [b]Memory Unlock[/b] spell."],
+		["sanjeev", "Uhh… computer?"],
+		["sanjeev", "Look up [b]Memory Unlock Spell[/b]."],
+		["computer", "COMPUTING! COMPUTING! COMPUTING!"],
+		["computer", "COMPUTING COMPLETE!"],
+		["computer", "MEMORY UNLOCK SPELL FOUND!"],
+		["joseph", "YES!"],
+		["joseph", "NOW WE CAN RECOVER MABEL AND KEVIUS’ MEMORIES!"],
+		["sanjeev", "LET’S GOOOO!"],
+		["ben", "Ok tell it to print it out or something, Sanjeev."],
+		["sanjeev", "Oh, right. Yeah."],
+		["sanjeev", "AHEM!"],
+		["sanjeev", "Computer, print [b]Memory Unlock Spell[/b]."],
+		["computer", "PRINTING! PRINTING! PRINTING!"],
+		["computer", "WAIT."],
+		["computer", "HOW DO I KNOW YOU ARE REALLY SANJEEV?"],
+		["sanjeev", "Umm what do you mean, it’s me?"],
+		["sanjeev", "I’m Sanjeev."],
+		["computer", "INSUFFICIENT!"],
+		["computer", "YOU MUST ANSWER THE SECURITY QUESTIONS TO CONTINUE!"],
+		["ben", "FUCK!"],
+		["ben", "Alright, I mean these are questions to prove Sanjeev is Sanjeev."],
+		["ben", "So he should be able to answer them."],
+		["joseph", "Ok Sanjeev, you need to lock in."],
+		["sanjeev", "Alright…."],
+		["computer", "QUESTION ONE!"],
+	],
+	"scis_q1_after": [
+		["joseph", "…"],
+		["ben", "…"],
+		["sanjeev", "…"],
+		["sanjeev", "Not on my birthday…"],
+		["computer", "CORRECT!"],
+	],
+	"scis_again": [
+		["computer", "[PLACEHOLDER: QUESTION TWO and on, still to be written]"],
+	],
 	# Dera, Joseph's pissed-off roommate, in the flooded pickle room
 	# Dera's room, the first time in (Martin's lines; _pickle_enter does the walking).
 	"pickle_sink": [
@@ -550,6 +603,10 @@ func run(scene: String, thing: Dictionary) -> void:
 					await _ai_ladder_down()
 		"pickle_enter":
 			await _pickle_enter()
+		"white_enter":
+			await level.say_lines(LINES["white_enter"])
+		"scis":
+			await _scis()
 		"dera_fight":
 			# only if the scene was cut off before the punch: straight to it
 			_hold(true)
@@ -1773,6 +1830,27 @@ func _vishnu_body() -> void:
 ## elevator room (boys_lobby).
 ## Ben and Sanjeev's AI system: accessed, it beeps and the hidden ladder slides down out of the ceiling
 ## hatch in the corner (the decal shows from the flag on); then it can be climbed to the 3rd floor.
+## The Sanjeev Central Intelligence System (Martin, 2026-12-25): it finds the Memory Unlock spell, won't
+## print it until Sanjeev proves he's Sanjeev, and puts up its security questions on its own screen
+## (ComputerQuiz, over the game like the keypad). The answer is kept, so it picks up where you left off.
+func _scis() -> void:
+	if not RPG.has_flag("white_room/scis_q1"):
+		if not RPG.has_flag("white_room/scis_hello"):
+			RPG.set_flag("white_room/scis_hello")
+			await level.say_lines(LINES["scis_hello"])
+		else:
+			await level.say_lines([["computer", "QUESTION ONE!"]])
+		var quiz = preload("res://scripts/ui/computer_quiz.gd").new()
+		level.add_child(quiz)
+		await quiz.ask("QUESTION ONE!", "DID YOU EVER GET BIRTHDAY HEAD FROM KATHERINE?",
+			["YES", "NOT ON MY BIRTHDAY...."], 1)
+		quiz.queue_free()
+		RPG.set_flag("white_room/scis_q1")
+		await level.say_lines(LINES["scis_q1_after"])
+		return
+	await level.say_lines(LINES["scis_again"])
+
+
 func _ai_ladder_down() -> void:
 	RPG.set_flag("white_room/ladder_down")
 	for s: AudioStream in [preload("res://assets/sfx/blip.wav"), preload("res://assets/sfx/chain_rattle.wav")]:
