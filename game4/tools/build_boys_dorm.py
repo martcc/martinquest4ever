@@ -4,16 +4,16 @@ Martin's photo of the 3rd-floor boys' hall: white walls, deep maroon box pillars
 wall every couple of doors, honey-wood doors in maroon frames with a black card reader beside each one,
 a brown carpet, a white drop ceiling with square vents, an exit sign at the far end. "The 2nd floor is
 the same, it's just blue": here the pillars and frames are blue. Layout after his D&D session 2 map:
-  ELEVATOR ROOM (ground floor, behind the glass): a white room, the stairwell on the left caved in and
+  ELEVATOR ROOM (ground floor, through the wood door): a white room, the stairwell on the left caved in and
                 buried (the rubble goes up through the ceiling: that's the way up), the elevator on the
-                right, the glass doors back out to the main office in the middle.
+                right, the door back out to the main office cut off at the right edge.
   2ND FLOOR HALL: the cave-in on the left (the party climbs up out of it), a long run of dorm doors,
                 the elevator and a small end room on the right.
 Decayed like the rest of the school. No people, no text anywhere.
 
 Draws, 150 px tall, shown 4x (level x = bg x * 4):
-  assets/gssm/bg_boys_lobby.png   320 x 150   rubble 52, glass doors 160, elevator 262
-  assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, elevator 741
+  assets/gssm/bg_boys_lobby.png   320 x 150   rubble 52, elevator 262, office door 300 (cut off)
+  assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, elevator 180, pickle room 236, white bedroom 372, rubble wall 398
   assets/gssm/bg_pickle_room.png  256 x 150   door 42
   assets/gssm/bg_white_room.png   256 x 150   door 42 (+ white_room_ladder.png at bg x 230)
   assets/gssm/bg_dorm3_hall.png  1340 x 150   doors DOORS3, elevator 904, necks 960-1070, red stretch room 1280
@@ -48,8 +48,9 @@ DW, DT = 30, 50               # door leaf width, door top
 # map x 1540-1610 and a last stretch past it.
 GREEN_DOOR, WHITE_DOOR = 236, 372             # the two rooms' doors (both drawn on the back wall)
 DOORS2 = []                                    # no other doors on floor 2 (Martin: just Dera's and Sanjeev's)
-PILLARS2 = [130, 300, 430, 650]                # box pillars
-ELEV2 = 741
+PILLARS2 = [130, 300]                          # box pillars
+ELEV2 = 180                                    # the elevator, before the pickle room
+RUBBLE2 = 398                                  # past Sanjeev's room the hall is rubble, wall to wall (Martin)
 PINCH = (826, 872)                             # the narrow neck
 HOLE = (66, 131, 66, 15)                       # the 2nd floor's hole: centre x, y, half width, half height
 HOLE_LIP = 143                                 # the near lip from this row down (dorm2_hole_front.png)
@@ -263,17 +264,14 @@ def lobby():
             if x % 12 == 0 or (y - FLOOR_Y) % 6 == 0:
                 col = (160, 158, 150)
             c.px(x, y, _shade(col, 0.92 + 0.1 * noise(x, y, 6)))
-    # the glass doors back out to the main office, the office black beyond them
-    gx0, gx1 = 136, 184
-    c.rect(gx0 - 3, DT - 6, gx1 + 3, FLOOR_Y, (150, 156, 160))
-    c.rect(gx0, DT - 3, gx1, FLOOR_Y, (16, 18, 22))
-    c.rect(159, DT - 3, 161, FLOOR_Y, (150, 156, 160))
-    for gx in (gx0 + 6, 166):                                    # glare streaks
-        c.line(gx, DT + 4, gx + 10, DT + 18, (70, 80, 88))
-    c.line(172, DT + 30, 178, DT + 24, (180, 196, 206))           # the crack from outside
-    c.line(172, DT + 30, 168, DT + 40, (180, 196, 206))
-    c.line(172, DT + 30, 180, DT + 36, (180, 196, 206))
-    c.rect(gx0 - 3, DT + 34, gx0 - 1, DT + 40, (24, 24, 26))      # card reader on the inside too
+    # the way back out to the main office: a wood door at the right end, cut off by the edge of the screen
+    # (Martin, 2026-12-26; no glass doors), standing open, the office black beyond it
+    D0 = 300
+    c.rect(D0 - 3, DT - 4, W, FLOOR_Y, (122, 88, 54))              # frame
+    c.rect(D0 - 3, DT - 4, W, DT - 3, (150, 112, 72))
+    c.rect(D0, DT - 1, W, FLOOR_Y, (14, 14, 16))                   # the dark office
+    c.rect(D0, DT - 1, D0 + 4, FLOOR_Y, (150, 106, 64))            # the leaf, swung open against the jamb
+    c.rect(D0 + 4, DT - 1, D0 + 5, FLOOR_Y, (100, 70, 42))
     # a corkboard of dorm notices between the doors and the elevator (blank papers)
     c.rect(196, 44, 232, 70, (150, 110, 70))
     c.rect(197, 45, 231, 69, (176, 136, 92))
@@ -300,11 +298,11 @@ def lobby():
 
 # ------------------------------------------------------------------ the 2nd floor hall
 def hall2():
-    W = 960
+    W = 448
     c = Canvas(W, 2025)
     r = c.rnd
     light = np.full((H, W), 0.72, np.float32)
-    ceiling(c, light, vents=[90, 300, 520, 690, 900])
+    ceiling(c, light, vents=[90, 300])
     wall(c)
     carpet2(c)
     for cx in DOORS2:
@@ -327,33 +325,18 @@ def hall2():
     c.rect(270, 45, 292, 60, (220, 190, 50))
     for x in range(270, 292, 3):
         c.px(x, 60, (24, 22, 20))
-    c.rect(470, 30, 486, 64, (50, 80, 160))                      # a long banner, a pale shape on it
-    c.rect(474, 36, 482, 44, (220, 224, 230))
-    c.rect(470, 64, 473, 68, (50, 80, 160))
-    c.rect(483, 64, 486, 68, (50, 80, 160))
-    c.rect(540, 46, 552, 64, (40, 36, 44))                       # a dark poster
-    c.rect(542, 48, 550, 56, (150, 60, 60))
-    c.rect(100, FLOOR_Y - 4, W, FLOOR_Y - 2, BLUE_D)     # the blue baseboard
+    c.rect(322, 46, 334, 64, (40, 36, 44))                       # a dark poster
+    c.rect(324, 48, 332, 56, (150, 60, 60))
+    c.rect(100, FLOOR_Y - 4, RUBBLE2, FLOOR_Y - 2, BLUE_D)     # the blue baseboard
     for y in range(CEIL + 10, FLOOR_Y - 10, 3):                   # the pillar by the cave-in, its casing split
         c.px(PILLARS2[0] + 8 + (y % 5) - 2, y, (16, 20, 34))
     fire_alarm(c, PILLARS2[1] + 6, 40)
-    fire_alarm(c, PILLARS2[3] + 6, 40)
     elevator(c, ELEV2, pried=True)
-    # the neck: the walls step in to one square wide, seen as two thick returns and a dark gap
-    a, b = PINCH
-    c.rect(a, CEIL + 2, b, FLOOR_Y, WHITE_D)
-    c.rect(a, CEIL + 2, a + 3, FLOOR_Y, (236, 234, 228))
-    c.rect(a + 8, DT - 6, b - 8, FLOOR_Y, (34, 32, 32))           # the opening through
-    c.rect(a + 8, DT - 6, b - 8, DT - 4, BLUE)
-    exit_sign(c, a + 16, CEIL + 8)
-    c.rect(a, FLOOR_Y - 4, b, FLOOR_Y, (70, 58, 52))
-    # the last stretch: a fire extinguisher cabinet, then the right-hand cave-in
-    c.rect(884, 62, 896, 86, (200, 60, 54))
-    c.rect(885, 63, 895, 85, (150, 160, 170))
-    c.rect(888, 68, 892, 82, (190, 40, 40))
-    hole_up(c, 914, 960)
-    th.heap(c, 900, 975, FLOOR_Y - 40, H, 40, ["wall", "tile", "concrete", "carpet", "pillar"])
-    th.dust(c, 900, FLOOR_Y + 16, 40, 12)
+    # past Sanjeev's room the hall is rubble, floor to ceiling (Martin): the ceiling broken open above it
+    hole_up(c, RUBBLE2 + 6, W)
+    c.rect(RUBBLE2, CEIL + 2, W, FLOOR_Y, (34, 32, 32))
+    th.heap(c, RUBBLE2 - 14, W + 30, CEIL - 2, FLOOR_Y + 14, 60, ["wall", "wall", "tile", "concrete", "carpet", "pillar", "wood"])
+    th.dust(c, RUBBLE2 - 20, FLOOR_Y + 16, 50, 14)
     # the cave-in on the left: the floor gone, the heap from the ground floor coming up through it,
     # the ceiling broken above it too
     hole_up(c, 4, 96)
@@ -398,11 +381,9 @@ def hall2():
         x = int(hx + ha * np.sin(t_))
         y = int(hy - hb * np.cos(t_) * r.choice([1, -1]))
         c.line(x, y, x + r.randint(-4, 4), y + r.randint(-3, 3), (104, 84, 76))
-    c.rect(560, 126, 578, 130, (196, 160, 110))                   # a pizza box
-    c.rect(560, 126, 578, 127, (220, 190, 140))
-    c.rect(612, 120, 620, 132, (236, 232, 222))                   # a box by the wall, like in the photo
-    c.rect(621, 122, 626, 132, (80, 170, 60))
-    debris(c, 0, W, 260)
+    c.rect(318, 126, 336, 130, (196, 160, 110))                   # a pizza box
+    c.rect(318, 126, 336, 127, (220, 190, 140))
+    debris(c, 0, W, 120)
     yy, xx = np.mgrid[0:H, 0:W]
     light *= np.clip(0.9 + 0.1 * np.cos(xx / 140.0), 0, 1.2)
     light[:, :6] *= 0.85

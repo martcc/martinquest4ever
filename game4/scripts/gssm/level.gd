@@ -308,6 +308,8 @@ func _enter_area(id: String, x: float) -> void:
 		player.min_x = float(area["walk_min"])
 		for f in followers:
 			f.min_x = player.min_x
+	if area.has("walk_max"):   # the floor stops short of the right edge (the 2nd floor's rubble wall)
+		player.max_x = float(area["walk_max"])
 	_apply_block()
 	# (inside a small room's bounds too: an edge door's x is out in the black bar)
 	player.position = Vector2(clampf(x, player.min_x + 10.0, minf(width - 60.0, _room_right() - 50.0)), GROUND_Y)
