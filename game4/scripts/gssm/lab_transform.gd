@@ -5,6 +5,7 @@ extends Node2D
 ## the middle onto a lit shaft, steam venting; then the walls flip over panel by panel, from the middle
 ## out, into the lab (bg_lab3.png, tools/build_lab3.py), the deck plates close over the shaft, and the
 ## power comes up. Sounds: tools/sfx_recorded/build_lab_sfx.py.
+## Katherine's audio (assets/audio/lab_alarm_katherine.ogg) loops with the klaxon as the alarm.
 ## After play() the beacons and the klaxon keep going (the bots come in under them) until alarm_off().
 ## Sets lounge3/lab: the lab and its shutters are then decals of the lounge (gssm_level.json).
 
@@ -16,6 +17,9 @@ const BEACON := preload("res://assets/gssm/lab3/beacon.png")
 const PIT := preload("res://assets/gssm/lab3/pit.png")
 const S_BUTTON := preload("res://assets/sfx/lab_button.wav")
 const S_KLAXON := preload("res://assets/sfx/lab_klaxon.wav")
+## Katherine (Martin, 2026-12-26): the alarm's voice, looping over the klaxon until alarm_off().
+## Original: assets/audio/_source/katherine_original.mp3
+const S_KATHERINE := preload("res://assets/audio/lab_alarm_katherine.ogg")
 const S_SLAM := preload("res://assets/sfx/lab_slam.wav")
 const S_SHUTTER := preload("res://assets/sfx/lab_shutter.wav")
 const S_GRIND := preload("res://assets/sfx/lab_grind.wav")
@@ -38,6 +42,7 @@ var focus: Node2D
 var _wash: ColorRect
 var _dim: CanvasModulate
 var _klaxon: AudioStreamPlayer
+var _katherine: AudioStreamPlayer
 var _beacons: Array = []
 var _cones: Array = []
 var _t := 0.0
@@ -143,10 +148,16 @@ func play() -> void:
 	# 2. the klaxon, the red wash pulsing with it
 	_klaxon = AudioStreamPlayer.new()
 	_klaxon.stream = S_KLAXON
-	_klaxon.volume_db = -9.0
+	_klaxon.volume_db = -14.0    # under Katherine
 	add_child(_klaxon)
 	_klaxon.finished.connect(_klaxon.play)
 	_klaxon.play()
+	_katherine = AudioStreamPlayer.new()
+	_katherine.stream = S_KATHERINE
+	_katherine.volume_db = -6.0
+	add_child(_katherine)
+	_katherine.finished.connect(_katherine.play)
+	_katherine.play()
 	var pulse := _wash.create_tween().set_loops()
 	pulse.tween_property(_wash, "color:a", 0.30, 0.3).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(_wash, "color:a", 0.06, 0.3).set_trans(Tween.TRANS_SINE)
@@ -216,7 +227,8 @@ func play() -> void:
 	var calm := _wash.create_tween().set_loops()
 	calm.tween_property(_wash, "color:a", 0.16, 0.45).set_trans(Tween.TRANS_SINE)
 	calm.tween_property(_wash, "color:a", 0.02, 0.45).set_trans(Tween.TRANS_SINE)
-	_klaxon.volume_db = -15.0
+	_klaxon.volume_db = -19.0
+	_katherine.volume_db = -11.0
 
 
 ## The alarm stops (the fight's starting): the klaxon fades, the beacons go back up, the red goes.
@@ -226,6 +238,11 @@ func alarm_off() -> void:
 		var f := create_tween()
 		f.tween_property(_klaxon, "volume_db", -60.0, 0.6)
 		f.tween_callback(_klaxon.stop)
+	if _katherine != null:
+		_katherine.finished.disconnect(_katherine.play)
+		var fk := create_tween()
+		fk.tween_property(_katherine, "volume_db", -60.0, 0.6)
+		fk.tween_callback(_katherine.stop)
 	if _wash != null:
 		var w := _wash.create_tween()
 		w.tween_property(_wash, "color:a", 0.0, 0.6)
