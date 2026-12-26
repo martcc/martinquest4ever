@@ -13,7 +13,7 @@ Decayed like the rest of the school. No people, no text anywhere.
 
 Draws, 150 px tall, shown 4x (level x = bg x * 4):
   assets/gssm/bg_boys_lobby.png   320 x 150   rubble 52, elevator 262, office door 300 (cut off)
-  assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, elevator 180, pickle room 236, white bedroom 372, rubble wall 398
+  assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, rubble wall 398
   assets/gssm/bg_pickle_room.png  256 x 150   door 42
   assets/gssm/bg_white_room.png   256 x 150   door 42 (+ white_room_ladder.png at bg x 230)
   assets/gssm/bg_dorm3_hall.png  1340 x 150   doors DOORS3, elevator 904, necks 960-1070, red stretch room 1280
@@ -49,7 +49,6 @@ DW, DT = 30, 50               # door leaf width, door top
 GREEN_DOOR, WHITE_DOOR = 236, 372             # the two rooms' doors (both drawn on the back wall)
 DOORS2 = []                                    # no other doors on floor 2 (Martin: just Dera's and Sanjeev's)
 PILLARS2 = [130, 300]                          # box pillars
-ELEV2 = 180                                    # the elevator, before the pickle room
 RUBBLE2 = 398                                  # past Sanjeev's room the hall is rubble, wall to wall (Martin)
 PINCH = (826, 872)                             # the narrow neck
 HOLE = (66, 131, 66, 15)                       # the 2nd floor's hole: centre x, y, half width, half height
@@ -307,9 +306,8 @@ def hall2():
     carpet2(c)
     for cx in DOORS2:
         door(c, cx)
-    # the pickle room: its door hanging open, the dark green inside, a jar smashed on the threshold
-    door(c, GREEN_DOOR, "open")
-    c.rect(GREEN_DOOR - 6, DT + 4, GREEN_DOOR + DW // 2, FLOOR_Y - 1, (26, 40, 30))
+    # Dera's room: a shut door like Sanjeev's (Martin), a jar smashed on the threshold, pickles spilled out under it
+    door(c, GREEN_DOOR)
     for _ in range(10):
         x, y = r.randint(GREEN_DOOR - 20, GREEN_DOOR + 24), r.randint(FLOOR_Y + 2, FLOOR_Y + 14)
         c.rect(x, y, x + 3, y + 1, (100, 120, 40))                  # pickles spilled out
@@ -331,7 +329,6 @@ def hall2():
     for y in range(CEIL + 10, FLOOR_Y - 10, 3):                   # the pillar by the cave-in, its casing split
         c.px(PILLARS2[0] + 8 + (y % 5) - 2, y, (16, 20, 34))
     fire_alarm(c, PILLARS2[1] + 6, 40)
-    elevator(c, ELEV2, pried=True)
     # past Sanjeev's room the hall is rubble, floor to ceiling (Martin): the ceiling broken open above it
     hole_up(c, RUBBLE2 + 6, W)
     c.rect(RUBBLE2, CEIL + 2, W, FLOOR_Y, (34, 32, 32))
