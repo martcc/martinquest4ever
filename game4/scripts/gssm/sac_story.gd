@@ -184,8 +184,67 @@ const LINES := {
 		["player", "[PLACEHOLDER: accessing Ben and Sanjeev's AI system; it wakes up and attacks]"],
 	],
 	# Dera, Joseph's pissed-off roommate, in the flooded pickle room
-	"dera_fight": [
-		["player", "[PLACEHOLDER: Dera, Joseph's pissed-off roommate, standing in the pickle juice; he attacks]"],
+	# Dera's room, the first time in (Martin's lines; _pickle_enter does the walking).
+	"pickle_sink": [
+		["sanjeev", "What is this stuff?"],
+		["ben", "It’s sticky and green, and it’s flooding the entire floor…"],
+	],
+	"pickle_pickles": [
+		["sanjeev", "Wait, I think these are…"],
+		["sanjeev", "Pickles?"],
+	],
+	"pickle_leave": [
+		["joseph", "Wait."],
+		["joseph", "Wait wait wait wait wait."],
+		["joseph", "…"],
+		["joseph", "WE NEED TO LEAVE. NOW!"],
+		["ben", "What? Why?"],
+		["ben", "Joseph, are you alright?"],
+		["joseph", "LISTEN TO ME."],
+		["joseph", "WE ARE NOT SAFE HERE. WE NEED TO GO!"],
+		["ben", "Alright, alright. Jeez."],
+	],
+	"pickle_dera": [
+		["dera", "Hello, Joseph."],
+		["joseph", "God damn it…"],
+		["joseph", "HEY DERA!"],
+		["joseph", "MAN, YOU LOOK GOOD! WHAT’S NEW WITH YOU?"],
+		["sanjeev", "Who is that?"],
+		["ben", "That’s Dera, Joseph’s roommate."],
+		["dera", "The pickles."],
+		["joseph", "Pickles? What pickles?"],
+		["joseph", "OH YOU MEAN THESE PICKLES!"],
+		["joseph", "Yeah, I was going to clean these up."],
+		["dera", "…"],
+		["joseph", "I was gonna get around to it eventually…"],
+		["dera", "And my shoes?"],
+		["joseph", "God damn it…"],
+		["joseph", "OH YOUR SHOES?"],
+		["joseph", "What about them, did you get new ones or something?"],
+		["dera", "There’s cum all over them."],
+		["joseph", "…"],
+		["joseph", "Oh, that’s. Weird…"],
+		["dera", "I know it was you, Joseph."],
+		["joseph", "What? Pffft no…"],
+		["joseph", "That was-"],
+		["joseph", "That was probably somebody else…"],
+		["dera", "Joseph."],
+		["joseph", "…"],
+	],
+	# Joseph steps up to Dera for this part (the others stay behind him).
+	"pickle_rant": [
+		["joseph", "FINE. IT WAS ME. OK?"],
+		["joseph", "I WAS SMOKING A BLUNT. AND I GOT A LIL HORNY. AND I GOT A LITTLE CUM ON YOUR SHOES."],
+		["joseph", "OK?"],
+		["joseph", "NAIL ME TO A CROSS, WHY DON’T YOU."],
+		["joseph", "YOU’RE NOT PERFECT EITHER, DERA!"],
+		["joseph", "YOU REMEMBER WHEN YOU COCK BLOCKED ME WITH ISABEL DURING INTERVIZ?"],
+		["dera", "…"],
+		["joseph", "SO, FUCK YOU TOO MAN!"],
+		["joseph", "SO WHAT I GOT A LITTLE CUM ON YOUR SHOES?"],
+		["joseph", "SO WHAT I SPILLED PICKLES ALL OVER THE FLOOR?"],
+		["joseph", "GO FUCK YOURSELF!"],
+		["joseph", "GUYS, LET’S KICK HIS ASS!"],
 	],
 	"ai_ladder_again": [
 		["player", "[PLACEHOLDER: the AI system again, the ladder already down]"],
@@ -460,8 +519,9 @@ func run(scene: String, thing: Dictionary) -> void:
 					await level.start_battle_spec({"id": "ai_beaten", "battle": "ai_computer"})
 				if RPG.has_flag("white_room/ai_beaten"):
 					await _ai_ladder_down()
+		"pickle_enter":
+			await _pickle_enter()
 		"dera_fight":
-			await level.say_lines(LINES["dera_fight"])
 			await level.start_battle_spec({"id": "dera_beaten", "battle": "pickle_room"})
 		"floor2_enter":
 			await level.say_lines(LINES["floor2_enter"])
@@ -1695,6 +1755,68 @@ func _ai_ladder_down() -> void:
 		await p.finished
 		p.queue_free()
 	level._build_marks()
+
+
+## Dera's room, the first time in (Martin, 2026-12-25): they wade up to the sink and wonder what the
+## green stuff is, walk on to the far end (the door all but off screen) and Sanjeev works out it's
+## pickles; "!" over Joseph, he wants out NOW. They turn back and Dera is standing in front of the
+## door, arms crossed (idle until his crossed-arms art exists). Joseph steps up to him for the rant,
+## Ben and Sanjeev behind him; it lingers, they back away from Joseph, and the fight starts.
+const PICKLE_SINK_X := 360.0
+const PICKLE_FAR_X := 1060.0
+const PICKLE_STOP_X := 480.0     # walking back: where the leader stops on seeing Dera
+const PICKLE_RANT_X := 370.0     # Joseph, stepped up in front of Dera (who stands at 200)
+
+
+func _pickle_enter() -> void:
+	await get_tree().create_timer(0.3).timeout
+	await _walk_to(level.player, PICKLE_SINK_X)
+	await get_tree().create_timer(0.7).timeout   # the others catch up
+	await level.say_lines(LINES["pickle_sink"])
+	await _walk_to(level.player, PICKLE_FAR_X)
+	await get_tree().create_timer(0.9).timeout
+	await level.say_lines(LINES["pickle_pickles"])
+	var jo := _member("joseph")
+	if jo != null:
+		await _pop(jo, "!", 300.0, CLOTH_TURN)
+	await level.say_lines(LINES["pickle_leave"])
+	# Dera is in front of the door now, out of sight; they head back and stop when they see him
+	RPG.set_flag("pickle_room/dera_here")
+	level.build_npcs()
+	await _walk_to(level.player, PICKLE_STOP_X)
+	await get_tree().create_timer(0.9).timeout
+	_hold(true)
+	for m in [level.player] + level.followers:
+		m.face(-1)
+	await get_tree().create_timer(1.0).timeout   # they see him: a beat
+	await level.say_lines(LINES["pickle_dera"])
+	# Joseph steps up, the other two stay behind him
+	if jo != null:
+		await _walk_to(jo, PICKLE_RANT_X)
+		jo.face(-1)
+	await level.say_lines(LINES["pickle_rant"])
+	await get_tree().create_timer(1.6).timeout   # it lingers
+	var backs: Array = []
+	for m in [level.player] + level.followers:
+		if m != jo:
+			backs.append(m)
+	for m in backs:
+		_back_away(m, 90.0)
+	await get_tree().create_timer(1.6).timeout
+	await level.start_battle_spec({"id": "dera_beaten", "battle": "pickle_room"})
+	_hold(false)   # only after the fight: let go before it and the other two walk back to the leader
+
+
+## Slow steps backwards to the right, still facing left (away from someone, not turning their back).
+func _back_away(m: PartyMember, dx: float) -> void:
+	m.face(-1)
+	m.sprite.speed_scale = 0.5
+	m.sprite.play(&"walk")
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_property(m, "position:x", m.position.x + dx, 1.3)
+	await tw.finished
+	m.sprite.speed_scale = 1.0
+	m.sprite.play(&"idle")
 
 
 ## The boys' dorm elevator once the 3rd floor is cleared (Martin): no dialogue, just a box with the

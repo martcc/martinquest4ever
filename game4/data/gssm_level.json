@@ -469,13 +469,13 @@
 			]
 		},
 		"pickle_room": {
-			"name": "DERA'S ROOM", "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25). Flooded shin deep in pickle juice: the front decal (the juice from the party's feet down) hides feet and shins.", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
+			"name": "DERA'S ROOM", "enter_scene": "pickle_enter", "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25). Flooded shin deep in pickle juice: the front decal (the juice from the party's feet down) hides feet and shins.", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
 			"wade": {"y": 124},
 			"decals": [{"tex": "res://assets/gssm/pickle_room_juice_front.png", "x": 0, "y": 124, "front": true}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:pickle_door"},
-				{"id": "dera_npc", "kind": "npc", "x": 860, "actor": "dera", "face": -1, "unless": "pickle_room/dera_beaten", "_note": "Dera standing in the juice, facing the door"},
-				{"id": "dera", "kind": "inspect", "x": 800, "verb": "TALK TO", "label": "DERA", "story": "dera_fight", "unless": "pickle_room/dera_beaten"}
+				{"id": "dera_npc", "kind": "npc", "x": 200, "actor": "dera", "face": 1, "if": "pickle_room/dera_here", "unless": "pickle_room/dera_beaten", "_note": "Dera blocking the way out, after he shows up in pickle_enter (sac_story.gd _pickle_enter)"},
+				{"id": "dera", "kind": "inspect", "x": 300, "verb": "FIGHT", "label": "DERA", "story": "dera_fight", "if": "pickle_room/dera_here", "unless": "pickle_room/dera_beaten", "_note": "only if the fight was lost or left: the scene starts it the first time"}
 			]
 		},
 		"white_room": {
