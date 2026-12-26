@@ -498,7 +498,7 @@
 			"_note": "Martin's room (Martin, 2026-12-25): the dorm room layout with a bunk bed, dressed from his photos (gaming PC, red chair, posters and drawings, the sombrero, sticky notes, grey rug).",
 			"decals": [{"tex": "res://assets/gssm/martin_wall.png", "x": 20, "y": 16, "scale": 2.0, "_note": "the wall over Martin's desk from his photos: his posters and drawings in pixel art and his McMaster's Pastors T-shirt over the computer (drawn at 2 world px per texture px so they read; tools/build_martin_wall.py)"}],
 			"things": [
-				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:martin_door"}
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:martin_door"}, {"id": "hole", "kind": "inspect", "x": 1040, "label": "GIANT HOLE", "lines": [["player", "Why is this giant hole here?"]]}
 			]
 		},
 		"dorm3_hall": {
