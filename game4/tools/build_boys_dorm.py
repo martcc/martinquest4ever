@@ -956,6 +956,81 @@ def white_room():
     d.save("white_room_ladder.png")
 
 
+def _chunks(c, pts, base, n, gap=(26, 24, 24), spread=(0.55, 1.0)):
+    """Fill pts with broken chunks (a Voronoi of n pieces): dark gaps between them, each chunk lit on its
+    upper-left face and shadowed on its lower-right, like rubble_window's slabs."""
+    r = c.rnd
+    xs = np.array([p[0] for p in pts]); ys = np.array([p[1] for p in pts])
+    cx = np.array([r.uniform(xs.min(), xs.max()) for _ in range(n)]); cy = np.array([r.uniform(ys.min(), ys.max()) for _ in range(n)])
+    tone = [r.uniform(*spread) for _ in range(n)]
+    d = (xs[:, None] - cx[None]) ** 2 * 1.6 + (ys[:, None] - cy[None]) ** 2
+    o = np.argsort(d, 1)
+    near, d1, d2 = o[:, 0], np.take_along_axis(d, o[:, :1], 1)[:, 0], np.take_along_axis(d, o[:, 1:2], 1)[:, 0]
+    base = np.array(base)
+    for i, (x, y) in enumerate(pts):
+        k = near[i]
+        if np.sqrt(d2[i]) - np.sqrt(d1[i]) < 1.1:
+            col = gap
+        else:
+            lit = 1.12 if (x - cx[k]) + (y - cy[k]) < -2 else (0.82 if (x - cx[k]) + (y - cy[k]) > 3 else 1.0)
+            col = tuple(int(v) for v in np.clip(base * tone[k] * lit * r.uniform(0.94, 1.06), 0, 255))
+        c.px(x, y, col)
+
+
+def collapsed_end_wall(c, light):
+    """Martin's room (Martin, 2026-12-26): the end wall, window and all, has fallen out. That's the rubble
+    piled against the caf's back doors and windows. A ragged hole open to the washed-out sky, the campus
+    far off, the heap of the wall far below; broken concrete and brick round its edge, rebar, plaster
+    dust down the corner, slabs of it on the floor. Wind (the area's ambience)."""
+    r = c.rnd
+    W = c.W
+    jag, v = [], 2
+    for y in range(H):                                             # the ragged edge, wandering
+        v = min(7, max(0, v + r.choice((-2, -1, 0, 0, 1, 2))))
+        jag.append(v)
+    horizon = CEIL + 2 + int((FLOOR_Y - CEIL - 2) * 0.66)
+    edge_pts, rubble_pts = [], []
+    for x in range(EW, W):
+        s = (x - EW) / (W - EW)
+        top, bot = CEIL + 2 - (CEIL + 2) * s * 0.9, FLOOR_Y + (H - FLOOR_Y) * s * 0.9
+        for y in range(max(0, int(top) - 2), int(bot) - 1):
+            hx = EW + 6 + jag[y]
+            if x < hx - 6:
+                continue
+            if x < hx:
+                edge_pts.append((x, y))                            # broken concrete round the hole
+            elif y < horizon:
+                k = (y - top) / max(1, horizon - top)
+                c.px(x, y, (206 + int(30 * k), 212 + int(26 * k), 214 + int(16 * k)))   # sky, washed out
+            else:
+                rubble_pts.append((x, y))                          # the heap, far below
+    # the campus far off, pale in the haze, along the horizon
+    for bx, bw, bh in ((EW + 8, 5, 9), (EW + 14, 3, 14), (EW + 18, 5, 7)):
+        for x in range(bx, min(W, bx + bw)):
+            for y in range(horizon - bh, horizon):
+                if x >= EW + 6 + jag[y]:
+                    c.px(x, y, (178, 184, 188) if (x + y) % 5 else (196, 200, 202))
+    _chunks(c, rubble_pts, (104, 98, 92), 26, gap=(40, 36, 34), spread=(0.5, 0.95))
+    _chunks(c, edge_pts, (196, 188, 172), 34, gap=(96, 90, 84), spread=(0.78, 1.05))
+    for _ in range(18):                                            # brick showing through the broken edge
+        x, y = r.choice(edge_pts)
+        c.rect(x, y, x + 1, y, (150, 84, 62) if r.random() < 0.6 else (118, 64, 48))
+    for _ in range(4):                                             # rebar sticking out over the drop
+        x, y = r.choice(edge_pts)
+        for j in range(r.randint(3, 6)):
+            c.px(min(W - 1, x + j), y - (j // 2) * (1 if r.random() < 0.5 else -1), (120, 70, 44))
+    for y in range(CEIL + 2, FLOOR_Y):                             # plaster dust down the corner
+        if r.random() < 0.5:
+            c.px(EW - 1 + r.randint(-1, 1), y, (196, 190, 176))
+    for _ in range(150):                                           # the wall's grit and slabs fallen in on the floor
+        x, y = r.randrange(EW - 46, W), r.randrange(FLOOR_Y + 2, H)
+        if r.random() < 1.0 - (W - x) / 70.0:
+            c.px(x, y, r.choice([(200, 198, 190), (170, 164, 152), (150, 150, 146), (140, 80, 60)]))
+    for _ in range(5):
+        x, y = r.randrange(EW - 26, W - 2), r.randrange(FLOOR_Y + 6, H - 4)
+        th.slab(c, x, y, r.randint(4, 8), r.randint(2, 4), r.uniform(-0.5, 0.5), "concrete", 0.95)
+
+
 def martin_room():
     """Martin's room (Martin, 2026-12-25: same layout, bunk beds), dressed from his photos of it: the gaming
     PC on the desk with a red desk chair, posters and drawings taped up over it, the striped sombrero
@@ -1017,6 +1092,7 @@ def martin_room():
     for _ in range(6):
         x, y = r.randint(60, 270), r.randint(FLOOR_Y + 4, H - 6)
         c.rect(x, y, x + 6, y + 4, (240, 238, 226))
+    collapsed_end_wall(c, light)
     finish(c, light, "bg_martin_room.png")
 
 
