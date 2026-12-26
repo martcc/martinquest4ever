@@ -501,7 +501,7 @@
 			]
 		},
 		"dorm3_hall": {
-			"name": "3RD FLOOR", "width": 5152, "walk_min": 300, "pitch_black": true, "map": [0.3, 0.14],
+			"name": "3RD FLOOR", "width": 5152, "walk_min": 300, "pitch_black": true, "enter_scene": "floor3_enter", "map": [0.3, 0.14],
 			"decals": [{"tex": "res://assets/gssm/dorm3_hatch_front.png", "x": 1114, "y": 136, "front": true, "_note": "the hatch's near lip: hides the party's legs in the hole (tools/build_boys_dorm.py hall3)"}],
 			"_about": "The boys' dorm, 3rd floor, as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the hall floor. All the way left, past a rubble cave-in, one door: Martin's room (an easter egg). Between it and the lounge's double doors, twelve dorm doors caved in with rubble, the run of four three times over (no way in). Then the hatch, then the elevator on the right, the same as the ground floor's. x = bg * 4 (tools/build_boys_dorm.py hall3).",
 			"things": [

@@ -426,6 +426,17 @@ const LINES := {
 		["sanjeev", "Well we need to find something to get in there."],
 	],
 	"boys_window_again": [["player", "No one has a keycard. We need to find something that will get us in."]],
+	# The first time up on the 3rd floor, out of the hole from Sanjeev's room (Martin's lines; dorm3_hall's
+	# enter_scene, plays once after the climb), then free roam.
+	"floor3_enter": [
+		["ben", "I think that’s the lounge, right there."],
+		["sanjeev", "Let’s just grab the paper and leave."],
+		["joseph", "I sure hope we don’t get into a fight."],
+		["joseph", "Because I’m weak as shit."],
+		["joseph", "And didn’t get an upgrade."],
+		["joseph", "Like Sanjeev."],
+		["sanjeev", "Don’t be a bitch Joseph."],
+	],
 	# The first time up on the boys' dorm 2nd floor (Martin's lines; the area's enter_scene, plays once).
 	"floor2_enter": [
 		["ben", "This is it…"],
@@ -699,6 +710,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _dera_ko(_member("joseph"))
 		"floor2_enter":
 			await level.say_lines(LINES["floor2_enter"])
+		"floor3_enter":
+			await level.say_lines(LINES["floor3_enter"])
 		"elevator_ride":
 			await _elevator_ride(int(thing.get("floor", 1)))
 		"lobby_elevator":
