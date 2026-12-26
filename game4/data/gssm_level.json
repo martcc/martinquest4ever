@@ -496,10 +496,9 @@
 		"martin_room": {
 			"name": "MARTIN'S ROOM", "width": 1216, "pitch_black": true, "map": [0.33, 0.44],
 			"_note": "Martin's room (Martin, 2026-12-25): the dorm room layout with a bunk bed, dressed from his photos (gaming PC, red chair, posters and drawings, the sombrero, sticky notes, grey rug).",
-			"decals": [{"tex": "res://assets/gssm/martin_tshirt.png", "x": 54, "y": 11, "scale": 1.0, "_note": "Martin's McMaster's Pastors T-shirt pinned on the wall, 1 texture px per world px so the print reads (tools/build_tshirt.py)"}],
+			"decals": [{"tex": "res://assets/gssm/martin_tshirt.png", "x": 96, "y": 24, "_note": "Martin's McMaster's Pastors T-shirt, pixel art pinned between the posters; redraws that strip of the wall with the left poster moved over (tools/build_tshirt.py)"}],
 			"things": [
-				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:martin_door"},
-				{"id": "tshirt", "kind": "inspect", "x": 294, "label": "T-SHIRT", "story": "tshirt"}
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:martin_door"}
 			]
 		},
 		"dorm3_hall": {

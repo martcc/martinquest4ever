@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev only: Martin's room with his T-shirt on the wall, then the close-up when you look at it.
+## Dev only: Martin's room with his T-shirt pinned between the posters.
 ##   godot --path game4 -s res://scripts/dev/tshirt_shot.gd -- --shots=DIR
 var out := "/tmp"
 var lvl: Node
@@ -30,17 +30,4 @@ func _go() -> void:
 	lvl._enter_area("martin_room", 300.0)
 	await create_timer(1.5).timeout
 	await _snap("room")
-	var t: Dictionary = {}
-	for x in lvl.area["things"]:
-		if x["id"] == "tshirt":
-			t = x
-	lvl._use(t)
-	await create_timer(1.0).timeout
-	await _snap("closeup")
-	var e := InputEventAction.new()
-	e.action = &"interact"
-	e.pressed = true
-	Input.parse_input_event(e)
-	await create_timer(0.6).timeout
-	await _snap("closed")
 	quit()

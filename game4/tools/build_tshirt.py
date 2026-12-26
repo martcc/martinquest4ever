@@ -1,46 +1,44 @@
-"""Martin's "McMaster's Pastors" T-shirt, hung on the wall of his room (martin_room).
-Source: assets/gssm/source/tshirt/mcmasters_pastors_tshirt_photo.png (his photo) and the shirt mask cut
-from it (GrabCut, ..._mask.png, kept with the original for the final polish pass).
-Makes martin_tshirt.png (the wall decal, drawn 1 texture px per world px so the print stays
-readable, with two pins at the shoulders) and martin_tshirt_big.png (the close-up when you look at it)."""
+"""Martin's "McMaster's Pastors" T-shirt, pinned between the two posters in his room (martin_room).
+Pixel art at the room's own resolution (Martin: not photo-real, seamless with the room). The decal
+redraws a strip of bg_martin_room: the left poster moves 20 px left and the shirt hangs in the gap
+it leaves, next to the starry poster. His photo of the shirt: assets/gssm/source/tshirt/."""
 from PIL import Image, ImageDraw
-src = Image.open("assets/gssm/source/tshirt/mcmasters_pastors_tshirt_photo.png").convert("RGB")
-mask = Image.open("assets/gssm/source/tshirt/mcmasters_pastors_tshirt_mask.png").convert("L")
-mask = mask.point(lambda v: 255 if v >= 128 else 0)
-box = mask.getbbox()
-rgb, m = src.crop(box), mask.crop(box)
-# lift the shirt to a clean white and the print to a crisp ink, so it reads in the game
-PRINT = (520, 555, 895, 950)   # the print on the photo; outside it everything is fabric (no hem shadows)
-def clean(im):
-    px = im.load()
-    sx, sy = rgb.width / im.width, rgb.height / im.height
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b = px[x, y]
-            v = (r + g + b) / 3
-            ox, oy = box[0] + x * sx, box[1] + y * sy
-            inside = PRINT[0] <= ox <= PRINT[2] and PRINT[1] <= oy <= PRINT[3]
-            if not inside:
-                v = max(v, 190)
-            if v > 150:           # fabric: white with a faint shade from its folds
-                k = min(1.0, (v - 150) / 60)
-                c = int(196 + 36 * k)   # off-white, to sit with the room's light
-                px[x, y] = (c, c, min(255, c + 2))
-            else:                 # print: navy ink
-                k = max(0.0, v / 150)
-                px[x, y] = (int(26 + 30 * k), int(28 + 30 * k), int(48 + 40 * k))
-    return im
-def out(w, path, pins):
-    h = round(rgb.height * w / rgb.width)
-    im = clean(rgb.resize((w, h), Image.LANCZOS)).convert("RGBA")
-    a = m.resize((w, h), Image.LANCZOS).point(lambda v: 255 if v >= 128 else 0)
-    im.putalpha(a)
-    if pins:
-        d = ImageDraw.Draw(im)
-        for fx in (0.34, 0.80):   # pinned at the shoulders
-            x, y = int(w * fx), int(h * 0.105)
-            d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=(190, 40, 40, 255), outline=(90, 15, 15, 255))
-    im.save(path)
-    print(path, im.size)
-out(156, "assets/gssm/martin_tshirt.png", True)
-out(470, "assets/gssm/martin_tshirt_big.png", False)
+bg = Image.open("assets/gssm/bg_martin_room.png").convert("RGBA")
+X0, Y0, X1, Y1 = 96, 24, 138, 56          # the strip of the room this decal replaces
+dec = bg.crop((X0, Y0, X1, Y1))
+dec.paste(bg.crop((118, Y0, 136, Y1)), (0, 0))       # the left poster, 22 px further left
+dec.paste(bg.crop((96, Y0, 116, Y1)), (18, 0))       # bare wall where it was
+def _body(inner):   # a body row: 10 px inside the outline
+    return "...o" + inner + "o..."
+SHIRT = [   # 18 x 18: o outline, w fabric, s fabric shade, n navy print, c collar
+    "....oooo..oooo....",
+    "..ooowwwccwwwooo..",
+    ".owwwwwwwwwwwwwwo.",
+    "owwwwwwwwwwwwwwwwo",
+    "o" + "www" + "nnwnnnnwnn" + "www" + "o",   # MCMASTER'S
+    "o" + "ssww" + "nnnnnnnn" + "wwss" + "o",   # PASTORS
+    ".ooo" + "swwwwwwwws" + "ooo.",
+    _body("nnnnnnnnnn"),                        # the box
+    _body("nwwwwwwwwn"),
+    _body("nwnwnnwnwn"),                        # the three little guys (the cat in the middle)
+    _body("nwnwnnwnwn"),
+    _body("nwwwwwwwwn"),
+    _body("nnnnnnnnnn"),
+    _body("wwnnnnnnww"),                        # CRYING IN A DRESS TOUR
+    _body("swwwwwwwws"),
+    _body("sswwwwwwss"),
+    _body("wwwwwwwwww"),
+    "...oooooooooooo...",
+]
+COL = {"o": (118, 114, 108, 255), "w": (214, 210, 202, 255), "s": (188, 184, 176, 255),
+       "n": (40, 44, 70, 255), "c": (170, 166, 158, 255)}
+sx, sy = 19, 3                               # inside the decal: the gap, level with the posters
+for y, row in enumerate(SHIRT):
+    for x, ch in enumerate(row):
+        if ch in COL:
+            dec.putpixel((sx + x, sy + y), COL[ch])
+for px in (sx + 5, sx + 12):                 # two pins
+    dec.putpixel((px, sy + 1), (178, 48, 44, 255))
+dec.save("assets/gssm/martin_tshirt.png")
+print("decal at bg", X0, Y0, dec.size)
+
