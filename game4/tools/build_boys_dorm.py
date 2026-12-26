@@ -1207,17 +1207,14 @@ def pit_room():
 
 def empty_room():
     """The room on the girls' side past the elevator (Martin, 2026-12-26): completely empty, unfurnished,
-    just the bathroom door and the giant end window, and at the far end one desk with a single sheet of
+    just bare walls and the giant end window, and at the far end one desk with a single sheet of
     paper on it (the close-up: tools/build_never_paper.py)."""
     trim(MAROON)
     c = Canvas(DRW, 1226)
     light = np.full((H, DRW), 0.72, np.float32)
     room_shell(c, CREAM, vinyl, light, hall_door=False)
     decay(c, light)
-    bx = 42 - DW // 2                                              # the bathroom door to the suite
-    c.rect(bx - 3, DT - 3, bx + DW + 3, FLOOR_Y, BLUE)
-    th.wood_leaf(c, bx, bx + DW, top=DT, bottom=FLOOR_Y, k=0.95)
-    c.rect(bx + DW - 6, DT + 32, bx + DW - 3, DT + 35, (190, 190, 186))
+    # no bathroom door: just bare wall (Martin); the way out is the cut-off left edge
     # bare walls: pale squares where posters were
     for (x0, y0, w, h) in ((120, 44, 16, 22), (150, 50, 12, 16), (196, 40, 22, 14)):
         c.rect(x0, y0, x0 + w, y0 + h, _shade(CREAM, 1.05))
