@@ -479,6 +479,7 @@ const LINES := {
 	],
 	# looking at him again afterwards
 	"vishnu_body": [["player", "You were a real fighter, Vishnu."]],
+	"never_paper": [["player", "..."]],   # the paper in the empty room on the 3rd floor (Martin: no lines yet)
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
 		["player", "There are loose pages all over from some sort of diary?"],
@@ -507,6 +508,7 @@ const PAGES_B := [
 ]
 
 const WHITEBOARD := preload("res://assets/gssm/closeup_whiteboard.png")
+const NEVER_PAPER := preload("res://assets/gssm/closeup_never_paper.png")   # tools/build_never_paper.py
 const VISHNU_CLOSEUP := preload("res://assets/gssm/closeup_vishnu.png")
 ## Where the leader stops, right in front of the main office's pile of bodies (west_hall, x 2512 + office x).
 const PILE_FRONT_X := 3380.0
@@ -601,6 +603,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["office_enter"])
 		"whiteboard":
 			await _closeup(WHITEBOARD, LINES["whiteboard"])
+		"never_paper":
+			await _closeup(NEVER_PAPER, LINES["never_paper"])
 		"nurse_enter":
 			await _nurse_enter()
 		"nurse_bed":

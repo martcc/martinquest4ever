@@ -486,7 +486,7 @@
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:white_door"},
 				{"id": "assistant", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "story": "scis", "_note": "the Sanjeev Central Intelligence System and its security questions (sac_story.gd _scis). The old fight and ladder (story ai_ladder) wait for the rest of Martin's script"},
-				{"id": "ladder", "kind": "door", "x": 1072, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_down", "to": "pit_room:ladder"},
+				{"id": "ladder", "kind": "door", "x": 1072, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_down", "to": "dorm3_hall:ladder"},
 				{"id": "spirit_imaan_npc", "kind": "npc", "actor": "spirit_imaan", "x": 460, "y": 416, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
 				{"id": "spirit_magna_carta_npc", "kind": "npc", "actor": "spirit_magna_carta", "x": 610, "y": 306, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
 				{"id": "spirit_katherine_npc", "kind": "npc", "actor": "spirit_katherine", "x": 760, "y": 416, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
@@ -501,28 +501,27 @@
 			]
 		},
 		"dorm3_hall": {
-			"name": "3RD FLOOR", "width": 5360, "pitch_black": true, "map": [0.3, 0.14],
-			"_about": "The boys' dorm, 3rd floor: Martin's photo (maroon pillars and frames), laid out after refs/session2/floor 3/floor 3 final lab, no turrets. Rooms above and below on the map all open off the back wall. Past the elevator: a neck, a little square room, another neck and the red stretch. x = bg * 4 (tools/build_boys_dorm.py DOORS3).",
+			"name": "3RD FLOOR", "width": 3520, "walk_max": 3190, "pitch_black": true, "map": [0.3, 0.14],
+			"decals": [{"tex": "res://assets/gssm/dorm3_hatch_front.png", "x": 506, "y": 136, "front": true, "_note": "the hatch's near lip: hides the party's legs in the hole (tools/build_boys_dorm.py hall3)"}],
+			"_about": "The boys' dorm, 3rd floor, as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the hall floor. All the way left, one door: Martin's room (an easter egg). Between it and the lounge's double doors, dorm doors caved in with rubble (no way in). Then the hatch, then the elevator on the right, the same as the ground floor's. x = bg * 4 (tools/build_boys_dorm.py hall3).",
 			"things": [
-				{"id": "kitchen", "kind": "blocked", "x": 176, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the kitchen]"]]},
-				{"id": "lab", "kind": "blocked", "x": 512, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: Benjamin's lab (expands and opens up, then the mecha people attack)]"]]},
-				{"id": "lockers", "kind": "blocked", "x": 936, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the locker room]"]]},
-				{"id": "desk_room", "kind": "blocked", "x": 1584, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the desk room]"]]},
-				{"id": "workshop", "kind": "blocked", "x": 2652, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the workshop]"]]},
-				{"id": "weapons", "kind": "blocked", "x": 2928, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the weapons room]"]]},
-				{"id": "elevator", "kind": "blocked", "x": 3616, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
-				{"id": "elevator_ride", "kind": "inspect", "x": 3616, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
-				{"id": "end_room", "kind": "blocked", "x": 5120, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the room at the end of the red hall]"]]},
-				{"id": "pit_door", "kind": "door", "x": 1824, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "pit_room:door"},
-				{"id": "martin_door", "kind": "door", "x": 2448, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"}
+				{"id": "martin_door", "kind": "door", "x": 200, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"},
+				{"id": "lounge", "kind": "blocked", "x": 1720, "verb": "OPEN THE", "label": "DOORS", "lines": [["player", "[PLACEHOLDER: the 3rd floor lounge, with the printer]"]]},
+				{"id": "ladder", "kind": "door", "x": 2136, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder",
+					"climb": {"path": [[534, 136], [534, 146], [534, 162], [534, 180]], "fade_at": 0.6},
+					"climb_in": [[534, 180], [534, 162], [534, 146], [536, 136], [548, 134], [562, 134]],
+					"_note": "the ladder up from Sanjeev's room comes out of a hole in the hall floor (Martin): the party climbs up out of it, and back down into it (level.gd climb_party)"},
+				{"id": "elevator", "kind": "blocked", "x": 2416, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
+				{"id": "elevator_ride", "kind": "inspect", "x": 2416, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
+				{"id": "girls_door", "kind": "door", "x": 3040, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "empty_room:door", "_note": "past the elevator and the little passage, the girls' side: one door, then rubble (Martin)"}
 			]
 		},
-		"pit_room": {
-			"name": "THE PIT", "width": 1024, "pitch_black": true, "map": [0.3, 0.2],
-			"_note": "The hidden ladder from Ben & Sanjeev's room comes up through the pit here (refs/session2 floor 3: the room with the ladder).",
+		"empty_room": {
+			"name": "EMPTY ROOM", "width": 1216, "pitch_black": true, "map": [0.36, 0.12],
+			"_note": "The one room on the girls' side of the 3rd floor (Martin, 2026-12-26): completely empty, unfurnished, and at the end just a desk with a single sheet of paper (tools/build_boys_dorm.py empty_room, the close-up tools/build_never_paper.py).",
 			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "dorm3_hall:pit_door"},
-				{"id": "ladder", "kind": "door", "x": 688, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder"}
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:girls_door"},
+				{"id": "paper", "kind": "inspect", "x": 1000, "verb": "LOOK AT THE", "label": "PAPER", "story": "never_paper"}
 			]
 		}
 	}

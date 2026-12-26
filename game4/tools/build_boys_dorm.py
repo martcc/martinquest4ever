@@ -16,7 +16,7 @@ Draws, 150 px tall, shown 4x (level x = bg x * 4):
   assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, rubble wall 398
   assets/gssm/bg_pickle_room.png  256 x 150   door 42
   assets/gssm/bg_white_room.png   256 x 150   door 42 (+ white_room_ladder.png at bg x 230)
-  assets/gssm/bg_dorm3_hall.png  1340 x 150   doors DOORS3, elevator 904, necks 960-1070, red stretch room 1280
+  assets/gssm/bg_dorm3_hall.png   880 x 150   Martin 50, rubble doors, lounge 430, ladder hatch 534, elevator 604, girls' door 760, rubble 812
   assets/gssm/bg_pit_room.png     256 x 150   door 42, ladder 172
 Unscaled renders (before the palette cut) go to assets/gssm/source/<name>_src.png.
 Scale: the party stands ~52 px tall with their feet at y 134; the back wall meets the floor at y 112.
@@ -1030,66 +1030,127 @@ def trim(cols):
     BLUE, BLUE_L, BLUE_D = cols
 
 
-# After "floor 3 final lab" (Martin, 2026-12-25: no turrets; the bottom-left block is Benjamin's lab,
-# which expands and opens up when the mecha people attack). Map hall x 220-1335 (display px) -> bg 0-960,
-# then the neck, a small square room, and the red stretch out to bg 1340 with a room above its far end.
-# Every room door is on the back wall (side view); rooms below on the map sit next to the ones above.
-DOORS3 = {"kitchen": 44, "lockers": 234, "desk_room": 396, "pit": 456, "martin": 612, "workshop": 663,
-          "weapons": 732, "lab": 128}   # Martin's room is on the 3rd floor (Martin)
-ELEV3 = 904
-W3 = 1340
+# Floor 3 as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the
+# hall floor. All the way to the left, one door: Martin's room (an easter egg). Between it and the lounge's
+# double doors, a run of dorm doors caved in with rubble (no way in). Then the hatch, then the elevator on
+# the right, the same one as in the ground floor's elevator room. The hall ends in a wall at both ends.
+MARTIN3 = 50                                   # Martin's door, all the way to the left
+RUBBLE_DOORS3 = [124, 188, 252, 316]           # dorm doors buried in rubble
+LOUNGE3 = 430                                  # the lounge's double doors (the printer)
+PILLARS3 = [80, 344, 470]
+HATCH3 = (534, 136, 22, 7)                     # the ladder's hole in the floor: centre x, y, half w, half h
+HATCH_LIP = 136                                # the near lip from this row down (dorm3_hatch_front.png)
+ELEV3 = 604
+NECK3 = (656, 690)                             # past the elevator, a little passage through to the girls' side
+GIRLS_DOOR3 = 760                              # the one door on the girls' side: the empty room (Martin)
+RUBBLE3 = 812                                  # then rubble, wall to wall
+W3 = 880
+
+
+def rubble_door(c, cx, seed):
+    """A dorm door caved in: the frame still up, the leaf smashed in, rubble packed into the doorway to
+    the lintel and spilling out across the carpet."""
+    x0, x1 = cx - DW // 2, cx + DW // 2
+    c.rect(x0 - 3, DT - 3, x1 + 3, FLOOR_Y, BLUE)
+    c.rect(x0 - 3, DT - 3, x1 + 3, DT - 2, BLUE_L)
+    c.rect(x1 + 2, DT - 3, x1 + 3, FLOOR_Y, BLUE_D)
+    c.rect(x0, DT, x1, FLOOR_Y, (20, 18, 18))                     # the dark behind
+    th.wood_leaf(c, x0, x0 + 9, top=DT + 4, bottom=FLOOR_Y, k=0.7)  # what's left of the leaf, knocked in
+    for i in range(6):                                            # cracks in the wall over the frame
+        c.px(cx - 6 + i * 2, DT - 5 - (i % 3), (150, 148, 140))
+    r = c.rnd
+    lean = (-6, 5, -3, 7)[seed % 4]                                # each one slumped its own way
+    peak = DT + (8, 0, 14, 4)[seed % 4]
+    th.heap(c, x0 - 10 + lean, x1 + 12 + lean, peak, FLOOR_Y + 12, 54,
+            ["wall", "wall", "tile", "concrete", "pillar", "wood", "carpet"])
+    for _ in range(3):                                            # slabs and boards jammed across the frame
+        th.slab(c, cx + r.randint(-8, 8), r.randint(DT + 4, FLOOR_Y - 20), r.randint(10, 18), r.randint(2, 4),
+                r.uniform(-0.7, 0.7), r.choice(["wall", "wood", "tile"]), 0.9)
+    th.dust(c, cx + lean, FLOOR_Y + 12, 30, 9)
+    c.rect(x1 + 6, DT + 26, x1 + 10, DT + 34, (24, 24, 26))       # the card reader, dead
+    c.px(x1 + 8, DT + 27, (90, 30, 30))
+
+
+def hatch(c):
+    """The hole the ladder comes up through: carpet and slab torn open, black below, the ladder's top
+    sticking up out of it against the wall."""
+    hx, hy, ha, hb = HATCH3
+    for x in range(hx - ha - 2, hx + ha + 3):
+        for y in range(hy - hb - 2, hy + hb + 3):
+            d = ((x - hx) / ha) ** 2 + ((y - hy) / hb) ** 2 + 0.25 * (noise(x, y, 7) - 0.5)
+            if d < 1.0:
+                c.px(x, y, (10, 9, 9) if d < 0.78 else (70, 60, 56))
+            elif d < 1.25:
+                c.px(x, y, (150, 128, 114) if y > hy else (96, 84, 78))   # torn carpet, the slab's edge
+    for x in (hx - 8, hx + 7):                                     # the ladder's rails
+        c.rect(x, FLOOR_Y - 12, x + 2, hy + 2, (150, 154, 158))
+        c.rect(x, FLOOR_Y - 12, x + 1, hy + 2, (196, 200, 204))
+    for y in range(FLOOR_Y - 8, hy + 2, 7):
+        c.rect(hx - 8, y, hx + 9, y + 2, (140, 144, 148))
+    debris(c, hx - ha - 10, hx + ha + 10, 30)
+
+
+def end_wall(c, x0, x1):
+    """The hall stops in a plain wall (the edge of the screen): a shadowed strip."""
+    c.rect(x0, CEIL + 2, x1, FLOOR_Y, WHITE_D)
 
 
 def hall3():
     W = W3
     trim(MAROON)
     c = Canvas(W, 3033)
-    r = c.rnd
     light = np.full((H, W), 0.72, np.float32)
-    ceiling(c, light, vents=[90, 300, 520, 700, 1000, 1200])
+    ceiling(c, light, vents=[60, 220, 380, 520, 620])
     wall(c)
     carpet(c)
-    for name, cx in DOORS3.items():
-        if name == "lab":                                         # the lab: wide double doors, steel
-            c.rect(cx - 26, DT - 6, cx + 26, FLOOR_Y, (60, 62, 68))
-            c.rect(cx - 23, DT - 3, cx + 23, FLOOR_Y, (150, 154, 160))
-            c.rect(cx - 1, DT - 3, cx + 1, FLOOR_Y, (60, 62, 68))
-            for wx in (cx - 16, cx + 6):
-                c.rect(wx, DT + 8, wx + 10, DT + 20, (40, 60, 70))   # little wired windows
-                c.rect(wx, DT + 8, wx + 10, DT + 9, (120, 160, 170))
-            c.rect(cx + 28, DT + 20, cx + 34, DT + 32, (30, 30, 34))  # a keypad
-            c.px(cx + 31, DT + 22, (200, 60, 50))
-        else:
-            door(c, cx, "open" if name == "pit" else "shut")
-    for px in (88, 180, 300, 560, 790):
+    for px in PILLARS3:
         pillar(c, px)
+    door(c, MARTIN3, "shut")
     for (dx, dy, col) in ((-8, 70, (240, 220, 90)), (-3, 74, (120, 200, 230)), (2, 69, (240, 140, 170))):
-        c.rect(DOORS3["martin"] + dx, dy, DOORS3["martin"] + dx + 4, dy + 4, col)   # Martin's door: sticky notes
-    fire_alarm(c, 186, 40)
-    fire_alarm(c, 566, 40)
+        c.rect(MARTIN3 + dx, dy, MARTIN3 + dx + 4, dy + 4, col)  # Martin's door: sticky notes
+    for i, cx in enumerate(RUBBLE_DOORS3):
+        rubble_door(c, cx, i)
+    cx = LOUNGE3                                                  # the lounge: wide double doors, steel
+    c.rect(cx - 26, DT - 6, cx + 26, FLOOR_Y, (60, 62, 68))
+    c.rect(cx - 23, DT - 3, cx + 23, FLOOR_Y, (150, 154, 160))
+    c.rect(cx - 1, DT - 3, cx + 1, FLOOR_Y, (60, 62, 68))
+    for wx in (cx - 16, cx + 6):
+        c.rect(wx, DT + 8, wx + 10, DT + 20, (40, 60, 70))       # little wired windows
+        c.rect(wx, DT + 8, wx + 10, DT + 9, (120, 160, 170))
+    c.rect(cx - 22, DT + 32, cx - 19, DT + 42, (176, 178, 180))   # push bars
+    c.rect(cx + 19, DT + 32, cx + 22, DT + 42, (176, 178, 180))
+    fire_alarm(c, 160, 40)
+    fire_alarm(c, 500, 40)
+    exit_sign(c, 300, CEIL + 8)
     elevator(c, ELEV3)
-    c.rect(0, 0, 0, 0, WHITE)
-    # the neck, the little square room, the red stretch
-    for a, b in ((960, 990), (1040, 1070)):
-        c.rect(a, CEIL + 2, b, FLOOR_Y, WHITE_D)
-        c.rect(a + 7, DT - 6, b - 7, FLOOR_Y, (34, 32, 32))
-        c.rect(a + 7, DT - 6, b - 7, DT - 4, BLUE)
-        c.rect(a, FLOOR_Y - 4, b, FLOOR_Y, (70, 58, 52))
-    exit_sign(c, 968, CEIL + 8)
-    for x in range(1070, W):                                       # red carpet past the second neck
+    hatch(c)
+    # past the elevator: the little passage, then the girls' side, the same hall with a red carpet
+    for x in range(NECK3[1], W):
         for y in range(FLOOR_Y, H):
             c.px(x, y, _shade((130, 46, 50), 0.88 + 0.14 * noise(x, y, 9)))
-    door(c, 1280)                                                 # the room above the red stretch's far end
-    c.rect(1180, 50, 1200, 74, (236, 232, 222))                   # a blank notice
-    # the cave-in on the left, where the hall ends (no hole in the floor here: the ceiling and wall)
-    hole_up(c, 2, 60)
-    th.heap(c, -14, 70, FLOOR_Y - 34, H, 50, ["wall", "tile", "concrete", "carpet", "pillar"])
-    th.dust(c, 70, FLOOR_Y + 14, 40, 12)
-    debris(c, 0, W, 320)
+    a, b = NECK3
+    c.rect(a, CEIL + 2, b, FLOOR_Y, WHITE_D)
+    c.rect(a + 7, DT - 6, b - 7, FLOOR_Y, (34, 32, 32))
+    c.rect(a + 7, DT - 6, b - 7, DT - 4, BLUE)
+    c.rect(a, FLOOR_Y - 4, b, FLOOR_Y, (70, 58, 52))
+    exit_sign(c, a + 10, CEIL + 8)
+    pillar(c, 712)
+    door(c, GIRLS_DOOR3, "shut")
+    c.rect(784, 50, 800, 70, (236, 232, 222))                    # a blank notice
+    hole_up(c, RUBBLE3 + 6, W)
+    c.rect(RUBBLE3, CEIL + 2, W, FLOOR_Y, (34, 32, 32))
+    th.heap(c, RUBBLE3 - 14, W + 30, CEIL - 2, FLOOR_Y + 14, 60, ["wall", "wall", "tile", "concrete", "carpet", "pillar", "wood"])
+    th.dust(c, RUBBLE3 - 20, FLOOR_Y + 16, 50, 14)
+    debris(c, 0, W, 240)
+    end_wall(c, 0, 3)
     yy, xx = np.mgrid[0:H, 0:W]
     light *= np.clip(0.9 + 0.1 * np.cos(xx / 140.0), 0, 1.2)
-    light[:, :6] *= 0.85
+    light[:, :6] *= 0.8
+    light[:, -6:] *= 0.8
     finish(c, light, "bg_dorm3_hall.png")
+    bg = Image.open(OUT / "bg_dorm3_hall.png").convert("RGBA")
+    hx, hy, ha, hb = HATCH3
+    bg.crop((hx - ha - 6, HATCH_LIP, hx + ha + 6, H)).save(OUT / "dorm3_hatch_front.png")   # the near lip
     trim(BLUES)
 
 
@@ -1123,6 +1184,46 @@ def pit_room():
     trim(BLUES)
 
 
+def empty_room():
+    """The room on the girls' side past the elevator (Martin, 2026-12-26): completely empty, unfurnished,
+    just the bathroom door and the giant end window, and at the far end one desk with a single sheet of
+    paper on it (the close-up: tools/build_never_paper.py)."""
+    trim(MAROON)
+    c = Canvas(DRW, 1226)
+    light = np.full((H, DRW), 0.72, np.float32)
+    room_shell(c, CREAM, vinyl, light, hall_door=False)
+    decay(c, light)
+    bx = 42 - DW // 2                                              # the bathroom door to the suite
+    c.rect(bx - 3, DT - 3, bx + DW + 3, FLOOR_Y, BLUE)
+    th.wood_leaf(c, bx, bx + DW, top=DT, bottom=FLOOR_Y, k=0.95)
+    c.rect(bx + DW - 6, DT + 32, bx + DW - 3, DT + 35, (190, 190, 186))
+    # bare walls: pale squares where posters were
+    for (x0, y0, w, h) in ((120, 44, 16, 22), (150, 50, 12, 16), (196, 40, 22, 14)):
+        c.rect(x0, y0, x0 + w, y0 + h, _shade(CREAM, 1.05))
+        c.px(x0 + 1, y0 + 1, (150, 146, 140))                       # a tack hole
+        c.px(x0 + w - 2, y0 + 1, (150, 146, 140))
+    end_window(c, light)
+    desk(c, 236, 272)                                              # the one desk, by the window
+    finish(c, light, "bg_empty_room.png")
+    # the sheet of paper on the desk top, drawn over the finished picture so the sun doesn't wash it out
+    im = Image.open(OUT / "bg_empty_room.png").convert("RGB")
+    px = im.load()
+    def put(x0, y0, x1, y1, col):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[x, y] = col
+    put(241, 82, 258, 82, (96, 88, 80))                          # its far edge
+    put(241, 83, 258, 84, (255, 255, 255))                       # the sheet, lying on the desk top
+    put(257, 81, 259, 81, (255, 255, 255))                       # its corner curling up
+    put(260, 81, 260, 82, (96, 88, 80))
+    put(240, 83, 240, 84, (96, 88, 80))
+    for x in range(243, 256, 2):                                 # the writing, from here just scratches
+        px[x, 83] = (30, 30, 40)
+    put(241, 85, 258, 85, (110, 86, 54))                         # its shadow on the desk's edge
+    im.save(OUT / "bg_empty_room.png")
+    trim(BLUES)
+
+
 if __name__ == "__main__":
     lobby()
     hall2()
@@ -1131,3 +1232,4 @@ if __name__ == "__main__":
     martin_room()
     hall3()
     pit_room()
+    empty_room()
