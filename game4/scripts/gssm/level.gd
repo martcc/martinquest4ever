@@ -283,7 +283,7 @@ func _make_party(solo := "") -> void:
 
 
 ## Kirtinator's little car behind Joseph (after the lab: flag lounge3/kirti_ride). Made again with the party.
-func make_rc_car() -> void:
+func make_rc_car(at_x := NAN) -> void:
 	if rc_car != null and is_instance_valid(rc_car):
 		rc_car.queue_free()
 	rc_car = null
@@ -292,8 +292,11 @@ func make_rc_car() -> void:
 	rc_car = RC_CAR.new()
 	rc_car.setup(self)
 	_party.add_child(rc_car)
-	_party.move_child(rc_car, 0)   # behind the party
-	rc_car.call_deferred("snap")
+	rc_car.z_index = 1   # in front of the party, so he's never hidden behind someone's legs (Martin)
+	if is_nan(at_x):
+		rc_car.call_deferred("snap")
+	else:
+		rc_car.position.x = at_x   # where he transformed: he drives over to Joseph from there
 
 
 ## Builds the party again where the leader stands (after someone leaves it or comes back), facing
@@ -387,7 +390,7 @@ func _enter_area(id: String, x: float) -> void:
 		f.position.y = GROUND_Y
 		f.position.x = clampf(f.position.x, _room_left() + 60.0, _room_right() - 60.0)   # never in a small room's black bars
 	if rc_car != null and is_instance_valid(rc_car):
-		rc_car.position.y = GROUND_Y + 4.0
+		rc_car.position.y = GROUND_Y + RC_CAR.Y_OFF
 		rc_car.snap()
 	_camera.position = Vector2(player.position.x, 300.0)
 	_camera.reset_smoothing()

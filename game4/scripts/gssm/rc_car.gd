@@ -5,6 +5,8 @@ extends Node2D
 
 var level: Node
 var spr: AnimatedSprite2D
+## a little below the party's feet line, so he reads as in front of them (Martin)
+const Y_OFF := 16.0
 var gap := 70.0
 var speed := 300.0
 var _driving := false
@@ -16,7 +18,7 @@ func setup(lv: Node) -> void:
 	spr.position = Vector2.ZERO
 	add_child(spr)
 	spr.play(&"car")
-	position.y = lv.GROUND_Y + 4.0
+	position.y = lv.GROUND_Y + Y_OFF
 
 
 func _joseph() -> Node2D:

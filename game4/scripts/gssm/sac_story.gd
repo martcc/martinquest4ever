@@ -521,7 +521,7 @@ const LINES := {
 		["ben", "I don’t know."],
 		["ben", "But we have the key to figuring that out."],
 		["ben", "Once we use the Memory Unlock spell on Kevius and Mabel, we’ll have all the answer we need."],
-		["joseph", "I have Meca Kirti, so I’m happy."],
+		["joseph", "I have the Kirtinator, so I’m happy."],
 	],
 	# Ghost COC shows up (like after the mother goblin)
 	"kirtinator_ghost": [
@@ -4078,10 +4078,8 @@ func _lab_fix() -> void:
 	await level.say_lines(LINES["kirtinator_ride"])
 	var at: Vector2 = await fx.to_car()
 	RPG.set_flag("lounge3/kirti_ride")
-	level.make_rc_car()
-	if level.rc_car != null:
-		level.rc_car.position.x = at.x
-	await get_tree().create_timer(0.8).timeout
+	level.make_rc_car(at.x)   # a car where he stood, then he drives over behind Joseph
+	await get_tree().create_timer(1.4).timeout
 	await level.say_lines(LINES["kirtinator_ride_after"])
 	await level.say_lines(LINES["lab_leave"])
 	fx.finish()

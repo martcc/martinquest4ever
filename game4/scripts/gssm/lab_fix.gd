@@ -22,6 +22,16 @@ var screen: Sprite2D
 var vat: Node2D
 var kirti: AnimatedSprite2D
 var _glass: Sprite2D
+var _hole: Node2D
+var _hole_pit: Polygon2D
+var _hole_glow: Polygon2D
+var _hole_rim: Line2D
+var _hole_lid_l: Polygon2D
+var _hole_lid_r: Polygon2D
+var _vat_clip: ColorRect
+var _hole_at := Vector2.ZERO
+const HOLE_HW := 84.0   # the hatch's half width and half depth on the floor (world px)
+const HOLE_HD := 16.0
 
 
 func setup(lv: Node) -> void:
@@ -150,21 +160,103 @@ func vat_out(to_x: float) -> void:
 	_glass.region_enabled = true
 	_glass.region_rect = Rect2(Vector2.ZERO, _glass.texture.get_size())
 	vat.add_child(_glass)
-	vat.scale = Vector2.ONE * S * 0.8
-	vat.position = Vector2(830.0, level.GROUND_Y - 100.0)
-	vat.modulate = Color(0.7, 0.7, 0.75)
-	level._party.add_child(vat)
-	level._party.move_child(vat, 0)
+	vat.scale = Vector2.ONE * S
+	# a hatch opens in the floor and the vat rises up out of it (Martin): the vat sits in a clip whose
+	# bottom is the hole's front lip, so it's hidden until it comes up through the floor
+	_hole_at = Vector2(to_x, level.GROUND_Y + 2.0)
+	_hole = Node2D.new()
+	level._party.add_child(_hole)
+	level._party.move_child(_hole, 0)
+	_hole_pit = Polygon2D.new()
+	_hole_pit.color = Color(0.02, 0.04, 0.06)
+	_hole.add_child(_hole_pit)
+	_hole_glow = Polygon2D.new()
+	_hole_glow.color = Color(0.3, 0.9, 1.0, 0.0)
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_hole_glow.material = add
+	_hole.add_child(_hole_glow)
+	_hole_rim = Line2D.new()
+	_hole_rim.width = 4.0
+	_hole_rim.default_color = Color(0.55, 0.6, 0.66)
+	_hole_rim.closed = true
+	_hole.add_child(_hole_rim)
+	_hole_lid_l = Polygon2D.new()
+	_hole_lid_r = Polygon2D.new()
+	for lid: Polygon2D in [_hole_lid_l, _hole_lid_r]:
+		lid.color = Color(0.33, 0.36, 0.42)
+		_hole.add_child(lid)
+	_set_hole(0.0, 0.0)
+	_vat_clip = ColorRect.new()
+	_vat_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	_vat_clip.position = Vector2(to_x - 200.0, _hole_at.y - 900.0)
+	_vat_clip.size = Vector2(400.0, 900.0 + HOLE_HD)          # down to the hole's front lip
+	level._party.add_child(_vat_clip)
+	level._party.move_child(_vat_clip, 1)
+	_vat_clip.add_child(vat)
+	var floor_y: float = level.GROUND_Y + 6.0
+	vat.position = Vector2(to_x, floor_y + 90.0 * S) - _vat_clip.position   # clip-local, below the floor
+	vat.modulate = Color(0.55, 0.6, 0.65)
+	# the hatch: a seam, the lids slide apart, the light comes up out of the hole
 	_sfx(S_GRIND, -4.0, 1.3)
+	level.shake(0.6, 2.0)
+	var open := create_tween()
+	open.tween_method(func(v: float) -> void: _set_hole(minf(1.0, v * 3.0), v), 0.0, 1.0, 0.9) \
+		.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	await open.finished
 	_sfx(S_LIFT, -2.0)
 	level.shake(1.6, 3.0)
 	var tw := create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tw.tween_property(vat, "position", Vector2(to_x, level.GROUND_Y + 6.0), 1.8)
-	tw.tween_property(vat, "scale", Vector2.ONE * S, 1.8)
+	tw.tween_property(vat, "position:y", floor_y - _vat_clip.position.y, 1.8)
 	tw.tween_property(vat, "modulate", Color.WHITE, 1.8)
 	await tw.finished
 	_sfx(S_SLAM, -6.0, 0.8)
 	level.shake(0.3, 5.0)
+
+
+## The hatch in the floor: open 0..1 is how far the seam has spread, lids 0..1 how far the lids have slid
+## apart. A pixel-stepped ellipse in perspective, a metal rim, and cyan light from below.
+func _hole_poly(hw: float, hd: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 24:
+		var a := TAU * i / 24.0
+		pts.append((_hole_at + Vector2(cos(a) * hw, sin(a) * hd)).snapped(Vector2(4, 4)))
+	return pts
+
+
+func _set_hole(seam: float, lids: float) -> void:
+	var hw := HOLE_HW * maxf(seam, 0.02)
+	_hole_pit.polygon = _hole_poly(hw, HOLE_HD)
+	_hole_glow.polygon = _hole_poly(hw * 0.8, HOLE_HD * 0.6)
+	_hole_glow.color.a = 0.35 * lids
+	_hole_rim.points = _hole_poly(hw + 2.0, HOLE_HD + 2.0)
+	_hole_rim.visible = seam > 0.05
+	# each lid is a slice of the ellipse from its outer edge, getting narrower as it slides out under the floor
+	var half := 1.0 - lids
+	var l := PackedVector2Array()
+	var r := PackedVector2Array()
+	var n := 10
+	for side in 2:
+		var pts := PackedVector2Array()
+		for k in n + 1:            # along the top edge, then back along the bottom
+			var x := -hw + hw * half * k / float(n)
+			pts.append(Vector2(x, -HOLE_HD * sqrt(maxf(0.0, 1.0 - pow(x / hw, 2.0)))))
+		for k in range(n, -1, -1):
+			var x := -hw + hw * half * k / float(n)
+			pts.append(Vector2(x, HOLE_HD * sqrt(maxf(0.0, 1.0 - pow(x / hw, 2.0)))))
+		for k in pts.size():
+			var q := pts[k]
+			if side == 1:
+				q.x = -q.x
+			pts[k] = (_hole_at + q).snapped(Vector2(4, 4))
+		if side == 0:
+			l = pts
+		else:
+			r = pts
+	_hole_lid_l.polygon = l
+	_hole_lid_r.polygon = r
+	_hole_lid_l.visible = half > 0.02
+	_hole_lid_r.visible = half > 0.02
 
 
 ## The liquid drains, the glass lifts off, he powers up (the visor flares) and steps out onto the floor.
@@ -198,13 +290,17 @@ func release() -> void:
 	await step.finished
 	_sfx(S_SLAM, -10.0, 1.6)
 	await _wait(0.5)
-	# the empty vat slides back into the wall
+	# the empty vat sinks back down into the floor and the hatch shuts over it
 	_sfx(S_GRIND, -8.0, 1.5)
-	var back := create_tween().set_parallel().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
-	back.tween_property(vat, "position", Vector2(830.0, level.GROUND_Y - 100.0), 1.2)
-	back.tween_property(vat, "scale", Vector2.ONE * level.SCALE * 0.8, 1.2)
-	back.tween_property(vat, "modulate:a", 0.0, 1.2)
+	var back := create_tween().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	back.tween_property(vat, "position:y", vat.position.y + 90.0 * level.SCALE, 1.2)
 	await back.finished
+	var shut := create_tween()
+	shut.tween_method(func(v: float) -> void: _set_hole(1.0, v), 1.0, 0.0, 0.6).set_ease(Tween.EASE_IN)
+	await shut.finished
+	_sfx(S_SLAM, -10.0, 1.2)
+	_hole.queue_free()
+	_vat_clip.queue_free()
 	vat.queue_free()
 	vat = null
 

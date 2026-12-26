@@ -41,8 +41,9 @@ func _thing(id: String) -> Dictionary:
 func _run(quiet: float, cap := 900, done := Callable()) -> void:
 	var talking := 0.0
 	var still := 0.0
-	for i in cap:
-		await create_timer(0.3).timeout
+	var dt := float(OS.get_environment("LF_DT")) if OS.get_environment("LF_DT") != "" else 0.3
+	for i in cap * int(round(0.3 / dt)):
+		await create_timer(dt).timeout
 		await _snap()
 		if done.is_valid() and done.call():
 			return
@@ -52,14 +53,14 @@ func _run(quiet: float, cap := 900, done := Callable()) -> void:
 				b = c
 		if lvl._talk_box._box.visible or b != null:
 			still = 0.0
-			talking += 0.3
+			talking += dt
 			if talking >= 1.2:
 				talking = 0.0
 				_key(&"interact")
 				_key(&"ui_accept")
 		else:
 			talking = 0.0
-			still += 0.3
+			still += dt
 			if still >= quiet:
 				return
 
