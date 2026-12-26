@@ -2698,6 +2698,8 @@ func _torchlight(_layer: CanvasLayer, pic: TextureRect, _size: Vector2) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	pic.material = mat
+	# set before tweening: an unset uniform can't be tweened (the flicker never ran)
+	mat.set_shader_parameter("flick", 1.0)
 	var flick := create_tween().set_loops()
 	flick.bind_node(pic)
 	for i in 6:

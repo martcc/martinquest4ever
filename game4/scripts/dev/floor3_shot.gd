@@ -20,6 +20,7 @@ func _thing(id: String) -> Dictionary:
 	for t in lvl.area["things"]:
 		if t["id"] == id:
 			return t
+	push_error("no thing '%s' in %s" % [id, lvl.area_id])
 	return {}
 
 
@@ -57,7 +58,8 @@ func _go() -> void:
 		await _stand(x)
 		print("x ", x, " -> ", lvl.player.position.x)
 		await _snap("f3_03_hall_%d" % int(x))
-	await _stand(5140.0)   # walking into the right edge takes you onto the girls' side
+	await _stand(5120.0)   # the right edge (girls_edge) takes you onto the girls' side
+	await lvl._use(_thing("girls_edge"))
 	await create_timer(1.5).timeout
 	print("area ", lvl.area_id, " x ", lvl.player.position.x)
 	await _snap("f3_035_girls_in")
