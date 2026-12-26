@@ -1792,8 +1792,8 @@ func _ai_ladder_down() -> void:
 ## Ben and Sanjeev behind him; it lingers, they back away from Joseph, and the fight starts.
 const PICKLE_SINK_X := 360.0
 const PICKLE_FAR_X := 1060.0
-const PICKLE_STOP_X := 480.0     # walking back: where the leader stops on seeing Dera
-const PICKLE_RANT_X := 370.0     # Joseph, stepped up in front of Dera (who stands at 200)
+const PICKLE_STOP_X := 380.0     # walking back: where the leader stops on seeing Dera
+const PICKLE_RANT_X := 330.0     # Joseph, stepped up in front of Dera (who stands at 170)
 
 
 func _pickle_enter() -> void:
@@ -1851,7 +1851,8 @@ func _pickle_enter() -> void:
 ## hall and the room is locked for good (pickle_room/locked).
 func _dera_ko(jo: PartyMember) -> void:
 	await level.start_battle_spec({"id": "dera_ko", "battle": "dera_ko"})
-	_hold(true)   # the fight's end let everyone go: keep them where they are
+	level._begin()   # the fight's end handed control back: not yet (no prompts, and Joseph stays down)
+	_hold(true)
 	var dera: AnimatedSprite2D = level.npcs.get("dera_npc")
 	if dera != null:
 		dera.visible = true
@@ -1869,6 +1870,14 @@ func _dera_ko(jo: PartyMember) -> void:
 	if jo != null:
 		jo.sprite.play(&"idle")
 	await level.go_to("dorm2_hall", "pickle_door", true)
+	# out in the hall: the door slams shut behind them
+	await get_tree().create_timer(0.5).timeout
+	RPG.set_flag("pickle_room/slammed")
+	level.refresh_decals()
+	var slam := _sfx(preload("res://assets/sfx/desk_slam.wav"), 0.0)
+	slam.pitch_scale = 0.7
+	level.shake(0.3, 10.0)
+	await get_tree().create_timer(0.9).timeout
 	_hold(false)
 
 
