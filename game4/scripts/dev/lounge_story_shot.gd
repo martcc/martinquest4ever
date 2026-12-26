@@ -80,6 +80,6 @@ func _go() -> void:
 	await create_timer(1.0).timeout
 	await _snap("_at_printer")
 	lvl._use(_thing("paper"))
-	await _run(2.5)
+	await _run(18.0)
 	print("paper ", rpg.has_flag("lounge3/paper"))
 	quit()

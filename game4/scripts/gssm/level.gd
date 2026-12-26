@@ -50,6 +50,12 @@ const NPC_INFO := {
 	# the mana, showing itself as Coach (tools/build_ghost_coc.py): his full name the first time
 	"ghost_coach": {"name": "GHOST COACH O'CONNOR", "color": Color(0.55, 0.85, 1.0), "pitch": 0.6},
 	"ghost_coc": {"name": "GHOST COC", "color": Color(0.55, 0.85, 1.0), "pitch": 0.6},
+	# the robot people and the Kirtis of the 3rd floor lab (portraits from tools/build_floor3_portraits.py)
+	"firbot": {"name": "FIRBOT", "color": Color(0.85, 0.2, 0.18), "pitch": 0.5},
+	"irtijbot": {"name": "IRTIJBOT", "color": Color(0.85, 0.2, 0.18), "pitch": 0.55},
+	"kimreybot": {"name": "KIMREYBOT", "color": Color(0.85, 0.2, 0.18), "pitch": 0.6},
+	"mecha_kirti": {"name": "MECHA KIRTI", "color": Color(0.85, 0.2, 0.18), "pitch": 0.45},
+	"kirtinator": {"name": "KIRTINATOR", "color": Color(0.95, 0.55, 0.15), "pitch": 0.5},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.
 const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius",
@@ -1577,9 +1583,12 @@ func _use(t: Dictionary) -> void:
 	match t["kind"]:
 		"door":
 			# "holds": checked in order; the first one whose "until" isn't met yet plays its lines and
-			# you stay put. "until" is a flag, or a list of flags where any one will do.
+			# you stay put. "until" is a flag, or a list of flags where any one will do. A hold with an
+			# "if" only counts once that flag is set (the lounge's shutters, once it's a lab).
 			var held := false
 			for h: Dictionary in t.get("holds", []):
+				if h.has("if") and not RPG.has_flag(String(h["if"])):
+					continue
 				var until = h["until"]
 				var met := false
 				for f in (until if until is Array else [until]):

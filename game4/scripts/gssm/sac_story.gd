@@ -442,6 +442,23 @@ const LINES := {
 		["ben", "This is where Sanjeev’s AI printed the spell."],
 		["ben", "Let’s find it and get out of here."],
 	],
+	# Joseph and the giant red button (sac_story _lounge_button), then the lab.
+	"lounge_button": [
+		["joseph", "Hey, what does this button do?"],
+		["ben", "JOSEPH- DON’T!"],
+	],
+	"lounge_button_after": [
+		["joseph", "..."],
+		["joseph", "That’s what that button does."],
+	],
+	# the three robot people in (lab_bots.gd), then their fight
+	"lab_bots": [
+		["ben", "Firdavs? Irtija? Aiden Kimrey?"],
+		["firbot", "DESTROY. THE WARDEN."],
+		["joseph", "Alright guys I’m gonna be so fucking for real-"],
+		["joseph", "I think we really fucked up pressing that button."],
+		["sanjeev", "WHO THE FUCK IS WE????"],
+	],
 	# After Mecha Kirti goes down (Martin's lines; the loot's still to be decided).
 	"lounge_after": [
 		["ben", "That was tough shit."],
@@ -3774,9 +3791,61 @@ func _lounge_printer() -> void:
 	if sanj != null:
 		await _analyze(sanj, SPELL_PAPER, 3.2)
 	await level.say_lines(LINES["lounge_read"])
+	await _lounge_button(focus)
 	level.cam_focus = null
 	focus.queue_free()
 	_hold(false)
+
+
+const LAB_TRANSFORM := preload("res://scripts/gssm/lab_transform.gd")
+const LAB_BOTS := preload("res://scripts/gssm/lab_bots.gd")
+
+
+## Joseph and the giant red button: he slaps it, and the lounge turns into a lab round them.
+func _lounge_button(focus: Node2D) -> void:
+	var jo := _member("joseph")
+	if jo != null:
+		jo.face(-1)
+	await level.say_lines(LINES["lounge_button"])
+	if jo != null:
+		jo.sprite.play(&"attack")
+	var lab: Node2D = LAB_TRANSFORM.new()
+	lab.level = level
+	lab.focus = focus   # the camera goes over to the middle of the room for the change, then back
+	await lab.play()
+	if jo != null:
+		jo.sprite.play(&"idle")
+	for id: String in ["ben", "sanjeev", "joseph"]:
+		var m := _member(id)
+		if m != null:
+			m.face(1 if id != "joseph" else -1)
+	await level.say_lines(LINES["lounge_button_after"])
+	# Joseph comes back over to the others, and the camera takes in the floor where the bots come in
+	if jo != null:
+		await _walk_to(jo, 1690.0)
+		jo.face(-1)
+	for id: String in ["ben", "sanjeev"]:
+		var m := _member(id)
+		if m != null:
+			m.face(-1)
+	var pan := create_tween()
+	pan.tween_property(focus, "position:x", 1290.0, 1.0).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	await pan.finished
+	var bots: Node2D = LAB_BOTS.new()
+	bots.level = level
+	level._party.add_child(bots)
+	await bots.firbot()
+	await bots.irtijbot()
+	await bots.kimreybot()
+	await level.say_lines(LINES["lab_bots"])
+	await lab.alarm_off()
+	bots.queue_free()
+	await level.start_battle_spec({"id": "bots", "battle": "lab_bots"})
+	level._begin()
+	_hold(true)
+	# [Martin: the drones take the broken bots, the bench with Mecha Kirti comes up, his fight]
+	lab.finish()
+	await level.say_lines(LINES["lounge_after"])
 
 
 ## A burst of pale blue sparkles (Sanjeev's magic) at a point on the stage.

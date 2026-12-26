@@ -20,6 +20,10 @@ NPCS = {
     "spirit_katherine": ((0.35, 1.0, 0.45), None),
     "spirit_magna_carta": ((1.0, 0.9, 0.6), None),
     "spirit_imaan": ((1.0, 0.35, 0.3), None),
+    "firbot": ((0.85, 0.2, 0.18), None),          # the lab's robot people: alarm red
+    "irtijbot": ((0.85, 0.2, 0.18), None),
+    "kimreybot": ((0.85, 0.2, 0.18), None),
+    "mecha_kirti": ((0.85, 0.2, 0.18), None),
 }
 SRC = (0.0, 0.325, 0.608)   # Sanjeev's Duke blue
 
