@@ -52,11 +52,15 @@ func _go() -> void:
 		await _stand(x)
 		print("x ", x, " -> ", lvl.player.position.x)
 		await _snap("l3_02_%d" % int(x))
-	await _stand(1668.0)
-	lvl._use(_thing("printer"))
+	await _stand(1652.0)
+	lvl._use(_thing("paper"))
 	await create_timer(1.5).timeout
 	await _snap("l3_03_printer")
 	await create_timer(4.0).timeout
+	root.get_node("RPG").set_flag("lounge3/paper")   # what taking it sets (loot: area/id), past the lines
+	lvl.refresh_decals()
+	await create_timer(0.5).timeout
+	await _snap("l3_035_paper_taken")
 	await _stand(170.0)
 	await lvl._use(_thing("door"))
 	await create_timer(1.5).timeout

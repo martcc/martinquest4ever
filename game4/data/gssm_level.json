@@ -533,8 +533,9 @@
 			"_note": "The 3rd floor lounge behind the hall's double doors (Martin, 2026-12-26), from his lounge photo: cream walls, maroon frames on oak doors, brown carpet, the dark grey curved tables buried in snacks. No banner (Martin). The printer holds the Memory Unlock spell; this is where the mecha fights happen (tools/build_boys_dorm.py lounge3).",
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:lounge"},
-				{"id": "printer", "kind": "inspect", "x": 1668, "verb": "CHECK THE", "label": "PRINTER", "lines": [["player", "[PLACEHOLDER: the printer, with the Memory Unlock spell in its tray]"]]}
-			]
+				{"id": "paper", "kind": "loot", "x": 1652, "verb": "TAKE THE", "label": "PAPER", "lines": [["player", "[PLACEHOLDER: taking the Memory Unlock spell off the printer]"]], "_note": "taking it sets lounge3/paper, which swaps in the printer with no paper (decal)"}
+			],
+			"decals": [{"tex": "res://assets/gssm/lounge3_printer_empty.png", "x": 404, "y": 64, "if": "lounge3/paper", "_note": "the printer once the paper's been taken (tools/build_boys_dorm.py lounge3, PRINTER_CROP3)"}]
 		},
 		"empty_room": {
 			"name": "EMPTY ROOM", "width": 1216, "pitch_black": true, "map": [0.36, 0.12],

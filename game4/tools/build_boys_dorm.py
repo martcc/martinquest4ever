@@ -1338,6 +1338,7 @@ LOUNGE_WALL = (222, 214, 192)                  # Martin's lounge photo: warm cre
 TABLE, TABLE_L, TABLE_D = (64, 66, 72), (92, 94, 102), (36, 36, 40)   # the dark grey curved tables
 CHROME = (168, 172, 178)
 PRINTER3 = 402                                 # the printer, where the spell came out
+PRINTER_CROP3 = (PRINTER3 + 2, 64, PRINTER3 + 29, 96)   # what changes once the paper's taken
 
 
 def snack(c, x, y, r):
@@ -1421,7 +1422,7 @@ def black_chair(c, x, tipped=False):
     c.rect(x + 10, 101, x + 11, FLOOR_Y + 6, CHROME)
 
 
-def printer(c, x):
+def printer(c, x, paper=True):
     """The lounge's big office printer on its stand: a beige box, a dark paper tray, a little lit screen,
     and one sheet sitting in the output tray (the Memory Unlock spell)."""
     c.rect(x, 92, x + 30, FLOOR_Y + 4, (90, 90, 94))             # the stand, a cabinet
@@ -1435,20 +1436,42 @@ def printer(c, x):
     c.rect(x + 4, 84, x + 26, 90, (80, 80, 84))                  # paper drawer
     c.rect(x + 13, 86, x + 17, 87, (170, 170, 170))
     c.rect(x + 4, 70, x + 18, 76, (60, 60, 64))                  # the output slot, dark
-    # the one sheet (the spell), hanging straight down out of the slot over the front (Martin)
-    c.rect(x + 5, 72, x + 17, 93, (250, 250, 248))
-    c.rect(x + 5, 72, x + 17, 74, (226, 226, 220))                # where it comes out of the slot
-    c.rect(x + 16, 74, x + 17, 93, (204, 204, 198))               # its shaded edge
-    c.rect(x + 5, 93, x + 17, 94, (60, 60, 64))                   # its shadow on the stand
-    for ly in range(77, 91, 2):                                   # lines of print
-        c.rect(x + 7, ly, x + 7 + (9 if ly % 4 else 6), ly + 1, (70, 70, 80))
+    # the one sheet (the spell), hanging straight down out of the slot over the front (Martin);
+    # paper=False: the slot empty, for once it's taken (lounge3_printer_empty.png)
+    if paper:
+        c.rect(x + 5, 72, x + 17, 93, (250, 250, 248))
+        c.rect(x + 5, 72, x + 17, 74, (226, 226, 220))                # where it comes out of the slot
+        c.rect(x + 16, 74, x + 17, 93, (204, 204, 198))               # its shaded edge
+        c.rect(x + 5, 93, x + 17, 94, (60, 60, 64))                   # its shadow on the stand
+        for ly in range(77, 91, 2):                                   # lines of print
+            c.rect(x + 7, ly, x + 7 + (9 if ly % 4 else 6), ly + 1, (70, 70, 80))
     c.rect(x + 20, 68, x + 26, 72, (30, 50, 40))                 # the little screen, still lit
     c.rect(x + 21, 69, x + 25, 70, (120, 220, 150))
-    c.px(x + 24, 78, (90, 230, 90))                              # the ready light
-    c.px(x + 22, 78, (230, 160, 60))
+    c.px(x + 22, 73, (90, 230, 90))                              # the ready light
+    c.px(x + 24, 73, (230, 160, 60))
+    # the giant red button beside the paper goes on after the light pass (red_button), so it stays red
 
 
-def lounge3():
+def red_button(name, x=PRINTER3):
+    """The giant red button on the printer beside the paper (Martin), painted straight onto the finished
+    picture so the room's light and the palette cut don't turn it brown."""
+    im = Image.open(OUT / name).convert("RGB")
+    px = im.load()
+    def put(x0, y0, x1, y1, col):
+        for yy in range(y0, y1):
+            for xx in range(x0, x1):
+                px[xx, yy] = col
+    put(x + 17, 74, x + 29, 88, (26, 26, 30))                     # the black collar
+    put(x + 19, 75, x + 27, 87, (236, 30, 30))                    # the big red dome
+    put(x + 18, 76, x + 28, 86, (236, 30, 30))
+    put(x + 18, 84, x + 28, 86, (170, 14, 20))                    # its shaded underside
+    put(x + 19, 86, x + 27, 87, (170, 14, 20))
+    put(x + 20, 76, x + 23, 79, (255, 196, 186))                  # the shine
+    put(x + 20, 79, x + 21, 82, (255, 110, 100))
+    im.save(OUT / name)
+
+
+def lounge3(paper=True):
     """The 3rd floor lounge behind the hall's double doors (Martin, 2026-12-26), from his lounge photo:
     warm cream walls, maroon frames on oak doors, a whiteboard, brown carpet, the long dark grey curved
     tables buried in party snacks, black chairs. No banner (Martin). The printer stands on the right with
@@ -1507,7 +1530,7 @@ def lounge3():
     c.rect(436, 78, 470, 79, TABLE_L)
     c.rect(452, 81, 455, FLOOR_Y + 6, (40, 40, 44))
     c.rect(444, FLOOR_Y + 6, 463, FLOOR_Y + 8, (40, 40, 44))
-    printer(c, PRINTER3)
+    printer(c, PRINTER3, paper)
     # the long curved tables, shoved back to the walls, buried in snacks (the photo), chairs about
     lounge_table(c, 16, 92, 100, r, 0)
     lounge_table(c, 330, 386, 100, r, 0)
@@ -1523,7 +1546,18 @@ def lounge3():
     for fc in (170, 410):                                         # pools of light under the panels
         light += 0.16 * np.exp(-((xx - fc) / 70.0) ** 2)
     light[:, :10] *= 0.8
-    finish(c, light, "bg_lounge3.png")
+    if paper:
+        finish(c, light, "bg_lounge3.png")
+        red_button("bg_lounge3.png")
+        trim(BLUES)
+        lounge3(paper=False)
+        return
+    finish(c, light, "bg_lounge3_nopaper.png")                    # scratch: only the printer is kept
+    red_button("bg_lounge3_nopaper.png")
+    bg = Image.open(OUT / "bg_lounge3_nopaper.png").convert("RGBA")
+    bg.crop(PRINTER_CROP3).save(OUT / "lounge3_printer_empty.png")
+    (OUT / "bg_lounge3_nopaper.png").unlink()
+    (OUT / "source" / "lounge3_nopaper_src.png").rename(OUT / "source" / "lounge3_printer_empty_src.png")
     trim(BLUES)
 
 
