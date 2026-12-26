@@ -11,7 +11,7 @@ signal _picked(id: String)
 const FONT := preload("res://assets/fonts/PressStart2P-Regular.ttf")
 const MOVE := preload("res://assets/sfx/whoosh.wav")
 const BEEP := preload("res://assets/sfx/blip.wav")
-const STING := preload("res://assets/sfx/reveal_sting.wav")
+const STING := preload("res://assets/sfx/spirit_chosen.wav")   # a happy jingle: picking one is a good thing (Martin)
 const GIGGLE := preload("res://assets/sfx/fairy_giggle.wav")
 
 ## id, name, art (assets/enemies/spirit_<art>_*.png), colour, gift, the gift spelled out
@@ -227,7 +227,7 @@ func _press() -> void:
 func _chosen() -> void:
 	var id := String(SPIRITS[_sel][0])
 	_sprites[_sel].play(&"cast")
-	_sound(STING, -4.0)
+	_sound(STING, -6.0)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(_cards[_sel], "scale", Vector2.ONE * 1.25, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_cards[_sel], "position:x", (1024.0 - CARD.x) / 2.0, 0.6).set_trans(Tween.TRANS_SINE)

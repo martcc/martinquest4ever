@@ -2003,7 +2003,7 @@ const SPIRITS := [   # [npc id, light colour] (Martin: red the imp, white Magna 
 	["spirit_katherine_npc", Color(0.35, 1.0, 0.4)],
 ]
 ## Where they float round Sanjeev, and how high (world px off the ground line).
-const SPIRIT_SPOTS := [Vector2(-95, -150), Vector2(0, -215), Vector2(95, -150)]
+const SPIRIT_SPOTS := [Vector2(200, -170), Vector2(310, -170), Vector2(420, -170)]   # one level row beside the party, where nobody hides them (Martin)
 
 
 const SPIRIT_NPC := {"boneyard": "spirit_katherine_npc", "magna_carta": "spirit_magna_carta_npc", "beamer": "spirit_imaan_npc"}
@@ -2130,7 +2130,7 @@ func _spirits_arrive() -> void:
 	var over: Vector2 = (sj.position if sj else level.player.position) + Vector2(0, -170)
 	var sw := create_tween().set_parallel()
 	for i in orbs.size():
-		sw.tween_property(orbs[i], "position", over + SPIRIT_SPOTS[i] * Vector2(0.4, 0.3), 0.8).set_trans(Tween.TRANS_SINE)
+		sw.tween_property(orbs[i], "position", Vector2((sj.position.x if sj else over.x) + SPIRIT_SPOTS[i].x, level.GROUND_Y + SPIRIT_SPOTS[i].y - 55.0), 0.8).set_trans(Tween.TRANS_SINE)
 	await sw.finished
 	_sfx(preload("res://assets/sfx/fairy_giggle.wav"), -8.0).pitch_scale = 1.2
 	RPG.set_flag("white_room/spirits_here")
