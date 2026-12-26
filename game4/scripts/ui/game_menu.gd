@@ -303,17 +303,14 @@ func _mini_chart(o: Vector2, rad: float, id: String) -> void:
 	_wedges(o, rad)
 	var guide := Color(0.85, 0.82, 0.72, 0.18)
 	for g in [2, 4]:
-		var ring := PackedVector2Array()
-		for i in n + 1:
-			ring.append(pt.call(i % n, rad * g / 4.0))
-		ci.draw_polyline(ring, Color(guide, guide.a * (2.2 if g == 4 else 1.0)), 1.0)
+		StatChart.ring(ci, o, rad * g / 4.0, Color(guide, guide.a * (2.2 if g == 4 else 1.0)), 1.0)
 	for i in n:
 		ci.draw_line(o, pt.call(i, rad), guide, 1.0)
 	var shape := PackedVector2Array()
 	for i in n:
 		var k: String = RPG.STATS[i]
 		shape.append(pt.call(i, rad * clampf(float(RPG.stat(id, k)) / maxf(1.0, float(edge.get(k, 10))), 0.06, 1.0)))
-	_shape(shape, id)
+	_shape(shape, id, o)
 	var f := UI.font("press")
 	for i in n:
 		var txt: String = CHART_SHORT[RPG.STATS[i]]
@@ -336,12 +333,12 @@ func _wedges(o: Vector2, rad: float) -> void:
 		_cv.draw_colored_polygon(wedge, Color(CHART_GROUPS[g], 0.12))
 
 
-func _shape(shape: PackedVector2Array, id: String) -> void:
+## Curved or straight as StatChart.CURVE says, like every stat shape in the game.
+func _shape(shape: PackedVector2Array, id: String, o: Vector2) -> void:
 	var col: Color = PC.get(id, Color(0.35, 0.6, 1.0))
-	_cv.draw_colored_polygon(shape, Color(col, 0.5))
-	var ol := shape.duplicate()
-	ol.append(shape[0])
-	_cv.draw_polyline(ol, col.lightened(0.35), 2.0)
+	var sm := StatChart.soften(shape, o)
+	StatChart.fill(_cv, sm, o, Color(col, 0.5))
+	StatChart.outline(_cv, sm, col.lightened(0.35), 2.0)
 
 
 ## The stat shape, big: icons at the spoke tips, the picked spoke lit, points going in outlined in gold.
@@ -354,10 +351,7 @@ func _big_chart(o: Vector2, rad: float, id: String, sel_key: String) -> void:
 		return o + Vector2(cos(ang), sin(ang)) * rr
 	_wedges(o, rad)
 	for g in range(1, 5):
-		var ring := PackedVector2Array()
-		for i in n + 1:
-			ring.append(pt.call(i % n, rad * g / 4.0))
-		ci.draw_polyline(ring, Color(0.85, 0.82, 0.72, 0.45 if g == 4 else 0.14), 1.0)
+		StatChart.ring(ci, o, rad * g / 4.0, Color(0.85, 0.82, 0.72, 0.45 if g == 4 else 0.14), 1.0)
 	for i in n:
 		var lit: bool = RPG.STATS[i] == sel_key
 		ci.draw_line(o, pt.call(i, rad), Color(T["accent"], 0.9) if lit else Color(0.85, 0.82, 0.72, 0.25), 3.0 if lit else 1.0)
@@ -368,11 +362,9 @@ func _big_chart(o: Vector2, rad: float, id: String, sel_key: String) -> void:
 		var m := maxf(1.0, float(edge.get(k, 10)))
 		shape.append(pt.call(i, rad * clampf(float(RPG.stat(id, k)) / m, 0.05, 1.0)))
 		after.append(pt.call(i, rad * clampf(float(RPG.stat(id, k, int(_pending.get(k, 0)))) / m, 0.05, 1.0)))
-	_shape(shape, id)
+	_shape(shape, id, o)
 	if not _pending.is_empty():
-		var al := after.duplicate()
-		al.append(after[0])
-		ci.draw_polyline(al, Color(1, 0.9, 0.4), 2.0)
+		StatChart.outline(ci, StatChart.soften(after, o), Color(1, 0.9, 0.4), 2.0)
 	for i in n:
 		var k: String = RPG.STATS[i]
 		var tip: Vector2 = pt.call(i, rad + 30.0)
