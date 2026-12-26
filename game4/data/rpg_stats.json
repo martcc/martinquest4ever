@@ -206,7 +206,7 @@
 			"battle": "damage",
 			"power": 4,
 			"desc": "A robotics battery. Throw it at an enemy: 4 damage, ignores DEFENSE.",
-			"desc_kirti": "A robotics battery. Use it on the party to recharge Kirtinator (a POWER block back), or throw it at an enemy: 4 damage, ignores DEFENSE."
+			"desc_kirti": "A robotics battery. Use it on Joseph to refill 6 of his and Kirtinator's POWER, or throw it at an enemy: 4 damage, ignores DEFENSE."
 		},
 		"Gravity Well": {
 			"icon": "gravity_well",
@@ -1435,7 +1435,7 @@
 				"highlight": "option:VISOR LASER",
 				"line": [
 					"ghost_coc",
-					"Each move with the Kirtinator uses up your MANA, and his ENERGY."
+					"From now on, EVERYTHING you do, your moves and his, costs POWER."
 				],
 				"auto": "BACK"
 			},
@@ -1445,15 +1445,23 @@
 			},
 			{
 				"menu": "turn",
-				"highlight": "energy",
+				"highlight": "power",
 				"line": [
 					"ghost_coc",
-					"That’s this new bar here."
+					"That’s this bar here. You and the Kirtinator are ONE fighter now: one card, one bar. POWER."
 				]
 			},
 			{
 				"menu": "turn",
-				"highlight": "energy",
+				"highlight": "power",
+				"line": [
+					"ghost_coc",
+					"No more STAMINA, no more MANA. Punching, rizzing, rocket punching, lasering: ALL of it spends POWER."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "power",
 				"line": [
 					"ghost_coc",
 					"This bar isn’t affected by your STATS, but if you find the right components you might be able to upgrade the Kirtinator later."
@@ -1464,7 +1472,7 @@
 				"highlight": "power",
 				"line": [
 					"ghost_coc",
-					"If you have any powercells in your inventory, you can use those to recharge the Kirtinator."
+					"If you have any POWER CELLS in your inventory, use them on Joseph to fill this POWER bar back up."
 				]
 			},
 			{
@@ -1472,7 +1480,7 @@
 				"highlight": "power",
 				"line": [
 					"ghost_coc",
-					"He won’t recharge between battles naturally, you’ll need REST or ITEMS."
+					"It won’t recharge between battles naturally, you’ll need a REST or POWER CELLS."
 				]
 			},
 			{
@@ -2090,17 +2098,16 @@
 		]
 	},
 	"kirtinator": {
-		"_about": "Kirtinator (Act I), Joseph's cyborg from the floor 3 lab. His moves show at the end of Joseph's MAGIC once he's online (flag lounge3/kirtinator). Each costs Joseph's MANA and Kirtinator's ENERGY (6, not from any stat). When the ENERGY can't pay, a POWER block (4, the yellow battery) is spent and the ENERGY fills up. A long rest fills both; a Power Cell used on the party puts a block back. scripts/battle/kirti_moves.gd.",
+		"_about": "Kirtinator (Act I), Joseph's cyborg from the floor 3 lab. Once he's online (flag lounge3/kirtinator) he and Joseph are ONE fighter: one card, one POWER bar (12, rpg_state.gd KIRTI_POWER). Everything Joseph does then costs POWER: these moves their \"charge\", his own moves their STAMINA + MANA. A Power Cell used on Joseph puts 6 back, a long rest fills it. His moves show at the end of Joseph's MAGIC. scripts/battle/kirti_moves.gd.",
 		"moves": [
 			{
 				"id": "kirti_punch",
-				"name": "ROCKET PUNCH", "icon": "punch",
+				"name": "ROCKET PUNCH", "icon": "rocket_punch",
 				"kind": "magic",
 				"kirti": "punch",
 				"power": 4,
-				"mana": 1,
-				"energy": 2,
-				"desc": "Kirtinator dashes in and fires his rocket fist. 4 BASE POWER. 1 MANA, 2 ENERGY."
+				"charge": 2,
+				"desc": "Kirtinator dashes in and fires his rocket fist. 4 BASE POWER."
 			},
 			{
 				"id": "kirti_laser",
@@ -2108,10 +2115,9 @@
 				"kind": "magic",
 				"kirti": "laser",
 				"power": 7,
-				"mana": 2,
-				"energy": 4,
+				"charge": 4,
 				"pierce": true,
-				"desc": "Kirtinator fires a red laser out of his visor. 7 BASE POWER, IGNORES DEFENSE. 2 MANA, 4 ENERGY."
+				"desc": "Kirtinator fires a red laser out of his visor. 7 BASE POWER, IGNORES DEFENSE."
 			}
 		]
 	}

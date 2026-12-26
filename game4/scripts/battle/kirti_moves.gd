@@ -1,9 +1,9 @@
 extends RefCounted
-## Kirtinator in a fight (Martin, 2026-12-26): once he's online (RPG.kirti_on()), he stands behind Joseph,
-## and Joseph commands him through his MAGIC menu. Each move costs Joseph's MANA and Kirtinator's ENERGY
-## (RPG.kirti_energy(); the HUD's KIRTINATOR card, battle_hud.gd). When the ENERGY can't pay, a POWER block
-## (the yellow battery, RPG.kirti_power()) is burned and the ENERGY fills back up. A Power Cell used on the
-## party puts a block back. Moves: rpg_stats.json "kirtinator" (act["kirti"]: "punch" / "laser").
+## Kirtinator in a fight (Martin, 2026-12-26): once he's online (RPG.kirti_on()), he stands behind Joseph and
+## the two of them are ONE fighter: one card on the HUD (battle_hud.gd), one bar, POWER (RPG.kirti_power()).
+## Joseph commands him through his MAGIC menu; every move of theirs is paid in POWER (battle.gd, c["pw"]).
+## Power Cells used on the party put RPG.KIRTI_CELL back. Moves: rpg_stats.json "kirtinator"
+## (act["kirti"]: "punch" / "laser", act["charge"]: the POWER cost).
 ## Art: tools/build_kirtinator.py (assets/enemies/kirtinator_*.png).
 
 const S_SERVO := preload("res://assets/sfx/lab_servo.wav")
@@ -47,26 +47,6 @@ static func spawn(bt: Node) -> AnimatedSprite2D:
 	return k
 
 
-## The menu's check: can he do this move at all right now?
-static func blocked(act: Dictionary) -> String:
-	var cost := int(act.get("energy", 0))
-	if cost <= 0:
-		return ""
-	if RPG.kirti_energy() < cost and RPG.kirti_power() <= 0:
-		return "Kirtinator is out of POWER. A Power Cell or a rest will charge him."
-	return ""
-
-
-## Pays the move's ENERGY: burns a POWER block first if it has to.
-static func _pay(bt: Node, cost: int) -> void:
-	if RPG.kirti_energy() < cost and RPG.kirti_power() > 0:
-		RPG.set_kirti(RPG.kirti_energy_max(), RPG.kirti_power() - 1)
-		bt._say("KIRTINATOR burns a POWER block. ENERGY full!")
-		_sfx(bt, S_POWER, -4.0, 1.3)
-		await bt._wait(0.9)
-	RPG.set_kirti(RPG.kirti_energy() - cost, RPG.kirti_power())
-
-
 static func attack(bt: Node, c: Dictionary, act: Dictionary, target: Dictionary) -> void:
 	var k: AnimatedSprite2D = bt.get("kirti_node")
 	if k == null or not is_instance_valid(k):
@@ -74,8 +54,6 @@ static func attack(bt: Node, c: Dictionary, act: Dictionary, target: Dictionary)
 		bt.set("kirti_node", k)
 	if k == null:
 		return
-	await _pay(bt, int(act.get("energy", 0)))
-	bt._refresh()
 	bt._say("%s: %s!" % ["KIRTINATOR", String(act["name"])])
 	var dmg: int = bt._attack_numbers(c, act, target)["dmg"]
 	match String(act.get("kirti", "punch")):
@@ -203,22 +181,24 @@ static func _flash(bt: Node, at: Vector2, col: Color) -> void:
 		tw.chain().tween_callback(p.queue_free)
 
 
-## A Power Cell used on the party: into Kirtinator's battery.
+## A Power Cell used on the party: into Joseph + Kirtinator's POWER.
 static func recharge(bt: Node, c: Dictionary) -> void:
-	var what := RPG.kirti_charge()
+	var got := RPG.kirti_charge()
+	var jo: Variant = bt._member("joseph")
+	if jo != null:
+		jo["pow_now"] = RPG.kirti_power()
 	_sfx(bt, S_BOOT, -2.0, 1.2)
 	var k: AnimatedSprite2D = bt.get("kirti_node")
 	if k != null and is_instance_valid(k):
 		var tw: Tween = bt.create_tween()
 		tw.tween_property(k, "modulate", Color(1.6, 1.5, 0.6), 0.15)
 		tw.tween_property(k, "modulate", Color.WHITE, 0.4)
-	match what:
-		"power":
-			bt._say("%s plugs a power cell into KIRTINATOR. +1 POWER" % c["name"])
-		"energy":
-			bt._say("%s plugs a power cell into KIRTINATOR. ENERGY full!" % c["name"])
-		_:
-			RPG.add_item("Power Cell", 1)   # nothing to fill: it goes back in the bag
-			bt._say("KIRTINATOR is already fully charged.")
+	if got > 0:
+		bt._say("%s plugs a power cell into KIRTINATOR. +%d POWER" % [c["name"], got])
+		if jo != null:
+			bt._float_number(jo, "+%d POWER" % got, Color(1.0, 0.85, 0.3))
+	else:
+		RPG.add_item("Power Cell", 1)   # nothing to fill: it goes back in the bag
+		bt._say("JOSEPH and KIRTINATOR are already at full POWER.")
 	bt._refresh()
 	await bt._wait(0.9)

@@ -164,6 +164,7 @@ static func theme_a() -> Dictionary:
 		"accent": Color("f2c15a"), "good": Color("8fd88a"), "bad": Color("e86a5a"),
 		"hp": [Color("b44a2a"), Color("f2b34a")], "sta": [Color("2f57b8"), Color("7fb0f4")],
 		"mana": [Color("6a3cb0"), Color("c08af2")], "xp": [Color("3a8a5a"), Color("9ae0a0")],
+		"power": [Color("b8801a"), Color("f8dc50")],
 		"track": Color("0a0910"), "shadow": Color(0, 0, 0, 0.85),
 		"log_box": false, "inset": Color("0c0a14"), "inset_line": Color("2c2539"),
 		"cursor": "bar",
@@ -373,6 +374,17 @@ static func gauge(ci: CanvasItem, T: Dictionary, x: float, y: float, w: float, t
 static func portrait(ci: CanvasItem, T: Dictionary, id: String, r: Rect2, dim := false, wide := false) -> void:
 	ci.draw_rect(r, Color("000000"))
 	var mod := Color(0.42, 0.42, 0.5) if dim else Color.WHITE
+	# Joseph + Kirtinator are one character once Kirtinator is online: both faces in one portrait
+	if id == "joseph" and RPG.kirti_on():
+		id = "joseph_kirtinator"
+	if wide and tex("res://assets/party/portraits/%s_wide.png" % id) != null:
+		# a portrait made for the wide band (the battle cards): drawn whole, no crop
+		for p in ["_wide_backdrop", "_wide"]:
+			var wt := tex("res://assets/party/portraits/%s%s.png" % [id, p])
+			if wt != null:
+				ci.draw_texture_rect(wt, r.grow(-2), false, mod)
+		ring(ci, r, T["inset_line"])
+		return
 	if tex("res://assets/party/portraits/%s.png" % id) == null:
 		_sprite_face(ci, T, id, r, mod)
 		return

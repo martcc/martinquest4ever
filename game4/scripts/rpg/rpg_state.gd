@@ -39,14 +39,14 @@ const STAT_NAMES := {"hp": "HP", "atk": "ATTACK", "def": "DEFENSE", "int": "INTE
 const MAX_POINTS := 20
 ## Ben's starting arrows (given once, on a new game or the first load of an older save).
 const START_ARROWS := 3
-## Kirtinator (Joseph's cyborg, from the floor 3 lab): his ENERGY (what his moves spend; not from any stat,
-## parts can raise the max later) and his POWER battery (yellow blocks: when his ENERGY can't pay for a move,
-## a block is spent and the ENERGY fills back up). Neither comes back by itself between fights: a long rest
-## fills both, a Power Cell used on the party puts a block back. {"energy", "power", "energy_bonus"}
+## Kirtinator (Joseph's cyborg, from the floor 3 lab). Once he's online, Joseph and Kirtinator are ONE fighter
+## (Martin, 2026-12-26): one card, one bar, POWER. Everything that fighter does (Joseph's moves and spells,
+## Kirtinator's) is paid in POWER instead of STAMINA or MANA. POWER never comes back by itself: a Power Cell
+## used on the party puts KIRTI_CELL back, a long rest fills it. {"charge"}
 var kirti_state: Dictionary = {}
 const KIRTI_FLAG := "lounge3/kirtinator"
-const KIRTI_ENERGY := 6
-const KIRTI_POWER := 4
+const KIRTI_POWER := 12
+const KIRTI_CELL := 6
 ## "area/thing" ids that are done: looted, found, battles won, checks passed.
 var flags: Dictionary = {}
 ## Where the party is ("" = not started: the level opens at its start).
@@ -180,14 +180,13 @@ func set_hp(id: String, value: int) -> void:
 	save()
 
 
-## Long rest: everyone's HP, MANA and STAMINA back to full (and Kirtinator's ENERGY and POWER).
+## Long rest: everyone's HP, MANA and STAMINA back to full (and Joseph + Kirtinator's POWER).
 func rest() -> void:
 	for id: String in stats["party"]:
 		_prog(id)["mana_used"] = 0
 		_prog(id)["hp_lost"] = 0
 		_prog(id)["sta_used"] = 0
-	kirti_state["energy"] = kirti_energy_max()
-	kirti_state["power"] = KIRTI_POWER
+	kirti_state["charge"] = KIRTI_POWER
 	save()
 
 
@@ -352,34 +351,33 @@ func kirti_on() -> bool:
 	return has_flag(KIRTI_FLAG)
 
 
-func kirti_energy_max() -> int:
-	return KIRTI_ENERGY + int(kirti_state.get("energy_bonus", 0))
-
-
-func kirti_energy() -> int:
-	return clampi(int(kirti_state.get("energy", kirti_energy_max())), 0, kirti_energy_max())
-
-
+## POWER left (Joseph + Kirtinator's one bar).
 func kirti_power() -> int:
-	return clampi(int(kirti_state.get("power", KIRTI_POWER)), 0, KIRTI_POWER)
+	return clampi(int(kirti_state.get("charge", KIRTI_POWER)), 0, KIRTI_POWER)
 
 
-func set_kirti(energy: int, power: int) -> void:
-	kirti_state["energy"] = clampi(energy, 0, kirti_energy_max())
-	kirti_state["power"] = clampi(power, 0, KIRTI_POWER)
+func set_kirti_power(value: int) -> void:
+	kirti_state["charge"] = clampi(value, 0, KIRTI_POWER)
 	save()
 
 
-## A Power Cell into Kirtinator: a POWER block back (or, with the battery full, his ENERGY topped up).
-## Returns what it did: "power", "energy" or "" (nothing to fill).
-func kirti_charge() -> String:
-	if kirti_power() < KIRTI_POWER:
-		set_kirti(kirti_energy(), kirti_power() + 1)
-		return "power"
-	if kirti_energy() < kirti_energy_max():
-		set_kirti(kirti_energy_max(), kirti_power())
-		return "energy"
-	return ""
+## What a move costs Joseph once he and Kirtinator are one: its "charge", else its STAMINA + MANA.
+static func power_cost(m: Dictionary) -> int:
+	if m.has("charge"):
+		return int(m["charge"])
+	return int(m.get("stamina", 0)) + int(m.get("mana", 0))
+
+
+## Joseph fights on POWER (one bar) instead of STAMINA and MANA.
+func on_power(id: String) -> bool:
+	return id == "joseph" and kirti_on()
+
+
+## A Power Cell into Joseph + Kirtinator: KIRTI_CELL POWER back. Returns how much went in (0 = full).
+func kirti_charge() -> int:
+	var before := kirti_power()
+	set_kirti_power(before + KIRTI_CELL)
+	return kirti_power() - before
 
 
 ## Sanjeev learns a spell (an item with "spell" in rpg_stats.json). False if he already knows it.
