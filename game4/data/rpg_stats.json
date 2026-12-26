@@ -1189,7 +1189,7 @@
 			],
 			"_about": "[PLACEHOLDER] A test fight for Robo Kirti's art until his room is built; nothing starts it."
 		},
-		"lab_bots": {"enemies": ["firbot", "irtijbot", "kimreybot"], "phase2": {"script": "res://scripts/battle/kirti_bench.gd"}, "bg": "res://assets/gssm/bg_lab3.png", "bg_x": 160, "floor": [0.24, 0.26, 0.3], "boards": false, "court": false, "_about": "The 3rd floor lab: Firbot, Irtijbot and Kimreybot, after Joseph hits the button (sac_story.gd _lounge_button). Then Mecha Kirti (Martin)."}, "mecha_kirti_test": {
+		"lab_bots": {"enemies": ["firbot", "irtijbot", "kimreybot"], "phase2": {"script": "res://scripts/battle/kirti_bench.gd", "outro": true}, "loot": [["Medium Health Potion", 2], ["Hennessy", 2], ["Arrow", 2], ["Power Cell", 1], ["Silver", 20]], "bg": "res://assets/gssm/bg_lab3.png", "bg_x": 160, "floor": [0.24, 0.26, 0.3], "boards": false, "court": false, "_about": "The 3rd floor lab: Firbot, Irtijbot and Kimreybot, after Joseph hits the button (sac_story.gd _lounge_button). Then Mecha Kirti (Martin)."}, "mecha_kirti_test": {
 			"enemies": [
 				"mecha_kirti"
 			],

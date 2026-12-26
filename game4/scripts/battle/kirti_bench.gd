@@ -2,7 +2,7 @@ extends Node2D
 ## The lab fight's second wave (Martin, 2026-12-26). The three robot people are down in pieces:
 ## the floor splits open at their feet; drones fly in, lift the pieces up in tractor beams and carry
 ## them off; the floor opens all the way and up out of it comes a normal park bench with MECHA KIRTI
-## slumped on it, wired to the bench and the floor by twenty cables, two data towers rising either side
+## slumped on it, wired into the bench, the deck and the towers by a rig of heavy cables, two data towers rising either side
 ## of him, screens scrolling. The cables unplug one after another, he powers up and gets up, the bench
 ## and the towers sink away, the floor closes, and he joins the fight: the boss of the floor.
 ## Battle data: "phase2": {"script": "res://scripts/battle/kirti_bench.gd"} (rpg_stats.json lab_bots).
@@ -23,7 +23,6 @@ const S_SLAM := preload("res://assets/sfx/lab_slam.wav")
 const S_KLAXON := preload("res://assets/sfx/lab_klaxon.wav")
 
 const SPOT := 1                       # Mecha Kirti stands on the middle enemy spot
-const CABLES := 20
 
 var bt: Node                          # the battle
 var _stage: Node2D
@@ -191,9 +190,17 @@ func _drone() -> Node2D:
 	blink.tween_property(eye, "modulate:a", 0.3, 0.3)
 	blink.tween_property(eye, "modulate:a", 1.0, 0.3)
 	_stage.add_child(d)
-	var bob := d.create_tween().set_loops()
-	bob.tween_property(d, "position:y", 4.0, 0.4).as_relative().set_trans(Tween.TRANS_SINE)
-	bob.tween_property(d, "position:y", -4.0, 0.4).as_relative().set_trans(Tween.TRANS_SINE)
+	# the hover bob goes on its body, not on the drone itself: a relative tween on the drone's own
+	# position kept snapping it back to where it spawned, off the top of the screen (the drones
+	# "disappearing", Martin)
+	var hover := Node2D.new()
+	for ch in d.get_children():
+		d.remove_child(ch)
+		hover.add_child(ch)
+	d.add_child(hover)
+	var bob := hover.create_tween().set_loops()
+	bob.tween_property(hover, "position:y", 4.0, 0.4).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(hover, "position:y", -4.0, 0.4).set_trans(Tween.TRANS_SINE)
 	return d
 
 
@@ -213,6 +220,7 @@ func _drones() -> void:
 		d.position = Vector2(1100.0 + 90.0 * i, -60.0 - 40.0 * i)
 		drones.append(d)
 		var over: Vector2 = brk.position + (brk.call("_centre") as Vector2) * brk.scale + Vector2(0, -190)
+		over.y = _on_screen_y(over.y, 90.0)   # low enough to be seen (Martin: they flew in off the top)
 		var fly := create_tween()
 		fly.tween_interval(0.25 * i)
 		fly.tween_property(d, "position", over, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -244,21 +252,116 @@ func _drones() -> void:
 			up.chain().tween_property(sp, "position", to, 1.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 			up.tween_property(sp, "rotation", sp.rotation + randf_range(-3, 3), 1.0)
 			up.tween_property(sp, "scale", Vector2.ONE * 0.4, 1.0)
-			up.chain().tween_callback(sp.hide)
+			up.chain().tween_callback(_carry.bind(sp, d))
 	await _wait(1.6)
-	# and away, up and off to the left
+	# and away: across and off the left edge at their own height, the scrap hanging under them
+	# (Martin: they used to shoot up off the top and look like they vanished halfway)
 	for i in drones.size():
 		var d: Node2D = drones[i]
 		var off := create_tween()
-		off.tween_interval(0.15 * i)
-		off.tween_property(d, "position", Vector2(-160.0, -120.0 - 30.0 * i), 1.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+		off.tween_interval(0.2 * i)
+		off.tween_property(d, "position", Vector2(-260.0, d.position.y), 2.2).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 		off.tween_callback(d.queue_free)
 	var fade := create_tween()
-	fade.tween_interval(0.6)
-	fade.tween_property(buzz, "volume_db", -60.0, 0.9)
-	await _wait(1.5)
+	fade.tween_interval(1.4)
+	fade.tween_property(buzz, "volume_db", -60.0, 1.0)
+	await _wait(2.4 + 0.2 * drones.size())
 	for brk in piles:
 		(brk as Node2D).queue_free()
+
+
+## A stage y kept at least `margin` px below the top of the screen (the stage sits under the battle's
+## own camera offset, so stage y 0 isn't the screen's top).
+func _on_screen_y(y: float, margin: float) -> float:
+	var top := _stage.get_global_transform_with_canvas().affine_inverse() * Vector2(0, margin)
+	return maxf(y, top.y)
+
+
+## A piece that's reached its drone hangs under it from here on, carried away with it.
+func _carry(sp: Node2D, d: Node2D) -> void:
+	if not is_instance_valid(sp) or not is_instance_valid(d):
+		return
+	var g := sp.global_transform
+	sp.get_parent().remove_child(sp)
+	d.add_child(sp)
+	sp.global_transform = g
+	sp.z_index = -1
+	var sway := sp.create_tween().set_loops()
+	sway.tween_property(sp, "rotation", sp.rotation + 0.25, 0.5).set_trans(Tween.TRANS_SINE)
+	sway.tween_property(sp, "rotation", sp.rotation - 0.25, 0.5).set_trans(Tween.TRANS_SINE)
+
+
+## After the fight, before the victory (Martin): a drone comes in, locks a tractor beam on Mecha Kirti
+## where he lies, lifts him up under it and flies off with him.
+func outro(battle: Node) -> void:
+	bt = battle
+	_stage = bt._stage
+	bt.add_child(self)
+	var k: Node2D = null
+	for e: Dictionary in bt.enemies:
+		if String(e["id"]) == "mecha_kirti" and is_instance_valid(e.get("node")):
+			k = e["node"]
+			for n in ["bar", "shadow"]:
+				if e.has(n) and is_instance_valid(e[n]):
+					var f := create_tween()
+					f.tween_property(e[n], "modulate:a", 0.0, 0.3)
+	if k == null:
+		queue_free()
+		return
+	await _wait(0.6)
+	var buzz := _loop(S_DRONE, -60.0)
+	create_tween().tween_property(buzz, "volume_db", -4.0, 0.8)
+	var d := _drone()
+	d.scale = Vector2.ONE * 1.5
+	var top: float = _on_screen_y(k.position.y - 84.0 * absf(k.scale.y) - 120.0, 80.0)
+	d.position = Vector2(1180.0, top - 60.0)
+	var fly := create_tween()
+	fly.tween_property(d, "position", Vector2(k.position.x, top), 1.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	await fly.finished
+	# the beam
+	_sfx(S_TRACTOR, 0.0)
+	var beam := Polygon2D.new()
+	beam.polygon = PackedVector2Array([d.position + Vector2(-12, 10), d.position + Vector2(12, 10),
+		k.position + Vector2(110, 10), k.position + Vector2(-110, 10)])
+	beam.color = Color(0.4, 0.9, 1.0, 0.0)
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	beam.material = add
+	beam.z_index = 390
+	_stage.add_child(beam)
+	var bw := create_tween()
+	bw.tween_property(beam, "color:a", 0.38, 0.3)
+	await _wait(0.5)
+	# up he goes, limp, turning a little, to hang under the drone
+	var under := d.position + Vector2(0, 30.0 + 84.0 * absf(k.scale.y))
+	var up := create_tween().set_parallel()
+	up.tween_property(k, "position", under, 1.4).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	up.tween_property(k, "rotation", 0.18, 1.4)
+	up.tween_method(func(v: float) -> void:
+		beam.polygon = PackedVector2Array([d.position + Vector2(-12, 10), d.position + Vector2(12, 10),
+			k.position + Vector2(110.0 * (1.0 - v * 0.5), 10), k.position + Vector2(-110.0 * (1.0 - v * 0.5), 10)]), 0.0, 1.0, 1.4)
+	await up.finished
+	var bo := create_tween()
+	bo.tween_property(beam, "color:a", 0.0, 0.25)
+	bo.tween_callback(beam.queue_free)
+	# and off: him hanging under it, out the left side
+	var g := k.global_transform
+	k.get_parent().remove_child(k)
+	d.add_child(k)
+	k.global_transform = g
+	k.z_index = -1
+	var off := create_tween()
+	off.tween_property(d, "position", Vector2(-420.0, d.position.y), 2.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	var fade := create_tween()
+	fade.tween_interval(1.4)
+	fade.tween_property(buzz, "volume_db", -60.0, 1.0)
+	await off.finished
+	d.queue_free()
+	for l in _loops:
+		(l as AudioStreamPlayer).finished.disconnect((l as AudioStreamPlayer).play)
+		(l as AudioStreamPlayer).stop()
+	await _wait(0.4)
+	queue_free()
 
 
 # ---- up out of the floor: the bench, Mecha Kirti on it, the towers, the cables
@@ -318,24 +421,7 @@ func _rise() -> void:
 	_kirti.modulate = Color(0.55, 0.55, 0.62)
 	_kirti.position = Vector2(_c.x + 6.0, _c.y + drop - 30.0 * s)
 	_risers.add_child(_kirti)
-	# the cables: from him to the bench, the floor and the towers
-	for i in CABLES:
-		var l := Line2D.new()
-		l.width = randf_range(3.0, 5.0)
-		l.default_color = Color(0.06, 0.06, 0.08) if i % 4 else Color(0.5, 0.12, 0.1)
-		l.joint_mode = Line2D.LINE_JOINT_ROUND
-		_risers.add_child(l)
-		var on_him := Vector2(randf_range(-40, 40), randf_range(-210, -70)) * s
-		var to: Vector2
-		match i % 4:
-			0, 1:
-				to = Vector2(randf_range(-80, 80), randf_range(-60, -10)) * s       # the bench
-			2:
-				to = Vector2(randf_range(-240, 240), randf_range(-6, 12)) * s       # the floor
-			_:
-				var sx: float = -1.0 if i % 8 < 4 else 1.0
-				to = Vector2(sx * 175.0, randf_range(-220, -40)) * s              # a tower
-		_cables.append({"line": l, "a": on_him, "b": to, "sag": randf_range(20, 70) * s, "on": true})
+	_make_cables(s)
 	_draw_cables()
 	_sfx(S_LIFT, 2.0)
 	var data_loop := _loop(S_DATA, -14.0)
@@ -354,50 +440,263 @@ func _rise() -> void:
 	await _wait(0.8)
 
 
+## The rig (Martin: the first cables were "kinda ass"): a dozen heavy cables in three runs. Fat black
+## power trunks across the deck to floor ports, sleeved data lines (cyan, orange) into the towers' faces
+## with light pulsing down them, and thin leads into the bench. Each one is a moulded plug in a port on
+## his back, an outlined rubber body with a highlight along its top, a real droop (resting on the deck
+## where it's long enough), and a socket with a status light where it goes in.
+const RIG := [
+	# [run, along his back 0..1, sleeve colour, width, target]
+	["floor", 0.30, Color(0.10, 0.10, 0.12), 9.0, Vector2(-250, 6)],
+	["floor", 0.42, Color(0.10, 0.10, 0.12), 10.0, Vector2(-205, 10)],
+	["floor", 0.66, Color(0.10, 0.10, 0.12), 9.0, Vector2(235, 8)],
+	["tower", 0.18, Color(0.15, 0.78, 0.86), 6.0, Vector2(-1, -205)],
+	["tower", 0.26, Color(0.95, 0.52, 0.12), 6.0, Vector2(-1, -150)],
+	["tower", 0.36, Color(0.15, 0.78, 0.86), 6.0, Vector2(-1, -95)],
+	["tower", 0.58, Color(0.15, 0.78, 0.86), 6.0, Vector2(1, -200)],
+	["tower", 0.72, Color(0.95, 0.52, 0.12), 6.0, Vector2(1, -140)],
+	["tower", 0.84, Color(0.15, 0.78, 0.86), 6.0, Vector2(1, -85)],
+	["bench", 0.48, Color(0.62, 0.12, 0.10), 4.5, Vector2(-62, -46)],
+	["bench", 0.54, Color(0.16, 0.16, 0.18), 4.5, Vector2(4, -50)],
+	["bench", 0.92, Color(0.62, 0.12, 0.10), 4.5, Vector2(66, -44)],
+]
+const PTS := 26
+var _cable_root: Node2D
+var _back: Array = []                 # his back's outline, left to right, in his sprite's pixels
+
+
+## Where on his back a port at `f` (0 left .. 1 right) sits, in _risers space.
+func _port(f: float) -> Vector2:
+	if _back.is_empty():
+		return _kirti.position + Vector2(lerpf(-40, 40, f), -120) * _kirti.scale.y / 3.0
+	var p: Vector2 = _back[clampi(int(f * (_back.size() - 1)), 0, _back.size() - 1)]
+	var tex: Texture2D = _kirti.sprite_frames.get_frame_texture(_kirti.animation, _kirti.frame)
+	var size := Vector2(tex.get_width(), tex.get_height())
+	var x := p.x if not _kirti.flip_h else size.x - 1.0 - p.x
+	var top_left := _kirti.offset - (size / 2.0 if _kirti.centered else Vector2.ZERO)
+	return _kirti.position + (top_left + Vector2(x, p.y + 3.0)) * _kirti.scale
+
+
+func _read_back() -> void:
+	# the top edge of his slumped body, column by column: where the ports go
+	var tex: Texture2D = _kirti.sprite_frames.get_frame_texture(_kirti.animation, _kirti.frame)
+	var img: Image = null
+	if tex is AtlasTexture:
+		# just this frame's cell of the strip
+		var at := tex as AtlasTexture
+		img = at.atlas.get_image().get_region(Rect2i(at.region))
+	else:
+		img = tex.get_image()
+	if img == null:
+		return
+	if img.is_compressed():
+		img.decompress()
+	var cols: Array = []
+	for x in img.get_width():
+		for y in img.get_height():
+			if img.get_pixel(x, y).a > 0.6:
+				cols.append(Vector2(x, y))
+				break
+	_back = cols
+
+
+func _make_cables(s: float) -> void:
+	_cable_root = Node2D.new()
+	_risers.add_child(_cable_root)
+	_read_back()
+	for r: Array in RIG:
+		var col: Color = r[2]
+		var w: float = float(r[3]) * s
+		var c := {"run": r[0], "f": r[1], "col": col, "w": w, "to": (r[4] as Vector2) * s, "on": true, "s": s,
+			"data": r[0] == "tower", "t0": randf()}
+		var outline := Line2D.new()
+		outline.width = w + 3.0 * s
+		outline.default_color = Color(0.02, 0.02, 0.03)
+		var body := Line2D.new()
+		body.width = w
+		body.default_color = col
+		var hi := Line2D.new()
+		hi.width = maxf(1.5, w * 0.28)
+		hi.default_color = col.lightened(0.45) if col.v > 0.3 else Color(0.32, 0.33, 0.38)
+		for l: Line2D in [outline, body, hi]:
+			l.joint_mode = Line2D.LINE_JOINT_ROUND
+			l.begin_cap_mode = Line2D.LINE_CAP_ROUND
+			l.end_cap_mode = Line2D.LINE_CAP_ROUND
+			_cable_root.add_child(l)
+		c["lines"] = [outline, body, hi]
+		# the moulded plug in his back, and the socket it runs to
+		var plug := Polygon2D.new()
+		plug.polygon = PackedVector2Array([Vector2(-1, -0.65), Vector2(1.1, -0.5), Vector2(1.1, 0.5), Vector2(-1, 0.65)])
+		plug.color = Color(0.46, 0.48, 0.52)
+		plug.scale = Vector2.ONE * (w * 0.95 + 3.0 * s)
+		var band := Polygon2D.new()
+		band.polygon = PackedVector2Array([Vector2(0.35, -0.55), Vector2(0.65, -0.55), Vector2(0.65, 0.55), Vector2(0.35, 0.55)])
+		band.color = col if col.v > 0.3 else Color(0.85, 0.7, 0.2)
+		plug.add_child(band)
+		var cap := Polygon2D.new()
+		cap.polygon = PackedVector2Array([Vector2(-1, -0.65), Vector2(-0.7, -0.65), Vector2(-0.7, 0.65), Vector2(-1, 0.65)])
+		cap.color = Color(0.2, 0.21, 0.24)
+		plug.add_child(cap)
+		_cable_root.add_child(plug)
+		c["plug"] = plug
+		var sock := Node2D.new()
+		var plate := ColorRect.new()
+		plate.size = Vector2(4.2, 4.2) * (w * 0.5 + 2.0 * s)
+		plate.position = -plate.size / 2.0
+		plate.color = Color(0.13, 0.14, 0.17)
+		sock.add_child(plate)
+		var rim := ColorRect.new()
+		rim.size = plate.size * 0.6
+		rim.position = -rim.size / 2.0
+		rim.color = Color(0.36, 0.38, 0.43)
+		sock.add_child(rim)
+		var led := ColorRect.new()
+		led.size = Vector2(3, 3) * s
+		led.position = Vector2(plate.size.x / 2.0 - led.size.x - 1.0 * s, -plate.size.y / 2.0 + 1.0 * s)
+		led.color = Color(0.3, 1.0, 0.45)
+		sock.add_child(led)
+		c["led"] = led
+		_cable_root.add_child(sock)
+		_cable_root.move_child(sock, 0)
+		c["sock"] = sock
+		# light running down the data lines, from the towers into him
+		var pulses: Array = []
+		if c["data"]:
+			var add := CanvasItemMaterial.new()
+			add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			for k in 2:
+				var d := Polygon2D.new()
+				var pts := PackedVector2Array()
+				for a in 8:
+					pts.append(Vector2.from_angle(TAU * a / 8.0) * w * 0.9)
+				d.polygon = pts
+				d.color = col.lightened(0.5)
+				d.material = add
+				_cable_root.add_child(d)
+				pulses.append(d)
+		c["pulses"] = pulses
+		_cables.append(c)
+
+
+## Where cable c ends: a port on a tower's face, a socket on the bench, a port in the deck.
+func _end_of(c: Dictionary) -> Vector2:
+	var to: Vector2 = c["to"]
+	var floor_y: float = _bench.position.y
+	match String(c["run"]):
+		"tower":
+			var t: Sprite2D = _towers[0] if to.x < 0 else _towers[1]
+			return Vector2(t.position.x - signf(to.x) * 9.0 * t.scale.x, t.position.y + to.y)
+		"bench":
+			return Vector2(_c.x, floor_y) + to
+		_:
+			return Vector2(_c.x, floor_y) + to
+
+
+func _path(a: Vector2, b: Vector2, c: Dictionary) -> PackedVector2Array:
+	var s: float = c["s"]
+	var floor_y: float = _bench.position.y + 8.0 * s
+	var run := String(c["run"])
+	var dx := b.x - a.x
+	var p1 := a + Vector2(dx * 0.18, -26.0 * s)                  # out of his back, up and over
+	var p2 := b
+	match run:
+		"tower":
+			p2 = b + Vector2(-signf(dx) * 60.0 * s, 0)              # straight into the tower's face
+		"bench":
+			p2 = b + Vector2(0, -40.0 * s)
+		_:
+			p2 = b + Vector2(-signf(dx) * 70.0 * s, 0)              # along the deck into the port
+	var sag := (a.distance_to(b)) * (0.42 if run == "floor" else 0.3)
+	var pts := PackedVector2Array()
+	for k in PTS:
+		var t := k / float(PTS - 1)
+		var u := 1.0 - t
+		var p := u * u * u * a + 3.0 * u * u * t * p1 + 3.0 * u * t * t * p2 + t * t * t * b
+		p.y += sin(t * PI) * sag * (0.55 if run == "tower" else 1.0)
+		p.y = minf(p.y, floor_y)                                   # it lies on the deck where it's long enough
+		pts.append(p.round())
+	return pts
+
+
+func _set_cable(c: Dictionary, pts: PackedVector2Array) -> void:
+	var lines: Array = c["lines"]
+	(lines[0] as Line2D).points = pts
+	(lines[1] as Line2D).points = pts
+	var up := PackedVector2Array()
+	var lift := Vector2(0, -float(c["w"]) * 0.24)
+	for p in pts:
+		up.append(p + lift)
+	(lines[2] as Line2D).points = up
+	var plug: Polygon2D = c["plug"]
+	plug.position = pts[0]
+	plug.rotation = (pts[0] - pts[2]).angle()
+	c["pts"] = pts
+
+
 func _draw_cables() -> void:
-	var base := _kirti.position
 	for c: Dictionary in _cables:
-		var l: Line2D = c["line"]
-		var a: Vector2 = base + c["a"]
-		var b: Vector2 = Vector2(_c.x, _bench.position.y) + c["b"]
+		var b := _end_of(c)
+		(c["sock"] as Node2D).position = b
 		if not c["on"]:
 			continue
-		var pts := PackedVector2Array()
-		for k in 11:
-			var t := k / 10.0
-			var p := a.lerp(b, t)
-			p.y += sin(t * PI) * c["sag"]
-			pts.append(p)
-		l.points = pts
+		_set_cable(c, _path(_port(float(c["f"])), b, c))
+
+
+func _process(_delta: float) -> void:
+	# the light running down the data lines while they're plugged in
+	var now := Time.get_ticks_msec() / 1000.0
+	for c: Dictionary in _cables:
+		var pts: PackedVector2Array = c.get("pts", PackedVector2Array())
+		for k in c["pulses"].size():
+			var d: Polygon2D = c["pulses"][k]
+			if not is_instance_valid(d):
+				continue
+			if not c["on"] or pts.is_empty():
+				d.visible = false
+				continue
+			var t := fposmod(now * 0.7 + float(c["t0"]) + k * 0.5, 1.0)
+			var at := (1.0 - t) * (pts.size() - 1)                  # from the tower end into him
+			var i := int(at)
+			d.position = pts[i].lerp(pts[mini(i + 1, pts.size() - 1)], at - i)
+			d.modulate.a = sin(t * PI)
 
 
 func _unplug() -> void:
 	var order: Array = _cables.duplicate()
 	order.shuffle()
-	var gap := 0.2
+	var gap := 0.28
 	for i in order.size():
 		var c: Dictionary = order[i]
 		c["on"] = false
-		var l: Line2D = c["line"]
-		var start := l.points
+		var start: PackedVector2Array = c["pts"]
 		var anchor: Vector2 = start[start.size() - 1]
 		var plug: Vector2 = start[0]
+		var s: float = c["s"]
+		var floor_y: float = _bench.position.y + 8.0 * s
+		var length := 0.0
+		for k in start.size() - 1:
+			length += start[k].distance_to(start[k + 1])
 		_sfx(S_UNPLUG, -4.0, randf_range(0.85, 1.2))
 		_spark(plug)
+		(c["led"] as ColorRect).color = Color(1.0, 0.25, 0.2)
+		# it whips out of his back and swings down, then lies limp from its socket
+		var rest := anchor + Vector2(-signf(anchor.x - _c.x) * minf(length * 0.45, 120.0 * s), 0)
+		rest.y = floor_y
 		var whip := create_tween()
 		whip.tween_method(func(v: float) -> void:
+			var head := plug.lerp(rest, v) + Vector2(sin(v * 9.0) * 26.0 * s * (1.0 - v), -50.0 * s * sin(v * PI))
 			var pts := PackedVector2Array()
-			var head := plug.lerp(anchor, v) + Vector2(sin(v * 12.0) * 18.0 * (1.0 - v), -30.0 * sin(v * PI))
-			for k in 11:
-				var t := k / 10.0
-				pts.append(head.lerp(anchor, t) + Vector2(0, sin(t * PI) * 10.0 * (1.0 - v)))
-			l.points = pts, 0.0, 1.0, 0.45).set_ease(Tween.EASE_OUT)
-		whip.tween_callback(l.queue_free)
-		# a twitch with each one
+			for k in PTS:
+				var t := k / float(PTS - 1)
+				var p := head.lerp(anchor, t)
+				p.y += sin(t * PI) * length * 0.25 * (1.0 - v * 0.6)
+				p.y = minf(p.y, floor_y)
+				pts.append(p.round())
+			_set_cable(c, pts), 0.0, 1.0, 0.55).set_ease(Tween.EASE_OUT)
 		_kirti.modulate = Color(0.75, 0.75, 0.85) if i % 2 else Color(0.6, 0.6, 0.7)
 		await _wait(gap)
-		gap = maxf(0.07, gap * 0.88)
-	await _wait(0.6)
+		gap = maxf(0.1, gap * 0.86)
+	await _wait(0.7)
 
 
 func _spark(at: Vector2) -> void:
@@ -449,6 +748,8 @@ func _close() -> void:
 	down.tween_property(_bench, "position:y", _bench.position.y + 340.0, 1.4).set_ease(Tween.EASE_IN)
 	for t: Sprite2D in _towers:
 		down.tween_property(t, "position:y", t.position.y + 340.0, 1.4).set_ease(Tween.EASE_IN)
+	if _cable_root != null:
+		down.tween_property(_cable_root, "position:y", _cable_root.position.y + 340.0, 1.4).set_ease(Tween.EASE_IN)
 	await down.finished
 	_sfx(S_GRIND, 0.0, 1.2)
 	var tw := create_tween()

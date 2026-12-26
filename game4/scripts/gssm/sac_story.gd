@@ -4014,15 +4014,22 @@ func _lab_fix() -> void:
 	var sanj := _member("sanjeev")
 	var fx: Node2D = LAB_FIX.new()
 	fx.setup(level)
+	# the camera frames the computer, the vats and the party for the whole scene (Martin: it was left
+	# where the button scene had it, on the racks, with everyone off the left of the screen)
+	var cam := Node2D.new()
+	level.add_child(cam)
+	cam.position.x = level._camera.position.x
+	level.cam_focus = cam
+	create_tween().tween_property(cam, "position:x", 520.0, 1.6).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	await level.say_lines(LINES["lab_fix_a"])
 	# Joseph to the giant computer; the twins follow, keeping their distance
-	if jo != null:
-		_walk_to(jo, 300.0)
-	if ben != null:
-		_walk_to(ben, 640.0)
-	if sanj != null:
-		_walk_to(sanj, 730.0)
-	await get_tree().create_timer(absf((jo.position.x if jo != null else 300.0) - 300.0) / walk_speed + 0.3).timeout
+	# (from the red button that's right across the room: a brisk walk, not a long one)
+	var far := 0.0
+	for pair: Array in [[jo, 300.0], [ben, 640.0], [sanj, 730.0]]:
+		if pair[0] != null:
+			far = maxf(far, absf((pair[0] as PartyMember).position.x - float(pair[1])))
+			_walk_to(pair[0], float(pair[1]), 380.0)
+	await get_tree().create_timer(far / 380.0 + 0.3).timeout
 	for m in [ben, sanj]:
 		if m != null:
 			m.face(-1)
@@ -4070,6 +4077,8 @@ func _lab_fix() -> void:
 	await level.say_lines(LINES["kirtinator_ride_after"])
 	await level.say_lines(LINES["lab_leave"])
 	fx.finish()
+	level.cam_focus = null
+	cam.queue_free()
 
 
 ## A burst of pale blue sparkles (Sanjeev's magic) at a point on the stage.

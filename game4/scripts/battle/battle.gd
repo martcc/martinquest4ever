@@ -423,6 +423,7 @@ var round_no := 0
 # STAR PLAYER (the gym's second phase, "boss" in the battle's data)
 var _boss_done := false
 var _phase2_done := false
+var _outro_done := false
 ## Kirtinator, behind Joseph (kirti_moves.gd), once he's online.
 var kirti_node: AnimatedSprite2D = null
 var _grunt_hits := {}   # party id -> the round a grunt last went for them (_grunt_victim)
@@ -1308,6 +1309,12 @@ func _run() -> void:
 				_say("")
 				await load(String(data["phase2"]["script"])).new().play(self)
 				continue
+			if data.has("phase2") and data["phase2"].get("outro", false) and not _outro_done:
+				# the second wave's own ending before the victory (Martin: a drone carries Mecha Kirti off)
+				_outro_done = true
+				_turn_label.text = ""
+				_say("")
+				await load(String(data["phase2"]["script"])).new().outro(self)
 			if data.has("boss") and not _boss_done:
 				await _star_player_arrives()
 				continue
