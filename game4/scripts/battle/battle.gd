@@ -5050,7 +5050,10 @@ func _victory_screen(found: Array, song: AudioStreamPlayer = null) -> void:
 	v.party = party.map(func(p: Dictionary) -> String: return String(p["id"]))
 	var names: Array = []
 	for e in enemies:
-		if (e["node"] as CanvasItem).visible:
+		# an enemy carried off before the victory (Mecha Kirti, under the drone) has no body left
+		# by now: still list him as down, just don't touch the freed node
+		var body: Variant = e["node"]
+		if not is_instance_valid(body) or (body as CanvasItem).visible:
 			names.append(String(e["name"]).to_upper())
 	if names.size() > 1:
 		v.beaten = "%s AND %s ARE DOWN" % [", ".join(names.slice(0, names.size() - 1)), names[-1]]
