@@ -222,6 +222,7 @@ const ENEMY_ART := {
 			"throw": ["res://assets/enemies/dera_throw.png", 128, [0, 1, 2, 2], 1000.0 / 150.0, false],
 			"hurt": ["res://assets/enemies/dera_hurt.png", 128, [0], 1.0, false],
 			"down": ["res://assets/enemies/dera_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
+			"arms": ["res://assets/enemies/dera_arms.png", 128, [0, 1, 2, 1], 1000.0 / 260.0, true],
 		},
 		"moves": {"ANGRY PUNCH": ["punch", 2], "PICKLE TOSS": ["throw", 2]},
 	},
