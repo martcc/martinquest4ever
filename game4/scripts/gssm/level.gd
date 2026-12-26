@@ -79,6 +79,9 @@ var _dark_layer: Node2D
 ## everyone's feet; these are the ripple rings round each of them at the surface, a still one and one
 ## that keeps spreading out.
 var _wade_layer: Node2D
+## The back halves of those rings, behind the party: the near half goes in front of their legs, the far
+## half behind them, so a ring sits round the leg instead of being painted across it.
+var _wade_back: Node2D
 var _wade_rings: Array = []
 ## Drawn over everything in the room, darkness included: fire, the mana bar, HP bars (story scenes).
 var fx_layer: Node2D
@@ -174,6 +177,8 @@ func _ready() -> void:
 	add_child(_decals)
 	_marks = Node2D.new()
 	add_child(_marks)
+	_wade_back = Node2D.new()   # far halves of the wading rings, behind everyone
+	add_child(_wade_back)
 	_party = Node2D.new()
 	add_child(_party)
 	# fg_<area>.png, if there is one: a layer drawn in front of the party (the main office's front desk)
@@ -508,31 +513,37 @@ func _run_story(scene: String, t: Dictionary) -> void:
 ## "add": true draws it as light, "pulse": true fades it in and out.
 ## "front": true draws it in front of the party, like fg_<area>.png (timber posts they walk behind).
 func _make_wade_rings() -> void:
-	for c in _wade_layer.get_children():
+	for c in _wade_layer.get_children() + _wade_back.get_children():
 		c.queue_free()
 	_wade_rings.clear()
 	if not area.has("wade"):
 		return
-	var pts := PackedVector2Array()
-	for i in 21:
-		var a := i * TAU / 20.0
-		pts.append(Vector2(cos(a) * 13.0, sin(a) * 2.4) * SCALE)
+	# each ring is two half-ellipses: the near half (in front of the legs) and the far half (behind them)
+	var near := PackedVector2Array()
+	var far := PackedVector2Array()
+	for i in 11:
+		var a := i * PI / 10.0
+		near.append(Vector2(cos(a) * 13.0, sin(a) * 2.4) * SCALE)
+		far.append(Vector2(cos(a + PI) * 13.0, sin(a + PI) * 2.4) * SCALE)
 	var waders: Array = [player] + followers
 	for n in npcs.values():
 		if n is AnimatedSprite2D:
 			waders.append(n)   # someone standing in the juice (Dera)
 	for m: Node2D in waders:
-		var ring := Line2D.new()
-		ring.points = pts
-		ring.width = SCALE
-		ring.default_color = Color(0.84, 0.86, 0.6, 0.75)
-		_wade_layer.add_child(ring)
-		var wave := Line2D.new()
-		wave.points = pts
-		wave.width = SCALE * 0.75
-		wave.default_color = Color(0.84, 0.86, 0.6, 0.5)
-		_wade_layer.add_child(wave)
-		_wade_rings.append([m, ring, wave, randf()])
+		var lines: Array = []
+		for half: Array in [[near, _wade_layer], [far, _wade_back]]:
+			var ring := Line2D.new()
+			ring.points = half[0]
+			ring.width = SCALE
+			ring.default_color = Color(0.84, 0.86, 0.6, 0.75)
+			(half[1] as Node2D).add_child(ring)
+			var wave := Line2D.new()
+			wave.points = half[0]
+			wave.width = SCALE * 0.75
+			wave.default_color = Color(0.84, 0.86, 0.6, 0.5)
+			(half[1] as Node2D).add_child(wave)
+			lines.append([ring, wave])
+		_wade_rings.append([m, lines, randf()])
 
 
 func _sync_wade_rings() -> void:
@@ -543,15 +554,16 @@ func _sync_wade_rings() -> void:
 		var m: Node2D = r[0]
 		if not is_instance_valid(m):
 			continue
-		var ring: Line2D = r[1]
-		var wave: Line2D = r[2]
-		ring.visible = m.visible
-		ring.position = Vector2(m.position.x, y)
-		var t := fmod(Time.get_ticks_msec() / 1600.0 + float(r[3]), 1.0)
-		wave.visible = m.visible
-		wave.position = ring.position
-		wave.scale = Vector2.ONE * (1.0 + 0.7 * t)
-		wave.modulate.a = 1.0 - t
+		var t := fmod(Time.get_ticks_msec() / 1600.0 + float(r[2]), 1.0)
+		for pair: Array in r[1]:
+			var ring: Line2D = pair[0]
+			var wave: Line2D = pair[1]
+			ring.visible = m.visible
+			ring.position = Vector2(m.position.x, y)
+			wave.visible = m.visible
+			wave.position = ring.position
+			wave.scale = Vector2.ONE * (1.0 + 0.7 * t)
+			wave.modulate.a = 1.0 - t
 
 
 func refresh_decals() -> void:
