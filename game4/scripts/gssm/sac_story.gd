@@ -3306,7 +3306,7 @@ func _bunn_enter() -> void:
 		["sanjeev", "We’re glad you’re alright Mrs. Bunn."],
 		["bunn", "You guys look so tired!"],
 		["bunn", "Rest here, I promise it’s safe!"],
-		["bunn", "Only 1 Silver a night for a safe [b]Long Rest[/b]!"],
+		["bunn", "Only 10 Silver a night for a safe [b]Long Rest[/b]!"],
 	])
 	await _bunn_spell_news()
 	_hold(false)
@@ -3507,7 +3507,16 @@ func _into_cage(sanj: PartyMember, t: Dictionary) -> void:
 		bars.centered = false
 		bars.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		bars.scale = Vector2.ONE * level.SCALE
+		# the crate is against the back wall: Sanjeev and its bars go behind the rest of the party, so
+		# Ben and Joseph walk past in front of it to their beds, not under the bars (Martin)
+		sanj.set_meta("inn_index", sanj.get_index())   # level._inn puts him back in his place in the morning
+		var back := sanj.get_index()   # behind every other party member (NPCs and their layers stay further back)
+		for c: Node in level._party.get_children():
+			if c is PartyMember:
+				back = mini(back, c.get_index())
+		level._party.move_child(sanj, back)
 		level._party.add_child(bars)
+		level._party.move_child(bars, back + 1)
 		level.inn_props.append(bars)
 		var click := AudioStreamPlayer.new()   # the crate door shuts
 		click.stream = load("res://assets/sfx/die_tick.wav")

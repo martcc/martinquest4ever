@@ -375,23 +375,23 @@
 		},
 		"bunn_room": {
 			"name": "BUNN'S INN", "width": 1024, "enter_scene": "bunn_enter", "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
-			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 1 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 1 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
+			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 10 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 10 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"},
 				{"id": "bunn_npc", "kind": "npc", "x": 452, "y": 470, "actor": "bunn", "over": "res://assets/gssm/bunn_desk_over.png"},
 				{"id": "bunn", "kind": "inspect", "x": 372, "label": "MRS. BUNN", "verb": "TALK TO",
 					"story": "bunn_talk",
-					"lines": [["bunn", "Long Rest for 1 Silver?"]],
+					"lines": [["bunn", "Long Rest for 10 Silver?"]],
 					"inn_ask": "LONG REST?", "inn_title": "LONG REST", "inn_story": "bunn_bed", "inn_spells": true,
 					"inn_sleep": [
 						{"who": "ben", "tex": "res://assets/gssm/bunn_sleep_ben.png", "frames": 4, "x": 596, "y": 402},
 						{"who": "joseph", "tex": "res://assets/gssm/bunn_sleep_joseph.png", "frames": 4, "x": 704, "y": 388},
 						{"who": "sanjeev", "anim": "crouch_idle", "x": 272, "y": 488, "over": "res://assets/gssm/bunn_cage_over.png"}
 					],
-					"inn": 1,
-					"inn_poor": [["bunn", "Oh, honey, you don't even have 1 silver? Come back when you do."]],
+					"inn": 10,
+					"inn_poor": [["bunn", "Oh, honey, you don't even have 10 silver? Come back when you do."]],
 					"inn_no": [["bunn", "Suit yourself, sweetie. The bed's not going anywhere."]]},
-				{"id": "whiteboard", "kind": "inspect", "x": 520, "label": "WHITEBOARD", "lines": [["player", "BUNN'S INN. 1 silver a night."]]},
+				{"id": "whiteboard", "kind": "inspect", "x": 520, "label": "WHITEBOARD", "lines": [["player", "BUNN'S INN. 10 silver a night."]]},
 				{"id": "cage", "kind": "inspect", "x": 272, "label": "CAGE", "lines": [["player", "That's a dog crate. A big one. With a pillow in it."]]},
 				{"id": "beds", "kind": "inspect", "x": 760, "label": "BEDS", "lines": [["player", "Real pillows. Real quilts. I almost forgot what those were."]]}
 			]

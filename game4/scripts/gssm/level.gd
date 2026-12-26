@@ -1400,6 +1400,9 @@ func _inn(t: Dictionary) -> void:
 		if m.has_meta("inn_floor"):   # out of the cage, back on the floor with everyone (in front of the desk)
 			m.position = m.get_meta("inn_floor")
 			m.remove_meta("inn_floor")
+		if m.has_meta("inn_index"):   # back to his place in the draw order (sac_story._into_cage sent him behind)
+			_party.move_child(m, mini(int(m.get_meta("inn_index")), _party.get_child_count() - 1))
+			m.remove_meta("inn_index")
 	refresh_torch()   # Sanjeev takes his torch back up (he left it outside the cage at Mrs. Bunn's)
 	# the Duke Wizard picks his spells for tomorrow (only after a long rest, with Sanjeev along)
 	if t.has("inn_spells") and order.has("sanjeev"):
