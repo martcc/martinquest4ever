@@ -496,6 +496,8 @@ func _row_icon(o: Dictionary) -> String:
 		return "pray"
 	if MOVE_ICONS.has(n):
 		return String(MOVE_ICONS[n])
+	if n == "PUNCH":
+		return ""   # plain PUNCH stays blank (Martin); ROCKET PUNCH keeps its icon via MOVE_ICONS
 	# a spell or Kirtinator move names its own icon (rpg_stats.json "icon", else its "id"):
 	# SPRING BREAK, RISE FROM BONES, BLOOD PACT, VISOR LASER... (Martin: Spring Break had none)
 	for k: String in ["icon", "id"]:

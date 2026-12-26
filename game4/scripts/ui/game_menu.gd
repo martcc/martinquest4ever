@@ -531,7 +531,7 @@ func _draw_moves(m: Dictionary) -> void:
 			UI.ring(ci, rr, T["inset_line"])
 		var name := String(mv["name"])
 		var ic := String(MOVE_ICONS.get(name, ""))
-		if ic == "":
+		if ic == "" and name != "PUNCH":   # plain PUNCH stays blank (Martin)
 			ic = String(mv.get("icon", mv.get("id", "")))
 		if ic != "" and UI.tex("res://assets/icons/%s_16.png" % ic) != null:
 			UI.icon(ci, ic, rr.position.x + 6, rr.position.y + 1, 16, 2.0)
