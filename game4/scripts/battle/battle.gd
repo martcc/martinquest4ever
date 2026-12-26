@@ -2483,7 +2483,7 @@ func _in_place_move(e: Dictionary, atk: Dictionary, move: Array, targets: Array[
 ##                         and every cooldown is rage_cooldown_cut shorter from then on (free, she still attacks);
 ##                         then rage_lines are said
 ##   feast_at / feast_hp   once per fight, below that share of her HP, she eats her whole banana pile
-##                         and gets feast_hp back. Not here: it happens the moment she drops that low,
+##                         and gets feast_hp back (feast_share: that share of her max HP instead). Not here: it happens the moment she drops that low,
 ##                         between turns, where she stands, and uses nobody's turn (_hurt, _feast)
 func _boss_beat(e: Dictionary) -> bool:
 	var b: Dictionary = e["boss"]
@@ -2512,6 +2512,8 @@ func _feast(e: Dictionary) -> void:
 	if e["down"]:
 		return
 	var hp := int(e["boss"].get("feast_hp", 10))
+	if e["boss"].has("feast_share"):   # a share of her max HP (Dr. Monkey: half)
+		hp = int(round(float(e["max"]) * float(e["boss"]["feast_share"])))
 	_say("%s eats her ENTIRE banana pile!" % e["name"])
 	await _banana_feast(e)
 	_heal(e, hp)

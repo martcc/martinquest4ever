@@ -209,7 +209,7 @@
 		},
 		"Gravity Well": {
 			"icon": "gravity_well",
-			"desc": "A spell scroll from Dr. Godwin. Sanjeev learns GRAVITY WELL: a gravity ring slams one enemy into the floor (3 BASE POWER, 3 MANA) and PINS them, so they lose their next turn, and a 2nd one if his INTELLECT beats the higher of their ATTACK or INTELLECT. He can only prepare it after a Long Rest.",
+			"desc": "A spell scroll from Dr. Godwin. Sanjeev learns GRAVITY WELL: a gravity ring slams one enemy into the floor (3 BASE POWER, 4 MANA) and PINS them, so they lose their next turn, and a 2nd one if his INTELLECT beats the higher of their ATTACK or INTELLECT. He can only prepare it after a Long Rest.",
 			"spell": {
 				"id": "gravity_well",
 				"name": "GRAVITY WELL",
@@ -218,7 +218,7 @@
 				"power": 3,
 				"pin": true,
 				"desc": "A gravity ring slams one enemy into the floor and PINS them: they lose their next turn. They lose a 2nd turn too if his INTELLECT beats the higher of their ATTACK or INTELLECT. 3 BASE POWER.",
-				"mana": 3,
+				"mana": 4,
 				"kind": "magic"
 			}
 		},
@@ -700,6 +700,7 @@
 				"rage_lines": [["joseph", "SHE'S GOING MONKEY MODE!"]],
 				"feast_at": 0.35,
 				"feast_hp": 10,
+				"feast_share": 0.5,
 				"feast_lines": [["sanjeev", "NOOOOOOOOOOOOOOOOO!"]]
 			}
 		}
