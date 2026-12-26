@@ -502,19 +502,19 @@
 			]
 		},
 		"dorm3_hall": {
-			"name": "3RD FLOOR", "width": 3520, "walk_max": 3190, "pitch_black": true, "map": [0.3, 0.14],
-			"decals": [{"tex": "res://assets/gssm/dorm3_hatch_front.png", "x": 506, "y": 136, "front": true, "_note": "the hatch's near lip: hides the party's legs in the hole (tools/build_boys_dorm.py hall3)"}],
-			"_about": "The boys' dorm, 3rd floor, as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the hall floor. All the way left, one door: Martin's room (an easter egg). Between it and the lounge's double doors, dorm doors caved in with rubble (no way in). Then the hatch, then the elevator on the right, the same as the ground floor's. x = bg * 4 (tools/build_boys_dorm.py hall3).",
+			"name": "3RD FLOOR", "width": 5632, "walk_max": 5302, "pitch_black": true, "map": [0.3, 0.14],
+			"decals": [{"tex": "res://assets/gssm/dorm3_hatch_front.png", "x": 1034, "y": 136, "front": true, "_note": "the hatch's near lip: hides the party's legs in the hole (tools/build_boys_dorm.py hall3)"}],
+			"_about": "The boys' dorm, 3rd floor, as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the hall floor. All the way left, one door: Martin's room (an easter egg). Between it and the lounge's double doors, twelve dorm doors caved in with rubble, the run of four three times over (no way in). Then the hatch, then the elevator on the right, the same as the ground floor's. x = bg * 4 (tools/build_boys_dorm.py hall3).",
 			"things": [
 				{"id": "martin_door", "kind": "door", "x": 200, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"},
-				{"id": "lounge", "kind": "blocked", "x": 1720, "verb": "OPEN THE", "label": "DOORS", "lines": [["player", "[PLACEHOLDER: the 3rd floor lounge, with the printer]"]]},
-				{"id": "ladder", "kind": "door", "x": 2136, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder",
-					"climb": {"path": [[534, 136], [534, 146], [534, 162], [534, 180]], "fade_at": 0.6},
-					"climb_in": [[534, 180], [534, 162], [534, 146], [536, 136], [548, 134], [562, 134]],
+				{"id": "lounge", "kind": "blocked", "x": 3832, "verb": "OPEN THE", "label": "DOORS", "lines": [["player", "[PLACEHOLDER: the 3rd floor lounge, with the printer]"]]},
+				{"id": "ladder", "kind": "door", "x": 4248, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder",
+					"climb": {"path": [[1062, 136], [1062, 146], [1062, 162], [1062, 180]], "fade_at": 0.6},
+					"climb_in": [[1062, 180], [1062, 162], [1062, 146], [1064, 136], [1076, 134], [1090, 134]],
 					"_note": "the ladder up from Sanjeev's room comes out of a hole in the hall floor (Martin): the party climbs up out of it, and back down into it (level.gd climb_party)"},
-				{"id": "elevator", "kind": "blocked", "x": 2416, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
-				{"id": "elevator_ride", "kind": "inspect", "x": 2416, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
-				{"id": "girls_door", "kind": "door", "x": 3040, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "empty_room:door", "_note": "past the elevator and the little passage, the girls' side: one door, then rubble (Martin)"}
+				{"id": "elevator", "kind": "blocked", "x": 4528, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
+				{"id": "elevator_ride", "kind": "inspect", "x": 4528, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
+				{"id": "girls_door", "kind": "door", "x": 5152, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "empty_room:door", "_note": "past the elevator and the little passage, the girls' side: one door, then rubble (Martin)"}
 			]
 		},
 		"empty_room": {

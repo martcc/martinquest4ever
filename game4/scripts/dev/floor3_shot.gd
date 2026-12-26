@@ -53,11 +53,11 @@ func _go() -> void:
 	await create_timer(2.0).timeout
 	print("area ", lvl.area["name"], " x ", lvl.player.position.x)
 	await _snap("f3_02_up")
-	for x in [300.0, 1000.0, 1700.0, 2400.0, 2900.0, 3190.0, 3400.0]:
+	for x in [300.0, 1500.0, 2700.0, 3832.0, 4528.0, 5152.0, 5302.0]:
 		await _stand(x)
 		print("x ", x, " -> ", lvl.player.position.x)
 		await _snap("f3_03_hall_%d" % int(x))
-	await _stand(3040.0)
+	await _stand(5152.0)
 	await lvl._use(_thing("girls_door"))
 	await create_timer(1.5).timeout
 	print("area ", lvl.area["name"])
@@ -74,7 +74,7 @@ func _go() -> void:
 	await create_timer(1.5).timeout
 	print("area ", lvl.area["name"])
 	await _snap("f3_07_martin")
-	lvl._enter_area("dorm3_hall", 2136.0)
+	lvl._enter_area("dorm3_hall", 4248.0)
 	await create_timer(1.0).timeout
 	await lvl._use(_thing("ladder"))
 	await create_timer(1.5).timeout

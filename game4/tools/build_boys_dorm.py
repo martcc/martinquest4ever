@@ -16,7 +16,7 @@ Draws, 150 px tall, shown 4x (level x = bg x * 4):
   assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, rubble wall 398
   assets/gssm/bg_pickle_room.png  256 x 150   door 42
   assets/gssm/bg_white_room.png   256 x 150   door 42 (+ white_room_ladder.png at bg x 230)
-  assets/gssm/bg_dorm3_hall.png   880 x 150   Martin 50, rubble doors, lounge 430, ladder hatch 534, elevator 604, girls' door 760, rubble 812
+  assets/gssm/bg_dorm3_hall.png  1408 x 150   Martin 50, rubble doors, lounge 430, ladder hatch 534, elevator 604, girls' door 760, rubble 812
   assets/gssm/bg_pit_room.png     256 x 150   door 42, ladder 172
 Unscaled renders (before the palette cut) go to assets/gssm/source/<name>_src.png.
 Scale: the party stands ~52 px tall with their feet at y 134; the back wall meets the floor at y 112.
@@ -1035,16 +1035,19 @@ def trim(cols):
 # double doors, a run of dorm doors caved in with rubble (no way in). Then the hatch, then the elevator on
 # the right, the same one as in the ground floor's elevator room. The hall ends in a wall at both ends.
 MARTIN3 = 50                                   # Martin's door, all the way to the left
-RUBBLE_DOORS3 = [124, 188, 252, 316]           # dorm doors buried in rubble
-LOUNGE3 = 430                                  # the lounge's double doors (the printer)
-PILLARS3 = [80, 344, 470]
-HATCH3 = (534, 136, 22, 7)                     # the ladder's hole in the floor: centre x, y, half w, half h
+SETS3 = 3                                      # the run of 4 rubbled doors and a pillar, three times over (Martin)
+SET_W3 = 264
+SH3 = SET_W3 * (SETS3 - 1)                     # everything past the run moves right by this much
+RUBBLE_DOORS3 = [124 + g * SET_W3 + i * 64 for g in range(SETS3) for i in range(4)]   # buried in rubble
+LOUNGE3 = 430 + SH3                            # the lounge's double doors (the printer)
+PILLARS3 = [80 + g * SET_W3 for g in range(SETS3 + 1)] + [470 + SH3]
+HATCH3 = (534 + SH3, 136, 22, 7)               # the ladder's hole in the floor: centre x, y, half w, half h
 HATCH_LIP = 136                                # the near lip from this row down (dorm3_hatch_front.png)
-ELEV3 = 604
-NECK3 = (656, 690)                             # past the elevator, a little passage through to the girls' side
-GIRLS_DOOR3 = 760                              # the one door on the girls' side: the empty room (Martin)
-RUBBLE3 = 812                                  # then rubble, wall to wall
-W3 = 880
+ELEV3 = 604 + SH3
+NECK3 = (656 + SH3, 690 + SH3)                 # past the elevator, a little passage through to the girls' side
+GIRLS_DOOR3 = 760 + SH3                        # the one door on the girls' side: the empty room (Martin)
+RUBBLE3 = 812 + SH3                            # then rubble, wall to wall
+W3 = 880 + SH3
 
 
 def rubble_door(c, cx, seed):
@@ -1100,7 +1103,7 @@ def hall3():
     trim(MAROON)
     c = Canvas(W, 3033)
     light = np.full((H, W), 0.72, np.float32)
-    ceiling(c, light, vents=[60, 220, 380, 520, 620])
+    ceiling(c, light, vents=[60 + k * 150 for k in range(W3 // 150)])
     wall(c)
     carpet(c)
     for px in PILLARS3:
@@ -1119,8 +1122,9 @@ def hall3():
         c.rect(wx, DT + 8, wx + 10, DT + 9, (120, 160, 170))
     c.rect(cx - 22, DT + 32, cx - 19, DT + 42, (176, 178, 180))   # push bars
     c.rect(cx + 19, DT + 32, cx + 22, DT + 42, (176, 178, 180))
-    fire_alarm(c, 160, 40)
-    fire_alarm(c, 500, 40)
+    for g in range(SETS3):
+        fire_alarm(c, 160 + g * SET_W3, 40)
+    fire_alarm(c, 500 + SH3, 40)
     exit_sign(c, 300, CEIL + 8)
     elevator(c, ELEV3)
     hatch(c)
@@ -1134,9 +1138,9 @@ def hall3():
     c.rect(a + 7, DT - 6, b - 7, DT - 4, BLUE)
     c.rect(a, FLOOR_Y - 4, b, FLOOR_Y, (70, 58, 52))
     exit_sign(c, a + 10, CEIL + 8)
-    pillar(c, 712)
+    pillar(c, 712 + SH3)
     door(c, GIRLS_DOOR3, "shut")
-    c.rect(784, 50, 800, 70, (236, 232, 222))                    # a blank notice
+    c.rect(784 + SH3, 50, 800 + SH3, 70, (236, 232, 222))                    # a blank notice
     hole_up(c, RUBBLE3 + 6, W)
     c.rect(RUBBLE3, CEIL + 2, W, FLOOR_Y, (34, 32, 32))
     th.heap(c, RUBBLE3 - 14, W + 30, CEIL - 2, FLOOR_Y + 14, 60, ["wall", "wall", "tile", "concrete", "carpet", "pillar", "wood"])
