@@ -724,32 +724,12 @@ func _chip(x: float, y: float, ch: Array) -> float:
 	return w + 2
 
 
-## The pixel font's "." vanishes at the chip size ("x1.4" read as "x14"), so chips draw their own:
-## a 2x2 dot on the baseline, with the text's drop shadow.
-const CHIP_DOT := 6.0
-
-
 func _chip_text_w(s: String) -> float:
-	var w := 0.0
-	var parts := s.split(".")
-	for p in parts:
-		w += UI.width(T, p, T["small_fs"])
-	return w + CHIP_DOT * (parts.size() - 1)
+	return UI.width(T, s, T["small_fs"])
 
 
 func _chip_text(x: float, y: float, s: String, c: Color) -> void:
-	var fs: int = T["small_fs"]
-	var base := y + UI.font(String(T["font"])).get_ascent(fs)
-	var parts := s.split(".")
-	for i in parts.size():
-		x += UI.text(self, T, x, y, parts[i], fs, c)
-		if i < parts.size() - 1:
-			var dot := Rect2(x + 2, base - 2, 2, 2)
-			var sh: Color = T["shadow"]
-			if sh.a > 0.0:
-				draw_rect(Rect2(dot.position + Vector2(2, 2), dot.size), sh)
-			draw_rect(dot, c)
-			x += CHIP_DOT
+	UI.text(self, T, x, y, s, T["small_fs"], c)
 
 
 ## Who the hand is on while picking a target, or {}.
