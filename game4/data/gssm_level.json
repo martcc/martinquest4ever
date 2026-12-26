@@ -462,9 +462,9 @@
 			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, dorm rooms along the hall, the elevator and a small end room on the right. Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 520, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble", "climb": {"path": [[122, 134], [104, 132], [84, 139], [66, 152], [50, 172]], "fade_at": 0.6}, "climb_in": [[48, 178], [64, 154], [82, 139], [102, 131], [122, 134], [140, 134]], "_note": "the hole in the floor where the heap comes up (Martin): the party climbs up out of it, and back down into it (level.gd climb_party); the front lip (decal) hides their legs in the hole"},
-				{"id": "pickle_door", "kind": "door", "x": 944, "title": "DERA'S ROOM", "label": "DERA'S ROOM", "to": "pickle_room:door", "unless": "pickle_room/locked"},
-				{"id": "pickle_locked", "kind": "blocked", "x": 944, "label": "DERA'S ROOM", "if": "pickle_room/locked", "lines": [["player", "Let’s not fuck with Dera again."]], "_note": "after Dera knocked Joseph out and threw them out (sac_story.gd _pickle_enter)"},
-				{"id": "white_door", "kind": "door", "x": 1488, "title": "SANJEEV'S ROOM", "label": "SANJEEV'S ROOM", "to": "white_room:door"},
+				{"id": "pickle_door", "kind": "door", "x": 944, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "pickle_room:door", "unless": "pickle_room/locked"},
+				{"id": "pickle_locked", "kind": "blocked", "x": 944, "verb": "OPEN THE", "label": "DOOR", "if": "pickle_room/locked", "lines": [["player", "Let’s not fuck with Dera again."]], "_note": "after Dera knocked Joseph out and threw them out (sac_story.gd _pickle_enter)"},
+				{"id": "white_door", "kind": "door", "x": 1488, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "white_room:door"},
 				{"id": "elevator", "kind": "blocked", "x": 2964, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
 				{"id": "elevator_ride", "kind": "inspect", "x": 2964, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"}
 			]
@@ -502,17 +502,17 @@
 			"name": "3RD FLOOR", "width": 5360, "pitch_black": true, "map": [0.3, 0.14],
 			"_about": "The boys' dorm, 3rd floor: Martin's photo (maroon pillars and frames), laid out after refs/session2/floor 3/floor 3 final lab, no turrets. Rooms above and below on the map all open off the back wall. Past the elevator: a neck, a little square room, another neck and the red stretch. x = bg * 4 (tools/build_boys_dorm.py DOORS3).",
 			"things": [
-				{"id": "kitchen", "kind": "blocked", "x": 176, "label": "KITCHEN", "lines": [["player", "[PLACEHOLDER: the kitchen]"]]},
-				{"id": "lab", "kind": "blocked", "x": 512, "label": "LAB", "lines": [["player", "[PLACEHOLDER: Benjamin's lab (expands and opens up, then the mecha people attack)]"]]},
-				{"id": "lockers", "kind": "blocked", "x": 936, "label": "LOCKER ROOM", "lines": [["player", "[PLACEHOLDER: the locker room]"]]},
-				{"id": "desk_room", "kind": "blocked", "x": 1584, "label": "DESK ROOM", "lines": [["player", "[PLACEHOLDER: the desk room]"]]},
-				{"id": "workshop", "kind": "blocked", "x": 2652, "label": "WORKSHOP", "lines": [["player", "[PLACEHOLDER: the workshop]"]]},
-				{"id": "weapons", "kind": "blocked", "x": 2928, "label": "WEAPONS ROOM", "lines": [["player", "[PLACEHOLDER: the weapons room]"]]},
+				{"id": "kitchen", "kind": "blocked", "x": 176, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the kitchen]"]]},
+				{"id": "lab", "kind": "blocked", "x": 512, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: Benjamin's lab (expands and opens up, then the mecha people attack)]"]]},
+				{"id": "lockers", "kind": "blocked", "x": 936, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the locker room]"]]},
+				{"id": "desk_room", "kind": "blocked", "x": 1584, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the desk room]"]]},
+				{"id": "workshop", "kind": "blocked", "x": 2652, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the workshop]"]]},
+				{"id": "weapons", "kind": "blocked", "x": 2928, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the weapons room]"]]},
 				{"id": "elevator", "kind": "blocked", "x": 3616, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
 				{"id": "elevator_ride", "kind": "inspect", "x": 3616, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 3, "if": "dorm/floor3_clear"},
-				{"id": "end_room", "kind": "blocked", "x": 5120, "label": "ROOM", "lines": [["player", "[PLACEHOLDER: the room at the end of the red hall]"]]},
-				{"id": "pit_door", "kind": "door", "x": 1824, "title": "THE PIT", "label": "THE PIT", "to": "pit_room:door"},
-				{"id": "martin_door", "kind": "door", "x": 2448, "title": "MARTIN'S ROOM", "label": "MARTIN'S ROOM", "to": "martin_room:door"}
+				{"id": "end_room", "kind": "blocked", "x": 5120, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the room at the end of the red hall]"]]},
+				{"id": "pit_door", "kind": "door", "x": 1824, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "pit_room:door"},
+				{"id": "martin_door", "kind": "door", "x": 2448, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"}
 			]
 		},
 		"pit_room": {
