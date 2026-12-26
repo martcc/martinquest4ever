@@ -345,6 +345,21 @@ func learn_spell(item_name: String) -> bool:
 	return true
 
 
+## A passive spell (an item with "passive" in rpg_stats.json, like PASSIVE LIGHT): bought once, kept in
+## spells_learned so the shop shows it OWNED, but it's always on: no spell slot, nothing to prepare.
+func learn_passive(item_name: String) -> bool:
+	if spells_learned.has(item_name):
+		return false
+	spells_learned.append(item_name)
+	save()
+	return true
+
+
+## PASSIVE LIGHT: Sanjeev glows in the dark himself, so he doesn't carry the torch any more.
+func has_light_aura() -> bool:
+	return spells_learned.has("Passive Light")
+
+
 ## Who wears an item in their item slot ("" for nobody).
 func worn_by(item_name: String) -> String:
 	for id: String in equipped:

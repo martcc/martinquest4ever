@@ -372,12 +372,18 @@ func is_pitch_black() -> bool:
 
 
 ## Sanjeev's torch, once he's lit it in the nurse's office (nurse/lit): he carries it everywhere, and in
-## rooms marked "dark" its ring of light goes with him.
+## rooms marked "dark" its ring of light goes with him. Once he has PASSIVE LIGHT (Dr. Godwin's shop) the
+## torch is gone: his own animations, and the same ring of light round him in the dark.
 func refresh_torch() -> void:
-	var lit := RPG.has_flag("nurse/lit")
+	var aura := RPG.has_light_aura()
+	var lit := RPG.has_flag("nurse/lit") and not aura
+	var dark := bool(area.get("dark", false)) or is_pitch_black()
 	for m in [player] + followers:
 		if is_instance_valid(m) and m.sprite:
-			m.set_torch(lit, bool(area.get("dark", false)) or is_pitch_black())
+			if aura and m.id == "sanjeev":
+				m.set_light_aura(dark)
+			else:
+				m.set_torch(lit, dark)
 	# A torch burning on the floor (lit by the fireball, not picked up yet): "floor_torch" in the area.
 	if is_instance_valid(_floor_flame):
 		_floor_flame.queue_free()
@@ -1321,13 +1327,17 @@ func _open_shop(t: Dictionary) -> void:
 	shop.keeper_lines = t.get("keeper_lines", {})
 	shop.buys = t.get("buys", [])
 	add_child(shop)
-	var spell := [false]   # the shop frees itself on close: note a bought spell first
-	shop.closed.connect(func() -> void: spell[0] = shop.learned_spell)
+	var spell := [false, ""]   # the shop frees itself on close: note a bought spell first
+	shop.closed.connect(func() -> void:
+		spell[0] = shop.learned_spell
+		spell[1] = shop.learned_passive)
 	await shop.closed
 	await get_tree().process_frame
 	_refresh_bag()
 	if spell[0]:
 		await _run_story("spell_bought", t)
+	if spell[1] == "light":
+		await _run_story("passive_light", t)
 
 
 ## An inn ("inn": price in silver, in the level file): after the keeper's lines, REST HERE? If you

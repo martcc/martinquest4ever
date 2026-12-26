@@ -118,6 +118,8 @@ var _flame: Sprite2D
 var _torch_light: PointLight2D
 var _torch_anchors: Dictionary = {}
 var _flame_t := 0.0
+## PASSIVE LIGHT (set_light_aura): no torch, his own frames, and the torch's ring of light round his body.
+var _aura := false
 
 
 func _ready() -> void:
@@ -227,6 +229,7 @@ const TORCH_ANIMS := [&"idle", &"walk", &"crouch", &"crouch_idle", &"crouch_walk
 func set_torch(on: bool, light: bool) -> void:
 	if not TORCH_SHEET.has(id) or not ART.has(id):
 		return
+	_aura = false
 	var art: Dictionary = ART[id]
 	var tex: Texture2D = load(TORCH_SHEET[id] if on else art["tex"])
 	for anim: StringName in TORCH_ANIMS:
@@ -246,36 +249,55 @@ func set_torch(on: bool, light: bool) -> void:
 			_torch_light = null
 		return
 	if _flame == null:
-		_torch_anchors = JSON.parse_string(FileAccess.get_file_as_string("res://assets/party/%s_torch_anchors.json" % id))
-		_flame = Sprite2D.new()
-		_flame.texture = load("res://assets/party/torch_flame.png")
-		_flame.hframes = 6
-		_flame.offset = Vector2(0, -9)            # base of the flame on the anchor
-		_flame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.add_child(_flame)
-		_torch_light = PointLight2D.new()
-		var g := GradientTexture2D.new()
-		g.width = 256
-		g.height = 256
-		g.fill = GradientTexture2D.FILL_RADIAL
-		g.fill_from = Vector2(0.5, 0.5)
-		g.fill_to = Vector2(1.0, 0.5)
-		var grad := Gradient.new()
-		grad.set_color(0, Color(1, 1, 1, 1))
-		grad.set_color(1, Color(1, 1, 1, 0))
-		grad.add_point(0.45, Color(1, 1, 1, 0.55))
-		g.gradient = grad
-		_torch_light.texture = g
-		_torch_light.texture_scale = 1.35          # with Sanjeev's 2.75 scale: about 950 px across
-		_torch_light.color = Color(1.0, 0.72, 0.42)
-		_torch_light.blend_mode = Light2D.BLEND_MODE_ADD
-		sprite.add_child(_torch_light)
-		if not sprite.frame_changed.is_connected(_place_flame):   # set_torch(false) then (true) again
-			sprite.frame_changed.connect(_place_flame)
-			sprite.animation_changed.connect(_place_flame)
-		# the flame's own flicker, on its own clock (a follower's _process doesn't call ours)
-		var tw := _flame.create_tween().set_loops()
-		tw.tween_method(_flicker, 0.0, 1.0, 0.6)
+		_make_flame()
+	_torch_light.enabled = light
+	_place_flame()
+
+
+## The flame sprite (an anchor: the fire is baked into the frames) and the PointLight2D that goes with it.
+func _make_flame() -> void:
+	_torch_anchors = JSON.parse_string(FileAccess.get_file_as_string("res://assets/party/%s_torch_anchors.json" % id))
+	_flame = Sprite2D.new()
+	_flame.texture = load("res://assets/party/torch_flame.png")
+	_flame.hframes = 6
+	_flame.offset = Vector2(0, -9)            # base of the flame on the anchor
+	_flame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.add_child(_flame)
+	_torch_light = PointLight2D.new()
+	var g := GradientTexture2D.new()
+	g.width = 256
+	g.height = 256
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	grad.add_point(0.45, Color(1, 1, 1, 0.55))
+	g.gradient = grad
+	_torch_light.texture = g
+	_torch_light.texture_scale = 1.35          # with Sanjeev's 2.75 scale: about 950 px across
+	_torch_light.color = Color(1.0, 0.72, 0.42)
+	_torch_light.blend_mode = Light2D.BLEND_MODE_ADD
+	sprite.add_child(_torch_light)
+	if not sprite.frame_changed.is_connected(_place_flame):   # set_torch(false) then (true) again
+		sprite.frame_changed.connect(_place_flame)
+		sprite.animation_changed.connect(_place_flame)
+	# the flame's own flicker, on its own clock (a follower's _process doesn't call ours)
+	var tw := _flame.create_tween().set_loops()
+	tw.tween_method(_flicker, 0.0, 1.0, 0.6)
+
+
+## PASSIVE LIGHT (bought from Dr. Godwin): Sanjeev's normal walk, idle and crouch (no torch), and in dark
+## rooms (light true) the torch's ring of light goes with him, centred on him. level.gd's darkness opens
+## round the (invisible) flame anchor just as it does for the torch.
+func set_light_aura(light: bool) -> void:
+	if not ART.has(id):
+		return
+	if not _aura or _flame == null:
+		set_torch(false, false)   # back to his own frames, the torch gone
+		_make_flame()
+		_aura = true
 	_torch_light.enabled = light
 	_place_flame()
 
@@ -291,6 +313,13 @@ func _flicker(t: float) -> void:
 ## Puts the flame (and the light) on the torch head of the frame showing now.
 func _place_flame() -> void:
 	if _flame == null:
+		return
+	if _aura:
+		# the glow sits on his chest whatever he's doing (crouching too)
+		_flame.visible = true
+		_flame.self_modulate.a = 0.0
+		_flame.position = Vector2(0, -float(ART[id]["h"]) * 0.12) + sprite.offset
+		_torch_light.position = _flame.position
 		return
 	var entry: Variant = ART[id].get(String(sprite.animation))
 	var shown: bool = sprite.animation in TORCH_ANIMS and entry is Array and entry.size() <= 3
