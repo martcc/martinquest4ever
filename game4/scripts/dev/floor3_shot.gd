@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev only: the 3rd floor as Martin laid it out. Up the ladder from Sanjeev's room out of the hole in the
 ## hall floor, along the hall (Martin's door, the rubbled doors, the lounge, the elevator), through the
-## little passage to the girls' side, into the empty room and the paper on the desk.
+## right edge onto the girls' side, into the empty room and the paper on the desk.
 ##   godot --path game4 -s res://scripts/dev/floor3_shot.gd -- --shots=DIR
 var out := "/tmp"
 var lvl: Node
@@ -53,11 +53,19 @@ func _go() -> void:
 	await create_timer(2.0).timeout
 	print("area ", lvl.area["name"], " x ", lvl.player.position.x)
 	await _snap("f3_02_up")
-	for x in [300.0, 1500.0, 2700.0, 3832.0, 4528.0, 5152.0, 5302.0]:
+	for x in [300.0, 520.0, 1820.0, 3020.0, 4152.0, 4848.0]:
 		await _stand(x)
 		print("x ", x, " -> ", lvl.player.position.x)
 		await _snap("f3_03_hall_%d" % int(x))
-	await _stand(5152.0)
+	await _stand(5140.0)   # walking into the right edge takes you onto the girls' side
+	await create_timer(1.5).timeout
+	print("area ", lvl.area_id, " x ", lvl.player.position.x)
+	await _snap("f3_035_girls_in")
+	await _stand(600.0)
+	await _snap("f3_036_girls_door")
+	await _stand(820.0)
+	print("girls walk_max -> ", lvl.player.position.x)
+	await _stand(600.0)
 	await lvl._use(_thing("girls_door"))
 	await create_timer(1.5).timeout
 	print("area ", lvl.area["name"])
@@ -68,13 +76,21 @@ func _go() -> void:
 	await create_timer(3.0).timeout
 	await _snap("f3_06_paper")
 	await create_timer(4.0).timeout
-	lvl._enter_area("dorm3_hall", 200.0)
+	await _stand(170.0)
+	await lvl._use(_thing("door"))
+	await create_timer(1.5).timeout
+	print("back in ", lvl.area_id, " x ", lvl.player.position.x)
+	await lvl._use(_thing("hall_edge"))
+	await create_timer(1.5).timeout
+	print("back in ", lvl.area_id, " x ", lvl.player.position.x)
+	await _snap("f3_065_back")
+	lvl._enter_area("dorm3_hall", 520.0)
 	await create_timer(1.0).timeout
 	await lvl._use(_thing("martin_door"))
 	await create_timer(1.5).timeout
 	print("area ", lvl.area["name"])
 	await _snap("f3_07_martin")
-	lvl._enter_area("dorm3_hall", 4248.0)
+	lvl._enter_area("dorm3_hall", 4568.0)
 	await create_timer(1.0).timeout
 	await lvl._use(_thing("ladder"))
 	await create_timer(1.5).timeout
