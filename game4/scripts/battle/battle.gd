@@ -239,6 +239,23 @@ const ENEMY_ART := {
 		},
 		"moves": {"ARM CANNON": ["cannon", 3]},
 	},
+	# KIRTINATOR (Act I): Joseph's cyborg, on the party's side (kirti_moves.gd) and on the map (the vat, his RC car).
+	# tools/build_kirtinator.py, originals in assets/enemies/source/kirtinator. 128 x 100 frames, facing right.
+	"kirtinator": {
+		"scale": 3.0, "height": 78.0,
+		"anims": {
+			"idle": ["res://assets/enemies/kirtinator_idle.png", 128, [0, 1, 2, 1], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/kirtinator_stand.png", 128, [0], 1.0, true],
+			"punch": ["res://assets/enemies/kirtinator_punch.png", 128, [0, 1, 2], 10.0, false],
+			"laser": ["res://assets/enemies/kirtinator_laser.png", 128, [0], 1.0, false],
+			"down": ["res://assets/enemies/kirtinator_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
+			"stand": ["res://assets/enemies/kirtinator_stand.png", 128, [0], 1.0, true],
+			"transform": ["res://assets/enemies/kirtinator_transform.png", 128, [0, 1, 2, 3], 6.0, false],
+			"untransform": ["res://assets/enemies/kirtinator_transform.png", 128, [3, 2, 1, 0], 6.0, false],
+			"car": ["res://assets/enemies/kirtinator_car.png", 128, [0, 1], 8.0, true],
+		},
+		"moves": {},
+	},
 	# ROBO KIRTI (floor 3 boss): hoodie, grin mask, robot arms, six scythe spider legs (tools/build_robo_kirti.py,
 	# originals in assets/enemies/source/robo_kirti). 160 x 120 frames, facing right.
 	"robo_kirti": {
@@ -406,6 +423,8 @@ var round_no := 0
 # STAR PLAYER (the gym's second phase, "boss" in the battle's data)
 var _boss_done := false
 var _phase2_done := false
+## Kirtinator, behind Joseph (kirti_moves.gd), once he's online.
+var kirti_node: AnimatedSprite2D = null
 var _grunt_hits := {}   # party id -> the round a grunt last went for them (_grunt_victim)
 var _eat_pending := false
 var _feast_pending := {}       # Dr. Monkey just dropped low: she eats her banana pile between turns
@@ -885,6 +904,7 @@ func _setup() -> void:
 		c.merge({"side": "party", "node": m, "x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - 240.0 * spot[2]})
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		party.append(c)
+	kirti_node = KIRTI.spawn(self)
 	var list: Array = data["enemies"]
 	for i in list.size():
 		var e: Dictionary = RPG.stats["enemies"][list[i]]
@@ -1704,6 +1724,10 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 			o["blocked"] = "Not enough MANA for that."
 		elif sta > c["stamina"]:
 			o["blocked"] = "Not enough STAMINA for that."
+		if m.has("kirti"):
+			o["cost"] = "%d MANA %d EN" % [mana, int(m.get("energy", 0))]
+			if not o.has("blocked") and KIRTI.blocked(m) != "":
+				o["blocked"] = KIRTI.blocked(m)
 		opts.append(o)
 	if opts.is_empty():
 		opts.append({"name": "(NOTHING)", "blocked": "No %s moves right now." % kind, "desc": "Nothing here."})
@@ -1854,6 +1878,9 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		var item: String = act["item"]
 		var info: Dictionary = RPG.stats["items"][item]
 		RPG.use_item(item)
+		if item == "Power Cell" and RPG.kirti_on() and String(target.get("side", "")) == "party":
+			await KIRTI.recharge(self, c)
+			return
 		if info["battle"] == "support":
 			_say("%s gives %s %s." % [c["name"], target["name"], item.to_lower()])
 			if int(info.get("heal", 0)) > 0 and (not target["down"] or info.get("revive", false)):
@@ -1884,6 +1911,9 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		return
 	if act.has("prayer"):
 		await _kneel(c, act["prayer"], target)
+		return
+	if act.has("kirti"):
+		await KIRTI.attack(self, c, act, target)
 		return
 	# Sanjeev's spirit spells (the spirit he picked in his dorm room grants one)
 	if act.get("revive_full", false):
@@ -3370,6 +3400,7 @@ func _hold_point(spr: AnimatedSprite2D) -> void:
 
 
 ## Builds an animated enemy from its strips (see ENEMY_ART). Faces left, standing.
+const KIRTI := preload("res://scripts/battle/kirti_moves.gd")
 const BOT_BREAK := preload("res://scripts/battle/bot_break.gd")
 
 
@@ -5233,6 +5264,8 @@ func _short_cost(o: Dictionary) -> String:
 		return ""
 	if o.get("arrows", false):
 		return "ARROW"
+	if o.has("kirti"):
+		return "%d MANA %d EN" % [int(o.get("mana", 0)), int(o.get("energy", 0))]
 	if int(o.get("mana", 0)) > 0:
 		return "%d MANA" % int(o["mana"])
 	if int(o.get("stamina", 0)) > 0:

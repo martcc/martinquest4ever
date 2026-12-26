@@ -533,18 +533,7 @@ const LINES := {
 		["ghost_coc", "And the thing that holds these two natures together is MANA."],
 		["sanjeev", "I guess that makes sense?"],
 	],
-	# a fight menu with just Joseph, a tutorial (the MAGIC menu, MANA, ENERGY, the POWER battery: starts at 4)
-	"kirtinator_tutorial": [
-		["ghost_coc", "ANYWAYS."],
-		["ghost_coc", "Joseph, to use the Kirtinator you’re gonna have to go through your Magic Menu."],
-		["ghost_coc", "But that’s not ALL you’ll have to keep track of."],
-		["ghost_coc", "Each move with the Kirtinator uses up your MANA, and his ENERGY."],
-		["ghost_coc", "That’s this new bar here."],
-		["ghost_coc", "This bar isn’t affected by your STATS, but if you find the right components you might be able to upgrade the Kirtinator later."],
-		["ghost_coc", "If you have any powercells in your inventory, you can use those to recharge the Kirtinator."],
-		["ghost_coc", "He won’t recharge between battles naturally, you’ll need REST or ITEMS."],
-		["ghost_coc", "GHOST COC, OUT!"],
-	],
+	# then a fight menu with just Joseph: the tutorial is rpg_stats.json lessons "kirtinator" (battle kirti_tutorial)
 	# back in free roam: Kirtinator turns into his little RC car and follows Joseph
 	"kirtinator_ride": [
 		["joseph", "I can’t wait to take this bad boy for a ride!"],
@@ -851,8 +840,12 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["lounge_enter"])
 		"lounge_printer":
 			await _lounge_printer()
+		"lab_fix":
+			_hold(true)
+			await _lab_fix()
+			_hold(false)
 		"elevator_ride":
-			await _elevator_ride(int(thing.get("floor", 1)))
+			await _elevator_ride(int(thing.get("floor", 1)), float(thing.get("x", level.player.position.x)))
 		"lobby_elevator":
 			if RPG.has_flag("boys_lobby/elevator_tried"):
 				await level.say_lines(LINES["lobby_elevator_again"])
@@ -2458,7 +2451,7 @@ func _back_away(m: PartyMember, dx: float) -> void:
 const ELEVATOR_FLOORS := [["1ST FLOOR", "boys_lobby"], ["3RD FLOOR", "dorm3_hall"]]   # no elevator on floor 2 (Martin); "floor" = index + 1
 
 
-func _elevator_ride(here: int) -> void:
+func _elevator_ride(here: int, door_x: float) -> void:
 	var names: Array = []
 	var areas: Array = []
 	for i in ELEVATOR_FLOORS.size():
@@ -2468,15 +2461,111 @@ func _elevator_ride(here: int) -> void:
 	var pick: int = await level.dice.choose("ELEVATOR", names, "", names.size())
 	if pick < 0 or pick >= names.size():
 		return
-	await Game.fade_to(1.0, 0.35)
-	var p := AudioStreamPlayer.new()
-	p.stream = preload("res://assets/sfx/blip.wav")
-	p.volume_db = -6.0
-	add_child(p)
-	p.play()
-	await p.finished
-	p.queue_free()
-	await level.go_to(String(areas[pick]), "elevator", true)
+	# Martin: the doors open, they get in, the doors close, the ride; the same backwards on the other floor
+	_hold(true)
+	var el: Node2D = ELEVATOR_DOORS.new()
+	el.setup(level, door_x)
+	el.ding()
+	await el.open()
+	var car: Node2D = level.rc_car
+	if car != null and is_instance_valid(car):
+		car.set_physics_process(false)   # Kirtinator rides along: he drives in after them
+		var ct := create_tween()
+		ct.tween_property(car, "position:x", door_x, 0.5)
+		ct.tween_property(car, "modulate:a", 0.0, 0.3)
+	await _board(door_x, true)
+	await el.close()
+	Game.fade_to(1.0, 0.8)
+	await el.ride()
+	el.queue_free()
+	var to := String(areas[pick])
+	var there := door_x
+	for t: Dictionary in RPG.level["areas"][to]["things"]:
+		if String(t["id"]) == "elevator":
+			there = float(t["x"])
+	var arrive: Array = [null]
+	level.pre_fade_in = func() -> void:
+		var e2: Node2D = ELEVATOR_DOORS.new()
+		e2.setup(level, there)
+		arrive[0] = e2
+		for m: PartyMember in _party_list():
+			m.visible = false
+		if level.rc_car != null:
+			level.rc_car.set_physics_process(false)
+			level.rc_car.modulate.a = 0.0
+	await level.go_to(to, "elevator", true)
+	_hold(true)
+	var e2: Node2D = arrive[0]
+	if e2 != null:
+		await get_tree().create_timer(0.3).timeout
+		e2.ding()
+		await get_tree().create_timer(0.4).timeout
+		await e2.open()
+		await _board(there, false)
+		var car2: Node2D = level.rc_car
+		if car2 != null and is_instance_valid(car2):
+			car2.position.x = there
+			car2.modulate.a = 1.0
+			car2.set_physics_process(true)
+		await e2.close()
+		e2.queue_free()
+	for m: PartyMember in _party_list():
+		m.visible = true
+	_hold(false)
+
+
+func _party_list() -> Array:
+	var out: Array = [level.player]
+	for f in level.followers:
+		out.append(f)
+	return out
+
+
+## Into the car (in = true): everyone walks up to the doorway, then steps up into the car, smaller and
+## darker, out of sight. Out of it (in = false): the same backwards, then a step clear of the doors.
+func _board(door_x: float, going_in: bool) -> void:
+	var members := _party_list()
+	var offs := [0.0, -34.0, 34.0, -60.0]
+	var g: float = level.GROUND_Y
+	if going_in:
+		var far := 0.0
+		for i in members.size():
+			var m: PartyMember = members[i]
+			far = maxf(far, absf(door_x + offs[i % offs.size()] - m.position.x))
+			_walk_to(m, door_x + offs[i % offs.size()])   # all at once
+		await get_tree().create_timer(far / walk_speed + 0.15).timeout
+	for i in members.size():
+		var m: PartyMember = members[i]
+		var s0 := m.scale
+		var dx: float = door_x + offs[i % offs.size()] * 0.6
+		if going_in:
+			m.face(1)
+			m.sprite.play(&"walk")
+			var tw := create_tween().set_parallel()
+			tw.tween_property(m, "position", Vector2(dx, g - 62.0), 0.55)
+			tw.tween_property(m, "scale", s0 * 0.86, 0.55)
+			tw.tween_property(m, "modulate", Color(0.55, 0.52, 0.45, 0.0), 0.55).set_delay(0.15)
+			tw.chain().tween_callback(func() -> void:
+				m.visible = false
+				m.position.y = g
+				m.scale = s0
+				m.modulate = Color.WHITE
+				m.sprite.play(&"idle"))
+			await get_tree().create_timer(0.22).timeout
+		else:
+			m.position = Vector2(dx, g - 62.0)
+			m.scale = s0 * 0.86
+			m.modulate = Color(0.55, 0.52, 0.45, 0.0)
+			m.visible = true
+			m.face(-1 if dx > level.area["width"] / 2.0 else 1)
+			m.sprite.play(&"walk")
+			var tw := create_tween().set_parallel()
+			tw.tween_property(m, "position", Vector2(door_x + offs[i % offs.size()], g), 0.55)
+			tw.tween_property(m, "scale", s0, 0.55)
+			tw.tween_property(m, "modulate", Color.WHITE, 0.4)
+			tw.chain().tween_callback(func() -> void: m.sprite.play(&"idle"))
+			await get_tree().create_timer(0.22).timeout
+	await get_tree().create_timer(0.5).timeout
 
 
 func _boys_door_unlock() -> void:
@@ -3861,6 +3950,8 @@ func _lounge_printer() -> void:
 
 const LAB_TRANSFORM := preload("res://scripts/gssm/lab_transform.gd")
 const LAB_BOTS := preload("res://scripts/gssm/lab_bots.gd")
+const ELEVATOR_DOORS := preload("res://scripts/gssm/elevator_doors.gd")
+const LAB_FIX := preload("res://scripts/gssm/lab_fix.gd")
 
 
 ## Joseph and the giant red button: he slaps it, and the lounge turns into a lab round them.
@@ -3905,9 +3996,80 @@ func _lounge_button(focus: Node2D) -> void:
 	await level.start_battle_spec({"id": "bots", "battle": "lab_bots"})
 	level._begin()
 	_hold(true)
-	# [Martin: the drones take the broken bots, the bench with Mecha Kirti comes up, his fight]
+	# (the drones, the bench and Mecha Kirti happen inside that fight: scripts/battle/kirti_bench.gd)
 	lab.finish()
 	await level.say_lines(LINES["lounge_after"])
+	await _lab_fix()
+	_hold(false)
+
+
+## After the fight, in the lab (Martin, 2026-12-26): Joseph fixes the bots' code on the giant computer (the
+## Claude mark, the working screen, the green check), the shutters open and the elevator comes back online,
+## a fifth vat slides out and KIRTINATOR (ACT I) steps out of it. His lines, Ghost COC, a fight menu with just
+## Joseph (the Kirtinator tutorial, battle kirti_tutorial), RIDE MODE (he folds into an RC car that follows
+## Joseph from now on), and Ben gets everyone moving to the gym.
+func _lab_fix() -> void:
+	var jo := _member("joseph")
+	var ben := _member("ben")
+	var sanj := _member("sanjeev")
+	var fx: Node2D = LAB_FIX.new()
+	fx.setup(level)
+	await level.say_lines(LINES["lab_fix_a"])
+	# Joseph to the giant computer; the twins follow, keeping their distance
+	if jo != null:
+		_walk_to(jo, 300.0)
+	if ben != null:
+		_walk_to(ben, 640.0)
+	if sanj != null:
+		_walk_to(sanj, 730.0)
+	await get_tree().create_timer(absf((jo.position.x if jo != null else 300.0) - 300.0) / walk_speed + 0.3).timeout
+	for m in [ben, sanj]:
+		if m != null:
+			m.face(-1)
+	if jo != null:
+		jo.face(-1)
+	await level.say_lines(LINES["lab_fix_b"])
+	await fx.claude()
+	await level.say_lines(LINES["lab_fix_c"])
+	await fx.work(3.2)
+	await fx.check()
+	RPG.set_flag("dorm/floor3_clear")   # the elevator runs again (floors 1 and 3)
+	await level.say_lines(LINES["lab_fix_d"])
+	await fx.open_shutters()
+	level._build_marks()
+	await level.say_lines(LINES["lab_fix_e"])
+	# the fifth vat slides out behind Joseph, between him and the twins; he turns round
+	await fx.vat_out(470.0)
+	if jo != null:
+		jo.face(1)
+	await get_tree().create_timer(0.4).timeout
+	await fx.release()
+	RPG.set_flag(RPG.KIRTI_FLAG)
+	var lines: Array = LINES["lab_fix_f"]
+	await level.say_lines(lines.slice(0, 2))
+	await level.say_lines(lines.slice(2))
+	await level.say_lines(LINES["kirtinator_after"])
+	# Ghost COC: Joseph's got a new ability
+	var ghost := await _ghost_in(880.0)
+	await level.say_lines(LINES["kirtinator_ghost"])
+	# a fight menu with just Joseph: the tutorial (rpg_stats.json lessons "kirtinator")
+	await level.start_battle_spec({"id": "kirti_tutorial", "battle": "kirti_tutorial"}, {"no_intro": true})
+	level._begin()
+	_hold(true)
+	await _ghost_out(ghost)
+	# RIDE MODE
+	if jo != null:
+		jo.face(1)
+	await level.say_lines(LINES["kirtinator_ride"])
+	var at: Vector2 = await fx.to_car()
+	RPG.set_flag("lounge3/kirti_ride")
+	level.make_rc_car()
+	if level.rc_car != null:
+		level.rc_car.position.x = at.x
+	await get_tree().create_timer(0.8).timeout
+	await level.say_lines(LINES["kirtinator_ride_after"])
+	await level.say_lines(LINES["lab_leave"])
+	fx.finish()
 
 
 ## A burst of pale blue sparkles (Sanjeev's magic) at a point on the stage.

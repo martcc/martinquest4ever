@@ -30,6 +30,7 @@ import build_boys_dorm as bd  # noqa: E402
 noise = th.noise
 W = 480
 LAB = OUT / "lab3"
+ROOT_ENEMIES = Path(__file__).resolve().parent.parent / "assets" / "enemies"
 STEEL_D = (46, 50, 58)
 STEEL = (70, 76, 86)
 STEEL_L = (104, 112, 124)
@@ -282,6 +283,7 @@ def main():
             ip[x, y] = (60, 200, 220, 255) if x < 8 else (40, 140, 160, 255)
     idle.save(LAB / "screen_idle.png")
     bench_and_towers()
+    lab_fix_layers()
     print("wrote bg_lab3.png and", sorted(p.name for p in LAB.iterdir()))
 
 
@@ -329,6 +331,149 @@ def bench_and_towers():
     t.rect(1, 2, 2, 62, CYAN_D)
     t.rect(16, 2, 17, 62, CYAN_D)
     save_layer(t, "tower.png", 64)
+
+
+
+def lab_fix_layers():
+    """The lab-fix scene (Martin, 2026-12-26; sac_story _lab_fix): the bots' pieces floating in the three vats,
+    the giant screen's states (the Claude mark, working, a giant green check), and the vat that slides out
+    with Kirtinator in it."""
+    sx0, sy0, sx1, sy1 = SCREEN
+    sw, sh = sx1 - sx0, sy1 - sy0
+    ORANGE = np.array((217, 119, 87), np.float32)
+    def spark(img, cx, cy, r, rot=0.0, col=ORANGE):
+        # the mark: a starburst of rounded, tapered rays round a hub (drawn 8x, then cut down to pixels)
+        from PIL import ImageDraw
+        S = 8
+        big = Image.new("L", (img.width * S, img.height * S), 0)
+        d = ImageDraw.Draw(big)
+        n = 12
+        for i in range(n):
+            a = rot + i * 2 * np.pi / n
+            ln = r * (1.0 if i % 2 == 0 else 0.86) * S
+            w = r * 0.11 * S
+            ux, uy = np.cos(a), np.sin(a)
+            px, py = -uy, ux
+            c0 = (cx * S, cy * S)
+            d.polygon([(c0[0] + px * w, c0[1] + py * w), (c0[0] + ux * ln + px * w * 0.35, c0[1] + uy * ln + py * w * 0.35),
+                       (c0[0] + ux * ln - px * w * 0.35, c0[1] + uy * ln - py * w * 0.35), (c0[0] - px * w, c0[1] - py * w)], fill=255)
+        d.ellipse((cx * S - r * 0.17 * S, cy * S - r * 0.17 * S, cx * S + r * 0.17 * S, cy * S + r * 0.17 * S), fill=255)
+        m = np.array(big.resize(img.size, Image.BOX)) > 90
+        a = np.array(img).copy()
+        a[m, :3] = col
+        a[m, 3] = 255
+        return Image.fromarray(a, "RGBA").copy()
+    def dark(col=(26, 22, 20)):
+        im = Image.new("RGBA", (sw, sh), col + (255,))
+        p = im.load()
+        for y in range(0, sh, 2):
+            for x in range(sw):
+                r, g, b, _ = p[x, y]
+                p[x, y] = (r + 4, g + 4, b + 4, 255)
+        return im
+    spark(dark(), sw / 2, sh / 2 - 1, 15).save(LAB / "screen_claude.png")
+    # working: a small spinning mark top-left, lines of code filling in, a progress bar
+    for f in range(4):
+        im = spark(dark(), 7, 7, 5, rot=f * 0.6)
+        p = im.load()
+        for i, y in enumerate(range(5, sh - 10, 3)):
+            if i > 2 + f * 3:
+                break
+            n = int(8 + 44 * noise(f * 0 + 5, y, 93))
+            x0 = 15 + (4 if noise(7, y, 94) > 0.5 else 0)
+            for x in range(x0, min(sw - 3, x0 + n)):
+                if noise(x, y, 95) > 0.18:
+                    p[x, y] = (230, 200, 170, 255) if x < x0 + 6 else (150, 150, 140, 255)
+        for x in range(4, sw - 4):
+            p[x, sh - 6] = (60, 50, 46, 255)
+            p[x, sh - 5] = (60, 50, 46, 255)
+            if x < 4 + (sw - 8) * (f + 1) // 4:
+                p[x, sh - 6] = (217, 119, 87, 255)
+                p[x, sh - 5] = (180, 90, 64, 255)
+        im.save(LAB / f"screen_work_{f}.png")
+    # done: a giant green check
+    im = Image.new("RGBA", (sw, sh), (10, 40, 20, 255))
+    p = im.load()
+    for y in range(0, sh, 2):
+        for x in range(sw):
+            p[x, y] = (14, 48, 26, 255)
+    pts = [(sw * 0.28, sh * 0.52), (sw * 0.44, sh * 0.78), (sw * 0.74, sh * 0.2)]
+    yy, xx = np.mgrid[0:sh, 0:sw]
+    a = np.array(im)
+    def seg(p0, p1, w):
+        (x0, y0), (x1, y1) = p0, p1
+        vx, vy = x1 - x0, y1 - y0
+        t = np.clip(((xx - x0) * vx + (yy - y0) * vy) / (vx * vx + vy * vy), 0, 1)
+        return np.hypot(xx - (x0 + t * vx), yy - (y0 + t * vy)) < w
+    m = seg(pts[0], pts[1], 4.2) | seg(pts[1], pts[2], 4.2)
+    m2 = seg(pts[0], pts[1], 2.4) | seg(pts[1], pts[2], 2.4)
+    a[m, :3] = (40, 170, 70)
+    a[m2, :3] = (90, 240, 120)
+    Image.fromarray(a, "RGBA").save(LAB / "screen_check.png")
+
+    # the bots' pieces, floating in the vats (each layer is a vat's inside: 24 wide, y 37-96)
+    rng = np.random.default_rng(9301)
+    for bot in ("firbot", "irtijbot", "kimreybot"):
+        sheet = Image.open(ROOT_ENEMIES / f"{bot}_down.png").convert("RGBA")
+        fr = sheet.crop((0, 0, 128, sheet.height))
+        bb = fr.getbbox()
+        fr = fr.crop(bb)
+        k = 34.0 / max(fr.width, fr.height)
+        fr = fr.resize((max(1, int(fr.width * k)), max(1, int(fr.height * k))), Image.NEAREST)
+        a = np.array(fr)
+        h, w = a.shape[:2]
+        seeds = rng.uniform((0, 0), (w, h), (4, 2))
+        yy, xx = np.mgrid[0:h, 0:w]
+        own = np.argmin([(xx - sx) ** 2 + (yy - sy) ** 2 for sx, sy in seeds], axis=0)
+        out = np.zeros((60, 24, 4), np.uint8)
+        for i in range(4):
+            m = (own == i) & (a[..., 3] > 100)
+            if m.sum() < 6:
+                continue
+            ys, xs = np.nonzero(m)
+            piece = np.zeros((ys.max() - ys.min() + 1, xs.max() - xs.min() + 1, 4), np.uint8)
+            piece[ys - ys.min(), xs - xs.min()] = a[ys, xs]
+            piece = np.array(Image.fromarray(piece).rotate(rng.uniform(-40, 40), expand=True, resample=Image.NEAREST))
+            ph, pw = piece.shape[:2]
+            ph, pw = min(ph, 60), min(pw, 24)
+            piece = piece[:ph, :pw]
+            ox = int(rng.integers(0, max(1, 24 - pw + 1)))
+            oy = int(4 + i * 13 + rng.integers(-2, 3))
+            oy = min(max(0, oy), 60 - ph)
+            sel = piece[..., 3] > 100
+            region = out[oy:oy + ph, ox:ox + pw]
+            col = piece[..., :3].astype(np.float32) * np.array((0.7, 0.95, 0.92)) + np.array((10, 30, 28))
+            region[sel, :3] = np.clip(col[sel], 0, 255).astype(np.uint8)
+            region[sel, 3] = 235
+        Image.fromarray(out, "RGBA").save(LAB / f"vat_{bot}.png")
+    # the fourth vat: the one that slides out with Kirtinator in it (lab_fix.gd draws him inside)
+    v = Canvas(30, 9302, alpha=True)
+    top, bot = 0, 82
+    v.rect(0, 0, 30, 6, STEEL_L)
+    v.rect(0, 4, 30, 6, STEEL_D)
+    v.rect(0, bot - 10, 30, bot, STEEL_D)
+    v.rect(0, bot - 10, 30, bot - 9, STEEL_L)
+    for x in range(30, 0, -1):
+        pass
+    for lx in range(2, 29, 4):
+        v.px(lx, bot - 5, CYAN)
+    save_layer(v, "vat_frame.png", bot)
+    g = Image.new("RGBA", (26, bot - 16), (0, 0, 0, 0))
+    gp = g.load()
+    for x in range(26):
+        u = x / 25.0
+        edge = 1.0 - 0.45 * abs(u - 0.5) * 2
+        for y in range(bot - 16):
+            liquid = y > 5
+            base = (70, 200, 190) if liquid else (150, 200, 210)
+            c = _shade(base, (0.55 + 0.35 * edge))
+            gp[x, y] = tuple(int(v) for v in c) + ((120 if liquid else 70),)
+            if liquid and noise(x, y, 9303) > 0.975:
+                gp[x, y] = (200, 255, 250, 200)
+        gp[x, 5] = (170, 250, 240, 200)
+    for y in range(2, bot - 18):
+        gp[2, y] = (220, 250, 250, 200)
+    g.save(LAB / "vat_glass.png")
 
 
 if __name__ == "__main__":

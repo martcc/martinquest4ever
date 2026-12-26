@@ -18,7 +18,7 @@ const LIST := Rect2(194, BAND_Y - 12, 300, CARD_H + 12)
 const DETAIL := Rect2(502, BAND_Y - 12, 508, CARD_H + 12)
 const ROWS := 4
 ## Icons in move lists: only the signature moves and every spell (plain moves stay text).
-const MOVE_ICONS := {"PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle", "GRAVITY WELL": "gravity_well"}
+const MOVE_ICONS := {"ROCKET PUNCH": "punch", "PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle", "GRAVITY WELL": "gravity_well"}
 const CMD_ICONS := {"ACTIONS": "punch", "ITEMS": "items", "GUARD": "guard", "SPECIAL": "star"}
 
 var bt: Node
@@ -234,9 +234,51 @@ func _band(now_id: String) -> void:
 			var c: Dictionary = bt.party[i]
 			var now: bool = c["id"] == now_id
 			_card(c, x, now, c["down"])
+		elif i == bt.party.size() and _kirti_here():
+			_kirti_card(x)
 		else:
 			_empty_card(x)
 		x += CARD_W + 8
+
+
+func _kirti_here() -> bool:
+	return RPG.kirti_on() and bt.party.any(func(c: Dictionary) -> bool: return c["id"] == "joseph")
+
+
+## KIRTINATOR's card (Joseph's cyborg, kirti_moves.gd): his portrait, ENERGY (what his moves spend) and his
+## POWER battery, four rounded yellow blocks (one is burned to fill the ENERGY back up).
+func _kirti_card(x: float) -> void:
+	var y := BAND_Y
+	var r := Rect2(x, y, CARD_W, CARD_H)
+	UI.panel(self, T, r)
+	var inner: float = T["inner"]
+	UI.portrait(self, T, "kirtinator", Rect2(x + inner + 2, y + inner + 2, CARD_W - 2 * inner - 4, 62), false, true)
+	var tx := x + inner + 6
+	var ty := y + inner + 66
+	UI.text(self, T, tx, ty, "KIRTINATOR", 0, Color(1.0, 0.62, 0.3))
+	var gw := CARD_W - 2 * inner - 12
+	UI.gauge(self, T, tx, ty + 30, gw, "EN", RPG.kirti_energy(), RPG.kirti_energy_max(), [Color("b4501e"), Color("ffb040")])
+	spots["energy"] = [Rect2(tx - 4, ty + 24, gw + 8, 24)]
+	UI.text(self, T, tx, ty + 48, "PWR", T["small_fs"], T["label"])
+	var bx := tx + 46
+	var bw := gw - 46 - 10
+	var n := RPG.KIRTI_POWER
+	var cw := floorf((bw - (n - 1) * 3) / n)
+	for i in n:
+		var cr := Rect2(bx + i * (cw + 3), ty + 54, cw, 14)
+		var on := i < RPG.kirti_power()
+		var fill := Color("f4d03f") if on else Color(0.16, 0.15, 0.2)
+		# a rounded block: the corners cut by a pixel, a darker rim and a light top
+		draw_rect(Rect2(cr.position.x + 2, cr.position.y, cr.size.x - 4, cr.size.y), Color("000000"))
+		draw_rect(Rect2(cr.position.x, cr.position.y + 2, cr.size.x, cr.size.y - 4), Color("000000"))
+		draw_rect(Rect2(cr.position.x + 2, cr.position.y + 2, cr.size.x - 4, cr.size.y - 4), fill)
+		draw_rect(Rect2(cr.position.x + 1, cr.position.y + 3, cr.size.x - 2, cr.size.y - 6), fill)
+		if on:
+			draw_rect(Rect2(cr.position.x + 3, cr.position.y + 3, cr.size.x - 6, 2), Color(1, 1, 0.8, 0.7))
+			draw_rect(Rect2(cr.position.x + 2, cr.end.y - 4, cr.size.x - 4, 2), Color("b8901a"))
+	# the battery's cap
+	draw_rect(Rect2(bx + n * (cw + 3) - 1, ty + 58, 4, 6), Color(0.55, 0.55, 0.6))
+	spots["power"] = [Rect2(bx - 4, ty + 50, n * (cw + 3) + 8, 22)]
 
 
 func _card(c: Dictionary, x: float, now: bool, dim: bool) -> void:

@@ -205,7 +205,8 @@
 			"icon": "power_cell",
 			"battle": "damage",
 			"power": 4,
-			"desc": "A robotics battery. Throw it at an enemy: 4 damage, ignores DEFENSE."
+			"desc": "A robotics battery. Throw it at an enemy: 4 damage, ignores DEFENSE.",
+			"desc_kirti": "A robotics battery. Use it on the party to recharge Kirtinator (a POWER block back), or throw it at an enemy: 4 damage, ignores DEFENSE."
 		},
 		"Gravity Well": {
 			"icon": "gravity_well",
@@ -748,6 +749,38 @@
 		}
 	},
 	"battles": {
+		"kirti_tutorial": {
+			"enemies": [],
+			"party": [
+				"joseph"
+			],
+			"watchers": [
+				"ben",
+				"sanjeev"
+			],
+			"bg": "res://assets/gssm/bg_lab3.png",
+			"bg_x": 160,
+			"floor": [
+				0.24,
+				0.26,
+				0.3
+			],
+			"boards": false,
+			"court": false,
+			"lesson": "kirtinator",
+			"intro": [],
+			"win": [],
+			"tutorial": true,
+			"no_intro": true,
+			"no_items": {
+				"_": [
+					[
+						"ghost_coc",
+						"Not now. Eyes on me."
+					]
+				]
+			}
+		},
 		"gym": {
 			"enemies": [
 				"coach",
@@ -1368,6 +1401,89 @@
 		"max_points": 20
 	},
 	"lessons": {
+		"kirtinator": [
+			{
+				"menu": "turn",
+				"line": [
+					"ghost_coc",
+					"ANYWAYS."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:ACTIONS",
+				"line": [
+					"ghost_coc",
+					"Joseph, to use the Kirtinator you’re gonna have to go through your Magic Menu."
+				],
+				"auto": "ACTIONS"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "MAGIC"
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "option:ROCKET PUNCH",
+				"line": [
+					"ghost_coc",
+					"But that’s not ALL you’ll have to keep track of."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "option:VISOR LASER",
+				"line": [
+					"ghost_coc",
+					"Each move with the Kirtinator uses up your MANA, and his ENERGY."
+				],
+				"auto": "BACK"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "BACK"
+			},
+			{
+				"menu": "turn",
+				"highlight": "energy",
+				"line": [
+					"ghost_coc",
+					"That’s this new bar here."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "energy",
+				"line": [
+					"ghost_coc",
+					"This bar isn’t affected by your STATS, but if you find the right components you might be able to upgrade the Kirtinator later."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "power",
+				"line": [
+					"ghost_coc",
+					"If you have any powercells in your inventory, you can use those to recharge the Kirtinator."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "power",
+				"line": [
+					"ghost_coc",
+					"He won’t recharge between battles naturally, you’ll need REST or ITEMS."
+				]
+			},
+			{
+				"menu": "turn",
+				"line": [
+					"ghost_coc",
+					"GHOST COC, OUT!"
+				],
+				"auto": "GUARD"
+			}
+		],
 		"_about": "Tutorial steps played inside a fight (battles[...].lesson). Step keys are explained in scripts/battle/battle.gd, under 'lessons'. Martín's script: add more steps at the end.",
 		"spar": [
 			{
@@ -1970,6 +2086,32 @@
 					"COACH O'CONNOR",
 					"Now, we're gonna fuck you up like them cops did to that George Floyd fella."
 				]
+			}
+		]
+	},
+	"kirtinator": {
+		"_about": "Kirtinator (Act I), Joseph's cyborg from the floor 3 lab. His moves show at the end of Joseph's MAGIC once he's online (flag lounge3/kirtinator). Each costs Joseph's MANA and Kirtinator's ENERGY (6, not from any stat). When the ENERGY can't pay, a POWER block (4, the yellow battery) is spent and the ENERGY fills up. A long rest fills both; a Power Cell used on the party puts a block back. scripts/battle/kirti_moves.gd.",
+		"moves": [
+			{
+				"id": "kirti_punch",
+				"name": "ROCKET PUNCH",
+				"kind": "magic",
+				"kirti": "punch",
+				"power": 4,
+				"mana": 1,
+				"energy": 2,
+				"desc": "Kirtinator dashes in and fires his rocket fist. 4 BASE POWER. 1 MANA, 2 ENERGY."
+			},
+			{
+				"id": "kirti_laser",
+				"name": "VISOR LASER",
+				"kind": "magic",
+				"kirti": "laser",
+				"power": 7,
+				"mana": 2,
+				"energy": 4,
+				"pierce": true,
+				"desc": "Kirtinator fires a red laser out of his visor. 7 BASE POWER, IGNORES DEFENSE. 2 MANA, 4 ENERGY."
 			}
 		]
 	}

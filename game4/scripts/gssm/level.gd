@@ -75,6 +75,11 @@ var area_id := ""
 var area: Dictionary = {}
 var player: PartyMember
 var followers: Array[Follower] = []
+## Kirtinator's RC car, following Joseph (scripts/gssm/rc_car.gd), once he's in RIDE MODE.
+var rc_car: Node2D = null
+## Called once when the next area is set up, before the fade in (sac_story.gd _elevator_ride).
+var pre_fade_in := Callable()
+const RC_CAR := preload("res://scripts/gssm/rc_car.gd")
 var busy := true
 
 var _bg: Sprite2D
@@ -274,6 +279,21 @@ func _make_party(solo := "") -> void:
 		_party.add_child(f)
 		prev = f
 	_party.add_child(player)  # drawn in front
+	make_rc_car()
+
+
+## Kirtinator's little car behind Joseph (after the lab: flag lounge3/kirti_ride). Made again with the party.
+func make_rc_car() -> void:
+	if rc_car != null and is_instance_valid(rc_car):
+		rc_car.queue_free()
+	rc_car = null
+	if not (RPG.kirti_on() and RPG.has_flag("lounge3/kirti_ride")):
+		return
+	rc_car = RC_CAR.new()
+	rc_car.setup(self)
+	_party.add_child(rc_car)
+	_party.move_child(rc_car, 0)   # behind the party
+	rc_car.call_deferred("snap")
 
 
 ## Builds the party again where the leader stands (after someone leaves it or comes back), facing
@@ -366,6 +386,9 @@ func _enter_area(id: String, x: float) -> void:
 		f.snap()
 		f.position.y = GROUND_Y
 		f.position.x = clampf(f.position.x, _room_left() + 60.0, _room_right() - 60.0)   # never in a small room's black bars
+	if rc_car != null and is_instance_valid(rc_car):
+		rc_car.position.y = GROUND_Y + 4.0
+		rc_car.snap()
 	_camera.position = Vector2(player.position.x, 300.0)
 	_camera.reset_smoothing()
 	_searched.clear()
@@ -667,6 +690,11 @@ func _arrive(target_area: String, target_door: String) -> void:
 	for other: Dictionary in area["things"]:
 		if other["id"] == target_door and other.has("climb_in"):
 			climb_in = other["climb_in"]
+	if pre_fade_in.is_valid():
+		# set the arrival up while it's still black (the elevator: the party waits in the car, doors shut)
+		var hook := pre_fade_in
+		pre_fade_in = Callable()
+		hook.call()
 	if climb_in.is_empty():
 		await Game.fade_to(0.0, 0.35)
 	else:
@@ -1596,6 +1624,8 @@ func _use(t: Dictionary) -> void:
 					met = met or RPG.has_flag(String(f))
 				if not met:
 					await say_lines(h["lines"])
+					if h.has("set"):
+						RPG.set_flag(String(h["set"]))   # a hold that only stops you once
 					held = true
 					break
 			if not held:

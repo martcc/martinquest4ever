@@ -39,6 +39,14 @@ const STAT_NAMES := {"hp": "HP", "atk": "ATTACK", "def": "DEFENSE", "int": "INTE
 const MAX_POINTS := 20
 ## Ben's starting arrows (given once, on a new game or the first load of an older save).
 const START_ARROWS := 3
+## Kirtinator (Joseph's cyborg, from the floor 3 lab): his ENERGY (what his moves spend; not from any stat,
+## parts can raise the max later) and his POWER battery (yellow blocks: when his ENERGY can't pay for a move,
+## a block is spent and the ENERGY fills back up). Neither comes back by itself between fights: a long rest
+## fills both, a Power Cell used on the party puts a block back. {"energy", "power", "energy_bonus"}
+var kirti_state: Dictionary = {}
+const KIRTI_FLAG := "lounge3/kirtinator"
+const KIRTI_ENERGY := 6
+const KIRTI_POWER := 4
 ## "area/thing" ids that are done: looted, found, battles won, checks passed.
 var flags: Dictionary = {}
 ## Where the party is ("" = not started: the level opens at its start).
@@ -172,12 +180,14 @@ func set_hp(id: String, value: int) -> void:
 	save()
 
 
-## Long rest: everyone's HP, MANA and STAMINA back to full.
+## Long rest: everyone's HP, MANA and STAMINA back to full (and Kirtinator's ENERGY and POWER).
 func rest() -> void:
 	for id: String in stats["party"]:
 		_prog(id)["mana_used"] = 0
 		_prog(id)["hp_lost"] = 0
 		_prog(id)["sta_used"] = 0
+	kirti_state["energy"] = kirti_energy_max()
+	kirti_state["power"] = KIRTI_POWER
 	save()
 
 
@@ -325,13 +335,51 @@ func prepared_spells(id: String) -> Array:
 	return known.filter(func(m: Dictionary) -> bool: return spells_prepared.has(String(m["name"])))
 
 
-## A member's moves as fights and the menu see them: the physical ones and the prepared spells.
+## A member's moves as fights and the menu see them: the physical ones and the prepared spells (and for
+## Joseph, once Kirtinator is online, Kirtinator's moves at the end of his MAGIC).
 func moves_of(id: String) -> Array:
 	var out: Array = []
 	for m: Dictionary in member(id)["moves"]:
 		if m.get("kind", "physical") != "magic":
 			out.append(m)
-	return out + prepared_spells(id)
+	out += prepared_spells(id)
+	if id == "joseph" and kirti_on():
+		out += stats.get("kirtinator", {}).get("moves", [])
+	return out
+
+
+func kirti_on() -> bool:
+	return has_flag(KIRTI_FLAG)
+
+
+func kirti_energy_max() -> int:
+	return KIRTI_ENERGY + int(kirti_state.get("energy_bonus", 0))
+
+
+func kirti_energy() -> int:
+	return clampi(int(kirti_state.get("energy", kirti_energy_max())), 0, kirti_energy_max())
+
+
+func kirti_power() -> int:
+	return clampi(int(kirti_state.get("power", KIRTI_POWER)), 0, KIRTI_POWER)
+
+
+func set_kirti(energy: int, power: int) -> void:
+	kirti_state["energy"] = clampi(energy, 0, kirti_energy_max())
+	kirti_state["power"] = clampi(power, 0, KIRTI_POWER)
+	save()
+
+
+## A Power Cell into Kirtinator: a POWER block back (or, with the battery full, his ENERGY topped up).
+## Returns what it did: "power", "energy" or "" (nothing to fill).
+func kirti_charge() -> String:
+	if kirti_power() < KIRTI_POWER:
+		set_kirti(kirti_energy(), kirti_power() + 1)
+		return "power"
+	if kirti_energy() < kirti_energy_max():
+		set_kirti(kirti_energy_max(), kirti_power())
+		return "energy"
+	return ""
 
 
 ## Sanjeev learns a spell (an item with "spell" in rpg_stats.json). False if he already knows it.
@@ -409,6 +457,8 @@ func special_of(id: String) -> Dictionary:
 ## An item's description; the pistol's says how many rounds it has.
 func item_desc(item_name: String) -> String:
 	var info: Dictionary = stats["items"].get(item_name, {})
+	if info.has("desc_kirti") and kirti_on():
+		return String(info["desc_kirti"])
 	if item_name == "Pistol" and pistol_rounds > 0:
 		return String(info.get("desc_loaded", info.get("desc", ""))).replace("{n}", str(pistol_rounds))
 	return String(info.get("desc", ""))
@@ -470,6 +520,7 @@ func clear() -> void:
 	spells_learned = []
 	spells_prepared = []
 	progress = {}
+	kirti_state = {}
 	flags = {"ben/arrows": true}
 	area = ""
 	area_x = 0.0
@@ -488,6 +539,7 @@ func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("party", "equipped", equipped)
 	cfg.set_value("party", "spells_learned", spells_learned)
 	cfg.set_value("party", "spells_prepared", spells_prepared)
+	cfg.set_value("party", "kirtinator", kirti_state)
 	cfg.set_value("world", "flags", flags)
 	cfg.set_value("world", "area", area)
 	cfg.set_value("world", "x", area_x)
@@ -505,6 +557,7 @@ func read_from(cfg: ConfigFile) -> void:
 	flags = cfg.get_value("world", "flags", {})
 	area = cfg.get_value("world", "area", "")
 	area_x = cfg.get_value("world", "x", 0.0)
+	kirti_state = cfg.get_value("party", "kirtinator", {})
 	_upgrade()
 
 

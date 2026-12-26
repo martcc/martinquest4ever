@@ -24,6 +24,7 @@ NPCS = {
     "irtijbot": ((0.85, 0.2, 0.18), None),
     "kimreybot": ((0.85, 0.2, 0.18), None),
     "mecha_kirti": ((0.85, 0.2, 0.18), None),
+    "kirtinator": ((0.95, 0.55, 0.15), None),    # Joseph's: his portrait is cut from Martin's token
 }
 SRC = (0.0, 0.325, 0.608)   # Sanjeev's Duke blue
 
