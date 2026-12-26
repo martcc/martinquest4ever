@@ -450,7 +450,7 @@
 			"_about": "The elevator room behind the glass in the main office (tools/build_boys_dorm.py): the stairwell on the left is buried, the rubble goes up through the ceiling to the 2nd floor; the elevator on the right is dead.",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 208, "verb": "CLIMB", "label": "UP THE RUBBLE", "title": "2ND FLOOR", "to": "dorm2_hall:rubble", "climb": {"path": [[62, 134], [57, 118], [51, 96], [45, 72], [39, 48], [34, 24]], "fade_at": 0.7}, "climb_in": [[34, 24], [40, 48], [46, 72], [52, 96], [58, 118], [64, 134], [80, 134]], "_note": "climb / climb_in (level.gd climb_party): the party climbs the heap up out of the lobby, and comes back down it (Martin)"},
-				{"id": "glass", "kind": "door", "x": 640, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"},
+				{"id": "glass", "kind": "door", "x": 1248, "edge": "right", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"},
 				{"id": "elevator", "kind": "inspect", "x": 1048, "label": "ELEVATOR", "story": "lobby_elevator", "unless": "dorm/floor3_clear", "_note": "Joseph calls it, it's jammed upstairs (Martin's lines); again: Ben, the elevator is NOT coming"},
 				{"id": "elevator_ride", "kind": "inspect", "x": 1048, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 1, "if": "dorm/floor3_clear", "_note": "Martin: the elevator runs once the 3rd floor is cleared; no dialogue, just the floor box (sac_story.gd _elevator_ride)"}
 			]

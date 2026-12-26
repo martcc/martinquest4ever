@@ -4,15 +4,15 @@ Martin's photo of the 3rd-floor boys' hall: white walls, deep maroon box pillars
 wall every couple of doors, honey-wood doors in maroon frames with a black card reader beside each one,
 a brown carpet, a white drop ceiling with square vents, an exit sign at the far end. "The 2nd floor is
 the same, it's just blue": here the pillars and frames are blue. Layout after his D&D session 2 map:
-  ELEVATOR ROOM (ground floor, behind the glass): a white room, the stairwell on the left caved in and
+  ELEVATOR ROOM (ground floor, through the wood door): a white room, the stairwell on the left caved in and
                 buried (the rubble goes up through the ceiling: that's the way up), the elevator on the
-                right, the glass doors back out to the main office in the middle.
+                right, the door back out to the main office cut off at the right edge.
   2ND FLOOR HALL: the cave-in on the left (the party climbs up out of it), a long run of dorm doors,
                 the elevator and a small end room on the right.
 Decayed like the rest of the school. No people, no text anywhere.
 
 Draws, 150 px tall, shown 4x (level x = bg x * 4):
-  assets/gssm/bg_boys_lobby.png   320 x 150   rubble 52, glass doors 160, elevator 262
+  assets/gssm/bg_boys_lobby.png   320 x 150   rubble 52, elevator 262, office door 300 (cut off)
   assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, elevator 741
   assets/gssm/bg_pickle_room.png  256 x 150   door 42
   assets/gssm/bg_white_room.png   256 x 150   door 42 (+ white_room_ladder.png at bg x 230)
@@ -263,17 +263,14 @@ def lobby():
             if x % 12 == 0 or (y - FLOOR_Y) % 6 == 0:
                 col = (160, 158, 150)
             c.px(x, y, _shade(col, 0.92 + 0.1 * noise(x, y, 6)))
-    # the glass doors back out to the main office, the office black beyond them
-    gx0, gx1 = 136, 184
-    c.rect(gx0 - 3, DT - 6, gx1 + 3, FLOOR_Y, (150, 156, 160))
-    c.rect(gx0, DT - 3, gx1, FLOOR_Y, (16, 18, 22))
-    c.rect(159, DT - 3, 161, FLOOR_Y, (150, 156, 160))
-    for gx in (gx0 + 6, 166):                                    # glare streaks
-        c.line(gx, DT + 4, gx + 10, DT + 18, (70, 80, 88))
-    c.line(172, DT + 30, 178, DT + 24, (180, 196, 206))           # the crack from outside
-    c.line(172, DT + 30, 168, DT + 40, (180, 196, 206))
-    c.line(172, DT + 30, 180, DT + 36, (180, 196, 206))
-    c.rect(gx0 - 3, DT + 34, gx0 - 1, DT + 40, (24, 24, 26))      # card reader on the inside too
+    # the way back out to the main office: a wood door at the right end, cut off by the edge of the screen
+    # (Martin, 2026-12-26; no glass doors), standing open, the office black beyond it
+    D0 = 300
+    c.rect(D0 - 3, DT - 4, W, FLOOR_Y, (122, 88, 54))              # frame
+    c.rect(D0 - 3, DT - 4, W, DT - 3, (150, 112, 72))
+    c.rect(D0, DT - 1, W, FLOOR_Y, (14, 14, 16))                   # the dark office
+    c.rect(D0, DT - 1, D0 + 4, FLOOR_Y, (150, 106, 64))            # the leaf, swung open against the jamb
+    c.rect(D0 + 4, DT - 1, D0 + 5, FLOOR_Y, (100, 70, 42))
     # a corkboard of dorm notices between the doors and the elevator (blank papers)
     c.rect(196, 44, 232, 70, (150, 110, 70))
     c.rect(197, 45, 231, 69, (176, 136, 92))
