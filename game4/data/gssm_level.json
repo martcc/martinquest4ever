@@ -457,8 +457,7 @@
 		"dorm2_hall": {
 			"name": "2ND FLOOR", "width": 1792, "walk_max": 1540, "pitch_black": true, "enter_scene": "floor2_enter", "map": [0.3, 0.26],
 			"walk_min": 470,
-			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true},
-				{"tex": "res://assets/gssm/pickle_door_shut.png", "x": 221, "y": 50, "if": "pickle_room/slammed", "_note": "Dera's door slammed shut behind them (sac_story.gd _dera_ko, tools/build_pickle_door_shut.py)"}],
+			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true}],
 			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, Dera's and Sanjeev's rooms (no elevator on this floor: Martin), then rubble wall to wall right past Sanjeev's (Martin: no empty space). Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 520, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble", "climb": {"path": [[122, 134], [104, 132], [84, 139], [66, 152], [50, 172]], "fade_at": 0.6}, "climb_in": [[48, 178], [64, 154], [82, 139], [102, 131], [122, 134], [140, 134]], "_note": "the hole in the floor where the heap comes up (Martin): the party climbs up out of it, and back down into it (level.gd climb_party); the front lip (decal) hides their legs in the hole"},
