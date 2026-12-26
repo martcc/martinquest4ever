@@ -89,9 +89,12 @@ const ART := {
 			# Melee: a punch, hot dog staff still in his other hand.
 			"attack": ["res://assets/party/joseph_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			# GLIZZY BASH: ready, staff overhead, swing, slammed on the floor. RIZZ: leans and smirks,
-			# finger gun and wink, hand through the hair, blows a kiss. tools/build_joseph_poses.py
+			# finger gun and wink, hand through the hair, blows a kiss. All three from Diffus renders:
+			# tools/build_joseph_poses.py
 			"bash": ["res://assets/party/joseph_bash.png", 128, [0, 1, 1, 2, 3, 3, 3], 1000.0 / 120.0],
 			"rizz": ["res://assets/party/joseph_rizz.png", 128, [0, 1, 1, 2, 2, 3, 3], 1000.0 / 330.0],
+			# PRAY: down on one knee, hands round the staff, head bowed (holds the last frame).
+			"pray": ["res://assets/party/joseph_pray.png", 128, [0, 1, 2, 3], 1000.0 / 260.0],
 		},
 	},
 }

@@ -4439,11 +4439,13 @@ func _kneel(c: Dictionary, prayer: Dictionary, target: Dictionary) -> void:
 	var pm := c["node"] as PartyMember
 	_prayer = {"prayer": prayer, "target": target}
 	_say("JOSEPH KNEELS AND PRAYS FOR %s%s." % ["" if is_same(target, c) else target["name"] + "'S ", String(prayer["name"])])
-	pm.sprite.play(&"crouch")
+	pm.face(1)
+	pm.sprite.play(&"pray")
 	await pm.sprite.animation_finished
 	_pray_glow = _fx_sprite("res://assets/fx/fx_glow.png", 21, 6.0, true, 2.75)
 	_pray_glow.z_index = pm.z_index + 1
-	_pray_glow.position = _sheet_point(pm, Vector2(61, 45))
+	# on the hot dog of the last pray frame (x 86.5 of its 128 px frame, which is 70.5 on the 96 sheet)
+	_pray_glow.position = _sheet_point(pm, Vector2(70.5, 77))
 	_pray_glow.modulate.a = 0.0
 	create_tween().tween_property(_pray_glow, "modulate:a", 0.85, 0.4)
 	await _wait(0.8)

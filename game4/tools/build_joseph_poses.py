@@ -1,4 +1,4 @@
-"""Joseph's move poses for GLIZZY BASH (and RIZZ when its sheet is there): 4-frame strips cut from
+"""Joseph's move poses for GLIZZY BASH, RIZZ and PRAY: 4-frame strips cut from
 Diffus renders (Seedream 5.0 Pro, Edit Image, 16:9, reference assets/party/source/joseph_moves/joseph_ref.png).
 
 Each sheet is the full-res 2048 x 1152 render of four poses side by side on white, facing right. rembg
@@ -23,6 +23,7 @@ FH, FOOT, STAND = 120, 117, 74       # frame height, feet row, kippah-to-soles o
 MOVES = {
     "bash": ("glizzy_sheet.png", 128),
     "rizz": ("rizz_sheet.png", 128),
+    "pray": ("pray_sheet.png", 128),
 }
 
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev only: films Joseph's GLIZZY BASH and RIZZ in Dr. Monkey's fight (the Diffus poses,
+## Dev only: films Joseph's PRAY, GLIZZY BASH and RIZZ in Dr. Monkey's fight (the Diffus poses,
 ## tools/build_joseph_poses.py).
 ##   godot --path game4 -s res://scripts/dev/joseph_moves_shot.gd -- --shots=DIR
 var out := "/tmp"
@@ -50,6 +50,14 @@ func _go() -> void:
 	var moves: Array = root.get_node("RPG").moves_of("joseph")
 	print("joseph moves: ", moves.map(func(m: Dictionary) -> String: return "%s/%s" % [m.get("id", ""), m.get("anim", "")]))
 	var e: Dictionary = bt.enemies[0]
+	# PRAY for Ben (ENDURANCE): kneels, the glizzy glows; the blessing lands on his next turn
+	var pray: Dictionary = moves[0].duplicate()
+	pray["prayer"] = root.get_node("RPG").member("joseph")["prayers"][0]
+	_film("pray")
+	await bt._do_party_action(jo, pray, bt._member("ben"))
+	await create_timer(1.2).timeout
+	_filming = false
+	await bt._bless(jo)
 	for want in ["bash", "rizz"]:
 		for m: Dictionary in moves:
 			if String(m.get("anim", "")) == want:
