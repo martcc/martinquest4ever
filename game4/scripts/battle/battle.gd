@@ -1028,6 +1028,8 @@ func _member_stats(id: String) -> Dictionary:
 		"atk": RPG.stat(id, "atk"), "def": RPG.stat(id, "def"), "int": RPG.stat(id, "int"),
 		"spd": RPG.stat(id, "stamina"),
 		"mana": RPG.mana_now(id), "mana_max": RPG.pool_of(id, "mana"), "stamina": RPG.sta_now(id), "sta_max": sta,
+		# Joseph + Kirtinator (once he's online) are one fighter on one bar: POWER pays for everything
+		"pw": RPG.on_power(id), "pow_now": RPG.kirti_power(), "pow_max": RPG.KIRTI_POWER,
 		"down": false, "guard": false, "dealt": 0}
 
 
@@ -1430,10 +1432,10 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 	while true:
 		_say("%s: WHAT WILL YOU DO?" % c["name"])
 		var root := [
-			{"name": "ACTIONS", "desc": "Fight. PHYSICAL moves use STAMINA, MAGIC uses MANA."},
+			{"name": "ACTIONS", "desc": "Fight. Every move costs POWER (Joseph and Kirtinator share it)." if c.get("pw", false) else "Fight. PHYSICAL moves use STAMINA, MAGIC uses MANA."},
 			{"name": "ITEMS", "desc": "Use something from the bag. One item a turn, and you still get to act after it."} if not _item_used else
 				{"name": "ITEMS", "blocked": "Already used an item this turn.", "desc": "One item a turn. Pick a move now."},
-			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take half damage (after DEFENSE) and get back 1 STAMINA. (MANA only comes back with a long rest or a potion.)"},
+			{"name": "GUARD", "kind": "guard", "desc": "Brace until your next turn: take half damage (after DEFENSE). (POWER only comes back with a Power Cell or a long rest.)" if c.get("pw", false) else "Brace until your next turn: take half damage (after DEFENSE) and get back 1 STAMINA. (MANA only comes back with a long rest or a potion.)"},
 			_special_option(c)]
 		var r: int = await _choose_option(c["name"], root, false)
 		if r == 2:
@@ -1458,8 +1460,9 @@ func _turn_menu_pick(c: Dictionary) -> Array:
 			moves = _monkey()["moves"]
 		var has_magic := moves.any(func(m: Dictionary) -> bool: return m.get("kind", "physical") == "magic")
 		while true:
-			var kinds := [{"name": "PHYSICAL", "desc": "Hits, pokes, arrows. Specials cost STAMINA."},
-				{"name": "MAGIC", "desc": "Spells. They cost MANA."} if has_magic else
+			var pw: bool = c.get("pw", false)
+			var kinds := [{"name": "PHYSICAL", "desc": "Hits, pokes, arrows. They cost POWER." if pw else "Hits, pokes, arrows. Specials cost STAMINA."},
+				{"name": "MAGIC", "desc": "Spells and Kirtinator's moves. They cost POWER." if pw else "Spells. They cost MANA."} if has_magic else
 					{"name": "MAGIC", "blocked": "%s doesn't know any magic." % String(c["name"]).capitalize(), "desc": "Spells. They cost MANA."}]
 			var k: int = await _choose_option("ACTIONS", kinds, true)
 			if k < 0:
@@ -1735,10 +1738,15 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 			o["blocked"] = "Not enough MANA for that."
 		elif sta > c["stamina"]:
 			o["blocked"] = "Not enough STAMINA for that."
-		if m.has("kirti"):
-			o["cost"] = "%d MANA %d EN" % [mana, int(m.get("energy", 0))]
-			if not o.has("blocked") and KIRTI.blocked(m) != "":
-				o["blocked"] = KIRTI.blocked(m)
+		if c.get("pw", false):
+			# one bar: STAMINA and MANA costs are POWER now, Kirtinator's moves their "charge"
+			var pc := RPG.power_cost(m)
+			o["pw_cost"] = pc
+			o["cost"] = ("COST %d POWER" % pc) if pc > 0 else "FREE"
+			if not o.has("blocked") or String(o["blocked"]).begins_with("Not enough"):
+				o.erase("blocked")
+				if pc > int(c["pow_now"]):
+					o["blocked"] = "Not enough POWER. A Power Cell or a long rest charges it."
 		opts.append(o)
 	if opts.is_empty():
 		opts.append({"name": "(NOTHING)", "blocked": "No %s moves right now." % kind, "desc": "Nothing here."})
@@ -1874,8 +1882,13 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	if String(act.get("kind", "")) != "item":
 		_last_move = String(act.get("name", ""))
 	_menu_desc.text = ""
-	c["mana"] -= int(act.get("mana", 0))
-	c["stamina"] -= int(act.get("stamina", 0))
+	if c.get("pw", false):
+		if String(act.get("kind", "")) in ["physical", "magic"]:
+			c["pow_now"] = maxi(0, int(c["pow_now"]) - RPG.power_cost(act))
+			RPG.set_kirti_power(int(c["pow_now"]))
+	else:
+		c["mana"] -= int(act.get("mana", 0))
+		c["stamina"] -= int(act.get("stamina", 0))
 	_refresh()
 	var kind: String = act.get("kind", "")
 	if kind == "guard":
@@ -1884,8 +1897,11 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		if gpm != null and gpm.sprite.sprite_frames.has_animation(&"guard"):
 			gpm.face(1)
 			gpm.sprite.play(&"guard")   # braced until his next turn
-		c["stamina"] = mini(c["sta_max"], c["stamina"] + 1)
-		_say("%s braces and catches a breath. +1 STAMINA" % c["name"])
+		if c.get("pw", false):
+			_say("%s braces." % c["name"])   # POWER only comes back from Power Cells and long rests
+		else:
+			c["stamina"] = mini(c["sta_max"], c["stamina"] + 1)
+			_say("%s braces and catches a breath. +1 STAMINA" % c["name"])
 		_refresh()
 		await _wait(0.7)
 		return
@@ -5313,8 +5329,8 @@ func _short_cost(o: Dictionary) -> String:
 		return ""
 	if o.get("arrows", false):
 		return "ARROW"
-	if o.has("kirti"):
-		return "%d MANA %d EN" % [int(o.get("mana", 0)), int(o.get("energy", 0))]
+	if o.has("pw_cost"):
+		return ("%d POWER" % int(o["pw_cost"])) if int(o["pw_cost"]) > 0 else "FREE"
 	if int(o.get("mana", 0)) > 0:
 		return "%d MANA" % int(o["mana"])
 	if int(o.get("stamina", 0)) > 0:
