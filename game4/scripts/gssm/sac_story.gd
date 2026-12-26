@@ -531,7 +531,7 @@ const LINES := {
 	],
 	# looking at him again afterwards
 	"vishnu_body": [["player", "You were a real fighter, Vishnu."]],
-	"never_paper": [["player", "..."]],   # the paper in the empty room on the 3rd floor (Martin: no lines yet)
+	"never_paper": [["player", "Girl's side."], ["player", "What does this mean?"]],   # the paper in the empty room on the girls' side of the 3rd floor
 	"whiteboard": [["player", "This is the menu from Martin’s cat café. How is this still up? It’s been years since we were in high school."]],
 	"papers_a": [
 		["player", "There are loose pages all over from some sort of diary?"],
