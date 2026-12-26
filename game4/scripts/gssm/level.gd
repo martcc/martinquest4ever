@@ -710,6 +710,8 @@ func build_npcs() -> void:
 		if t["kind"] != "npc" or not _present(t):
 			continue
 		var spr := make_actor(String(t["actor"]))
+		if t.has("scale"):   # smaller than their battle size (Sanjeev's spirits: about twice his head)
+			spr.scale = Vector2.ONE * float(t["scale"])
 		# "y": where their feet are, when they stand further back than the party (Godwin behind his counter)
 		spr.position = Vector2(float(t["x"]), float(t.get("y", GROUND_Y)))
 		spr.flip_h = int(t.get("face", 1)) < 0   # the art faces right
@@ -1393,7 +1395,7 @@ func _open_shop(t: Dictionary) -> void:
 ## "inn_after" plays; "inn_poor" if you can't pay, "inn_no" if you'd rather not.
 func _inn(t: Dictionary) -> void:
 	var price := int(t["inn"])
-	if not await dice.ask(String(t.get("inn_ask", "REST HERE?")), "%d SILVER  (YOU HAVE %d)" % [price, RPG.silver]):
+	if not await dice.ask(String(t.get("inn_ask", "REST HERE?")), String(t.get("inn_price", "%d SILVER  (YOU HAVE %d)")) % [price, RPG.silver]):
 		await say_lines(t.get("inn_no", []))
 		return
 	if RPG.silver < price:
@@ -1500,6 +1502,9 @@ func _tuck_in(spots: Array, order: Array, dark := true) -> Array:
 			a.position = head
 			a.flip_h = bool(s.get("flip", false))
 			a.play(StringName(s.get("anim", "crouch_idle")))
+			if s.has("frame"):   # held on one frame (the "wake" strip's first: lying on his back)
+				a.stop()
+				a.frame = int(s["frame"])
 			_party.add_child(a)
 			made.append(a)
 			head.y -= float(s.get("head", 140.0))

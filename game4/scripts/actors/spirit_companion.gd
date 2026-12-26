@@ -8,9 +8,9 @@ const ART := {   # spirit id -> [art name (assets/enemies/spirit_<art>_*.png), c
 	"magna_carta": ["magna_carta", Color(1.0, 0.92, 0.7)],
 	"beamer": ["imaan", Color(1.0, 0.28, 0.22)],
 }
-const BEHIND := 95.0     # how far behind Sanjeev it hangs (the side he's not facing)
-const HIGH := 70.0       # how far its feet float over the floor
-const SCALE := 2.4
+const BEHIND := 70.0     # how far behind Sanjeev it hangs (the side he's not facing)
+const HIGH := 150.0      # how far its feet float over the floor: up by his shoulder
+const SCALE := 1.0      # small: about twice the size of Sanjeev's head (Martin)
 
 var level: Node
 var spirit_id := ""
@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 	if sprite.animation != want and sprite.animation != &"cast":
 		sprite.play(want)
 	if moving and randf() < delta * 30.0:
-		_motes.append([position + Vector2(randf_range(-20, 20), randf_range(-160, -20)), 0.8])
+		_motes.append([position + Vector2(randf_range(-10, 10), randf_range(-70, -10)), 0.8])
 	for m in _motes:
 		m[1] -= delta
 		m[0].y -= 20.0 * delta
@@ -118,5 +118,5 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	for m in _motes:
 		var p: Vector2 = m[0] - position
-		draw_circle(p, 5.0, Color(_color, m[1] * 0.25))
-		draw_circle(p, 2.0, Color(_color, m[1] * 0.8))
+		draw_circle(p, 3.0, Color(_color, m[1] * 0.25))
+		draw_circle(p, 1.5, Color(_color, m[1] * 0.8))
