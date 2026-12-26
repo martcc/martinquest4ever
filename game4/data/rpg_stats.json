@@ -673,7 +673,7 @@
 				},
 				{
 					"name": "MONKEY DANCE",
-					"power": 0,
+					"power": 1,
 					"all": true,
 					"in_place": true,
 					"def_down": 0.3,

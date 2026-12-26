@@ -2440,7 +2440,7 @@ func _finale_boss() -> Dictionary:
 
 
 ## A move that doesn't walk up to anyone ("in_place": Dr. Monkey's MONKEY DANCE): the animation plays
-## once from her own spot, then whatever it does lands on every target, with no damage.
+## once from her own spot, then it lands on every target: its "power" as damage (if any), then its rider.
 func _in_place_move(e: Dictionary, atk: Dictionary, move: Array, targets: Array[Dictionary]) -> void:
 	var node: Node2D = e["node"]
 	_face(node, -1)
@@ -2452,6 +2452,15 @@ func _in_place_move(e: Dictionary, atk: Dictionary, move: Array, targets: Array[
 	else:
 		await _wait(0.6)
 	for t in targets:
+		if t["down"]:
+			continue
+		if int(atk.get("power", 0)) > 0:
+			var dmg := _damage(int(atk["power"]), int(e["atk"]), t, false, 0, e)
+			if e["weak"]:
+				dmg = _rattled(dmg)
+			if t["guard"]:
+				dmg = int(ceil(dmg * _guard_mult(t)))
+			await _hurt(t, dmg, e)
 		if not t["down"]:
 			await _rider(atk, t)
 	if atk.has("def_down"):
