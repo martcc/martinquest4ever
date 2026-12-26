@@ -512,7 +512,7 @@
 					"climb": {"path": [[1142, 136], [1142, 146], [1142, 162], [1142, 180]], "fade_at": 0.6},
 					"climb_in": [[1142, 180], [1142, 162], [1142, 146], [1144, 136], [1156, 134], [1170, 134]],
 					"_note": "the ladder up from Sanjeev's room comes out of a hole in the hall floor (Martin): the party climbs up out of it, and back down into it (level.gd climb_party)"},
-				{"id": "elevator", "kind": "blocked", "x": 4848, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
+				{"id": "elevator", "kind": "blocked", "x": 4848, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "It looks like the elevator is operational on this floor, but we need a key to unlock it."]]},
 				{"id": "elevator_ride", "kind": "inspect", "x": 4848, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
 				{"id": "girls_edge", "kind": "door", "x": 5120, "edge": "right", "seamless": true, "title": "3RD FLOOR", "label": "HALLWAY", "to": "dorm3_girls:hall_edge", "_note": "the hall runs off the right edge past the elevator: walk into it and you're on the girls' side (Martin)"}
 			]
@@ -528,12 +528,12 @@
 		"lounge3": {
 			"name": "LOUNGE",
 			"width": 1920,
-			"pitch_black": true,
+			"enter_scene": "lounge_enter",
 			"map": [0.33, 0.12],
 			"_note": "The 3rd floor lounge behind the hall's double doors (Martin, 2026-12-26), from his lounge photo: cream walls, maroon frames on oak doors, brown carpet, the dark grey curved tables buried in snacks. No banner (Martin). The printer holds the Memory Unlock spell; this is where the mecha fights happen (tools/build_boys_dorm.py lounge3).",
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:lounge"},
-				{"id": "paper", "kind": "loot", "x": 1652, "verb": "TAKE THE", "label": "PAPER", "lines": [["player", "[PLACEHOLDER: taking the Memory Unlock spell off the printer]"]], "_note": "taking it sets lounge3/paper, which swaps in the printer with no paper (decal)"}
+				{"id": "paper", "kind": "inspect", "x": 1652, "verb": "TAKE THE", "label": "PAPER", "story": "lounge_printer", "unless": "lounge3/paper", "_note": "Sanjeev takes the spell (sets lounge3/paper, which swaps in the printer with no paper, decal); sac_story.gd _lounge_printer"}, {"id": "floor_silver", "kind": "hidden", "x": 880, "label": "THE CARPET", "verb": "SEARCH", "item": "Silver", "tiers": [[8, 0, [["player", "Let me look around the floor..."], ["player", "Just crumbs and wrappers."]]], [14, 2, [["player", "Let me look around the floor..."], ["player", "There\u2019s something under the snack wrappers. I found [b]2 Silver Coins[/b]!"]]], [19, 4, [["player", "Let me look around the floor..."], ["player", "Coins all over under the table. I found [b]4 Silver Coins[/b]!"]]], [20, 6, [["player", "Let me look around the floor..."], ["player", "Somebody dropped a whole stack. I found [b]6 Silver Coins[/b]!"]]]]}, {"id": "chair_silver", "kind": "hidden", "x": 640, "label": "UNDER THE CHAIR", "verb": "SEARCH", "item": "Silver", "tiers": [[10, 0, [["player", "Let me check around this chair..."], ["player", "Nothing."]]], [16, 2, [["player", "Let me check around this chair..."], ["player", "Something rolled under here. I found [b]2 Silver Coins[/b]!"]]], [20, 3, [["player", "Let me check around this chair..."], ["player", "Wedged in the carpet. I found [b]3 Silver Coins[/b]!"]]]]}, {"id": "table_cell", "kind": "hidden", "x": 1400, "label": "THE TABLE", "verb": "SEARCH", "item": "Power Cell", "tiers": [[11, 0, [["player", "Let me look through the junk on this table..."], ["player", "Just empty cans."]]], [20, 1, [["player", "Let me look through the junk on this table..."], ["player", "There\u2019s [b]1 Power Cell[/b] buried under the snacks on this table."]]]]}
 			],
 			"decals": [{"tex": "res://assets/gssm/lounge3_printer_empty.png", "x": 404, "y": 64, "if": "lounge3/paper", "_note": "the printer once the paper's been taken (tools/build_boys_dorm.py lounge3, PRINTER_CROP3)"}]
 		},

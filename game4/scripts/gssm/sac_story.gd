@@ -437,6 +437,20 @@ const LINES := {
 		["joseph", "Like Sanjeev."],
 		["sanjeev", "Don’t be a bitch Joseph."],
 	],
+	# Into the 3rd floor lounge the first time (Martin's lines; lounge3's enter_scene, plays once).
+	"lounge_enter": [
+		["ben", "This is where Sanjeev’s AI printed the spell."],
+		["ben", "Let’s find it and get out of here."],
+	],
+	# At the printer (sac_story _lounge_printer): Sanjeev takes the spell and reads it in his orb.
+	"lounge_found": [["sanjeev", "Found it."]],
+	"lounge_read": [
+		["sanjeev", "Got it."],
+		["sanjeev", "I know how to recover Mabel and Kevius’ memories now."],
+		["ben", "Alright, let’s get out of here."],
+		["ben", "This was actually a lot easier than I thought it would be."],
+		["sanjeev", "Yeah, let’s just get out."],
+	],
 	# The first time up on the boys' dorm 2nd floor (Martin's lines; the area's enter_scene, plays once).
 	"floor2_enter": [
 		["ben", "This is it…"],
@@ -712,6 +726,10 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["floor2_enter"])
 		"floor3_enter":
 			await level.say_lines(LINES["floor3_enter"])
+		"lounge_enter":
+			await level.say_lines(LINES["lounge_enter"])
+		"lounge_printer":
+			await _lounge_printer()
 		"elevator_ride":
 			await _elevator_ride(int(thing.get("floor", 1)))
 		"lobby_elevator":
@@ -3673,6 +3691,50 @@ func _analyze(m: PartyMember, tex_path: String, secs: float) -> void:
 	m.sprite.frame_changed.disconnect(place)
 	item.queue_free()
 	m.sprite.play(&"idle")
+
+
+## The Memory Unlock spell, for Sanjeev's orb (tools/build_spell_paper.py).
+const SPELL_PAPER := "res://assets/items/memory_unlock_spell_big.png"
+## Where everyone stands at the lounge printer (level x): Ben and Sanjeev left of it, Joseph right of
+## it by the round table, so the giant red button (bg x 444-463, about level x 1812) stays in view.
+const PRINTER_MARKS := {"ben": 1440.0, "sanjeev": 1560.0, "joseph": 1890.0}
+
+
+## The lounge printer: everyone takes their place round it, Sanjeev takes the spell off the tray
+## and reads it in his orb, and they get ready to leave.
+func _lounge_printer() -> void:
+	_hold(true)
+	var focus := Node2D.new()
+	focus.position = Vector2(1660.0, level.GROUND_Y)
+	level.add_child(focus)
+	level.cam_focus = focus
+	var walks: Array = []
+	for id: String in PRINTER_MARKS:
+		var m := _member(id)
+		if m != null:
+			walks.append(m)
+	walks.sort_custom(func(p, q): return absf(PRINTER_MARKS[(p as PartyMember).id] - (p as PartyMember).position.x) < absf(PRINTER_MARKS[(q as PartyMember).id] - (q as PartyMember).position.x))
+	for i in walks.size():
+		var m: PartyMember = walks[i]
+		if i < walks.size() - 1:
+			_walk_to(m, PRINTER_MARKS[m.id])
+		else:
+			await _walk_to(m, PRINTER_MARKS[m.id])
+	await get_tree().create_timer(0.2).timeout
+	for m: PartyMember in walks:
+		m.face(1 if m.id != "joseph" else -1)
+	await level.say_lines(LINES["lounge_found"])
+	# he takes it: the paper leaves the tray
+	RPG.set_flag("lounge3/paper")
+	level.refresh_decals()
+	Game.play_select()
+	var sanj := _member("sanjeev")
+	if sanj != null:
+		await _analyze(sanj, SPELL_PAPER, 3.2)
+	await level.say_lines(LINES["lounge_read"])
+	level.cam_focus = null
+	focus.queue_free()
+	_hold(false)
 
 
 ## A burst of pale blue sparkles (Sanjeev's magic) at a point on the stage.
