@@ -65,6 +65,8 @@ var _fg: Sprite2D
 var _marks: Node2D
 var _decals: Node2D
 var _front_decals: Node2D
+## The black of a pitch-black room, over the wading rings too (so nobody's ring shows in the dark).
+var _dark_layer: Node2D
 ## An area with "wade": {"y": bg px} (the pickle room, shin deep in juice): its front decal hides
 ## everyone's feet; these are the ripple rings round each of them at the surface, a still one and one
 ## that keeps spreading out.
@@ -88,6 +90,9 @@ var _camera: Camera2D
 var _ui: CanvasLayer
 var _prompt: Label
 var _prompt_name: Label
+## Martin: no room names on screen (the corner banner on entering, the name boxes over doors). Kept
+## behind a switch in case a room ever wants one back.
+const SHOW_ROOM_NAMES := false
 var _area_card: Label
 var _area_box: ColorRect
 var _area_tween: Tween
@@ -173,6 +178,8 @@ func _ready() -> void:
 	add_child(_front_decals)
 	_wade_layer = Node2D.new()   # ripple rings round whoever's wading (an area with "wade")
 	add_child(_wade_layer)
+	_dark_layer = Node2D.new()
+	add_child(_dark_layer)
 	fx_layer = Node2D.new()
 	add_child(fx_layer)
 	_dark_mat = ShaderMaterial.new()
@@ -432,11 +439,14 @@ func fire_light(size: float) -> PointLight2D:
 ## Feeds the dark rooms' darkness where the fire is this frame.
 func _update_dark() -> void:
 	var ls: Array = []
+	# "light_reach" in an area: firelight (the torch, PASSIVE LIGHT) reaches further there (Dera's room,
+	# so he stays lit while Sanjeev backs away)
+	var reach := float(area.get("light_reach", TORCH_REACH))
 	for m in [player] + followers:
 		if is_instance_valid(m) and m._flame and m._flame.visible:
-			ls.append(Vector4(m._flame.global_position.x, m._flame.global_position.y - 20.0, TORCH_REACH, 0))
+			ls.append(Vector4(m._flame.global_position.x, m._flame.global_position.y - 20.0, reach, 0))
 	if is_instance_valid(_floor_flame):
-		ls.append(Vector4(_floor_flame.position.x, _floor_flame.position.y - 20.0, TORCH_REACH, 0))
+		ls.append(Vector4(_floor_flame.position.x, _floor_flame.position.y - 20.0, reach, 0))
 	for e: Dictionary in extra_lights:
 		if is_instance_valid(e["node"]):
 			ls.append(Vector4(e["node"].global_position.x, e["node"].global_position.y, float(e["r"]), 0))
@@ -518,7 +528,7 @@ func _sync_wade_rings() -> void:
 
 
 func refresh_decals() -> void:
-	for c in _decals.get_children() + _front_decals.get_children():
+	for c in _decals.get_children() + _front_decals.get_children() + _dark_layer.get_children():
 		c.queue_free()
 	for d: Dictionary in area.get("decals", []):
 		if d.has("if") and not RPG.has_flag(String(d["if"])):
@@ -565,7 +575,7 @@ func refresh_decals() -> void:
 		black.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		black.scale = Vector2.ONE * SCALE
 		black.material = _dark_mat
-		_front_decals.add_child(black)
+		_dark_layer.add_child(black)
 	refresh_torch()
 	_apply_block()
 
@@ -831,7 +841,7 @@ func _add_edge_exit(t: Dictionary) -> void:
 	box.modulate.a = 0.0
 	# No name over the way into somewhere you've never been ("always_title": true overrides).
 	var dest := String(t.get("to", "")).get_slice(":", 0)
-	box.visible = dest == "" or RPG.has_flag("visited/" + dest) or t.get("always_title", false)
+	box.visible = SHOW_ROOM_NAMES and (dest == "" or RPG.has_flag("visited/" + dest) or t.get("always_title", false))
 	_marks.add_child(box)
 	_edges.append({"thing": t, "glow": glow, "box": box, "left": left, "at_door": at_door})
 
@@ -1067,6 +1077,11 @@ func _refresh_bag() -> void:
 
 
 func _show_area_card(text: String) -> void:
+	# Martin: no room names on screen anywhere (no corner banner on entering a room)
+	if not SHOW_ROOM_NAMES:
+		_area_box.visible = false
+		return
+	_area_box.visible = true
 	_area_card.text = text
 	var font := _area_card.get_theme_font("font")
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 64.0
