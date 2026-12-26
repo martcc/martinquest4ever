@@ -284,7 +284,7 @@ func _draw_party() -> void:
 		var nc: Color = T["accent"] if sel else T["text"]
 		UI.head(ci, T, x, y, String(m["name"]).to_upper(), nc)
 		if RPG.on_power(id):
-			UI.text(ci, T, x, y + 28, "+ KIRTINATOR I", T["small_fs"], Color(1.0, 0.62, 0.3))
+			UI.text(ci, T, x, y + 28, "+ KIRTINATOR", T["small_fs"], Color(1.0, 0.62, 0.3))
 		UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
 		UI.head(ci, T, x + 276, y, str(RPG.level_of(id)), nc)
 		_pools(x, y + 52, 300, id)
@@ -449,7 +449,7 @@ func _draw_member(id: String) -> void:
 	var y := hr.position.y + 16
 	UI.head(ci, T, x, y, String(m["name"]).to_upper(), T["accent"])
 	if RPG.on_power(id):
-		UI.text(ci, T, x + 110, y + 8, "+ KIRTINATOR I", T["small_fs"], Color(1.0, 0.62, 0.3))
+		UI.text(ci, T, x + 110, y + 8, "+ KIRTINATOR", T["small_fs"], Color(1.0, 0.62, 0.3))
 	UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
 	UI.head(ci, T, x + 276, y, str(RPG.level_of(id)))
 	_pools(x + 330, y + 6, 260, id, 24.0)
