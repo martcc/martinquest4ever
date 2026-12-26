@@ -1,5 +1,5 @@
 extends CanvasLayer
-## After a long rest: WHICH SPELLS SHOULD THE DUKE WIZARD PREPARE? Every spell Sanjeev knows, with
+## The morning after a long rest, before the day starts: WHICH SPELLS SHOULD THE DUKE WIZARD PREPARE? Every spell Sanjeev knows, with
 ## what it does; E prepares one (E again puts it back), and a big bar of slots fills as he does. He
 ## can hold RPG.spell_slots() at once. DONE saves them in RPG.spells_prepared: only those show in
 ## fights.
@@ -84,7 +84,7 @@ func _paint() -> void:
 			UI.select(ci, T, rr)
 		var col: Color = T["sel_text"] if sel else T["text"]
 		if i == _known.size():
-			UI.head(ci, T, rr.position.x, rr.position.y + 10, "DONE: GO TO SLEEP", col, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
+			UI.head(ci, T, rr.position.x, rr.position.y + 10, "DONE: START THE DAY", col, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
 			continue
 		var m: Dictionary = _known[i]
 		var nm := String(m["name"])
@@ -118,7 +118,7 @@ func _paint() -> void:
 		UI.scroll_text(ci, T, Rect2(dr.position.x + 22, ir.end.y + 18, dr.size.x - 44, dr.end.y - ir.end.y - 34),
 			Array(UI.lines(T, String(m.get("desc", "")), dr.size.x - 44)), 0, T["text"], 24.0, (Time.get_ticks_msec() - _desc_t0) / 1000.0)
 	else:
-		UI.para(ci, T, dr.position.x + 22, dr.position.y + 24, "Sanjeev can hold %d spells in his head at a time. Only the prepared ones show up in fights. He can change them after every long rest." % RPG.spell_slots(), dr.size.x - 44)
+		UI.para(ci, T, dr.position.x + 22, dr.position.y + 24, "Sanjeev can hold %d spells in his head at a time. Only the prepared ones show up in fights. He prepares them each morning, when he wakes from a long rest." % RPG.spell_slots(), dr.size.x - 44)
 	# what the keys do, and the last note
 	var keys := "W/S  MOVE     E  PREPARE / PUT BACK"
 	UI.text(ci, T, 0, 560, keys, T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, 1024)
@@ -143,7 +143,7 @@ func _process(delta: float) -> void:
 		_pick()
 
 
-## E: on a spell, prepare it (or put it back if it's prepared); on DONE, keep them and go.
+## E: on a spell, prepare it (or put it back if it's prepared); on DONE, keep them and start the day.
 func pick_index(i: int) -> void:
 	_index = i
 	_pick()
