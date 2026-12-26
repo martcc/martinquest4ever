@@ -397,15 +397,28 @@ func _big_chart(o: Vector2, rad: float, id: String, sel_key: String) -> void:
 		UI.text(ci, T, tx, ty, txt, T["small_fs"], T["good"] if add > 0 else (T["accent"] if lit else T["label"]))
 
 
-## The MOVES list: the fighting moves and prepared (active) spells, then the passive spells at the
-## bottom (always on, for the story, never prepared or used in battle).
+## The MOVES list: the fighting moves and prepared (active) spells, then the spells he knows but hasn't
+## prepared yet (a new one from a spirit or Dr. Godwin, shown as NOT PREPARED until a Long Rest; Martin
+## couldn't find the spirit spell in his book), then the passive spells at the bottom (always on, for the
+## story, never prepared or used in battle).
 func _menu_moves(id: String) -> Array:
-	return RPG.moves_of(id) + RPG.passive_spells(id)
+	var out := RPG.moves_of(id)
+	var have := {}
+	for m: Dictionary in out:
+		have[String(m["name"])] = true
+	for m: Dictionary in RPG.known_spells(id):
+		if not have.has(String(m["name"])):
+			var u := m.duplicate()
+			u["unprepared"] = true
+			out.append(u)
+	return out + RPG.passive_spells(id)
 
 
 func _move_cost(mv: Dictionary) -> Array:
 	if mv.get("passive", false):
 		return ["PASSIVE", Color(1.0, 0.84, 0.4)]
+	if mv.get("unprepared", false):
+		return ["NOT READY", T["label"]]
 	if int(mv.get("mana", 0)) > 0:
 		return ["%d MANA" % int(mv["mana"]), T["mana"][1]]
 	if int(mv.get("stamina", 0)) > 0:
@@ -522,7 +535,8 @@ func _draw_moves(m: Dictionary) -> void:
 			ic = String(mv.get("id", ""))
 		if ic != "" and UI.tex("res://assets/icons/%s_16.png" % ic) != null:
 			UI.icon(ci, ic, rr.position.x + 6, rr.position.y + 1, 16, 2.0)
-		UI.text(ci, T, rr.position.x + 46, rr.position.y + 5, name, 0, T["sel_text"] if sel and _focus == "moves" else T["text"])
+		var ncol: Color = T["sel_text"] if sel and _focus == "moves" else (T["label"] if mv.get("unprepared", false) else T["text"])
+		UI.text(ci, T, rr.position.x + 46, rr.position.y + 5, name, 0, ncol)
 		var cost := _move_cost(mv)
 		UI.text(ci, T, rr.position.x, rr.position.y + 7, cost[0], T["small_fs"], T["sel_text"] if sel and _focus == "moves" else cost[1], HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
 	if first > 0:
@@ -545,6 +559,9 @@ func _draw_moves(m: Dictionary) -> void:
 	if mv.get("passive", false):
 		kind = "PASSIVE SPELL: ALWAYS ON. USED IN THE STORY, NOT IN BATTLE. NO PREPARING."
 		kcol = Color(1.0, 0.84, 0.4)
+	elif mv.get("unprepared", false):
+		kind = "IN HIS BOOK, NOT PREPARED YET: TAKE A LONG REST AND PREPARE IT TO CAST IT IN BATTLE (%d MANA)." % int(mv.get("mana", 0))
+		kcol = T["label"]
 	elif mv.get("kind", "") == "magic":
 		kind = "ACTIVE SPELL: PREPARED AFTER A LONG REST, CAST IN BATTLE."
 		kcol = T["mana"][1]
