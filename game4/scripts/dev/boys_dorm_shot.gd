@@ -41,9 +41,9 @@ func _go() -> void:
 	lvl = current_scene
 	var rpg := root.get_node("RPG")
 	rpg.add_item("RA Keycard", 1)
-	lvl._enter_area("west_hall", 3220.0)
+	lvl._enter_area("west_hall", 3476.0)
 	await create_timer(1.5).timeout
-	await _stand(3220.0)
+	await _stand(3476.0)
 	await _snap("dorm_01_window")
 	await lvl._use(_thing("boys_window"))
 	await create_timer(0.5).timeout
