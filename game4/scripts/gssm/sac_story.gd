@@ -482,6 +482,7 @@ const LINES := {
 		["kirtinator", "KIRTINATOR (ACT I) ONLINE!"],
 		["sanjeev", "Holy fuck."],
 		["joseph", "HA! YEAH SUCK MY DICK SANJEEV!"],
+		["joseph", "GUESS YOU AREN’T THE ONLY ONE WHO GOT AN UPGRADE."],
 	],
 	# At the printer (sac_story _lounge_printer): Sanjeev takes the spell and reads it in his orb.
 	"lounge_found": [["sanjeev", "Found it."]],
