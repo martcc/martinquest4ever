@@ -294,6 +294,9 @@ const LINES := {
 		["joseph", "I WAS JUST CONTRIBUTING TO THE CONVERSATION WITH A FUN FACT."],
 	],
 	# The boys' dorm elevator, before the 3rd floor is cleared (Martin's lines); then "lobby_elevator_again".
+	"boys_door_in": [
+		["player", "We’re in!"],
+	],
 	"lobby_elevator": [
 		["joseph", "Call the elevator."],
 		["sanjeev", "The button isn’t working. I think it’s jammed upstairs?"],
@@ -1792,8 +1795,8 @@ func _ai_ladder_down() -> void:
 ## Ben and Sanjeev behind him; it lingers, they back away from Joseph, and the fight starts.
 const PICKLE_SINK_X := 360.0
 const PICKLE_FAR_X := 1060.0
-const PICKLE_STOP_X := 480.0     # walking back: where the leader stops on seeing Dera
-const PICKLE_RANT_X := 370.0     # Joseph, stepped up in front of Dera (who stands at 200)
+const PICKLE_STOP_X := 380.0     # walking back: where the leader stops on seeing Dera
+const PICKLE_RANT_X := 330.0     # Joseph, stepped up in front of Dera (who stands at 170)
 
 
 func _pickle_enter() -> void:
@@ -1851,7 +1854,8 @@ func _pickle_enter() -> void:
 ## hall and the room is locked for good (pickle_room/locked).
 func _dera_ko(jo: PartyMember) -> void:
 	await level.start_battle_spec({"id": "dera_ko", "battle": "dera_ko"})
-	_hold(true)   # the fight's end let everyone go: keep them where they are
+	level._begin()   # the fight's end handed control back: not yet (no prompts, and Joseph stays down)
+	_hold(true)
 	var dera: AnimatedSprite2D = level.npcs.get("dera_npc")
 	if dera != null:
 		dera.visible = true
@@ -1869,6 +1873,14 @@ func _dera_ko(jo: PartyMember) -> void:
 	if jo != null:
 		jo.sprite.play(&"idle")
 	await level.go_to("dorm2_hall", "pickle_door", true)
+	# out in the hall: the door slams shut behind them
+	await get_tree().create_timer(0.5).timeout
+	RPG.set_flag("pickle_room/slammed")
+	level.refresh_decals()
+	var slam := _sfx(preload("res://assets/sfx/desk_slam.wav"), 0.0)
+	slam.pitch_scale = 0.7
+	level.shake(0.3, 10.0)
+	await get_tree().create_timer(0.9).timeout
 	_hold(false)
 
 
@@ -1887,7 +1899,7 @@ func _back_away(m: PartyMember, dx: float) -> void:
 ## The boys' dorm elevator once the 3rd floor is cleared (Martin): no dialogue, just a box with the
 ## other two floors; pick one and you ride there (fade, the ding, out of that floor's elevator).
 ## Q/Esc stays put.
-const ELEVATOR_FLOORS := [["1ST FLOOR", "boys_lobby"], ["2ND FLOOR", "dorm2_hall"], ["3RD FLOOR", "dorm3_hall"]]
+const ELEVATOR_FLOORS := [["1ST FLOOR", "boys_lobby"], ["3RD FLOOR", "dorm3_hall"]]   # no elevator on floor 2 (Martin); "floor" = index + 1
 
 
 func _elevator_ride(here: int) -> void:
@@ -1914,17 +1926,12 @@ func _elevator_ride(here: int) -> void:
 func _boys_door_unlock() -> void:
 	RPG.use_item("RA Keycard")
 	RPG.set_flag("west_hall/boys_open")
-	for s: AudioStream in [preload("res://assets/sfx/blip.wav"), preload("res://assets/sfx/door_open.wav")]:
-		var p := AudioStreamPlayer.new()
-		p.stream = s
-		p.volume_db = -6.0
-		add_child(p)
-		p.play()
-		if s == preload("res://assets/sfx/door_open.wav"):
-			level.refresh_decals()
-		await p.finished
-		p.queue_free()
+	# the reader beeps, the door swings open, and straight into the line (no waiting on the door sound)
+	await _sfx(preload("res://assets/sfx/blip.wav"), -6.0).finished
+	_sfx(preload("res://assets/sfx/door_open.wav"), -6.0)
+	level.refresh_decals()
 	level._build_marks()
+	await level.say_lines(LINES["boys_door_in"])
 
 
 ## The security office door. First time: the talk, Sanjeev types Joseph's 0000 on the pad (a beep a
@@ -3306,7 +3313,7 @@ func _bunn_enter() -> void:
 		["sanjeev", "We’re glad you’re alright Mrs. Bunn."],
 		["bunn", "You guys look so tired!"],
 		["bunn", "Rest here, I promise it’s safe!"],
-		["bunn", "Only 1 Silver a night for a safe [b]Long Rest[/b]!"],
+		["bunn", "Only 10 Silver a night for a safe [b]Long Rest[/b]!"],
 	])
 	await _bunn_spell_news()
 	_hold(false)
@@ -3507,7 +3514,16 @@ func _into_cage(sanj: PartyMember, t: Dictionary) -> void:
 		bars.centered = false
 		bars.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		bars.scale = Vector2.ONE * level.SCALE
+		# the crate is against the back wall: Sanjeev and its bars go behind the rest of the party, so
+		# Ben and Joseph walk past in front of it to their beds, not under the bars (Martin)
+		sanj.set_meta("inn_index", sanj.get_index())   # level._inn puts him back in his place in the morning
+		var back := sanj.get_index()   # behind every other party member (NPCs and their layers stay further back)
+		for c: Node in level._party.get_children():
+			if c is PartyMember:
+				back = mini(back, c.get_index())
+		level._party.move_child(sanj, back)
 		level._party.add_child(bars)
+		level._party.move_child(bars, back + 1)
 		level.inn_props.append(bars)
 		var click := AudioStreamPlayer.new()   # the crate door shuts
 		click.stream = load("res://assets/sfx/die_tick.wav")

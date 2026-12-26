@@ -5,7 +5,7 @@ Martin (2026-12-24): "a classroom converted into a little inn and Mrs. Bunn is t
 grandma with cookies." Freestyled: she's papered the walls in a soft yellow floral, put up a wood chair rail,
 laid a big braided rug over the tile and strung fairy lights across the drop ceiling. Her teacher's desk is the
 front desk, with a lace runner, a plate of cookies, the cookie jar, a guest book, a brass bell and an oil lamp,
-and a sampler and a clock on the wall behind it. The whiteboard is her sign: BUNN'S INN, 1 SILVER A NIGHT. One room (Martin): two beds in a row on the right, and in the corner by the door a dog crate big
+and a sampler and a clock on the wall behind it. The whiteboard is her sign: BUNN'S INN, 10 SILVER A NIGHT. One room (Martin): two beds in a row on the right, and in the corner by the door a dog crate big
 enough for a person (the third guest sleeps in it: Martin's joke is that it's Sanjeev). A window with gingham
 curtains on the right wall.
 Warm and lived in: the cosiest room in the school, but still the school (cracks, a stain, dust).
@@ -174,7 +174,7 @@ F3 = {"B": ["110", "101", "110", "101", "110"], "U": ["101", "101", "101", "101"
       "C": ["011", "100", "100", "100", "011"], "K": ["101", "101", "110", "101", "101"], "E": ["111", "100", "110", "100", "111"],
       "F": ["111", "100", "110", "100", "100"], "1": ["01", "11", "01", "01", "01"], "L": ["100", "100", "100", "100", "111"],
       "V": ["101", "101", "101", "101", "010"], "A": ["010", "101", "111", "101", "101"], "G": ["011", "100", "101", "101", "011"],
-      "H": ["101", "101", "111", "101", "101"], "T": ["111", "010", "010", "010", "010"], "5": ["111", "100", "110", "001", "110"], " ": ["000"] * 5, "!": ["010", "010", "010", "000", "010"]}
+      "H": ["101", "101", "111", "101", "101"], "T": ["111", "010", "010", "010", "010"], "5": ["111", "100", "110", "001", "110"], "0": ["111", "101", "101", "101", "111"], " ": ["000"] * 5, "!": ["010", "010", "010", "000", "010"]}
 CHALK = (40, 60, 170)                  # marker: blue, black and red
 
 
@@ -196,8 +196,8 @@ def text_w(s):
 title = "BUNN'S INN"
 chalk_text(title, CM - text_w(title) // 2, CY0 + 3)
 line(CM - text_w(title) // 2, CY0 + 9, CM + text_w(title) // 2, CY0 + 9, (200, 50, 60))
-# under it, in black: what a night costs (Martin: "1 silver a night")
-for ln_, yy_ in (("1 SILVER", 63), ("A NIGHT", 70)):
+# under it, in black: what a night costs (Martin: "1 silver a night"; 2026-12-26: "update mrs. bunn to 10 silver a night")
+for ln_, yy_ in (("10 SILVER", 63), ("A NIGHT", 70)):
     chalk_text(ln_, CM - text_w(ln_) // 2, yy_, (36, 36, 40))
 rect(CX0 + 2, CY1 + 1, CX1 - 2, CY1 + 3, (168, 170, 172))              # the marker tray: markers and an eraser
 for mx_, mc in ((CX0 + 8, (40, 60, 170)), (CX0 + 13, (200, 50, 60)), (CX0 + 18, (36, 36, 40))):

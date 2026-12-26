@@ -121,12 +121,12 @@
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
 				{"id": "pile_talk", "kind": "trigger", "x": 2950, "story": "office_pile", "unless": "west_hall/pile_talk", "_note": "a little before the office door, with the first body just in the torchlight: Sanjeev sees it, they walk up to the pile and talk (sac_story.gd)"},
 				{"id": "office_door", "kind": "door", "x": 2968, "label": "OFFICE", "to": "side_office:door"},
-				{"id": "boys_window", "kind": "inspect", "x": 3476, "label": "BOYS' DORM", "story": "boys_window", "unless": "west_hall/boys_open", "_note": "with the RA Keycard in the bag E uses it up (a beep) and the glass door stays open for good (sac_story.gd _boys_door_unlock)"},
+				{"id": "boys_window", "kind": "inspect", "x": 3476, "verb": "OPEN THE", "label": "DOOR", "story": "boys_window", "unless": "west_hall/boys_open", "_note": "with the RA Keycard in the bag E uses it up (a beep) and the glass door stays open for good (sac_story.gd _boys_door_unlock)"},
 				{"id": "boys_door", "kind": "door", "x": 3476, "title": "BOYS' DORM", "label": "BOYS' DORM", "to": "boys_lobby:glass", "if": "west_hall/boys_open"},
 				{"id": "pile", "kind": "inspect", "x": 3688, "label": "PILE OF BODIES", "story": "office_pile_look"},
-				{"id": "girls_window", "kind": "inspect", "x": 4240, "label": "GIRLS' DORM",
+				{"id": "girls_window", "kind": "inspect", "x": 4240, "label": "WINDOW",
 					"lines": [["player", "Yeah, no one is getting in THERE."]]},
-				{"id": "security_keypad", "kind": "inspect", "x": 4490, "label": "SECURITY OFFICE", "story": "security_keypad", "pin": "1988", "unless": "west_hall/security_open"},
+				{"id": "security_keypad", "kind": "inspect", "x": 4490, "verb": "USE THE", "label": "KEYPAD", "story": "security_keypad", "pin": "1988", "unless": "west_hall/security_open"},
 				{"id": "security_door", "kind": "door", "x": 4480, "label": "SECURITY OFFICE", "to": "security_office:door", "if": "west_hall/security_open"},
 				{"id": "east_door", "kind": "door", "x": 5172, "edge": "right", "seamless": true, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
 			]
@@ -157,7 +157,7 @@
 			"name": "THE BLUE ROOM", "width": 1984, "bounds": [500, 1984], "map": [0.72, 0.5],
 			"things": [
 				{"id": "hall_door", "kind": "door", "x": 688, "title": "THE HALLWAY", "label": "HALLWAY", "to": "teacher_hall:blue_doors"},
-				{"id": "offices", "kind": "blocked", "x": 555, "label": "OFFICES",
+				{"id": "offices", "kind": "blocked", "x": 555, "verb": "OPEN THE", "label": "DOORS",
 					"lines": [["player", "Fuck. I was hoping we could find a staff key in the offices. But the offices are completely caved in."], ["player", "Guess we’ll have to keep looking..."]]},
 				{"id": "stairs_up", "kind": "blocked", "x": 600, "label": "STAIRS",
 					"lines": [["player", "These stairs are a no-go..."], ["player", "But I think there was another set at the end of the classrooms hallway?"]]},
@@ -315,7 +315,7 @@
 			"things": [
 				{"id": "blue_doors", "kind": "door", "x": 70, "edge": "left", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"},
 				{"id": "godwin_door", "kind": "door", "x": 864, "label": "GODWIN", "to": "godwin_class:door"},
-				{"id": "door_3", "kind": "blocked", "x": 1280, "label": "CLASSROOM", "once": "teacher_hall/em_class", "unless": "teacher_hall/em_class",
+				{"id": "door_3", "kind": "blocked", "x": 1280, "verb": "OPEN THE", "label": "DOOR", "once": "teacher_hall/em_class", "unless": "teacher_hall/em_class",
 					"lines": [["joseph", "I think this is the classroom where I got that 7 on my Electromagnetism exam."], ["ben", "It’s completely caved in..."], ["joseph", "Good."]]},
 				{"id": "bunn_door", "kind": "door", "x": 1696, "label": "MRS. BUNN", "to": "bunn_room:door"},
 				{"id": "stairs", "kind": "door", "x": 2128, "label": "STAIRS UP", "verb": "GO UP THE", "to": "monkey_jungle:stairs"}
@@ -375,23 +375,23 @@
 		},
 		"bunn_room": {
 			"name": "BUNN'S INN", "width": 1024, "enter_scene": "bunn_enter", "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
-			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 1 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 1 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
+			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 10 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 10 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"},
 				{"id": "bunn_npc", "kind": "npc", "x": 452, "y": 470, "actor": "bunn", "over": "res://assets/gssm/bunn_desk_over.png"},
 				{"id": "bunn", "kind": "inspect", "x": 372, "label": "MRS. BUNN", "verb": "TALK TO",
 					"story": "bunn_talk",
-					"lines": [["bunn", "Long Rest for 1 Silver?"]],
+					"lines": [["bunn", "Long Rest for 10 Silver?"]],
 					"inn_ask": "LONG REST?", "inn_title": "LONG REST", "inn_story": "bunn_bed", "inn_spells": true,
 					"inn_sleep": [
 						{"who": "ben", "tex": "res://assets/gssm/bunn_sleep_ben.png", "frames": 4, "x": 596, "y": 402},
 						{"who": "joseph", "tex": "res://assets/gssm/bunn_sleep_joseph.png", "frames": 4, "x": 704, "y": 388},
 						{"who": "sanjeev", "anim": "crouch_idle", "x": 272, "y": 488, "over": "res://assets/gssm/bunn_cage_over.png"}
 					],
-					"inn": 1,
-					"inn_poor": [["bunn", "Oh, honey, you don't even have 1 silver? Come back when you do."]],
+					"inn": 10,
+					"inn_poor": [["bunn", "Oh, honey, you don't even have 10 silver? Come back when you do."]],
 					"inn_no": [["bunn", "Suit yourself, sweetie. The bed's not going anywhere."]]},
-				{"id": "whiteboard", "kind": "inspect", "x": 520, "label": "WHITEBOARD", "lines": [["player", "BUNN'S INN. 1 silver a night."]]},
+				{"id": "whiteboard", "kind": "inspect", "x": 520, "label": "WHITEBOARD", "lines": [["player", "BUNN'S INN. 10 silver a night."]]},
 				{"id": "cage", "kind": "inspect", "x": 272, "label": "CAGE", "lines": [["player", "That's a dog crate. A big one. With a pillow in it."]]},
 				{"id": "beds", "kind": "inspect", "x": 760, "label": "BEDS", "lines": [["player", "Real pillows. Real quilts. I almost forgot what those were."]]}
 			]
@@ -457,24 +457,23 @@
 		"dorm2_hall": {
 			"name": "2ND FLOOR", "width": 1792, "walk_max": 1540, "pitch_black": true, "enter_scene": "floor2_enter", "map": [0.3, 0.26],
 			"walk_min": 470,
-			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true}],
-			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, the elevator, Dera's and Sanjeev's rooms, then rubble wall to wall right past Sanjeev's (Martin: no empty space). Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
+			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true},
+				{"tex": "res://assets/gssm/pickle_door_shut.png", "x": 221, "y": 50, "if": "pickle_room/slammed", "_note": "Dera's door slammed shut behind them (sac_story.gd _dera_ko, tools/build_pickle_door_shut.py)"}],
+			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, Dera's and Sanjeev's rooms (no elevator on this floor: Martin), then rubble wall to wall right past Sanjeev's (Martin: no empty space). Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 520, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble", "climb": {"path": [[122, 134], [104, 132], [84, 139], [66, 152], [50, 172]], "fade_at": 0.6}, "climb_in": [[48, 178], [64, 154], [82, 139], [102, 131], [122, 134], [140, 134]], "_note": "the hole in the floor where the heap comes up (Martin): the party climbs up out of it, and back down into it (level.gd climb_party); the front lip (decal) hides their legs in the hole"},
 				{"id": "pickle_door", "kind": "door", "x": 944, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "pickle_room:door", "unless": "pickle_room/locked"},
 				{"id": "pickle_locked", "kind": "blocked", "x": 944, "verb": "OPEN THE", "label": "DOOR", "if": "pickle_room/locked", "lines": [["player", "Let’s not fuck with Dera again."]], "_note": "after Dera knocked Joseph out and threw them out (sac_story.gd _pickle_enter)"},
-				{"id": "white_door", "kind": "door", "x": 1488, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "white_room:door"},
-				{"id": "elevator", "kind": "blocked", "x": 720, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
-				{"id": "elevator_ride", "kind": "inspect", "x": 720, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"}
+				{"id": "white_door", "kind": "door", "x": 1488, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "white_room:door"}
 			]
 		},
 		"pickle_room": {
-			"name": "DERA'S ROOM", "enter_scene": "pickle_enter", "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25). Flooded shin deep in pickle juice: the front decal (the juice from the party's feet down) hides feet and shins.", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
+			"name": "DERA'S ROOM", "enter_scene": "pickle_enter", "light_reach": 720, "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25). Flooded shin deep in pickle juice: the front decal (the juice from the party's feet down) hides feet and shins.", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
 			"wade": {"y": 124},
 			"decals": [{"tex": "res://assets/gssm/pickle_room_juice_front.png", "x": 0, "y": 124, "front": true}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:pickle_door"},
-				{"id": "dera_npc", "kind": "npc", "x": 200, "actor": "dera", "anim": "arms", "face": 1, "if": "pickle_room/dera_here", "unless": "pickle_room/dera_beaten", "_note": "Dera blocking the way out, after he shows up in pickle_enter (sac_story.gd _pickle_enter)"},
+				{"id": "dera_npc", "kind": "npc", "x": 170, "actor": "dera", "anim": "arms", "face": 1, "if": "pickle_room/dera_here", "unless": "pickle_room/dera_beaten", "_note": "Dera blocking the way out, after he shows up in pickle_enter (sac_story.gd _pickle_enter)"},
 				{"id": "dera", "kind": "inspect", "x": 300, "verb": "FIGHT", "label": "DERA", "story": "dera_fight", "if": "pickle_room/dera_here", "unless": ["pickle_room/dera_beaten", "pickle_room/locked"], "_note": "only if the fight was lost or left: the scene starts it the first time"}
 			]
 		},
@@ -508,7 +507,7 @@
 				{"id": "workshop", "kind": "blocked", "x": 2652, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the workshop]"]]},
 				{"id": "weapons", "kind": "blocked", "x": 2928, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the weapons room]"]]},
 				{"id": "elevator", "kind": "blocked", "x": 3616, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
-				{"id": "elevator_ride", "kind": "inspect", "x": 3616, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 3, "if": "dorm/floor3_clear"},
+				{"id": "elevator_ride", "kind": "inspect", "x": 3616, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
 				{"id": "end_room", "kind": "blocked", "x": 5120, "verb": "OPEN THE", "label": "DOOR", "lines": [["player", "[PLACEHOLDER: the room at the end of the red hall]"]]},
 				{"id": "pit_door", "kind": "door", "x": 1824, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "pit_room:door"},
 				{"id": "martin_door", "kind": "door", "x": 2448, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"}
