@@ -1435,8 +1435,15 @@ def printer(c, x):
     c.rect(x + 4, 84, x + 26, 90, (80, 80, 84))                  # paper drawer
     c.rect(x + 13, 86, x + 17, 87, (170, 170, 170))
     c.rect(x + 4, 70, x + 18, 76, (60, 60, 64))                  # the output slot, dark
-    c.rect(x + 4, 74, x + 20, 75, (250, 250, 248))               # the one sheet, sticking out
-    c.rect(x + 18, 73, x + 21, 74, (250, 250, 248))
+    # the one sheet (the spell), half out of the slot and drooping down over the front
+    c.rect(x + 5, 73, x + 18, 75, (250, 250, 248))
+    c.rect(x - 2, 74, x + 5, 76, (250, 250, 248))
+    c.rect(x - 4, 76, x + 0, 84, (250, 250, 248))
+    c.rect(x - 3, 84, x + 0, 86, (244, 244, 240))
+    c.rect(x - 4, 76, x - 3, 84, (196, 196, 190))                 # its shaded edge and a fold
+    c.rect(x - 2, 75, x + 5, 76, (210, 210, 204))
+    for ly in range(78, 84, 2):                                   # print showing through
+        c.rect(x - 2, ly, x, ly + 1, (60, 60, 70))
     c.rect(x + 20, 68, x + 26, 72, (30, 50, 40))                 # the little screen, still lit
     c.rect(x + 21, 69, x + 25, 70, (120, 220, 150))
     c.px(x + 24, 78, (90, 230, 90))                              # the ready light
@@ -1476,19 +1483,19 @@ def lounge3():
     c.rect(22, 74, 72, 76, (130, 134, 140))                      # the marker ledge
     c.rect(30, 73, 36, 74, (40, 80, 200))
     c.rect(40, 73, 45, 74, (200, 40, 40))
-    double_door(c, 290)                                           # the double doors (Martin), like the hall side
+    double_door(c, LW3 // 2)                                         # the double doors (Martin), like the hall side
     # thermostat, fire alarm strobe, a light switch, an outlet (the photo)
-    c.rect(222, 68, 228, 76, (232, 228, 220))
-    c.rect(223, 70, 227, 72, (120, 124, 120))
+    c.rect(198, 68, 204, 76, (232, 228, 220))
+    c.rect(199, 70, 203, 72, (120, 124, 120))
     fire_alarm(c, 330, 34)
-    c.rect(246, 72, 249, 77, (236, 232, 224))
+    c.rect(272, 72, 275, 77, (236, 232, 224))
     c.rect(190, 100, 193, 104, (236, 232, 224))
     # posters' pale squares and tape where the banner hung once (no banner: Martin)
-    c.rect(170, 36, 214, 64, (120, 84, 52))                       # a cork board, flyers curling off it
-    c.rect(172, 38, 212, 62, (176, 132, 84))
-    for (fx, fy, fw, fh, fc) in ((175, 40, 9, 12, (240, 236, 220)), (187, 41, 10, 8, (250, 220, 120)),
-                                 (199, 39, 10, 13, (170, 210, 240)), (180, 53, 12, 8, (240, 170, 180)),
-                                 (196, 54, 9, 7, (240, 236, 220))):
+    c.rect(134, 36, 178, 64, (120, 84, 52))                       # a cork board, flyers curling off it
+    c.rect(136, 38, 176, 62, (176, 132, 84))
+    for (fx, fy, fw, fh, fc) in ((139, 40, 9, 12, (240, 236, 220)), (151, 41, 10, 8, (250, 220, 120)),
+                                 (163, 39, 10, 13, (170, 210, 240)), (144, 53, 12, 8, (240, 170, 180)),
+                                 (160, 54, 9, 7, (240, 236, 220))):
         c.rect(fx, fy, fx + fw, fy + fh, fc)
         c.px(fx + fw // 2, fy, (200, 40, 40))
         for ly in range(fy + 3, fy + fh - 1, 2):
@@ -1506,7 +1513,7 @@ def lounge3():
     # the long curved tables, shoved back to the walls, buried in snacks (the photo), chairs about
     lounge_table(c, 16, 92, 100, r, 0)
     lounge_table(c, 330, 386, 100, r, 0)
-    black_chair(c, 230)
+    black_chair(c, 150)
     black_chair(c, 200, tipped=True)
     black_chair(c, 372, tipped=True)
     for _ in range(18):                                           # scorch marks and dents from the fights
