@@ -434,6 +434,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _bunn_spell_news()
 		"spell_bought":
 			await _spell_bought()
+		"passive_light":
+			await _passive_light()
 		"bunn_bed":
 			await _bunn_bed(thing)
 		"bunn_enter":
@@ -2012,6 +2014,8 @@ func _closeup(tex: Texture2D, lines: Array) -> void:
 func _torch_lit() -> bool:
 	for m in [level.player] + level.followers:
 		if is_instance_valid(m) and m._flame and m._flame.visible:
+			if m._aura and not m._torch_light.enabled:
+				continue   # PASSIVE LIGHT only glows in the dark
 			return true
 	return false
 
@@ -2387,7 +2391,7 @@ func _nurse_bed() -> void:
 	# Sanjeev puts the torch down by the drawers first, so the room stays lit while they sleep.
 	var torch: Node2D = null
 	var san := _member("sanjeev")
-	if san != null and RPG.has_flag("nurse/lit"):
+	if san != null and RPG.has_flag("nurse/lit") and not RPG.has_light_aura():
 		await _walk_to(san, BED_TORCH.x + 30.0)
 		torch = _set_torch_down()
 		san.set_torch(false, true)
@@ -3346,6 +3350,37 @@ func _spell_bought() -> void:
 	_hold(false)
 
 
+## PASSIVE LIGHT just bought from Dr. Godwin (the shop closes for it): Sanjeev glows, says he can ditch
+## the torch, and from now on walks with his own animations (no torch; the torch leaves the bag). In dark
+## rooms the torch's ring of light still goes with him (party_member.set_light_aura). No Ghost COC: it
+## takes no spell slot, so there's nothing to prepare.
+func _passive_light() -> void:
+	_hold(true)
+	var sanj := _member("sanjeev")
+	if sanj != null:
+		sanj.sprite.play(&"cast")
+		_sparkle_burst(sanj.position + Vector2(0, -110))
+		var glow := sanj.create_tween()
+		glow.tween_property(sanj, "modulate", Color(1.5, 1.4, 1.1), 0.35)
+		glow.tween_property(sanj, "modulate", Color.WHITE, 0.6)
+		await glow.finished
+		sanj.sprite.play(&"idle")
+	await level.say_lines([
+		["sanjeev", "I have a natural light aura now!"],
+		["sanjeev", "I can get rid of this stupid torch."],
+	])
+	# the torch goes: out of the bag, and off his animations
+	RPG.items.erase("Torch")
+	RPG.save()
+	if sanj != null:
+		_sparkle_burst(sanj.position + Vector2(0, -110))
+	level.refresh_torch()
+	level._refresh_bag()
+	Game.log_beat("gssm: passive light, torch gone")
+	await get_tree().create_timer(0.3).timeout
+	_hold(false)
+
+
 ## Ghost COC fades in at x, bobbing, facing left (at the party). Returns him for _ghost_out.
 func _ghost_in(gx: float) -> AnimatedSprite2D:
 	var ghost: AnimatedSprite2D = level.make_actor("ghost_coc")
@@ -3452,7 +3487,7 @@ func _into_cage(sanj: PartyMember, t: Dictionary) -> void:
 		if String(s["who"]) == "sanjeev":
 			spot = s
 	sanj.face(-1)
-	sanj.set_torch(false, false)   # the torch stays outside the crate (Martin); level._inn gives it back after the rest
+	sanj.set_torch(false, false)   # the torch (or PASSIVE LIGHT's glow) stays outside the crate (Martin); level._inn gives it back after the rest
 	sanj.set_meta("inn_floor", sanj.position)   # where he gets up to in the morning (level._inn)
 	sanj.sprite.play(&"crouch_idle")
 	await get_tree().create_timer(0.25).timeout

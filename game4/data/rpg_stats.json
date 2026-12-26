@@ -222,6 +222,11 @@
 				"kind": "magic"
 			}
 		},
+		"Passive Light": {
+			"icon": "passive_light",
+			"passive": "light",
+			"desc": "A spell scroll from Dr. Godwin. Sanjeev casts PASSIVE LIGHT: a soft glow of light around him in the dark, always on. It's a passive effect, so it doesn't take up a spell slot, and he won't need the torch anymore."
+		},
 		"Greyson's Note": {
 			"icon": "note",
 			"key": true,

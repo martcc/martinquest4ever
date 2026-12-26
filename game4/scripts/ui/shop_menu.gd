@@ -24,6 +24,7 @@ var goods: Array = []          # [[item name, price], ...]
 var buys: Array = []           # [[item name, what he pays], ...]
 var _mode := "buy"             # or "sell"
 var learned_spell := false     # bought a spell: the shop closes and Ghost COC tells him about it (level.gd)
+var learned_passive := ""      # bought a passive spell ("light"): the shop closes and Sanjeev tries it (level.gd)
 var _confirm: Array = []       # SELL: [item, price] waiting on a yes (E) or no (Q)
 var keeper := ""               # what he's called over his lines ("DR. GODWIN")
 var keeper_lines: Dictionary = {}   # {"hello": [...], "thanks": [...], "poor": [...]}
@@ -139,11 +140,14 @@ func _paint() -> void:
 			elif info.has("spell"):
 				tag = "SPELL: SANJEEV"
 				tc = Color(0.8, 0.6, 1.0)
+			elif info.has("passive"):
+				tag = "PASSIVE SPELL: SANJEEV"
+				tc = Color(1.0, 0.85, 0.45)
 	UI.text(ci, T, x, y + 4, tag, T["small_fs"], tc)
 	UI.scroll_text(ci, T, Rect2(x, y + 30, d.size.x - 44, d.end.y - y - 80),
 		Array(UI.lines(T, String(info.get("desc", "")), d.size.x - 44)), 0, T["text"], 24.0,
 		(Time.get_ticks_msec() - _desc_t0) / 1000.0)
-	if info.has("spell"):
+	if info.has("spell") or info.has("passive"):
 		# a spell isn't carried: say whether Sanjeev knows it yet
 		var knows := RPG.spells_learned.has(item)
 		UI.text(ci, T, x, d.end.y - 44, "SANJEEV", T["small_fs"], T["dim"])
@@ -314,7 +318,8 @@ func _buy() -> void:
 	var price := int(goods[_index][1])
 	_note_t = Time.get_ticks_msec()
 	# a spell is sold once: after that it's OWNED, whatever silver you have
-	if RPG.stats["items"].get(item, {}).has("spell") and RPG.spells_learned.has(item):
+	var info: Dictionary = RPG.stats["items"].get(item, {})
+	if (info.has("spell") or info.has("passive")) and RPG.spells_learned.has(item):
 		_note = "SANJEEV ALREADY KNOWS THAT ONE."
 		_note_col = T["bad"]
 		return
@@ -322,6 +327,17 @@ func _buy() -> void:
 		_note = "NOT ENOUGH SILVER."
 		_note_col = T["bad"]
 		_talk("poor")
+		return
+	# a passive spell (PASSIVE LIGHT): always on, no spell slot, nothing to prepare
+	if info.has("passive"):
+		RPG.silver -= price
+		RPG.learn_passive(item)        # (saves)
+		Game.play_select()
+		Game.log_beat("shop: learned %s for %d" % [item, price])
+		_note = "SANJEEV LEARNED %s!" % item.to_upper()
+		_note_col = T["good"]
+		learned_passive = String(info["passive"])
+		_leave()   # out of the menu: Sanjeev tries it out (sac_story.gd "passive_light")
 		return
 	# a spell (Dr. Godwin's): Sanjeev learns it instead of it going in the bag
 	if RPG.stats["items"].get(item, {}).has("spell"):
