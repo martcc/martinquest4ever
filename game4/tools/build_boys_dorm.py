@@ -1177,6 +1177,27 @@ def end_wall(c, x0, x1):
     c.rect(x0, CEIL + 2, x1, FLOOR_Y, WHITE_D)
 
 
+def double_door(c, cx, half=24):
+    """The lounge's double doors (Martin): two honey-oak leaves in one maroon frame, a mullion between,
+    a narrow glass panel and a lever on each, the same inside and out."""
+    x0, x1 = cx - half, cx + half
+    c.rect(x0 - 3, DT - 6, x1 + 3, FLOOR_Y, BLUE)
+    c.rect(x0 - 3, DT - 6, x1 + 3, DT - 5, BLUE_L)
+    c.rect(x1 + 2, DT - 6, x1 + 3, FLOOR_Y, BLUE_D)
+    th.wood_leaf(c, x0, cx - 1, top=DT - 3, bottom=FLOOR_Y, k=0.95)
+    th.wood_leaf(c, cx + 1, x1, top=DT - 3, bottom=FLOOR_Y, k=0.9)
+    c.rect(cx - 1, DT - 3, cx + 1, FLOOR_Y, BLUE_D)                  # where the leaves meet
+    for gx in (x0 + 6, cx + 7):                                     # a narrow wired window in each
+        c.rect(gx, DT + 4, gx + 6, DT + 24, (34, 38, 40))
+        c.rect(gx, DT + 4, gx + 6, DT + 5, (110, 120, 124))
+        for gy in range(DT + 7, DT + 24, 4):
+            c.px(gx + 3, gy, (80, 88, 92))
+    c.rect(cx - 6, DT + 30, cx - 4, DT + 36, (176, 178, 180))         # levers
+    c.rect(cx + 4, DT + 30, cx + 6, DT + 36, (176, 178, 180))
+    c.rect(x0 + 2, FLOOR_Y - 8, cx - 3, FLOOR_Y - 2, (150, 140, 120))  # kick plates
+    c.rect(cx + 3, FLOOR_Y - 8, x1 - 2, FLOOR_Y - 2, (150, 140, 120))
+
+
 def hall3():
     W = W3
     trim(MAROON)
@@ -1192,15 +1213,7 @@ def hall3():
         c.rect(MARTIN3 + dx, dy, MARTIN3 + dx + 4, dy + 4, col)  # Martin's door: sticky notes
     for i, cx in enumerate(RUBBLE_DOORS3):
         rubble_door(c, cx, i)
-    cx = LOUNGE3                                                  # the lounge: wide double doors, steel
-    c.rect(cx - 26, DT - 6, cx + 26, FLOOR_Y, (60, 62, 68))
-    c.rect(cx - 23, DT - 3, cx + 23, FLOOR_Y, (150, 154, 160))
-    c.rect(cx - 1, DT - 3, cx + 1, FLOOR_Y, (60, 62, 68))
-    for wx in (cx - 16, cx + 6):
-        c.rect(wx, DT + 8, wx + 10, DT + 20, (40, 60, 70))       # little wired windows
-        c.rect(wx, DT + 8, wx + 10, DT + 9, (120, 160, 170))
-    c.rect(cx - 22, DT + 32, cx - 19, DT + 42, (176, 178, 180))   # push bars
-    c.rect(cx + 19, DT + 32, cx + 22, DT + 42, (176, 178, 180))
+    double_door(c, LOUNGE3)                                       # the lounge (same doors as inside)
     for g in range(SETS3):
         fire_alarm(c, OFF3 + 160 + g * SET_W3, 40)
     fire_alarm(c, OFF3 + 500 + SH3, 40)
@@ -1463,26 +1476,7 @@ def lounge3():
     c.rect(22, 74, 72, 76, (130, 134, 140))                      # the marker ledge
     c.rect(30, 73, 36, 74, (40, 80, 200))
     c.rect(40, 73, 45, 74, (200, 40, 40))
-    # the big oak door (left of the photo), shut, in its maroon frame
-    x0, x1 = 96, 150
-    c.rect(x0 - 3, DT - 6, x1 + 3, FLOOR_Y, BLUE)
-    c.rect(x0 - 3, DT - 6, x1 + 3, DT - 5, BLUE_L)
-    c.rect(x1 + 2, DT - 6, x1 + 3, FLOOR_Y, BLUE_D)
-    th.wood_leaf(c, x0, x1, top=DT - 3, bottom=FLOOR_Y, k=0.95)
-    c.rect(x1 - 6, DT + 30, x1 - 4, DT + 35, (176, 178, 180))
-    # the door with the tall glass sidelight (right of the photo), standing open on the dark beyond
-    dx0, dx1 = 260, 290
-    c.rect(dx0 - 3, DT - 6, dx1 + 16, FLOOR_Y, BLUE)
-    c.rect(dx0 - 3, DT - 6, dx1 + 16, DT - 5, BLUE_L)
-    c.rect(dx1 + 15, DT - 6, dx1 + 16, FLOOR_Y, BLUE_D)
-    th.wood_leaf(c, dx0, dx1, top=DT - 3, bottom=FLOOR_Y, k=0.9)
-    c.rect(dx1 - 6, DT + 30, dx1 - 4, DT + 35, (176, 178, 180))
-    c.rect(dx0 + 8, DT + 2, dx0 + 22, DT + 8, (200, 196, 180))      # the closer arm and kick plate
-    c.rect(dx1 + 1, DT - 3, dx1 + 3, FLOOR_Y, BLUE)                 # mullion
-    c.rect(dx1 + 3, DT - 3, dx1 + 13, FLOOR_Y - 4, (34, 38, 40))    # the sidelight glass, dark behind
-    for gy in range(DT, FLOOR_Y - 6, 3):
-        c.px(dx1 + 5 + (gy // 3) % 6, gy, (90, 100, 104))
-    c.line(dx1 + 4, DT + 20, dx1 + 12, DT + 34, (150, 160, 160))   # a crack across it
+    double_door(c, 290)                                           # the double doors (Martin), like the hall side
     # thermostat, fire alarm strobe, a light switch, an outlet (the photo)
     c.rect(222, 68, 228, 76, (232, 228, 220))
     c.rect(223, 70, 227, 72, (120, 124, 120))
@@ -1510,19 +1504,11 @@ def lounge3():
     c.rect(444, FLOOR_Y + 6, 463, FLOOR_Y + 8, (40, 40, 44))
     printer(c, PRINTER3)
     # the long curved tables, shoved back to the walls, buried in snacks (the photo), chairs about
-    lounge_table(c, 16, 92, 100, r, 18)
-    lounge_table(c, 300, 386, 100, r, 20)
-    black_chair(c, 236)
+    lounge_table(c, 16, 92, 100, r, 0)
+    lounge_table(c, 330, 386, 100, r, 0)
+    black_chair(c, 230)
     black_chair(c, 200, tipped=True)
     black_chair(c, 372, tipped=True)
-    # junk all over the carpet, more toward the tables, and a crushed can or two
-    for _ in range(70):
-        fx = int(r.triangular(0, W, r.choice((50, 340))))
-        fy = r.randint(FLOOR_Y + 6, H - 4)
-        if r.random() < 0.25:
-            snack(c, fx, fy, r)
-        else:
-            c.px(fx, fy, r.choice(((240, 240, 236), (220, 60, 50), (240, 200, 60), (120, 90, 60))))
     for _ in range(18):                                           # scorch marks and dents from the fights
         sx, sy = r.randint(120, 380), r.randint(FLOOR_Y + 12, H - 6)
         for k in range(r.randint(6, 18)):
