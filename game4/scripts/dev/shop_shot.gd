@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev only: Dr. Godwin's shop. A shot of the room with the party at the counter, then the shop
-## screen (scrolled, after a buy, after a buy you can't afford, a worn item in SELL, the sell prompt,
+## screen (the buy pop-up with YES and with NO picked, after a buy, after a buy you can't afford, a worn item in SELL, the sell prompt,
 ## and after a sale).
 ##   godot --path game4 -s res://scripts/dev/shop_shot.gd -- --shots=DIR
 func _initialize() -> void:
@@ -41,8 +41,17 @@ func _go() -> void:
 	shop.buys = t["buys"]
 	root.add_child(shop)
 	await _shot(out, "shop_menu")
+	shop._armed = true
+	shop._index = 0
+	shop._buy()
+	await _shot(out, "shop_buy_confirm")
+	shop._yes = false
+	await _shot(out, "shop_buy_confirm_no")
+	shop._confirm = []
 	shop._index = 1
 	shop._buy()
+	shop._buy_now(shop._confirm[1], int(shop._confirm[2]))
+	shop._confirm = []
 	await _shot(out, "shop_bought")
 	shop._index = 5
 	shop._buy()
@@ -57,7 +66,7 @@ func _go() -> void:
 	await _shot(out, "shop_sell_worn")
 	shop._sell()
 	await _shot(out, "shop_sell_confirm")
-	shop._sell_now(shop._confirm[0], int(shop._confirm[1]))
+	shop._sell_now(shop._confirm[1], int(shop._confirm[2]))
 	shop._confirm = []
 	print("crown left ", rpg.items.get("Crown of the Mother Goblin", 0), " ben wears '", rpg.worn("ben"), "'")
 	await _shot(out, "shop_sold")

@@ -10,9 +10,12 @@ extends CanvasLayer
 ## A/D switches between BUY and SELL (Martin: "have a menu for SELLING stuff to him"). SELL lists your
 ## bag: what he takes ("buys" in the level data: [[item, silver], ...]) with what he pays, and the rest
 ## greyed out (keys, notes, quest things: he won't take them).
-## E buys or sells one, Q / Esc / TAB leaves. Stock never runs out. Selling asks first (E again to
-## sell, Q or any move to keep it), and an item someone wears shows WORN BY <NAME> in the list
+## E buys or sells one, Q / Esc / TAB leaves. Stock never runs out. Buying and selling both ask first
+## in a pop-up box over the shop (Martin: "a confirmation pop up when buying / selling stuff ... a pop up
+## box, not just text along the bottom"): the item, the price, YES / NO picked with A/D or W/S, E to
+## choose, Q for no. An item someone wears shows WORN BY <NAME> in the list and in the box
 ## (Martin: "make sure if there is an equipable item it says WORN BY NAME ... and ask to confirm").
+## E does nothing until it's been let go once since the shop opened, so the E that opened it can't buy.
 
 signal closed
 
@@ -25,7 +28,10 @@ var buys: Array = []           # [[item name, what he pays], ...]
 var _mode := "buy"             # or "sell"
 var learned_spell := false     # bought a spell: the shop closes and Ghost COC tells him about it (level.gd)
 var learned_passive := ""      # bought a passive spell ("light"): the shop closes and Sanjeev tries it (level.gd)
-var _confirm: Array = []       # SELL: [item, price] waiting on a yes (E) or no (Q)
+var _confirm: Array = []       # the pop-up: ["buy" or "sell", item, price] waiting on YES or NO
+var _yes := true               # the pop-up's pick (A/D or W/S moves it)
+var _confirm_t0 := 0           # when it popped up (it grows in)
+var _armed := false            # E has been let go since the shop opened (the press that opened it can't buy)
 var keeper := ""               # what he's called over his lines ("DR. GODWIN")
 var keeper_lines: Dictionary = {}   # {"hello": [...], "thanks": [...], "poor": [...]}
 # the close-up: the room's background behind him, his breathing frames, the animated counter in front
@@ -240,14 +246,72 @@ func _paint_right(ci: CanvasItem, lst: Array, cur: int) -> void:
 	UI.icon(ci, "silver", b.position.x + 18, b.position.y + 16, 16, 2.0)
 	UI.text(ci, T, b.position.x + 60, b.position.y + 20, "YOUR SILVER", 0, T["label"])
 	UI.text(ci, T, b.position.x, b.position.y + 20, str(RPG.silver), 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 20)
-	if not _confirm.is_empty():
-		var q := "SELL 1 %s FOR %d SILVER?" % [String(_confirm[0]).to_upper(), int(_confirm[1])]
-		if RPG.worn_by(String(_confirm[0])) != "" and int(RPG.items.get(String(_confirm[0]), 0)) <= 1:
-			q = "%s WEARS IT. SELL IT FOR %d?" % [RPG.worn_by(String(_confirm[0])).to_upper(), int(_confirm[1])]
-		UI.text(ci, T, b.position.x + 18, b.position.y + 54, q + "   E  YES    Q  NO", 0, T["accent"])
-	elif _note != "" and Time.get_ticks_msec() - _note_t < 2500:
+	if _note != "" and Time.get_ticks_msec() - _note_t < 2500:
 		UI.text(ci, T, b.position.x + 18, b.position.y + 54, _note, 0, _note_col)
-	UI.text(ci, T, b.position.x + 18, b.end.y - 30, "W/S  BROWSE     A/D  BUY / SELL     E  %s     Q  LEAVE" % _mode.to_upper(), T["small_fs"], T["dim"])
+	var keys := "W/S  BROWSE     A/D  BUY / SELL     E  %s     Q  LEAVE" % _mode.to_upper()
+	if not _confirm.is_empty():
+		keys = "A/D  YES / NO     E  CHOOSE     Q  NO"
+	UI.text(ci, T, b.position.x + 18, b.end.y - 30, keys, T["small_fs"], T["dim"])
+	if not _confirm.is_empty():
+		_paint_confirm(ci)
+
+
+## The pop-up: the whole shop dimmed, a box in the middle with the item, what it costs (or what he
+## pays), what you'd have left, and YES / NO.
+func _paint_confirm(ci: CanvasItem) -> void:
+	var selling := String(_confirm[0]) == "sell"
+	var item := String(_confirm[1])
+	var price := int(_confirm[2])
+	var info := _info(item)
+	var k := clampf((Time.get_ticks_msec() - _confirm_t0) / 90.0, 0.0, 1.0)
+	ci.draw_rect(Rect2(0, 0, 1024, 600), Color(0, 0, 0, 0.55 * k))
+	var w := 520.0
+	var wearer := RPG.worn_by(item) if selling and int(RPG.items.get(item, 0)) <= 1 else ""
+	var h := 262.0 + (30.0 if wearer != "" else 0.0)
+	var full := Rect2(512 - w / 2, 300 - h / 2, w, h)
+	var r := Rect2(full.get_center() - full.size * (0.85 + 0.15 * k) / 2, full.size * (0.85 + 0.15 * k))
+	UI.panel(ci, T, r)
+	if k < 1.0:
+		return
+	var x := r.position.x + 28
+	var y := r.position.y + 22
+	UI.head(ci, T, x, y, "SELL THIS?" if selling else "BUY THIS?", T["label"])
+	y += 42
+	# the item: its icon big, its name
+	UI.inset(ci, T, Rect2(x, y, 60, 60))
+	UI.icon(ci, String(info.get("icon", "")), x + 6, y + 6, 16, 3.0)
+	var ny := y + 4
+	var nl := UI.lines(T, item.to_upper(), w - 130, int(T["head_fs"]))
+	if nl.size() == 1:
+		ny += 14
+	for ln in nl:
+		UI.head(ci, T, x + 76, ny, ln)
+		ny += 28
+	y += 76
+	# the price, and the silver you'd have after
+	var after := RPG.silver + price if selling else RPG.silver - price
+	UI.text(ci, T, x, y, "HE PAYS" if selling else "PRICE", 0, T["dim"])
+	UI.icon(ci, "silver", r.end.x - 28 - 40 - UI.width(T, str(price)), y - 4, 16, 2.0)
+	UI.text(ci, T, x, y, str(price), 0, T["good"] if selling else T["accent"], HORIZONTAL_ALIGNMENT_RIGHT, w - 56)
+	y += 28
+	UI.text(ci, T, x, y, "SILVER AFTER", T["small_fs"], T["dim"])
+	UI.text(ci, T, x, y, "%d  >  %d" % [RPG.silver, after], T["small_fs"], T["text"], HORIZONTAL_ALIGNMENT_RIGHT, w - 56)
+	y += 28
+	if wearer != "":
+		UI.text(ci, T, x, y, "%s IS WEARING IT. IT COMES OFF." % wearer.to_upper(), T["small_fs"], T["bad"])
+		y += 30
+	# YES / NO
+	var bw := 150.0
+	var by := r.end.y - 58
+	for i in 2:
+		var label := "YES" if i == 0 else "NO"
+		var br := Rect2(r.get_center().x - bw - 16 + i * (bw + 32), by, bw, 38)
+		var on := _yes == (i == 0)
+		if on:
+			UI.select(ci, T, br)
+		else:
+			UI.inset(ci, T, br)
+		UI.text(ci, T, br.position.x, br.position.y + 7, label, 0, T["sel_text"] if on else T["dim"], HORIZONTAL_ALIGNMENT_CENTER, bw)
 
 
 ## The room behind him, him breathing (his idle frames, 0.38 s each, as in the room), and the counter's
@@ -288,13 +352,27 @@ func _process(delta: float) -> void:
 	_age += delta
 	_cv.queue_redraw()
 	var n := _list().size()
+	if not _armed:
+		# the E (or Enter) that opened the shop has to come up first
+		_armed = not (_held(&"confirm") or _held(&"interact") or _held(&"ui_accept"))
+		return
 	if not _confirm.is_empty():
-		if _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
+		if _just(&"move_left") or _just(&"move_right") or _just(&"ui_left") or _just(&"ui_right") \
+				or _just(&"move_up") or _just(&"ui_up") or _just(&"crouch") or _just(&"ui_down"):
+			_yes = not _yes
+			Game.play_select()
+		elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
+			if Time.get_ticks_msec() - _confirm_t0 < 150:
+				return   # not on the same mash that opened it
 			var c := _confirm
 			_confirm = []
-			_sell_now(String(c[0]), int(c[1]))
-		elif _just(&"back") or _just(&"ui_cancel") or _just(&"move_left") or _just(&"move_right") or _just(&"ui_left") \
-				or _just(&"ui_right") or _just(&"move_up") or _just(&"ui_up") or _just(&"crouch") or _just(&"ui_down"):
+			if not _yes:
+				Game.play_select()
+			elif String(c[0]) == "buy":
+				_buy_now(String(c[1]), int(c[2]))
+			else:
+				_sell_now(String(c[1]), int(c[2]))
+		elif _just(&"back") or _just(&"ui_cancel"):
 			_confirm = []
 			Game.play_select()
 		return
@@ -347,6 +425,23 @@ func _buy() -> void:
 		_note_col = T["bad"]
 		_talk("poor")
 		return
+	_ask("buy", item, price)
+
+
+## Opens the pop-up (YES picked).
+func _ask(kind: String, item: String, price: int) -> void:
+	_confirm = [kind, item, price]
+	_yes = true
+	_confirm_t0 = Time.get_ticks_msec()
+	Game.play_select()
+
+
+## YES in the pop-up: pay and take it.
+func _buy_now(item: String, price: int) -> void:
+	_note_t = Time.get_ticks_msec()
+	var info: Dictionary = RPG.stats["items"].get(item, {})
+	if RPG.silver < price:
+		return
 	# a passive spell (PASSIVE LIGHT): always on, no spell slot, nothing to prepare
 	if info.has("passive"):
 		RPG.silver -= price
@@ -393,8 +488,7 @@ func _sell() -> void:
 		_note_col = T["bad"]
 		_talk("nobuy")
 		return
-	_confirm = [item, price]   # asks first (E to sell, Q to keep it)
-	Game.play_select()
+	_ask("sell", item, price)
 
 
 func _sell_now(item: String, price: int) -> void:
@@ -415,6 +509,10 @@ func _leave() -> void:
 	Game.play_select()
 	closed.emit()
 	queue_free()
+
+
+func _held(action: StringName) -> bool:
+	return InputMap.has_action(action) and Input.is_action_pressed(action)
 
 
 func _just(action: StringName) -> bool:
