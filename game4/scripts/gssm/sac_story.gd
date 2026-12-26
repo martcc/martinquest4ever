@@ -712,6 +712,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["floor2_enter"])
 		"floor3_enter":
 			await level.say_lines(LINES["floor3_enter"])
+		"tshirt":
+			await _tshirt_closeup()
 		"elevator_ride":
 			await _elevator_ride(int(thing.get("floor", 1)))
 		"lobby_elevator":
@@ -3969,3 +3971,38 @@ func _mark(who: Node2D, mark: String, above: float) -> Label:
 	l.position = Vector2(who.position.x - 14.0, who.position.y - above)
 	level.add_child(l)
 	return l
+
+
+## Martin's T-shirt on his wall, up close: the print big in the middle of the screen until E (or Q).
+func _tshirt_closeup() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 9
+	add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.0)
+	dim.size = Vector2(1024, 600)
+	layer.add_child(dim)
+	var pic := Sprite2D.new()
+	pic.texture = preload("res://assets/gssm/martin_tshirt_big.png")
+	pic.position = Vector2(512, 290)
+	pic.scale = Vector2(1.08, 1.08) * 0.9
+	pic.modulate.a = 0.0
+	layer.add_child(pic)
+	var hint := Label.new()
+	hint.text = "E  CLOSE"
+	hint.position = Vector2(470, 566)
+	hint.modulate = Color(1, 1, 1, 0.7)
+	layer.add_child(hint)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(dim, "color:a", 0.75, 0.25)
+	tw.tween_property(pic, "modulate:a", 1.0, 0.25)
+	tw.tween_property(pic, "scale", Vector2(1.08, 1.08), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.3).timeout
+	while not (Input.is_action_just_pressed(&"interact") or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_ESCAPE)):
+		await get_tree().process_frame
+	var out := create_tween().set_parallel()
+	out.tween_property(dim, "color:a", 0.0, 0.2)
+	out.tween_property(pic, "modulate:a", 0.0, 0.2)
+	await out.finished
+	layer.queue_free()
+	await get_tree().process_frame   # so the same E press doesn't open it again
