@@ -1,8 +1,7 @@
 extends Node2D
 ## Sanjeev's guardian spirit, once he's picked one (sac_story.gd _spirit_pick; RPG flag
 ## sanjeev/spirit_<id>): it floats along behind him everywhere, a little above the floor. Idle it bobs
-## slowly on its idle loop; when he moves it trails after him, leaning into the way it's going, its loop
-## sped up and a faint trail of motes in its colour behind it. Lives in level._party, behind the party.
+## slowly on its float_idle loop; when he moves it glides after him on float_move, leaning a little, and a faint trail of motes in its colour behind it. Lives in level._party, behind the party.
 
 const ART := {   # spirit id -> [art name (assets/enemies/spirit_<art>_*.png), colour]
 	"boneyard": ["katherine", Color(0.35, 1.0, 0.45)],
@@ -35,8 +34,10 @@ func _ready() -> void:
 	_color = art[1]
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for a in [["idle", [0, 1], 1000.0 / 600.0, true], ["cast", [0, 1, 2, 2, 3, 3, 3], 1000.0 / 150.0, false]]:
-		var tex: Texture2D = load("res://assets/enemies/spirit_%s_%s.png" % [art[0], a[0]])
+	# idle / move: tools/build_spirit_float.py (spirit_<art>_float_idle / _float_move); cast: the fight sheet
+	for a in [["idle", [0, 1, 2, 3], 1000.0 / 380.0, true, "float_idle"], ["move", [0, 1, 2, 3], 1000.0 / 160.0, true, "float_move"],
+			["cast", [0, 1, 2, 2, 3, 3, 3], 1000.0 / 150.0, false, "cast"]]:
+		var tex: Texture2D = load("res://assets/enemies/spirit_%s_%s.png" % [art[0], a[4]])
 		frames.add_animation(a[0])
 		frames.set_animation_speed(a[0], a[2])
 		frames.set_animation_loop(a[0], a[3])
@@ -101,8 +102,10 @@ func _process(delta: float) -> void:
 	elif absf(s.position.x - position.x) > 8.0:
 		sprite.flip_h = s.position.x < position.x
 	# leans into the way it's going, and its loop quickens
-	sprite.rotation = lerp_angle(sprite.rotation, clampf(_speed / 900.0, -0.18, 0.18), 1.0 - exp(-delta * 6.0))
-	sprite.speed_scale = 2.2 if moving else 1.0
+	sprite.rotation = lerp_angle(sprite.rotation, clampf(_speed / 1800.0, -0.08, 0.08), 1.0 - exp(-delta * 6.0))
+	var want := &"move" if moving else &"idle"
+	if sprite.animation != want and sprite.animation != &"cast":
+		sprite.play(want)
 	if moving and randf() < delta * 30.0:
 		_motes.append([position + Vector2(randf_range(-20, 20), randf_range(-160, -20)), 0.8])
 	for m in _motes:
