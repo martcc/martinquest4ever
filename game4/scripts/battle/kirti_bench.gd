@@ -20,7 +20,6 @@ const S_UNPLUG := preload("res://assets/sfx/lab_unplug.wav")
 const S_BOOT := preload("res://assets/sfx/lab_boot.wav")
 const S_POWER := preload("res://assets/sfx/lab_powerup.wav")
 const S_SLAM := preload("res://assets/sfx/lab_slam.wav")
-const S_KLAXON := preload("res://assets/sfx/lab_klaxon.wav")
 
 const SPOT := 1                       # Mecha Kirti stands on the middle enemy spot
 
@@ -129,7 +128,6 @@ func _open_seam() -> void:
 	_glow.z_index = 2
 	_stage.add_child(_glow)
 	_sfx(S_GRIND, 0.0)
-	_sfx(S_KLAXON, -12.0)
 	_shake(1.4, 6.0)
 	var tw := create_tween()
 	tw.tween_method(func(v: float) -> void:
@@ -743,7 +741,7 @@ func _wake() -> void:
 	await _wait(0.6)
 
 
-## The room's PA (Martin): no portrait, just a framed strip across the top of the screen. A klaxon chirp,
+## The room's PA (Martin): no portrait, just a framed strip across the top of the screen. (No klaxon chirp: Martin wants no alarm sfx but Katherine.)
 ## ROOM: in red, the words typed out with blips, a short hold, then it fades.
 const S_BLIP := preload("res://assets/sfx/blip.wav")
 const NUI := preload("res://scripts/ui/night_ui.gd")
@@ -777,7 +775,6 @@ func _announce(line: String) -> void:
 	a.z_index = 1000
 	a.modulate.a = 0.0
 	bt.add_child(a)   # the battle screen is a CanvasLayer: screen space, over the stage
-	_sfx(S_KLAXON, -14.0, 1.4)
 	var tw := create_tween()
 	tw.tween_property(a, "modulate:a", 1.0, 0.15)
 	await tw.finished
