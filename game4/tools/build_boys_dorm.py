@@ -1435,15 +1435,13 @@ def printer(c, x):
     c.rect(x + 4, 84, x + 26, 90, (80, 80, 84))                  # paper drawer
     c.rect(x + 13, 86, x + 17, 87, (170, 170, 170))
     c.rect(x + 4, 70, x + 18, 76, (60, 60, 64))                  # the output slot, dark
-    # the one sheet (the spell), half out of the slot and drooping down over the front
-    c.rect(x + 5, 73, x + 18, 75, (250, 250, 248))
-    c.rect(x - 2, 74, x + 5, 76, (250, 250, 248))
-    c.rect(x - 4, 76, x + 0, 84, (250, 250, 248))
-    c.rect(x - 3, 84, x + 0, 86, (244, 244, 240))
-    c.rect(x - 4, 76, x - 3, 84, (196, 196, 190))                 # its shaded edge and a fold
-    c.rect(x - 2, 75, x + 5, 76, (210, 210, 204))
-    for ly in range(78, 84, 2):                                   # print showing through
-        c.rect(x - 2, ly, x, ly + 1, (60, 60, 70))
+    # the one sheet (the spell), hanging straight down out of the slot over the front (Martin)
+    c.rect(x + 5, 72, x + 17, 93, (250, 250, 248))
+    c.rect(x + 5, 72, x + 17, 74, (226, 226, 220))                # where it comes out of the slot
+    c.rect(x + 16, 74, x + 17, 93, (204, 204, 198))               # its shaded edge
+    c.rect(x + 5, 93, x + 17, 94, (60, 60, 64))                   # its shadow on the stand
+    for ly in range(77, 91, 2):                                   # lines of print
+        c.rect(x + 7, ly, x + 7 + (9 if ly % 4 else 6), ly + 1, (70, 70, 80))
     c.rect(x + 20, 68, x + 26, 72, (30, 50, 40))                 # the little screen, still lit
     c.rect(x + 21, 69, x + 25, 70, (120, 220, 150))
     c.px(x + 24, 78, (90, 230, 90))                              # the ready light
