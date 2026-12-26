@@ -449,6 +449,40 @@ const LINES := {
 		["sanjeev", "What gave you that idea, genius?"],
 		["sanjeev", "The fact that they said [b]DESTROY THE WARDEN[/b] and then attacked us?"],
 	],
+	# After the fight, in the lab (Martin's lines, in order; the staging between them is in the comments).
+	"lab_fix_a": [["joseph", "I think I can get their facial recognition working again..."]],
+	# Joseph walks to the giant computer by the vats; Ben and Sanjeev follow, keeping their distance
+	"lab_fix_b": [
+		["sanjeev", "I know we rag on Joseph, but his skills do pull through when we need them."],
+		["ben", "Yeah, I gotta give him credit. He just sees these high tech cyborgs and knows how to fix their code."],
+	],
+	# the big screen puts up the Claude logo
+	"lab_fix_c": [
+		["joseph", "Claude. Fix this shit. Mega cook."],
+		["ben", "Alright, nevermind."],
+	],
+	# the screen works for a while, then a giant green check mark
+	"lab_fix_d": [["joseph", "I think the code is stable now. The defense systems are down, and the elevator should also be back online!"]],
+	# the door shutters open
+	"lab_fix_e": [
+		["joseph", "I’m looking at this database..."],
+		["joseph", "This Network Design... it’s-"],
+		["sanjeev", "What? Whose lab is this."],
+		["joseph", "Well- It’s... mine."],
+		["joseph", "The network engineering in here is exactly like mine..."],
+		["ben", "Could this have been... Joseph’s lab?"],
+		["sanjeev", "That WOULD explain why Claude was preinstalled on the computer..."],
+		["joseph", "Wait- there’s one more thing..."],
+		["joseph", "A fifth android..."],
+		["joseph", "It is marked as experimental- my code stabilization just made it fully operable."],
+	],
+	# a vat slides out between the twins and Joseph; Joseph turns from the computer; Kirtinator (Act I) steps out
+	"lab_fix_f": [
+		["ben", "It’s... Kirti..."],
+		["kirtinator", "KIRTINATOR (ACT I) ONLINE!"],
+		["sanjeev", "Holy fuck."],
+		["joseph", "HA! YEAH SUCK MY DICK SANJEEV!"],
+	],
 	# At the printer (sac_story _lounge_printer): Sanjeev takes the spell and reads it in his orb.
 	"lounge_found": [["sanjeev", "Found it."]],
 	"lounge_read": [
