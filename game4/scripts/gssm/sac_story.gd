@@ -442,6 +442,13 @@ const LINES := {
 		["ben", "This is where Sanjeev’s AI printed the spell."],
 		["ben", "Let’s find it and get out of here."],
 	],
+	# After Mecha Kirti goes down (Martin's lines; the loot's still to be decided).
+	"lounge_after": [
+		["ben", "That was tough shit."],
+		["joseph", "I think they thought we were the enemy."],
+		["sanjeev", "What gave you that idea, genius?"],
+		["sanjeev", "The fact that they said [b]DESTROY THE WARDEN[/b] and then attacked us?"],
+	],
 	# At the printer (sac_story _lounge_printer): Sanjeev takes the spell and reads it in his orb.
 	"lounge_found": [["sanjeev", "Found it."]],
 	"lounge_read": [
