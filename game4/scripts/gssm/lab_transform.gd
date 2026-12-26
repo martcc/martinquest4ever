@@ -1,12 +1,12 @@
 extends Node2D
 ## Joseph hits the giant red button (Martin, 2026-12-26): the 3rd floor lounge turns into a robotics lab
-## around the party. The lights cut, a klaxon starts and the room goes red; alarm beacons drop out of
+## around the party. The lights cut, the alarm starts and the room goes red; alarm beacons drop out of
 ## the ceiling and sweep; blast shutters roll down over both ways out and slam; the floor splits down
 ## the middle onto a lit shaft, steam venting; then the walls flip over panel by panel, from the middle
 ## out, into the lab (bg_lab3.png, tools/build_lab3.py), the deck plates close over the shaft, and the
 ## power comes up. Sounds: tools/sfx_recorded/build_lab_sfx.py.
-## Katherine's audio (assets/audio/lab_alarm_katherine.ogg) loops with the klaxon as the alarm.
-## After play() the beacons and the klaxon keep going (the bots come in under them) until alarm_off().
+## The alarm sound is only Katherine's audio (assets/audio/lab_alarm_katherine.ogg, looping); no klaxon (Martin).
+## After play() the beacons and Katherine keep going (the bots come in under them) until alarm_off().
 ## Sets lounge3/lab: the lab and its shutters are then decals of the lounge (gssm_level.json).
 
 const LOUNGE := preload("res://assets/gssm/bg_lounge3.png")
@@ -16,8 +16,7 @@ const SHUTTER_EXIT := preload("res://assets/gssm/lab3/shutter_exit.png")
 const BEACON := preload("res://assets/gssm/lab3/beacon.png")
 const PIT := preload("res://assets/gssm/lab3/pit.png")
 const S_BUTTON := preload("res://assets/sfx/lab_button.wav")
-const S_KLAXON := preload("res://assets/sfx/lab_klaxon.wav")
-## Katherine (Martin, 2026-12-26): the alarm's voice, looping over the klaxon until alarm_off().
+## Katherine (Martin, 2026-12-26): the whole alarm sound, looping until alarm_off().
 ## Original: assets/audio/_source/katherine_original.mp3
 const S_KATHERINE := preload("res://assets/audio/lab_alarm_katherine.ogg")
 const S_SLAM := preload("res://assets/sfx/lab_slam.wav")
@@ -41,7 +40,6 @@ var level: Node
 var focus: Node2D
 var _wash: ColorRect
 var _dim: CanvasModulate
-var _klaxon: AudioStreamPlayer
 var _katherine: AudioStreamPlayer
 var _beacons: Array = []
 var _cones: Array = []
@@ -145,13 +143,7 @@ func play() -> void:
 	cut.tween_property(_dim, "color", Color(0.32, 0.3, 0.34), 0.08)
 	_sfx(S_POWER, -8.0, 0.55)    # a power-down groan (the power-up, slowed)
 	await _wait(0.8)
-	# 2. the klaxon, the red wash pulsing with it
-	_klaxon = AudioStreamPlayer.new()
-	_klaxon.stream = S_KLAXON
-	_klaxon.volume_db = -14.0    # under Katherine
-	add_child(_klaxon)
-	_klaxon.finished.connect(_klaxon.play)
-	_klaxon.play()
+	# 2. the alarm (Katherine), the red wash pulsing with it
 	_katherine = AudioStreamPlayer.new()
 	_katherine.stream = S_KATHERINE
 	_katherine.volume_db = -6.0
@@ -227,17 +219,11 @@ func play() -> void:
 	var calm := _wash.create_tween().set_loops()
 	calm.tween_property(_wash, "color:a", 0.16, 0.45).set_trans(Tween.TRANS_SINE)
 	calm.tween_property(_wash, "color:a", 0.02, 0.45).set_trans(Tween.TRANS_SINE)
-	_klaxon.volume_db = -19.0
 	_katherine.volume_db = -11.0
 
 
-## The alarm stops (the fight's starting): the klaxon fades, the beacons go back up, the red goes.
+## The alarm stops (the fight's starting): the alarm fades, the beacons go back up, the red goes.
 func alarm_off() -> void:
-	if _klaxon != null:
-		_klaxon.finished.disconnect(_klaxon.play)
-		var f := create_tween()
-		f.tween_property(_klaxon, "volume_db", -60.0, 0.6)
-		f.tween_callback(_klaxon.stop)
 	if _katherine != null:
 		_katherine.finished.disconnect(_katherine.play)
 		var fk := create_tween()
