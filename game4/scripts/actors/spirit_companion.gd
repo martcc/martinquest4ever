@@ -8,8 +8,8 @@ const ART := {   # spirit id -> [art name (assets/enemies/spirit_<art>_*.png), c
 	"magna_carta": ["magna_carta", Color(1.0, 0.92, 0.7)],
 	"beamer": ["imaan", Color(1.0, 0.28, 0.22)],
 }
-const BEHIND := 70.0     # how far behind Sanjeev it hangs (the side he's not facing)
-const HIGH := 150.0      # how far its feet float over the floor: up by his shoulder
+const BEHIND := 34.0     # just behind Sanjeev (the side he's not facing): clearly his, not the next person's
+const HIGH := 250.0      # her feet float just over his hat, so nobody hides her (Martin)
 const SCALE := 1.0      # small: about twice the size of Sanjeev's head (Martin)
 
 var level: Node
