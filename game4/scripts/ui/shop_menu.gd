@@ -113,7 +113,8 @@ func _paint() -> void:
 	for ln in UI.lines(T, shown, d.size.x - 44):
 		UI.text(ci, T, x, sy, ln, 0, T["text"])
 		sy += 24
-	y += 96
+	# his lines get as much room as his longest one needs (the rest goes to the item's description)
+	y += 22 + 24 * _say_rows(d.size.x - 44) + 14
 	ci.draw_rect(Rect2(x, y - 8, d.size.x - 44, 2), T["dim"] * Color(1, 1, 1, 0.5))
 	if item == "":
 		UI.text(ci, T, x, y + 4, "NOTHING TO SELL.", 0, T["dim"])
@@ -144,9 +145,18 @@ func _paint() -> void:
 				tag = "PASSIVE SPELL: SANJEEV"
 				tc = Color(1.0, 0.85, 0.45)
 	UI.text(ci, T, x, y + 4, tag, T["small_fs"], tc)
-	UI.scroll_text(ci, T, Rect2(x, y + 30, d.size.x - 44, d.end.y - y - 80),
-		Array(UI.lines(T, String(info.get("desc", "")), d.size.x - 44)), 0, T["text"], 24.0,
-		(Time.get_ticks_msec() - _desc_t0) / 1000.0)
+	# the description: in the normal size if it fits, else the small one, so a long one (a spell
+	# scroll) shows whole instead of scrolling
+	var dr := Rect2(x, y + 30, d.size.x - 44, d.end.y - y - 80)
+	var desc := String(info.get("desc", ""))
+	var dfs := 0
+	var dlh := 24.0
+	var dl := UI.lines(T, desc, dr.size.x)
+	if dl.size() * dlh > dr.size.y + 4:
+		dfs = int(T["small_fs"])
+		dlh = 20.0
+		dl = UI.lines(T, desc, dr.size.x, dfs)
+	UI.scroll_text(ci, T, dr, Array(dl), dfs, T["text"], dlh, (Time.get_ticks_msec() - _desc_t0) / 1000.0)
 	if info.has("spell") or info.has("passive"):
 		# a spell isn't carried: say whether Sanjeev knows it yet
 		var knows := RPG.spells_learned.has(item)
@@ -158,6 +168,15 @@ func _paint() -> void:
 		UI.text(ci, T, x, d.end.y - 46, "x%d" % have, 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, d.size.x - 44)
 
 	_paint_right(ci, lst, cur)
+
+
+## How many lines his longest line takes (at least 1, at most 3, as before).
+func _say_rows(w: float) -> int:
+	var n := 1
+	for k: String in keeper_lines:
+		for line in keeper_lines[k]:
+			n = maxi(n, UI.lines(T, String(line), w).size())
+	return mini(n, 3)
 
 
 ## Right: the BUY / SELL tabs and the list; under it your silver, what just happened and the keys.

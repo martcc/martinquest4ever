@@ -609,13 +609,17 @@ func _draw_items() -> void:
 	var item: String = items[cur]
 	var info: Dictionary = RPG.stats["items"].get(item, {})
 	var ir := Rect2(d.position.x + 16, d.position.y + 16, d.size.x - 32, 220)
-	UI.inset(ci, T, ir)
-	UI.icon(ci, String(info.get("icon", "")), ir.get_center().x - 64, ir.get_center().y - 64, 64, 2.0)
+	# (the WHO WEARS IT? box sits over the picture and the name: they're left out under it, so a
+	# long name doesn't show through below the box)
+	if not _picking:
+		UI.inset(ci, T, ir)
+		UI.icon(ci, String(info.get("icon", "")), ir.get_center().x - 64, ir.get_center().y - 64, 64, 2.0)
 	var x := d.position.x + 22
 	var y := ir.end.y + 16
 	var lines := UI.lines(T, RPG.item_label(item), d.size.x - 44, int(T["head_fs"]))
 	for ln in lines:
-		UI.head(ci, T, x, y, ln)
+		if not _picking:
+			UI.head(ci, T, x, y, ln)
 		y += 28
 	var tag := "NOT FOR FIGHTS"
 	var tc: Color = T["dim"]

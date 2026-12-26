@@ -83,6 +83,10 @@ func play_select() -> void:
 func _start_dev_autopilot() -> void:
 	# Testing aid: `godot -- --autopilot=<plan>` drives the game with fake input (see scripts/dev/autopilot.gd).
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--text-audit="):
+			var audit: Node = load("res://scripts/dev/text_fit_audit.gd").new()
+			audit.out_path = arg.get_slice("=", 1)
+			add_child(audit)
 		if arg.begins_with("--autopilot="):
 			var pilot: Node = load("res://scripts/dev/autopilot.gd").new()
 			pilot.plan = arg.get_slice("=", 1)

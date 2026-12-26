@@ -11,6 +11,109 @@ const PRESS := preload("res://assets/fonts/PressStart2P-Regular.ttf")
 static var _fonts := {}
 static var _tex := {}
 
+## Dev only (scripts/dev/text_fit_audit.gd): when on, every panel/inset and every piece of text
+## drawn through these helpers is recorded, and text that spills out of its box, past the width it
+## was given or off the screen is listed in audit_issues (key -> description).
+static var audit_on := false
+static var audit_issues := {}
+static var _audit_boxes := {}
+static var _audit_texts := {}
+static var _audit_where := {}
+static var _audit_seen := {}
+static var _audit_deps := {}
+
+
+## Each canvas item's boxes and text are compared only with what the same _draw put up: they're
+## cleared when its draw ends (our handler is connected after the item's own, so it runs last).
+static func _audit_track(ci: CanvasItem) -> int:
+	var id := ci.get_instance_id()
+	if not _audit_boxes.has(id):
+		_audit_boxes[id] = []
+		_audit_texts[id] = []
+		ci.draw.connect(_audit_clear.bind(id))
+	# (a handler connected during a draw misses that draw's end: a new frame starts clean too)
+	var fr := Engine.get_process_frames()
+	if _audit_seen.get(id, fr) != fr:
+		_audit_clear(id)
+	_audit_seen[id] = fr
+	return id
+
+
+static func _audit_clear(id: int) -> void:
+	_audit_boxes[id] = []
+	_audit_texts[id] = []
+
+
+static func _audit_box(ci: CanvasItem, r: Rect2) -> void:
+	if not audit_on:
+		return
+	var id := _audit_track(ci)
+	_audit_boxes[id].append(r)
+	# a box drawn over text that's already there (and isn't inside it) hides part of that text
+	for o: Array in _audit_texts[id]:
+		var tr: Rect2 = o[0]
+		if r.grow(-2).intersects(tr) and not r.encloses(tr):
+			var key := "%s|%s|covered by a box drawn over it at (%d,%d)" % [ci.get_script().resource_path.get_file() if ci.get_script() else ci.name, o[1], int(r.position.x), int(r.position.y)]
+			audit_issues[key] = true
+			var sk := "%d|%s" % [id, o[1]]
+			if not _audit_deps.has(sk):
+				_audit_deps[sk] = []
+			_audit_deps[sk].append(key)
+
+
+static func _audit_text(ci: CanvasItem, f: Font, x: float, y: float, s: String, fs: int, align: int, w: float) -> void:
+	# (the very first frames can run one item's _draw twice without a frame between: skip them)
+	if not audit_on or s.strip_edges() == "" or Engine.get_process_frames() < 2:
+		return
+	_audit_track(ci)
+	var sw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x0 := x
+	if w > 0.0:
+		if align == HORIZONTAL_ALIGNMENT_RIGHT:
+			x0 = x + w - sw
+		elif align == HORIZONTAL_ALIGNMENT_CENTER:
+			x0 = x + (w - sw) / 2.0
+	var r := Rect2(x0, y + f.get_ascent(fs) * 0.25, sw, f.get_ascent(fs) * 0.75 + f.get_descent(fs) * 0.5)
+	var tid := ci.get_instance_id()
+	var g := ci.get_global_transform_with_canvas() * r
+	var sk := "%d|%s" % [tid, s]
+	# text that later shows up somewhere else was mid-slide: drop what was found there
+	if _audit_where.has(sk) and not (_audit_where[sk] as Rect2).is_equal_approx(g):
+		for k in _audit_deps.get(sk, []):
+			audit_issues.erase(k)
+		_audit_deps.erase(sk)
+	_audit_where[sk] = g
+	var why := ""
+	var deps := [sk]
+	if w > 0.0 and sw > w + 1.0:
+		why = "wider than its %d px slot by %d px" % [int(w), int(sw - w)]
+	if why == "" and not ci.get_viewport_rect().grow(1).encloses(g):
+		why = "off screen"
+	if why == "":
+		var best := Rect2()
+		for b: Rect2 in _audit_boxes.get(tid, []):
+			if b.has_point(Vector2(x0 + 2, y + f.get_ascent(fs) * 0.5)) and (best.size == Vector2.ZERO or b.get_area() < best.get_area()):
+				best = b
+		if best.size != Vector2.ZERO and not best.grow(2).encloses(r):
+			why = "spills out of its %dx%d box at (%d,%d)" % [int(best.size.x), int(best.size.y), int(best.position.x), int(best.position.y)]
+	if why == "":
+		for o: Array in _audit_texts.get(tid, []):
+			var orr: Rect2 = o[0]
+			if String(o[1]) != s and orr.grow(-1).intersects(r.grow(-1)) and not (orr.encloses(r) or r.encloses(orr)):
+				why = "overlaps \"%s\"" % o[1]
+				deps.append("%d|%s" % [tid, o[1]])
+				break
+	_audit_texts[tid].append([r, s])
+	if why != "":
+		var key := "%s|%s|%s" % [ci.get_script().resource_path.get_file() if ci.get_script() else ci.name, s, why]
+		audit_issues[key] = true
+		if OS.has_environment("AUDIT_DEBUG"):
+			print("AUDITDBG ", Engine.get_frames_drawn(), " ", Engine.get_process_frames(), " ", key)
+		for d in deps:
+			if not _audit_deps.has(d):
+				_audit_deps[d] = []
+			_audit_deps[d].append(key)
+
 
 static func font(which: String) -> Font:
 	if _fonts.has(which):
@@ -78,6 +181,7 @@ static func ring(ci: CanvasItem, r: Rect2, c: Color, t := 2.0) -> void:
 
 
 static func panel(ci: CanvasItem, T: Dictionary, r: Rect2, alpha := 1.0) -> void:
+	_audit_box(ci, r)
 	if T["shadow"].a > 0.0:
 		ci.draw_rect(Rect2(r.position + Vector2(4, 4), r.size), Color(0, 0, 0, 0.45 * alpha))
 	var a: float = T["alpha"] * alpha
@@ -109,6 +213,7 @@ static func panel(ci: CanvasItem, T: Dictionary, r: Rect2, alpha := 1.0) -> void
 
 ## A sunken box inside a panel: a darker plate and one line.
 static func inset(ci: CanvasItem, T: Dictionary, r: Rect2) -> void:
+	_audit_box(ci, r)
 	ci.draw_rect(r.grow(-2), T["inset"])
 	ring(ci, r, T["inset_line"])
 
@@ -144,6 +249,7 @@ static func text(ci: CanvasItem, T: Dictionary, x: float, y: float, s: String, f
 		fs = int(T["fs"] if which == "font" else T["head_fs"])
 	var c: Color = T["text"] if col == null else col
 	var base := y + f.get_ascent(fs)
+	_audit_text(ci, f, x, y, s, fs, align, w)
 	var sh: Color = T["shadow"]
 	if sh.a > 0.0:
 		ci.draw_string(f, Vector2(x + 2, base + 2), s, align, w, fs, sh)
@@ -192,6 +298,13 @@ static func scroll_text(ci: CanvasItem, T: Dictionary, r: Rect2, lines: Array, f
 		lh: float, t: float, cols: Array = []) -> void:
 	var fit := maxi(1, int(r.size.y / lh))
 	var over := maxi(0, lines.size() - fit)
+	if audit_on:
+		for l in lines:
+			var lw := width(T, String(l), fs)
+			if lw > r.size.x + 1:
+				audit_issues["%s|%s|wider than its %d px text area by %d px" % [ci.get_script().resource_path.get_file() if ci.get_script() else ci.name, l, int(r.size.x), int(lw - r.size.x)]] = true
+	if audit_on and over > 0:
+		audit_issues["%s|%s|SCROLLS: %d lines in room for %d" % [ci.get_script().resource_path.get_file() if ci.get_script() else ci.name, " ".join(lines), lines.size(), fit]] = true
 	var top := 0
 	if over > 0:
 		var cycle := 2.0 + over * 1.4 + 2.0

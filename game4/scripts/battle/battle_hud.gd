@@ -61,6 +61,7 @@ func _draw() -> void:
 	var mode := _mode()
 	_log_line()
 	_turn_order()
+	_tag_lift = _lay_out_tags()
 	for e: Dictionary in bt.enemies:
 		if not e["down"] and (e["node"] as Node2D).visible:
 			_enemy_tag(e)
@@ -146,10 +147,47 @@ func _turn_order() -> void:
 
 ## Also used for the party (party = true): their name in the party colour, and the red ring when an
 ## enemy is aiming at them. Returns the tag's rect.
+## How far each tag is lifted (fighter dict -> px) so tags of fighters standing close together don't
+## cover each other's name or HP number: each side is laid out on its own, front row first, and a tag
+## that would overlap one already placed goes up until it clears it.
+var _tag_lift := {}
+
+
+func _tag_rect(e: Dictionary) -> Rect2:
+	var node: Node2D = e["node"]
+	var cx: float = node.position.x + bt._stage.position.x
+	var top: float = e["top"] + (node.position.y - float(e["y"]))
+	var num := "%d/%d" % [int(e["hp"]), int(e["max"])]
+	var w := maxf(124.0, UI.width(T, String(e["name"]), T["small_fs"]) + UI.width(T, num + "  ", T["small_fs"]) + 34.0)
+	return Rect2(cx - w / 2, top - 30, w, 40)
+
+
+func _lay_out_tags() -> Dictionary:
+	var lift := {}
+	for side: Array in [bt.enemies, bt.party]:
+		var shown := side.filter(func(f: Dictionary) -> bool: return not f["down"] and (f["node"] as Node2D).visible)
+		shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _tag_rect(a).position.y > _tag_rect(b).position.y)
+		var placed: Array[Rect2] = []
+		for f: Dictionary in shown:
+			var r := _tag_rect(f)
+			var up := 0.0
+			var moved := true
+			while moved:
+				moved = false
+				for q: Rect2 in placed:
+					var rr := Rect2(r.position - Vector2(0, up), r.size)
+					if rr.grow(-1).intersects(q):
+						up += rr.end.y - q.position.y + 4.0
+						moved = true
+			lift[f] = up
+			placed.append(Rect2(r.position - Vector2(0, up), r.size))
+	return lift
+
+
 func _enemy_tag(e: Dictionary, ghost := 0.0, target := false, party := false) -> Rect2:
 	var node: Node2D = e["node"]
 	var cx: float = node.position.x + bt._stage.position.x   # follows the camera pans (the stage slides)
-	var top: float = e["top"] + (node.position.y - float(e["y"]))
+	var top: float = e["top"] + (node.position.y - float(e["y"])) - float(_tag_lift.get(e, 0.0))
 	var aim := _aim_target()
 	if is_same(aim, e):
 		target = true
@@ -166,7 +204,7 @@ func _enemy_tag(e: Dictionary, ghost := 0.0, target := false, party := false) ->
 		num_col = Color(1, 0.42, 0.36)   # a quarter or less: the number goes red too
 	elif hp * 2 <= mx:
 		num_col = Color(1, 0.78, 0.35)
-	var nw := UI.width(T, num, T["small_fs"])
+	var nw := UI.width(T, "%d/%d  " % [hp, mx], T["small_fs"])   # (room for "6 > 2" too, so aiming doesn't resize it)
 	var w := maxf(124.0, UI.width(T, String(e["name"]), T["small_fs"]) + nw + 34.0)
 	var r := Rect2(cx - w / 2, top - 30, w, 40)
 	UI.panel(self, T, r, 0.92)
@@ -289,7 +327,12 @@ func _commands() -> void:
 	var cur: Dictionary = opts[bt._index] if bt._index < opts.size() else {}
 	var hint := String(cur.get("blocked", ""))
 	if hint != "":
-		UI.text(self, T, CMD.position.x, CMD.position.y - 24, hint, T["small_fs"], T["bad"], HORIZONTAL_ALIGNMENT_RIGHT, CMD.size.x - 4)
+		# wrapped to the box's width, on a dark plate just above it, so a long one stays on screen
+		var hl := UI.lines(T, hint, CMD.size.x - 24, T["small_fs"])
+		var plate := Rect2(CMD.position.x, CMD.position.y - 8 - (hl.size() * 20 + 20), CMD.size.x, hl.size() * 20 + 20)
+		UI.panel(self, T, plate, 0.92)
+		for i in hl.size():
+			UI.text(self, T, plate.position.x + 12, plate.position.y + 9 + i * 20, hl[i], T["small_fs"], T["bad"])
 
 
 ## ITEMS is a little pile, a potion behind the banana, so it reads as "your stuff".
@@ -448,12 +491,29 @@ func _detail(o: Dictionary, mode: String) -> void:
 	if act.has("power") and bt._current.get("side", "") == "party":
 		var pw := int(act["power"])
 		desc = desc.replace(" %d BASE POWER." % pw, "").replace(" Power %d." % pw, "")
-		UI.scroll_text(self, T, Rect2(x + 250, y + 2, DETAIL.end.x - x - 262, 60), Array(UI.lines(T, desc, DETAIL.end.x - x - 262, T["small_fs"])),
-			T["small_fs"], T["text"], 20.0, _desc_age(o))
-		_forecast_box(act, t if (not t.is_empty() and t["side"] == "enemy") else {})
+		# the description sits right of the name, as close as the name and the line under it allow
+		# (so a long one gets the width it needs); a 4th line pushes the forecast down a little
+		var col := _name_col(o)
+		var dw := DETAIL.end.x - x - col - 12
+		var dl := Array(UI.lines(T, desc, dw, T["small_fs"]))
+		var four := dl.size() > 3
+		UI.scroll_text(self, T, Rect2(x + col, y + 2, dw, 76 if four else 60), dl,
+			T["small_fs"], T["text"], 19.0 if four else 20.0, _desc_age(o))
+		_forecast_box(act, t if (not t.is_empty() and t["side"] == "enemy") else {}, four)
 	else:
 		UI.scroll_text(self, T, Rect2(x, y + 58, DETAIL.size.x - 2 * inner - 24, DETAIL.end.y - y - 66), Array(UI.lines(T, desc, DETAIL.size.x - 2 * inner - 24)),
 			0, T["text"], 24.0, _desc_age(o))
+
+
+## Where the description starts (from the name's x): past the move's name and whatever can show under
+## it (its kind and cost, why it's blocked, "ON <the widest enemy>"), so it doesn't shift while aiming.
+func _name_col(o: Dictionary) -> float:
+	var w := UI.width(T, _short_name(String(o["name"])), 0, "head_font")
+	w = maxf(w, UI.width(T, _subtitle(o), T["small_fs"]))
+	w = maxf(w, UI.width(T, String(o.get("blocked", "")), T["small_fs"]))
+	for f: Dictionary in bt.enemies:
+		w = maxf(w, UI.width(T, "ON " + String(f["name"]), T["small_fs"]))
+	return clampf(w + 24.0, 150.0, 250.0)
 
 
 ## Seconds the detail panel has shown this pick (its description scrolls when it's long).
@@ -486,15 +546,18 @@ func _subtitle(o: Dictionary) -> String:
 
 
 ## The forecast: base power, what pushes it up or down, everything multiplied, the number.
-func _forecast_box(act: Dictionary, t: Dictionary) -> void:
+## compact: a 4-line description above it, so the box starts lower and its two rows sit closer.
+func _forecast_box(act: Dictionary, t: Dictionary, compact := false) -> void:
 	var inner: float = T["inner"]
 	var x := DETAIL.position.x + inner + 6
 	var ir := Rect2(x, DETAIL.position.y + 72, DETAIL.size.x - 2 * inner - 12, 92)
+	if compact:
+		ir = Rect2(x, DETAIL.position.y + 92, ir.size.x, 72)
 	UI.inset(self, T, ir)
 	spots["move_info"] = spots.get("move_info", []) + [ir]
 	var f := _forecast(act, t)
 	var cx := ir.position.x + 12
-	var row1 := ir.position.y + 8
+	var row1 := ir.position.y + (5.0 if compact else 8.0)
 	cx += UI.text(self, T, cx, row1, str(int(act.get("power", 0))), 0, T["text"]) + 6
 	cx += UI.text(self, T, cx, row1 + 2, "BASE", T["small_fs"], T["dim"]) + 14
 	for ch: Array in f["chips"]:
@@ -502,7 +565,7 @@ func _forecast_box(act: Dictionary, t: Dictionary) -> void:
 		if cx + w > ir.end.x - 8:
 			break
 		cx += _chip(cx, row1, String(ch[0]), T["good"] if ch[1] else T["bad"]) + 8
-	var row2 := ir.position.y + 48
+	var row2 := ir.position.y + (36.0 if compact else 48.0)
 	UI.text(self, T, ir.position.x + 12, row2 + 6, "TOTAL", T["small_fs"], T["dim"])
 	var tw := UI.width(T, "TOTAL ", T["small_fs"]) + 6
 	var m := float(f["mult"])
