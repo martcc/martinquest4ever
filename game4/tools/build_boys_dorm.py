@@ -1449,25 +1449,67 @@ def printer(c, x, paper=True):
     c.rect(x + 21, 69, x + 25, 70, (120, 220, 150))
     c.px(x + 22, 73, (90, 230, 90))                              # the ready light
     c.px(x + 24, 73, (230, 160, 60))
-    # the giant red button beside the paper goes on after the light pass (red_button), so it stays red
 
 
-def red_button(name, x=PRINTER3):
-    """The giant red button on the printer beside the paper (Martin), painted straight onto the finished
-    picture so the room's light and the palette cut don't turn it brown."""
+
+def table_button(name, cx=453, top=78):
+    """The big red button on the round table right of the printer (Martin): a heavy industrial
+    emergency stop, not a toy. A gunmetal housing bolted to the table, a hazard-striped band, a chrome
+    collar and a wide red mushroom head, worn and scuffed, its cable running off the back of the table.
+    Painted onto the finished picture (pixel by pixel) so the light pass and the palette cut keep its red."""
     im = Image.open(OUT / name).convert("RGB")
     px = im.load()
-    def put(x0, y0, x1, y1, col):
-        for yy in range(y0, y1):
-            for xx in range(x0, x1):
-                px[xx, yy] = col
-    put(x + 17, 74, x + 29, 88, (26, 26, 30))                     # the black collar
-    put(x + 19, 75, x + 27, 87, (236, 30, 30))                    # the big red dome
-    put(x + 18, 76, x + 28, 86, (236, 30, 30))
-    put(x + 18, 84, x + 28, 86, (170, 14, 20))                    # its shaded underside
-    put(x + 19, 86, x + 27, 87, (170, 14, 20))
-    put(x + 20, 76, x + 23, 79, (255, 196, 186))                  # the shine
-    put(x + 20, 79, x + 21, 82, (255, 110, 100))
+    K = {
+        "k": (18, 18, 20),    # outline
+        "g": (58, 60, 66),    # housing
+        "G": (84, 88, 96),    # housing lit edge
+        "d": (40, 42, 46),    # housing shade
+        "y": (196, 160, 40),  # hazard yellow (dulled)
+        "b": (30, 28, 26),    # hazard black
+        "c": (150, 154, 160), # collar chrome
+        "C": (196, 200, 206), # collar highlight
+        "r": (150, 22, 24),   # red body
+        "R": (186, 34, 32),   # red lit
+        "h": (214, 76, 66),   # red highlight
+        "s": (96, 14, 18),    # red shade
+        "w": (232, 150, 140), # specular
+        "o": (110, 106, 100), # bolt
+    }
+    rows = [
+        "......kkkkkkkk......",
+        "....kkhwwRRRRrrk....",
+        "...khwhRRRRRRrrrk...",
+        "..khhRRRRRRRRrrrsk..",
+        "..kRRRRRRRrrrrrssk..",
+        "..ksrrrrrrrrrrsssk..",
+        "...kssssssssssssk...",
+        "....kCCCccccccck....",
+        "....kcccccccccdk....",
+        ".kkkkkkkkkkkkkkkkkk.",
+        ".kGGGGGGGGGGGGGGGgk.",
+        ".kgybbyybbyybbyybdk.",
+        ".kgbyybbyybbyybbydk.",
+        ".kgoggggggggggggodk.",
+        ".kgggggggggggggggdk.",
+        "kkkkkkkkkkkkkkkkkkkk",
+    ]
+    x0, y0 = cx - len(rows[0]) // 2, top - len(rows)
+    for yy, row in enumerate(rows):
+        for xx, ch in enumerate(row):
+            if ch != ".":
+                px[x0 + xx, y0 + yy] = K[ch]
+    for xx in range(x0 + 1, x0 + len(rows[0]) - 1):            # its shadow on the table top
+        px[xx, top] = (30, 30, 34)
+    # the cable, out the back right, over the table edge and down the post to the floor
+    cx1 = x0 + len(rows[0])
+    for xx in range(cx1, cx1 + 4):
+        px[xx, top - 3] = (22, 22, 24)
+    for yy in range(top - 3, top + 4):
+        px[cx1 + 4, yy] = (22, 22, 24)
+    for yy in range(top + 4, FLOOR_Y + 9):
+        px[cx1 + 4, yy] = (22, 22, 24)
+    for xx in range(cx1 + 4, cx1 + 11):                          # lying on the carpet, curling away
+        px[xx, FLOOR_Y + 9 + (1 if xx > cx1 + 7 else 0)] = (22, 22, 24)
     im.save(OUT / name)
 
 
@@ -1548,12 +1590,11 @@ def lounge3(paper=True):
     light[:, :10] *= 0.8
     if paper:
         finish(c, light, "bg_lounge3.png")
-        red_button("bg_lounge3.png")
+        table_button("bg_lounge3.png")
         trim(BLUES)
         lounge3(paper=False)
         return
     finish(c, light, "bg_lounge3_nopaper.png")                    # scratch: only the printer is kept
-    red_button("bg_lounge3_nopaper.png")
     bg = Image.open(OUT / "bg_lounge3_nopaper.png").convert("RGBA")
     bg.crop(PRINTER_CROP3).save(OUT / "lounge3_printer_empty.png")
     (OUT / "bg_lounge3_nopaper.png").unlink()
