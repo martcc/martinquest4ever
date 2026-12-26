@@ -83,32 +83,57 @@ func _go() -> void:
 		if t["id"] == "assistant":
 			comp = t
 	lvl._use(comp)
-	# talk until the quiz is up
-	for i in 80:
-		await create_timer(0.6).timeout
-		var quiz: Node = null
-		for c in lvl.get_children():
-			if c.get_script() != null and String(c.get_script().resource_path).ends_with("computer_quiz.gd"):
-				quiz = c
-		if quiz != null:
-			await create_timer(0.4).timeout
-			await _snap("_quiz")
-			_key(KEY_E)          # YES: wrong
-			await create_timer(0.3).timeout
-			await _snap("_wrong")
-			await create_timer(1.5).timeout
-			_key(KEY_S)
-			await create_timer(0.3).timeout
-			await _snap("_pick")
-			_key(KEY_E)
-			await create_timer(1.2).timeout
-			break
+	# all scripted: snap every 0.3 s, tap through each line after a moment, until the spirits are in
+	var talking := 0.0
+	for i in 900:
+		await create_timer(0.3).timeout
+		await _snap()
 		if lvl._talk_box._box.visible:
-			await _snap()
-			_tap()
-	await _talk_through(3.0)
-	print("q1 ", rpg.has_flag("white_room/scis_q1"))
+			talking += 0.3
+			if talking >= 1.2:
+				talking = 0.0
+				_tap()
+		else:
+			talking = 0.0
+		for c in lvl.get_children():
+			if c.get_script() != null and String(c.get_script().resource_path).ends_with("spirit_pick.gd") and not c.has_meta("seen"):
+				c.set_meta("seen", true)
+				await create_timer(2.0).timeout
+				await _snap("_pick0")
+				_key(KEY_A)
+				await create_timer(0.5).timeout
+				await _snap("_pick1")
+				_key(KEY_D)
+				await create_timer(0.4).timeout
+				_key(KEY_D)
+				await create_timer(0.5).timeout
+				await _snap("_pick2")
+				_key(KEY_E)
+				await create_timer(0.4).timeout
+				await _snap("_pick3")
+				_key(KEY_E)
+				for k in 8:
+					await create_timer(0.3).timeout
+					await _snap("_pick4")
+		if rpg.has_flag("white_room/spirit_picked") and not lvl.busy:
+			break
+	for i in 6:
+		await create_timer(0.3).timeout
+		await _snap()
+	# Sanjeev's spirit follows him: walk the leader right, then left
+	for dirn in [1.0, -1.0]:
+		for k in 10:
+			lvl.player.position.x += dirn * 40.0
+			lvl.player.face(int(dirn))
+			await create_timer(0.1).timeout
+		await _snap("_follow")
+		await create_timer(1.2).timeout
+		await _snap("_follow")
+	print("done ", rpg.has_flag("white_room/scis_done"), " ladder ", rpg.has_flag("white_room/ladder_down"), " spirits ", lvl.npcs.keys())
 	# Sanjeev's MOVES page: the active spells, then PASSIVE LIGHT at the bottom
+	if true:
+		quit()
+		return
 	lvl._open_menu()
 	await create_timer(0.8).timeout
 	var menu: Node = null

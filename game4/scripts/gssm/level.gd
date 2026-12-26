@@ -41,6 +41,10 @@ const NPC_INFO := {
 	"bunn": {"name": "MRS. BUNN", "color": Color(0.36, 0.74, 0.8), "pitch": 1.1},
 	"dera": {"name": "DERA", "color": Color(0.9, 0.74, 0.22), "pitch": 0.7},
 	"computer": {"name": "COMPUTER", "color": Color(0.45, 1.0, 0.55), "pitch": 1.5},
+	# Sanjeev's three guardian spirits (portraits assets/party/portraits/spirit_*.png)
+	"spirit_katherine": {"name": "SPIRIT OF THE BONEYARD", "color": Color(0.35, 1.0, 0.45), "pitch": 1.3},
+	"spirit_magna_carta": {"name": "SPIRIT OF THE MAGNA CARTA", "color": Color(1.0, 0.9, 0.6), "pitch": 1.15},
+	"spirit_imaan": {"name": "SPIRIT OF THE BEAMER", "color": Color(1.0, 0.35, 0.3), "pitch": 1.4},
 	# the mana, showing itself as Coach (tools/build_ghost_coc.py): his full name the first time
 	"ghost_coach": {"name": "GHOST COACH O'CONNOR", "color": Color(0.55, 0.85, 1.0), "pitch": 0.6},
 	"ghost_coc": {"name": "GHOST COC", "color": Color(0.55, 0.85, 1.0), "pitch": 0.6},
@@ -53,6 +57,9 @@ const BATTLE_MUSIC := preload("res://assets/audio/infinite_darkness.ogg")
 const BATTLE_MUSIC_DB := -20.0
 const GAME_MENU := preload("res://scripts/ui/game_menu.gd")
 const SHOP_MENU := preload("res://scripts/ui/shop_menu.gd")
+const SPIRIT_COMPANION := preload("res://scripts/actors/spirit_companion.gd")
+## Sanjeev's guardian spirit, floating along behind him once he's picked one (null before).
+var spirit: Node2D
 const VOICE_PITCH := {"joseph": 0.75, "sanjeev": 0.85, "ben": 0.65}
 
 var area_id := ""
@@ -193,6 +200,7 @@ func _ready() -> void:
 	_camera.make_current()
 	_build_ui()
 	_make_party()
+	make_spirit()
 
 	var fresh: bool = RPG.area == "" or not RPG.level["areas"].has(RPG.area)
 	var start: Dictionary = RPG.level["start"]
@@ -285,6 +293,21 @@ func present_ids() -> Array:
 	return ids
 
 
+## Sanjeev's spirit (if he's picked one), made fresh behind the party.
+func make_spirit() -> void:
+	if is_instance_valid(spirit):
+		spirit.queue_free()
+	spirit = null
+	var id: String = SPIRIT_COMPANION.picked()
+	if id == "":
+		return
+	spirit = SPIRIT_COMPANION.new()
+	spirit.level = self
+	spirit.spirit_id = id
+	_party.add_child(spirit)
+	_party.move_child(spirit, 0)
+
+
 func _enter_area(id: String, x: float) -> void:
 	area_id = id
 	area = RPG.level["areas"][id]
@@ -297,6 +320,7 @@ func _enter_area(id: String, x: float) -> void:
 		followers.clear()
 		_make_party(solo)
 		player.face(facing)
+		make_spirit()
 		player.controllable = not busy
 	var width := float(area["width"])
 	_bg.texture = load("res://assets/gssm/bg_%s.png" % id)
@@ -346,6 +370,8 @@ func _enter_area(id: String, x: float) -> void:
 	build_npcs()
 	_map.queue_redraw()
 	RPG.set_place(id, player.position.x)
+	if is_instance_valid(spirit):
+		spirit.call_deferred("snap")
 	_show_area_card(area["name"])
 	_set_ambience(String(area.get("ambience", "")), float(area.get("ambience_db", -12.0)))
 	Game.log_beat("gssm: entered %s" % id)

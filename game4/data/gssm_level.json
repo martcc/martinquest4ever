@@ -478,7 +478,7 @@
 			]
 		},
 		"white_room": {
-			"name": "SANJEEV'S ROOM", "width": 1216, "pitch_black": true, "enter_scene": "white_enter", "map": [0.3, 0.32],
+			"name": "SANJEEV'S ROOM", "width": 1216, "pitch_black": true, "enter_scene": "white_enter", "light_reach": 640, "map": [0.3, 0.32],
 			"_note": "Ben and Sanjeev's room (Martin, 2026-12-25). Their AI master computer stands beside the bunk bed. Accessing it brings the hidden ladder down from the ceiling hatch in the corner (story ai_ladder sets white_room/ladder_down): then it shows (decal) and you can climb it to the 3rd floor.",
 			"decals": [{"tex": "res://assets/gssm/white_room_ladder.png", "x": 256, "y": 0, "if": "white_room/ladder_down"},
 				{"tex": "res://assets/gssm/white_room_master_take1.png", "x": 130, "y": 74, "unless": "white_room/ai_beaten"},
@@ -487,6 +487,9 @@
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:white_door"},
 				{"id": "assistant", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "story": "scis", "_note": "the Sanjeev Central Intelligence System and its security questions (sac_story.gd _scis). The old fight and ladder (story ai_ladder) wait for the rest of Martin's script"},
 				{"id": "ladder", "kind": "door", "x": 1072, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_down", "to": "pit_room:ladder"},
+				{"id": "spirit_imaan_npc", "kind": "npc", "actor": "spirit_imaan", "x": 460, "y": 416, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
+				{"id": "spirit_magna_carta_npc", "kind": "npc", "actor": "spirit_magna_carta", "x": 610, "y": 306, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
+				{"id": "spirit_katherine_npc", "kind": "npc", "actor": "spirit_katherine", "x": 760, "y": 416, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
 				{"id": "bed_silver", "kind": "hidden", "x": 880, "dc": 11, "label": "SILVER COINS", "items": [["Silver", 8]], "lines": [["player", "Something’s glinting on the floor under the bunk bed. [b]8 Silver Coins[/b]!"]]}
 			]
 		},
