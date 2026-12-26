@@ -71,7 +71,8 @@ func _go() -> void:
 	var prep: CanvasLayer = load("res://scripts/ui/spell_prep.gd").new()
 	root.add_child(prep)
 	await create_timer(1.2).timeout
-	# nothing picked by hand: a just-bought spell is already in a free slot
+	prep._index = 2   # GRAVITY WELL in the Long Rest list
+	prep._pick()
 	await _shot(out, "gw_long_rest_prep")
 	prep._index = prep._known.size()   # DONE
 	prep._pick()
