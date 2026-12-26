@@ -42,8 +42,9 @@ var _rolling := false
 var _knock: AudioStreamPlayer
 
 # --- yes / no
+const NIGHT_UI := preload("res://scripts/ui/night_ui.gd")
 var _ask_root: Control
-var _ask_box: ColorRect
+var _ask_box: Control
 var _ask_names: Array = []
 var _ask_cancel := -1
 var _ask_q: Label
@@ -97,8 +98,14 @@ func _build_ask() -> void:
 	_ask_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ask_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ask_root)
-	_ask_box = ColorRect.new()
-	_ask_box.color = Color(0, 0, 0, 0.72)
+	# The talk box's own window (violet glass, framed, solid), so whatever is behind the box (a
+	# whiteboard, a sign) never reads through the question.
+	_ask_box = Control.new()
+	_ask_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ask_box.draw.connect(func() -> void:
+		var T: Dictionary = NIGHT_UI.PAL
+		NIGHT_UI.panel(_ask_box, T, Rect2(Vector2.ZERO, _ask_box.size)))
+	_ask_box.resized.connect(_ask_box.queue_redraw)
 	_ask_box.position = Vector2(332, 190)
 	_ask_box.size = Vector2(360, 150)
 	_ask_box.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -16,6 +16,7 @@ and assets/gssm/white_room_master_destroyed.png, the wreck at room size for Ben 
 Every frame also goes to assets/enemies/source/ai_computer/ unpixelated (the 1/4-res pose) to keep.
 
   python3 tools/build_master_computer.py
+  python3 tools/build_master_computer.py --walk-only   (just ai_computer_walk.png, 4 frames, a skitter)
 """
 import math
 import random
@@ -206,6 +207,11 @@ ANIMS = {
               pose({"ul": 24, "ur": 24, "ll": 18, "lr": 18}, dy=-2, screen=screen_flash, extra=bolts(1), seed=1),
               pose({"ul": 22, "ur": 22, "ll": 16, "lr": 16}, dy=-2, screen=screen_flash, extra=bolts(2), seed=2),
               pose({"ul": 8, "ur": 8, "ll": 4, "lr": 4}, screen=screen_glow(1.2))],
+    # a skitter (added in the polish pass): the legs step in pairs, the tower bobs and rocks a little
+    "walk": [pose({"ul": 8, "ur": 2, "ll": 16, "lr": -10}, dy=-3, tilt=-1.5, screen=screen_glow(1.1)),
+             pose({"ul": 4, "ur": 4, "ll": 2, "lr": 2}, dy=0, screen=screen_glow(1.0)),
+             pose({"ul": 2, "ur": 8, "ll": -10, "lr": 16}, dy=-3, tilt=1.5, screen=screen_glow(1.1)),
+             pose({"ul": 4, "ur": 4, "ll": 2, "lr": 2}, dy=0, screen=screen_glow(1.0))],
     "hurt": [pose({"ul": 30, "ur": 22, "ll": 24, "lr": 30}, dx=6, tilt=-4, screen=screen_static, seed=3)],
     "down": [pose({"ul": -34, "ur": -40, "ll": -26, "lr": -30}, dy=-2, tilt=4, screen=screen_smashed,
                   extra=sparks, seed=s) for s in range(4)],
@@ -268,5 +274,29 @@ def main():
     print("wreck", ww, hh)
 
 
+def walk_only():
+    """Writes only ai_computer_walk.png, quantized to the colours already in the other strips so the
+    shipped idle/slam/shock/hurt/down art stays byte-for-byte as it is."""
+    cols = np.concatenate([np.asarray(Image.open(OUT / f"ai_computer_{k}.png").convert("RGBA")).reshape(-1, 4)
+                           for k in ("idle", "slam", "shock", "hurt", "down")])
+    cols = np.unique(cols[cols[:, 3] > 0][:, :3], axis=0)
+    frames = pixelate(ANIMS["walk"])
+    strip = np.zeros((FH, FW * len(frames), 4), np.uint8)
+    for i, f in enumerate(frames):
+        rgb = f[..., :3].reshape(-1, 1, 3).astype(np.int32)
+        idx = ((rgb - cols[None].astype(np.int32)) ** 2).sum(-1).argmin(1)
+        g = f.copy()
+        g[..., :3] = cols[idx].reshape(FH, FW, 3)
+        g[g[..., 3] == 0] = 0
+        strip[:, i * FW:(i + 1) * FW] = g
+        ANIMS["walk"][i].save(KEEP / f"walk_{i}.png")
+    Image.fromarray(strip).save(OUT / "ai_computer_walk.png")
+    print("walk", len(frames), "colours", len(cols))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--walk-only" in sys.argv:
+        walk_only()
+    else:
+        main()

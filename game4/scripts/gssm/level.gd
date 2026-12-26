@@ -1186,21 +1186,34 @@ const LOOT_NAMES := {"Arrow": "Arrows", "Small Health Potion": "Small HP Potion"
 ## A little box in the middle of the screen listing what was just picked up, one line each.
 ## It fades in, stays a moment and fades out; the game carries on underneath.
 func _show_loot(lines: Array[String]) -> void:
+	# Drawn in the game's own window style (the talk box's violet glass and gold), not a plain black box.
+	var NUI := preload("res://scripts/ui/night_ui.gd")
+	var T: Dictionary = NUI.PAL
 	var box := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0, 0, 0, 0.85)
-	style.border_color = Color(0.85, 0.82, 0.72, 0.8)
-	style.set_border_width_all(2)
-	style.set_content_margin_all(14)
+	var style := StyleBoxEmpty.new()
+	style.content_margin_left = 22
+	style.content_margin_right = 22
+	style.content_margin_top = 14
+	style.content_margin_bottom = 16
 	box.add_theme_stylebox_override("panel", style)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	box.draw.connect(func() -> void: NUI.panel(box, T, Rect2(Vector2.ZERO, box.size)))
+	var font: Font = NUI.font(String(T["font"]))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	var head := _small_label("YOU GOT", 14)
-	head.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
+	col.add_theme_constant_override("separation", 4)
+	var head := _small_label("YOU GOT", 26)
+	head.add_theme_font_override("font", font)
+	head.add_theme_color_override("font_color", T["accent"])
+	head.add_theme_constant_override("outline_size", 0)
+	head.add_theme_color_override("font_shadow_color", T["shadow"])
 	col.add_child(head)
 	for line in lines:
-		var l := _small_label(line, 16)
+		var l := _small_label(line, 24)
+		l.add_theme_font_override("font", font)
+		l.add_theme_color_override("font_color", T["text"])
+		l.add_theme_constant_override("outline_size", 0)
+		l.add_theme_color_override("font_shadow_color", T["shadow"])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		col.add_child(l)
 	box.add_child(col)

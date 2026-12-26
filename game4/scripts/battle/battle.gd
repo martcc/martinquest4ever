@@ -204,6 +204,7 @@ const ENEMY_ART := {
 		"scale": 2.75, "height": 70.0,
 		"anims": {
 			"idle": ["res://assets/enemies/ai_computer_idle.png", 128, [0, 1, 2, 3], 1000.0 / 260.0, true],
+			"walk": ["res://assets/enemies/ai_computer_walk.png", 128, [0, 1, 2, 3], 1000.0 / 110.0, true],
 			"slam": ["res://assets/enemies/ai_computer_slam.png", 128, [0, 1, 2, 3, 4, 5], 1000.0 / 140.0, false],
 			"shock": ["res://assets/enemies/ai_computer_shock.png", 128, [0, 1, 2, 3, 2, 3, 4], 1000.0 / 120.0, false],
 			"hurt": ["res://assets/enemies/ai_computer_hurt.png", 128, [0], 1.0, false],
@@ -2007,7 +2008,7 @@ func _walk(node: Node2D, to: Vector2, z: int, speed := 520.0) -> void:
 	_face(node, 1 if to.x > node.position.x else -1)
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"walk")
-	elif node is AnimatedSprite2D:
+	elif node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(&"walk"):
 		(node as AnimatedSprite2D).play(&"walk")
 		(node as AnimatedSprite2D).speed_scale = speed / 520.0   # a charge (GORILLA RUSH) runs the walk faster
 	node.z_index = z
@@ -2021,7 +2022,8 @@ func _walk(node: Node2D, to: Vector2, z: int, speed := 520.0) -> void:
 		(node as PartyMember).sprite.play(&"idle")
 	elif node is AnimatedSprite2D:
 		(node as AnimatedSprite2D).speed_scale = 1.0
-		(node as AnimatedSprite2D).play(&"idle")
+		if (node as AnimatedSprite2D).sprite_frames.has_animation(&"idle"):
+			(node as AnimatedSprite2D).play(&"idle")
 
 
 func _face(node: Node2D, dir: int) -> void:
