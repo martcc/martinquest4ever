@@ -41,6 +41,7 @@ func _go() -> void:
 	lvl = current_scene
 	var rpg := root.get_node("RPG")
 	rpg.set_flag("dorm3_hall/enter_scene")
+	rpg.set_flag("lounge3/enter_scene")
 	lvl._enter_area("dorm3_hall", 4152.0)
 	await create_timer(1.5).timeout
 	await _snap("l3_00_doors")
@@ -61,7 +62,7 @@ func _go() -> void:
 	lvl.refresh_decals()
 	await create_timer(0.5).timeout
 	await _snap("l3_035_paper_taken")
-	await _stand(170.0)
+	await _stand(960.0)
 	await lvl._use(_thing("door"))
 	await create_timer(1.5).timeout
 	print("back in ", lvl.area_id, " x ", lvl.player.position.x)
