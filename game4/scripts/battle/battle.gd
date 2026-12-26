@@ -3362,6 +3362,9 @@ func _hold_point(spr: AnimatedSprite2D) -> void:
 
 
 ## Builds an animated enemy from its strips (see ENEMY_ART). Faces left, standing.
+const BOT_BREAK := preload("res://scripts/battle/bot_break.gd")
+
+
 func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
@@ -3503,7 +3506,14 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 		else:
 			var node: Node2D = t["node"]
 			var tw := create_tween().set_parallel()
-			if node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(&"down"):
+			if BOT_BREAK.STYLES.has(t["id"]) and node is AnimatedSprite2D:
+				# the robot people come apart in pieces, each their own way (bot_break.gd)
+				var brk: Node2D = BOT_BREAK.make(node as AnimatedSprite2D, t["id"])
+				_stage.add_child(brk)
+				t["break"] = brk
+				tw.tween_interval(0.01)
+				await brk.play(node)
+			elif node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(&"down"):
 				(node as AnimatedSprite2D).play(&"down")
 				tw.tween_property(node, "modulate", Color(0.8, 0.8, 0.85), 0.35)
 			else:

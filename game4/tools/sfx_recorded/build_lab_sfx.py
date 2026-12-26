@@ -205,3 +205,34 @@ rate = 60 - 30 * t / sec
 teeth = (np.sin(2 * np.pi * np.cumsum(rate) / R) > 0.7).astype(float)
 winch = hp(noise(sec), 0.3) * teeth * 0.5 + np.sin(2 * np.pi * np.cumsum(220 - 80 * t) / R) * 0.15
 write("lab_cable.wav", winch, 0.6)
+
+# ---- the robot people breaking apart (scripts/battle/bot_break.gd)
+# explode: a crack, a big boom, metal shrapnel ringing, debris
+sec = 2.0
+boom = thud(sec, 160, 34, 2.2) * 1.5
+crack = hp(noise(0.08), 0.5) * env(int(0.08 * R), 0.0005, 0.03) * 2
+body = lp(noise(sec), 0.06) * env(int(sec * R), 0.002, 0.5) * 2.5
+shrap = metal(1.4, [880, 1330, 2210, 3170, 4400], 4.0, 0.4)
+deb = hp(noise(1.6), 0.4) * env(int(1.6 * R), 0.2, 1.0) * (rng.random(int(1.6 * R)) > 0.97) * 1.5
+write("bot_explode.wav", sat(mix((0, crack), (0.01, boom), (0.01, body), (0.03, shrap), (0.25, deb)), 1.8))
+# short: crackling electric arcs, buzzing, sputtering
+sec = 1.6
+t = t_(sec)
+buzz = sat(np.sin(2 * np.pi * 120 * t) * 4, 3) * 0.3 * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 7 * t + 3 * np.sin(2 * np.pi * 2 * t))))
+arcs = hp(noise(sec), 0.6) * (rng.random(len(t)) > 0.93) * 1.6
+zz = sat(np.sin(2 * np.pi * np.cumsum(2400 + 1200 * np.sin(2 * np.pi * 13 * t)) / R) * 2, 3) * 0.12 * (np.sin(2 * np.pi * 3 * t) > 0)
+write("bot_short.wav", (buzz + arcs + zz) * np.minimum(1, (sec - t) / 0.3), 0.75)
+# laser: a whining beam that wavers and dies
+sec = 1.6
+t = t_(sec)
+f = 1800 + 700 * np.sin(2 * np.pi * 6 * t) + 400 * np.sin(2 * np.pi * 1.1 * t)
+ph = 2 * np.pi * np.cumsum(f) / R
+las = (sat(np.sin(ph) * 2, 3) * 0.4 + np.sin(0.5 * ph) * 0.2) * np.minimum(1, t / 0.03) * np.minimum(1, (sec - t) / 0.2)
+write("bot_laser.wav", las + hp(noise(sec), 0.5) * 0.04, 0.65)
+# clatter: a metal piece hitting the floor
+c = mix((0, metal(0.4, [640, 1020, 1710, 2600], 14, 0.8)), (0, lp(noise(0.05), 0.3) * env(int(0.05 * R), 0.0005, 0.015)))
+write("bot_clatter.wav", c, 0.7)
+# pop: a part snapping off: a crack and a spring
+p1 = hp(noise(0.05), 0.4) * env(int(0.05 * R), 0.0005, 0.02) * 1.5
+spr = np.sin(2 * np.pi * np.cumsum(900 - 500 * t_(0.3)) / R) * env(int(0.3 * R), 0.002, 0.2, 3) * 0.5
+write("bot_pop.wav", mix((0, p1), (0.005, spr), (0.0, thud(0.25, 200, 80, 14) * 0.6)), 0.8)
