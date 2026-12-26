@@ -90,6 +90,9 @@ var _camera: Camera2D
 var _ui: CanvasLayer
 var _prompt: Label
 var _prompt_name: Label
+## Martin: no room names on screen (the corner banner on entering, the name boxes over doors). Kept
+## behind a switch in case a room ever wants one back.
+const SHOW_ROOM_NAMES := false
 var _area_card: Label
 var _area_box: ColorRect
 var _area_tween: Tween
@@ -838,7 +841,7 @@ func _add_edge_exit(t: Dictionary) -> void:
 	box.modulate.a = 0.0
 	# No name over the way into somewhere you've never been ("always_title": true overrides).
 	var dest := String(t.get("to", "")).get_slice(":", 0)
-	box.visible = dest == "" or RPG.has_flag("visited/" + dest) or t.get("always_title", false)
+	box.visible = SHOW_ROOM_NAMES and (dest == "" or RPG.has_flag("visited/" + dest) or t.get("always_title", false))
 	_marks.add_child(box)
 	_edges.append({"thing": t, "glow": glow, "box": box, "left": left, "at_door": at_door})
 
@@ -1074,6 +1077,11 @@ func _refresh_bag() -> void:
 
 
 func _show_area_card(text: String) -> void:
+	# Martin: no room names on screen anywhere (no corner banner on entering a room)
+	if not SHOW_ROOM_NAMES:
+		_area_box.visible = false
+		return
+	_area_box.visible = true
 	_area_card.text = text
 	var font := _area_card.get_theme_font("font")
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 64.0

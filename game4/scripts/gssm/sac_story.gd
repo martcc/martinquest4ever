@@ -294,6 +294,9 @@ const LINES := {
 		["joseph", "I WAS JUST CONTRIBUTING TO THE CONVERSATION WITH A FUN FACT."],
 	],
 	# The boys' dorm elevator, before the 3rd floor is cleared (Martin's lines); then "lobby_elevator_again".
+	"boys_door_in": [
+		["player", "We’re in!"],
+	],
 	"lobby_elevator": [
 		["joseph", "Call the elevator."],
 		["sanjeev", "The button isn’t working. I think it’s jammed upstairs?"],
@@ -1923,17 +1926,12 @@ func _elevator_ride(here: int) -> void:
 func _boys_door_unlock() -> void:
 	RPG.use_item("RA Keycard")
 	RPG.set_flag("west_hall/boys_open")
-	for s: AudioStream in [preload("res://assets/sfx/blip.wav"), preload("res://assets/sfx/door_open.wav")]:
-		var p := AudioStreamPlayer.new()
-		p.stream = s
-		p.volume_db = -6.0
-		add_child(p)
-		p.play()
-		if s == preload("res://assets/sfx/door_open.wav"):
-			level.refresh_decals()
-		await p.finished
-		p.queue_free()
+	# the reader beeps, the door swings open, and straight into the line (no waiting on the door sound)
+	await _sfx(preload("res://assets/sfx/blip.wav"), -6.0).finished
+	_sfx(preload("res://assets/sfx/door_open.wav"), -6.0)
+	level.refresh_decals()
 	level._build_marks()
+	await level.say_lines(LINES["boys_door_in"])
 
 
 ## The security office door. First time: the talk, Sanjeev types Joseph's 0000 on the pad (a beep a
