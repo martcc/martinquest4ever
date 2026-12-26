@@ -1896,7 +1896,7 @@ func _back_away(m: PartyMember, dx: float) -> void:
 ## The boys' dorm elevator once the 3rd floor is cleared (Martin): no dialogue, just a box with the
 ## other two floors; pick one and you ride there (fade, the ding, out of that floor's elevator).
 ## Q/Esc stays put.
-const ELEVATOR_FLOORS := [["1ST FLOOR", "boys_lobby"], ["2ND FLOOR", "dorm2_hall"], ["3RD FLOOR", "dorm3_hall"]]
+const ELEVATOR_FLOORS := [["1ST FLOOR", "boys_lobby"], ["3RD FLOOR", "dorm3_hall"]]   # no elevator on floor 2 (Martin); "floor" = index + 1
 
 
 func _elevator_ride(here: int) -> void:
