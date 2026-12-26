@@ -375,23 +375,23 @@
 		},
 		"bunn_room": {
 			"name": "BUNN'S INN", "width": 1024, "enter_scene": "bunn_enter", "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
-			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 10 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 10 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
+			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 1 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 1 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"},
 				{"id": "bunn_npc", "kind": "npc", "x": 452, "y": 470, "actor": "bunn", "over": "res://assets/gssm/bunn_desk_over.png"},
 				{"id": "bunn", "kind": "inspect", "x": 372, "label": "MRS. BUNN", "verb": "TALK TO",
 					"story": "bunn_talk",
-					"lines": [["bunn", "Long Rest for 10 Silver?"]],
+					"lines": [["bunn", "Long Rest for 1 Silver?"]],
 					"inn_ask": "LONG REST?", "inn_title": "LONG REST", "inn_story": "bunn_bed", "inn_spells": true,
 					"inn_sleep": [
 						{"who": "ben", "tex": "res://assets/gssm/bunn_sleep_ben.png", "frames": 4, "x": 596, "y": 402},
 						{"who": "joseph", "tex": "res://assets/gssm/bunn_sleep_joseph.png", "frames": 4, "x": 704, "y": 388},
 						{"who": "sanjeev", "anim": "crouch_idle", "x": 272, "y": 488, "over": "res://assets/gssm/bunn_cage_over.png"}
 					],
-					"inn": 10,
-					"inn_poor": [["bunn", "Oh, honey, you don't even have 10 silver? Come back when you do."]],
+					"inn": 1,
+					"inn_poor": [["bunn", "Oh, honey, you don't even have 1 silver? Come back when you do."]],
 					"inn_no": [["bunn", "Suit yourself, sweetie. The bed's not going anywhere."]]},
-				{"id": "whiteboard", "kind": "inspect", "x": 520, "label": "WHITEBOARD", "lines": [["player", "BUNN'S INN. 10 silver a night."]]},
+				{"id": "whiteboard", "kind": "inspect", "x": 520, "label": "WHITEBOARD", "lines": [["player", "BUNN'S INN. 1 silver a night."]]},
 				{"id": "cage", "kind": "inspect", "x": 272, "label": "CAGE", "lines": [["player", "That's a dog crate. A big one. With a pillow in it."]]},
 				{"id": "beds", "kind": "inspect", "x": 760, "label": "BEDS", "lines": [["player", "Real pillows. Real quilts. I almost forgot what those were."]]}
 			]
@@ -485,11 +485,12 @@
 				{"tex": "res://assets/gssm/white_room_master_destroyed.png", "x": 136, "y": 80, "if": "white_room/ai_beaten"}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:white_door"},
-				{"id": "assistant", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "story": "scis", "_note": "the Sanjeev Central Intelligence System and its security questions (sac_story.gd _scis). The old fight and ladder (story ai_ladder) wait for the rest of Martin's script"},
+				{"id": "rent_bed", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "if": "white_room/beds_for_rent", "inn": 10, "inn_ask": "WOULD YOU LIKE TO RENT A ROOM?", "inn_price": "DEPOSIT %d SILVER  (YOU HAVE %d)", "inn_title": "LONG REST", "inn_spells": true, "inn_story": "scis_bed", "inn_no": [["computer", "ALRIGHT FUCK YOUR BROKE ASS."]], "inn_poor": [["computer", "INSUFFICIENT FUNDS!"], ["computer", "ALRIGHT FUCK YOUR BROKE ASS."]], "inn_sleep": [{"who": "ben", "anim": "wake", "frame": 0, "x": 905, "y": 246, "walk_x": 860}, {"who": "sanjeev", "anim": "wake", "frame": 0, "x": 905, "y": 362, "walk_x": 930}, {"who": "joseph", "anim": "wake", "frame": 0, "x": 700, "y": 540, "walk_x": 720}], "_note": "after Ghost COC: the computer rents out the beds (Martin): Ben top bunk, Sanjeev bottom, Joseph on the floor, then a Long Rest"},
+				{"id": "assistant", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "story": "scis", "unless": "white_room/beds_for_rent", "_note": "the Sanjeev Central Intelligence System and its security questions (sac_story.gd _scis). The old fight and ladder (story ai_ladder) wait for the rest of Martin's script"},
 				{"id": "ladder", "kind": "door", "x": 1072, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_down", "to": "dorm3_hall:ladder"},
-				{"id": "spirit_imaan_npc", "kind": "npc", "actor": "spirit_imaan", "x": 460, "y": 416, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
-				{"id": "spirit_magna_carta_npc", "kind": "npc", "actor": "spirit_magna_carta", "x": 610, "y": 306, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
-				{"id": "spirit_katherine_npc", "kind": "npc", "actor": "spirit_katherine", "x": 760, "y": 416, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
+				{"id": "spirit_imaan_npc", "kind": "npc", "actor": "spirit_imaan", "x": 515, "y": 386, "scale": 1.0, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
+				{"id": "spirit_magna_carta_npc", "kind": "npc", "actor": "spirit_magna_carta", "x": 610, "y": 321, "scale": 1.0, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
+				{"id": "spirit_katherine_npc", "kind": "npc", "actor": "spirit_katherine", "x": 705, "y": 386, "scale": 1.0, "face": 1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
 				{"id": "bed_silver", "kind": "hidden", "x": 880, "dc": 11, "label": "SILVER COINS", "items": [["Silver", 8]], "lines": [["player", "Something’s glinting on the floor under the bunk bed. [b]8 Silver Coins[/b]!"]]}
 			]
 		},

@@ -1709,7 +1709,17 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 				continue
 			act = pr
 		var target: Variant = {}
-		if act.get("ally", false):
+		if act.get("revive_full", false):
+			# RISE FROM BONES: only someone fully downed can be picked
+			var downed: Array[Dictionary] = []
+			for p: Dictionary in party:
+				if p["down"]:
+					downed.append(p)
+			if downed.is_empty():
+				_say("No one is fully downed. %s only works on someone who is." % act["name"])
+				continue
+			target = await _choose_target(_by_x(downed), 0)
+		elif act.get("ally", false):
 			target = await _choose_target(_by_x(_alive(party)), 0)
 		elif not (act.get("all", false) or act.has("provoke")):
 			var pool := _by_x(_alive(enemies))
@@ -1777,6 +1787,8 @@ func _attack_numbers(c: Dictionary, act: Dictionary, t: Dictionary = {}) -> Dict
 			var p := int(round(float(e["mult_bonus"]) * 100.0))
 			pct += p
 			lines.append("%+d%% %s" % [p, String(e.get("label", "BLESSING"))])
+		if e.has("dmg_x"):
+			lines.append("x%d SPRING BREAK" % int(e["dmg_x"]))
 	var flat := 0
 	var power := int(act.get("power", 0))
 	var dmg := _damage(power, pts, t if not t.is_empty() else {"def": -1}, act.get("pierce", false) or t.is_empty(), flat, c)
@@ -1797,6 +1809,10 @@ func _guard_mult(_c: Dictionary) -> float:
 ## least 1. pierce skips DEFENSE; flat is added after the multipliers (the darkness's -1 / +1).
 func _damage(power: int, boost_points: int, t: Dictionary, pierce := false, flat := 0, attacker: Dictionary = {}) -> int:
 	var d := float(power) * (RPG.power_mult(boost_points) + _effect_sum(attacker, "mult_bonus"))
+	if not attacker.is_empty():
+		for e: Dictionary in _effects(attacker):
+			if e.has("dmg_x"):   # SPRING BREAK: double damage on their next turn
+				d *= float(e["dmg_x"])
 	if not pierce:
 		d *= 1.0 - minf(0.9, RPG.defense_cut(int(t["def"])) + _effect_sum(t, "def_bonus"))
 	return maxi(1, int(ceil(d - 0.0001)) + flat)
@@ -1851,6 +1867,19 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		return
 	if act.has("prayer"):
 		await _kneel(c, act["prayer"], target)
+		return
+	# Sanjeev's spirit spells (the spirit he picked in his dorm room grants one)
+	if act.get("revive_full", false):
+		_say(String(act["name"]) + "!")
+		await _rise_from_bones(c, target)
+		return
+	if act.get("blood_pact", false):
+		_say(String(act["name"]) + "!")
+		await _blood_pact(c, target)
+		return
+	if act.get("spring_break", false):
+		_say(String(act["name"]) + "!")
+		await _spring_break(c)
 		return
 	if act.has("provoke"):
 		var sj: Variant = _member("sanjeev")
@@ -2080,6 +2109,264 @@ func _firebolt(pm: PartyMember, focus: Dictionary) -> void:
 	var boom := _fx_sprite("res://assets/fx/fx_explosion.png", 40, 11.0, false, 3.3)
 	boom.position = end
 	boom.animation_finished.connect(boom.queue_free)
+
+
+# ------------------------------------------------------------------ the spirit spells
+# The spirit Sanjeev picked in his room (RPG flag sanjeev/spirit_<id>) shows up behind him for its
+# spell, casting. FX strips: tools/build_spirit_spell_fx.py.
+const SPELL_SPIRIT := {"rise_from_bones": ["spirit_katherine", Color(0.4, 1.0, 0.5)],
+	"blood_pact": ["spirit_imaan", Color(1.0, 0.25, 0.2)],
+	"spring_break": ["spirit_magna_carta", Color(1.0, 0.88, 0.5)]}
+
+
+## Sanjeev raises his wand (his cast strip, held up) while his spirit fades in big behind him, casting.
+## Returns the spirit for _spirit_gone.
+func _spirit_cameo(c: Dictionary, spell: String) -> AnimatedSprite2D:
+	var pm: PartyMember = c["node"]
+	pm.face(1)
+	if pm.sprite.sprite_frames.has_animation(&"cast"):
+		pm.sprite.play(&"cast")
+	var info: Array = SPELL_SPIRIT[spell]
+	var sp := _enemy_sprite(ENEMY_ART[info[0]])
+	sp.flip_h = false   # the art faces right: toward the enemies
+	sp.scale = Vector2.ONE * 2.2 * float(c.get("s", 1.0))
+	sp.position = Vector2(float(c["x"]) - 70.0, float(c["y"]) - 90.0)
+	sp.z_index = (c["node"] as Node2D).z_index - 1
+	sp.modulate = Color(info[1].r * 1.6, info[1].g * 1.6, info[1].b * 1.6, 0.0)
+	_stage.add_child(sp)
+	if sp.sprite_frames.has_animation(&"cast"):
+		sp.play(&"cast")
+	var tw := create_tween().set_parallel()
+	tw.tween_property(sp, "modulate", Color(1, 1, 1, 0.9), 0.45)
+	tw.tween_property(sp, "position:y", sp.position.y - 30.0, 0.6).set_trans(Tween.TRANS_SINE)
+	var bob := sp.create_tween().set_loops()
+	bob.tween_property(sp, "offset:y", sp.offset.y - 5.0, 0.5).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(sp, "offset:y", sp.offset.y, 0.5).set_trans(Tween.TRANS_SINE)
+	_sfx_play("res://assets/sfx/fairy_giggle.wav", -12.0, 1.1)
+	await _wait(0.55)
+	return sp
+
+
+func _spirit_gone(c: Dictionary, sp: AnimatedSprite2D) -> void:
+	var tw := create_tween().set_parallel()
+	tw.tween_property(sp, "modulate:a", 0.0, 0.5)
+	tw.tween_property(sp, "position:y", sp.position.y - 40.0, 0.5)
+	tw.chain().tween_callback(sp.queue_free)
+	var pm: PartyMember = c["node"]
+	pm.sprite.play(&"idle")
+
+
+func _sfx_play(path: String, db: float, pitch := 1.0) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = load(path)
+	p.volume_db = db
+	p.pitch_scale = pitch
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+	return p
+
+
+## A full-screen flash of colour over the stage.
+func _stage_flash(col: Color, peak: float, t_in: float, t_out: float) -> void:
+	var r := ColorRect.new()
+	r.color = Color(col, 0.0)
+	r.position = -_stage.position - Vector2(200, 200)
+	r.size = Vector2(1500, 1100)
+	r.z_index = 790
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(r)
+	var tw := create_tween()
+	tw.tween_property(r, "color:a", peak, t_in)
+	tw.tween_property(r, "color:a", 0.0, t_out)
+	tw.tween_callback(r.queue_free)
+
+
+## A spray of little square motes from p (confetti, sparks, bone dust).
+func _motes(p: Vector2, cols: Array, n: int, spread: float, up: float, life: float, size := 5.0) -> void:
+	for i in n:
+		var m := ColorRect.new()
+		m.color = cols[i % cols.size()]
+		m.size = Vector2(size, size)
+		m.pivot_offset = m.size / 2.0
+		m.position = p + Vector2(randf_range(-spread, spread) * 0.3, randf_range(-10, 10))
+		m.z_index = 801
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stage.add_child(m)
+		var to := m.position + Vector2(randf_range(-spread, spread), -randf_range(up * 0.4, up))
+		var tw := create_tween().set_parallel()
+		tw.tween_property(m, "position", to, life).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(m, "rotation", randf_range(-6.0, 6.0), life)
+		tw.tween_property(m, "modulate:a", 0.0, life * 0.5).set_delay(life * 0.5)
+		tw.chain().tween_callback(m.queue_free)
+
+
+## RISE FROM BONES (the Spirit of the Boneyard): a green rune ring opens on the floor under the downed
+## friend, a pillar of Boneyard light shoots up out of it with bones and motes spinning up the beam, they
+## float up off the floor glowing green, and land back on their feet at full health.
+func _rise_from_bones(c: Dictionary, t: Dictionary) -> void:
+	var sp := await _spirit_cameo(c, "rise_from_bones")
+	var ring := _fx_sprite("res://assets/fx/fx_rise_ring.png", 64, 8.0, false, 3.5 * float(t.get("s", 1.0)))
+	ring.position = Vector2(t["x"], t["y"])
+	ring.z_index = (t["node"] as Node2D).z_index - 1
+	ring.animation_finished.connect(ring.queue_free)
+	_sfx_play("res://assets/sfx/reveal.wav", -8.0, 1.2)
+	await _wait(0.55)
+	var pillar := _fx_sprite("res://assets/fx/fx_rise_pillar.png", 40, 9.0, false, 3.2 * float(t.get("s", 1.0)))
+	pillar.centered = false
+	pillar.offset = Vector2(-20, -112)
+	pillar.position = Vector2(t["x"], float(t["y"]) + 6.0)
+	pillar.animation_finished.connect(pillar.queue_free)
+	_sfx_play("res://assets/sfx/whoosh.wav", -6.0, 0.7)
+	_stage_flash(Color(0.4, 1.0, 0.5), 0.25, 0.15, 0.6)
+	_motes(Vector2(t["x"], t["y"]), [Color(0.45, 1, 0.55), Color(0.9, 1, 0.85), Color(0.94, 0.92, 0.85)], 26, 90.0, 260.0, 1.2, 5.0)
+	# they lift off the floor, glowing
+	var node: Node2D = t["node"]
+	var base := node.position
+	var lift := create_tween()
+	lift.tween_property(node, "modulate", Color(0.7, 1.8, 0.8), 0.3)
+	lift.parallel().tween_property(node, "position:y", base.y - 40.0, 0.6).set_trans(Tween.TRANS_SINE)
+	await lift.finished
+	await _heal(t, int(t["max"]))
+	_say("%s RISES FROM THE BONES! Full health!" % t["name"])
+	var down := create_tween()
+	down.tween_property(node, "position:y", base.y, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	down.tween_property(node, "modulate", Color.WHITE, 0.5)
+	await down.finished
+	_motes(Vector2(t["x"], t["y"]), [Color(0.45, 1, 0.55), Color(0.94, 0.92, 0.85)], 14, 60.0, 60.0, 0.7, 4.0)
+	_spirit_gone(c, sp)
+	_refresh()
+	await _wait(0.9)
+
+
+## BEAMER BLOOD PACT (the Spirit of the Beamer): her imp sigil burns itself in over the target and over
+## Sanjeev, a red tether of blood snaps between them and pulses, the screen flushes red, and both of
+## them lose half the health they have (rounded so it never knocks anyone out).
+func _blood_pact(c: Dictionary, t: Dictionary) -> void:
+	var sp := await _spirit_cameo(c, "blood_pact")
+	var sigils: Array = []
+	for who: Dictionary in [t, c]:
+		var sg := _fx_sprite("res://assets/fx/fx_blood_sigil.png", 48, 10.0, false, 2.6 if who == t else 1.8)
+		sg.position = Vector2(who["x"], float(who["top"]) - 30.0)
+		sigils.append(sg)
+	_sfx_play("res://assets/sfx/sting.wav", -6.0, 0.8)
+	await _wait(0.6)
+	# the tether: a wavy red line, chest to chest, with a bright pulse running along it
+	var a := Vector2(c["x"], (float(c["top"]) + float(c["y"])) / 2.0)
+	var b := Vector2(t["x"], (float(t["top"]) + float(t["y"])) / 2.0)
+	var line := Line2D.new()
+	line.width = 7.0
+	line.default_color = Color(0.75, 0.05, 0.08)
+	line.z_index = 799
+	line.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_stage.add_child(line)
+	var core := Line2D.new()
+	core.width = 2.0
+	core.default_color = Color(1.0, 0.55, 0.5)
+	core.z_index = 800
+	_stage.add_child(core)
+	var pulse := ColorRect.new()
+	pulse.size = Vector2(12, 12)
+	pulse.color = Color(1, 0.85, 0.8)
+	pulse.z_index = 801
+	_stage.add_child(pulse)
+	var wobble := func(k: float) -> void:
+		var pts := PackedVector2Array()
+		var n := 28
+		var grow := clampf(k * 3.0, 0.0, 1.0)
+		for i in n + 1:
+			var f := float(i) / n
+			if f > grow:
+				break
+			var amp := sin(f * PI) * 26.0 * (1.0 - k * 0.6)
+			pts.append(a.lerp(b, f) + Vector2(0, sin(f * 9.0 + k * 22.0) * amp))
+		line.points = pts
+		core.points = pts
+		if pts.size() > 1:
+			var q := fmod(k * 2.2, 1.0)
+			pulse.position = pts[int(q * (pts.size() - 1))] - Vector2(6, 6)
+	_sfx_play("res://assets/sfx/heavy_impact.wav", -6.0, 0.6)
+	var tw := create_tween()
+	tw.tween_method(wobble, 0.0, 1.0, 1.4)
+	await _wait(0.5)
+	_stage_flash(Color(0.8, 0.0, 0.05), 0.35, 0.12, 0.7)
+	_shake_small()
+	await tw.finished
+	# both bleed half
+	for who: Dictionary in [t, c]:
+		for i in 3:
+			var d := _fx_sprite("res://assets/fx/fx_blood_drop.png", 8, 10.0, false, 3.0)
+			d.position = Vector2(float(who["x"]) + randf_range(-30, 30), (float(who["top"]) + float(who["y"])) / 2.0 + randf_range(-10, 30))
+			d.animation_finished.connect(d.queue_free)
+		var hp := int(who["hp"])
+		var loss := hp - int(ceil(hp / 2.0))
+		if loss > 0:
+			await _hurt(who, loss, c if who == t else {})
+		_float_number(who, "HALF", Color(1, 0.3, 0.3))
+	line.queue_free()
+	core.queue_free()
+	pulse.queue_free()
+	for sg in sigils:
+		var fade := create_tween()
+		fade.tween_property(sg, "modulate:a", 0.0, 0.4)
+		fade.tween_callback(sg.queue_free)
+	_say("The pact is sealed: %s and %s are cut to half their health." % [c["name"], t["name"]])
+	_spirit_gone(c, sp)
+	_refresh()
+	await _wait(1.0)
+
+
+## SPRING BREAK (the Spirit of the Magna Carta): a party whistle, the bathroom steam rolls up off the
+## floor, the Magna Carta unrolls in gold over the party with SPRING BREAK written on it, confetti, and
+## everyone standing glows gold: double damage on their next turn (x2 badge; Sanjeev's lasts through his
+## next turn too, since his own turn is ending now).
+func _spring_break(c: Dictionary) -> void:
+	var sp := await _spirit_cameo(c, "spring_break")
+	_sfx_play("res://assets/sfx/whistle_blast_1.wav", -8.0, 1.15)
+	var xs: Array = []
+	for p: Dictionary in _alive(party):
+		xs.append(float(p["x"]))
+	var mid := 0.0
+	for x: float in xs:
+		mid += x
+	mid /= maxf(1.0, xs.size())
+	var floor_y := 0.0
+	var top := 9999.0
+	for p: Dictionary in _alive(party):
+		floor_y = maxf(floor_y, float(p["y"]))
+		top = minf(top, float(p["top"]))
+	for i in 12:   # steam rolling up off the floor along the party
+		var st := _fx_sprite("res://assets/fx/fx_spring_steam.png", 40, 9.0, false, 4.0)
+		st.position = Vector2(xs[i % xs.size()] + randf_range(-90, 90), floor_y - randf_range(0, 40))
+		st.animation_finished.connect(st.queue_free)
+		if i % 4 == 3:
+			await _wait(0.12)
+	var scroll := _fx_sprite("res://assets/fx/fx_spring_scroll.png", 80, 12.0, false, 3.2)
+	scroll.position = Vector2(mid, top - 150.0)
+	_sfx_play("res://assets/sfx/whoosh.wav", -8.0, 1.3)
+	await _wait(0.5)
+	_sfx_play("res://assets/sfx/fireball_boom.wav", -14.0, 1.6)
+	_stage_flash(Color(1.0, 0.9, 0.5), 0.3, 0.1, 0.6)
+	_motes(Vector2(mid, top - 150.0), [Color(1, 0.85, 0.3), Color(1, 1, 1), Color(0.95, 0.45, 0.6), Color(0.45, 0.8, 1)], 60, 360.0, 220.0, 1.6, 6.0)
+	for p: Dictionary in _alive(party):
+		var node: Node2D = p["node"]
+		var g := create_tween()
+		g.tween_property(node, "modulate", Color(1.7, 1.5, 0.8), 0.2)
+		g.tween_property(node, "modulate", Color.WHITE, 0.6)
+		for e: Dictionary in _effects(p).duplicate():
+			if e["kind"] == "spring_break":
+				_remove_effect(p, e)
+		_add_effect(p, "spring_break", "spring_break", 2 if p == c else 1, {"dmg_x": 2.0})
+		_float_number(p, "x2 DAMAGE", Color(1, 0.85, 0.35))
+		await _wait(0.12)
+	_say("SPRING BREAK! Everyone deals DOUBLE DAMAGE on their next turn!")
+	await _wait(1.1)
+	var fade := create_tween()
+	fade.tween_property(scroll, "modulate:a", 0.0, 0.5)
+	fade.tween_callback(scroll.queue_free)
+	_spirit_gone(c, sp)
+	_refresh()
+	await _wait(0.6)
 
 
 ## GRAVITY WELL: Sanjeev throws his arm out (his crackle pose) and a purple gravity ring opens on the
@@ -3995,7 +4282,7 @@ func _tick_effects(c: Dictionary) -> void:
 			if e["kind"] == "sick":
 				_say("%s isn't SICK anymore." % c["name"])
 			else:
-				_say("%s's %s wears off." % [c["name"], {"rizz": "rizz", "def_down": String(e.get("wear", "dizziness")), "pin": "gravity well"}.get(e["kind"], "blessing")])
+				_say("%s's %s wears off." % [c["name"], {"rizz": "rizz", "def_down": String(e.get("wear", "dizziness")), "pin": "gravity well", "spring_break": "SPRING BREAK"}.get(e["kind"], "blessing")])
 			await _wait(0.4)
 		else:
 			(e["num"] as Label).text = str(e["turns"])

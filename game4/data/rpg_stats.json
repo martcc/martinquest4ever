@@ -222,6 +222,48 @@
 				"kind": "magic"
 			}
 		},
+		"Rise From Bones": {
+			"icon": "rise_from_bones",
+			"desc": "From the Spirit of the Boneyard. Sanjeev learns RISE FROM BONES: brings a fully downed friend back up at full health (6 MANA). He can only prepare it after a Long Rest.",
+			"spell": {
+				"id": "rise_from_bones",
+				"name": "RISE FROM BONES",
+				"icon": "rise_from_bones",
+				"anim": "rise_from_bones",
+				"revive_full": true,
+				"desc": "The Boneyard's healing: restores a fully downed friend to full health. Only works on someone who is fully downed.",
+				"mana": 6,
+				"kind": "magic"
+			}
+		},
+		"Beamer Blood Pact": {
+			"icon": "blood_pact",
+			"desc": "From the Spirit of the Beamer. Sanjeev learns BEAMER BLOOD PACT: cuts both his health and his target's to half of what it is (6 MANA). He can only prepare it after a Long Rest.",
+			"spell": {
+				"id": "blood_pact",
+				"name": "BEAMER BLOOD PACT",
+				"icon": "blood_pact",
+				"anim": "blood_pact",
+				"blood_pact": true,
+				"desc": "The Beamer's destructive power: cuts the health of both Sanjeev and his target to half of what it currently is.",
+				"mana": 6,
+				"kind": "magic"
+			}
+		},
+		"Spring Break": {
+			"icon": "spring_break",
+			"desc": "From the Spirit of the Magna Carta. Sanjeev learns SPRING BREAK: the whole party deals double damage on their next turn (6 MANA). He can only prepare it after a Long Rest.",
+			"spell": {
+				"id": "spring_break",
+				"name": "SPRING BREAK",
+				"icon": "spring_break",
+				"anim": "spring_break",
+				"spring_break": true,
+				"desc": "An army from the steamy bathroom: every member of the party deals double damage on their next turn.",
+				"mana": 6,
+				"kind": "magic"
+			}
+		},
 		"Passive Light": {
 			"icon": "passive_light",
 			"passive": "light",

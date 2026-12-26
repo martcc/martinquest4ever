@@ -283,6 +283,47 @@ const LINES := {
 		["spirit_imaan", "No, Sanjeev! Pick me, and you will receive the [b]destructive power[/b] of long impish nights in the beamer!"],
 		["spirit_magna_carta", "If you pick me Sanjeev, I will grant you an [b]army to command[/b] from the steamy bathroom."],
 	],
+	# Ghost COC comes out after the pick (Martin)
+	"coc_spirit": [
+		["ghost_coc", "You got yourself a spicy little thang, didn’t you?"],
+		["ghost_coc", "Hehehe, Sanjeev Chauhan, you DOG!"],
+		["sanjeev", "Alright coach, relax…"],
+		["joseph", "Yeah coach!"],
+		["joseph", "I’m just gonna say what Sanjeev is thinking-"],
+		["joseph", "Whatever Sanjeev is gonna do with {girl} in the {place} is between HIM and the tiny fleshlight sized fairy."],
+		["sanjeev", "No, Joseph, that is NOT what I was thinking."],
+		["sanjeev", "Like."],
+		["sanjeev", "At all."],
+		["joseph", "Oh. Ok."],
+		["joseph", "Just me then."],
+		["ghost_coc", "Ok Joseph…"],
+		["ghost_coc", "Anyways…"],
+		["ghost_coc", "I just wanted to say that your guiding spirit added a new spell to your spell book."],
+	],
+	"coc_spell_boneyard": [
+		["ghost_coc", "[b]Rise From Bones[/b]. It’s a spell that will restore someone who is fully downed to full health."],
+		["ghost_coc", "It is a super strong spell, but it requires the target be fully downed. It costs 6 MANA."],
+	],
+	"coc_spell_beamer": [
+		["ghost_coc", "[b]Beamer Blood Pact[/b]. It’s a spell that cuts the health of both you and your target to half of what it currently is."],
+		["ghost_coc", "It costs 6 MANA."],
+	],
+	"coc_spell_magna_carta": [
+		["ghost_coc", "[b]Spring Break[/b]. It’s a spell that doubles the damage dealt by each member of your party on their next turn."],
+		["ghost_coc", "It costs 6 MANA."],
+	],
+	"coc_spirit_end": [
+		["ghost_coc", "She will add stronger spells of her nature as you get stronger and level up."],
+		["ghost_coc", "GHOST COC! OUT!"],
+	],
+	"coc_spirit_after": [
+		["sanjeev", "…"],
+		["sanjeev", "That was… interesting…"],
+		["joseph", "Dude, why does Sanjeev get a buff? I’m like the worst character here."],
+		["{spirit}", "Sanjeev! If you want to equip my spell before we go to the next floor, you can rent the bed from the computer and [b]LONG REST[/b]."],
+		["ben", "What? We have to rent our own beds from him?"],
+		["{spirit}", "Running Data Centers isn’t cheap, Benjamin."],
+	],
 	"spirit_follow_boneyard": [["spirit_katherine", "I will follow you to the ends of the Boneyard, Sanjeev."]],
 	"spirit_follow_magna_carta": [["spirit_magna_carta", "I will follow you to the ends of the Steamy Bathroom, Sanjeev."]],
 	"spirit_follow_beamer": [["spirit_imaan", "I will follow you to the ends of the Beamer, Sanjeev."]],
@@ -650,6 +691,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await level.say_lines(LINES["white_enter"])
 		"scis":
 			await _scis()
+		"scis_bed":
+			await _scis_bed(thing)
 		"dera_fight":
 			# only if the scene was cut off before the punch: straight to it
 			_hold(true)
@@ -1916,6 +1959,7 @@ func _scis() -> void:
 	await _spirits_arrive()
 	await level.say_lines(LINES["spirits_intro"])
 	await _spirit_pick()
+	await _coc_spirit_spell()
 	_hold(false)
 
 
@@ -1959,7 +2003,7 @@ const SPIRITS := [   # [npc id, light colour] (Martin: red the imp, white Magna 
 	["spirit_katherine_npc", Color(0.35, 1.0, 0.4)],
 ]
 ## Where they float round Sanjeev, and how high (world px off the ground line).
-const SPIRIT_SPOTS := [Vector2(-150, -120), Vector2(0, -230), Vector2(150, -120)]
+const SPIRIT_SPOTS := [Vector2(-95, -150), Vector2(0, -215), Vector2(95, -150)]
 
 
 const SPIRIT_NPC := {"boneyard": "spirit_katherine_npc", "magna_carta": "spirit_magna_carta_npc", "beamer": "spirit_imaan_npc"}
@@ -1991,6 +2035,56 @@ func _spirit_pick() -> void:
 		mine.visible = false
 	await get_tree().create_timer(1.6).timeout
 	level.build_npcs()
+
+
+const SPIRIT_INFO := {   # id -> [speaker, girl, place, spell item]
+	"boneyard": ["spirit_katherine", "Katherine", "Boneyard", "Rise From Bones"],
+	"beamer": ["spirit_imaan", "Imaan", "Beamer", "Beamer Blood Pact"],
+	"magna_carta": ["spirit_magna_carta", "Katelyn", "Steamy Bathroom", "Spring Break"],
+}
+
+
+## Ghost COC pops out after Sanjeev picks his spirit (Martin): the ribbing, then the spell the spirit
+## put in his spellbook (learned now; a Long Rest prepares it), and the computer starts renting beds.
+func _coc_spirit_spell() -> void:
+	var id: String = level.SPIRIT_COMPANION.picked()
+	if id == "":
+		return
+	var info: Array = SPIRIT_INFO[id]
+	var sanj := _member("sanjeev")
+	var ghost := await _ghost_in((sanj.position.x if sanj != null else level.player.position.x) + 260.0)
+	var lines: Array = []
+	for l: Array in LINES["coc_spirit"]:
+		lines.append([l[0], String(l[1]).replace("{girl}", info[1]).replace("{place}", info[2])])
+	await level.say_lines(lines)
+	RPG.learn_spell(String(info[3]))
+	RPG.set_flag("sanjeev/new_spell_told")   # Coach just told him
+	await level.say_lines(LINES["coc_spell_" + id])
+	await level.say_lines(LINES["coc_spirit_end"])
+	await _ghost_out(ghost)
+	var after: Array = []
+	for l: Array in LINES["coc_spirit_after"]:
+		after.append([String(l[0]).replace("{spirit}", info[0]), l[1]])
+	await level.say_lines(after)
+	RPG.set_flag("white_room/beds_for_rent")
+	level._build_marks()
+
+
+## Renting the beds from the computer (after paying): Ben climbs into the top bunk, Sanjeev the bottom,
+## Joseph lies down on the floor (level._inn tucks them in where "inn_sleep" says).
+func _scis_bed(t: Dictionary) -> void:
+	_hold(true)
+	var spots := {}
+	for sp: Dictionary in t.get("inn_sleep", []):
+		spots[String(sp["who"])] = float(sp.get("walk_x", sp["x"]))
+	var walks: Array = []
+	for id: String in ["ben", "sanjeev", "joseph"]:
+		var m := _member(id)
+		if m != null and spots.has(id):
+			walks.append([m, float(spots[id])])
+	for w: Array in walks:
+		_walk_to(w[0], w[1])
+	await get_tree().create_timer(2.2).timeout
 
 
 ## Little fairy giggles, and three coloured lights fly round the screen; Joseph asks what the fuck that

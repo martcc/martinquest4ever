@@ -115,11 +115,31 @@ func _go() -> void:
 				for k in 8:
 					await create_timer(0.3).timeout
 					await _snap("_pick4")
-		if rpg.has_flag("white_room/spirit_picked") and not lvl.busy:
+		if rpg.has_flag("white_room/beds_for_rent") and not lvl.busy:
 			break
 	for i in 6:
 		await create_timer(0.3).timeout
 		await _snap()
+	print("spell ", rpg.spells_learned)
+	# rent the beds from the computer: YES, then everyone to bed and a Long Rest
+	rpg.silver = 25
+	var rent: Dictionary = {}
+	for t in lvl.area["things"]:
+		if t["id"] == "rent_bed":
+			rent = t
+	lvl.player.position.x = 610.0
+	await create_timer(0.5).timeout
+	lvl._use(rent)
+	var idle := 0
+	for i in 400:
+		await create_timer(0.3).timeout
+		await _snap("_bed")
+		if i % 4 == 3:
+			_tap()
+		idle = idle + 1 if not lvl.busy else 0
+		if idle > 6:
+			break
+	print("silver after ", rpg.silver)
 	# Sanjeev's spirit follows him: walk the leader right, then left
 	for dirn in [1.0, -1.0]:
 		for k in 10:
