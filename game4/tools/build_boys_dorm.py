@@ -13,7 +13,7 @@ Decayed like the rest of the school. No people, no text anywhere.
 
 Draws, 150 px tall, shown 4x (level x = bg x * 4):
   assets/gssm/bg_boys_lobby.png   320 x 150   rubble 52, elevator 262, office door 300 (cut off)
-  assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, elevator 741
+  assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, elevator 180, pickle room 236, white bedroom 372, rubble wall 398
   assets/gssm/bg_pickle_room.png  256 x 150   door 42
   assets/gssm/bg_white_room.png   256 x 150   door 42 (+ white_room_ladder.png at bg x 230)
   assets/gssm/bg_dorm3_hall.png  1340 x 150   doors DOORS3, elevator 904, necks 960-1070, red stretch room 1280
@@ -48,8 +48,9 @@ DW, DT = 30, 50               # door leaf width, door top
 # map x 1540-1610 and a last stretch past it.
 GREEN_DOOR, WHITE_DOOR = 236, 372             # the two rooms' doors (both drawn on the back wall)
 DOORS2 = []                                    # no other doors on floor 2 (Martin: just Dera's and Sanjeev's)
-PILLARS2 = [130, 300, 430, 650]                # box pillars
-ELEV2 = 741
+PILLARS2 = [130, 300]                          # box pillars
+ELEV2 = 180                                    # the elevator, before the pickle room
+RUBBLE2 = 398                                  # past Sanjeev's room the hall is rubble, wall to wall (Martin)
 PINCH = (826, 872)                             # the narrow neck
 HOLE = (66, 131, 66, 15)                       # the 2nd floor's hole: centre x, y, half width, half height
 HOLE_LIP = 143                                 # the near lip from this row down (dorm2_hole_front.png)
@@ -297,11 +298,11 @@ def lobby():
 
 # ------------------------------------------------------------------ the 2nd floor hall
 def hall2():
-    W = 960
+    W = 448
     c = Canvas(W, 2025)
     r = c.rnd
     light = np.full((H, W), 0.72, np.float32)
-    ceiling(c, light, vents=[90, 300, 520, 690, 900])
+    ceiling(c, light, vents=[90, 300])
     wall(c)
     carpet2(c)
     for cx in DOORS2:
@@ -324,33 +325,18 @@ def hall2():
     c.rect(270, 45, 292, 60, (220, 190, 50))
     for x in range(270, 292, 3):
         c.px(x, 60, (24, 22, 20))
-    c.rect(470, 30, 486, 64, (50, 80, 160))                      # a long banner, a pale shape on it
-    c.rect(474, 36, 482, 44, (220, 224, 230))
-    c.rect(470, 64, 473, 68, (50, 80, 160))
-    c.rect(483, 64, 486, 68, (50, 80, 160))
-    c.rect(540, 46, 552, 64, (40, 36, 44))                       # a dark poster
-    c.rect(542, 48, 550, 56, (150, 60, 60))
-    c.rect(100, FLOOR_Y - 4, W, FLOOR_Y - 2, BLUE_D)     # the blue baseboard
+    c.rect(322, 46, 334, 64, (40, 36, 44))                       # a dark poster
+    c.rect(324, 48, 332, 56, (150, 60, 60))
+    c.rect(100, FLOOR_Y - 4, RUBBLE2, FLOOR_Y - 2, BLUE_D)     # the blue baseboard
     for y in range(CEIL + 10, FLOOR_Y - 10, 3):                   # the pillar by the cave-in, its casing split
         c.px(PILLARS2[0] + 8 + (y % 5) - 2, y, (16, 20, 34))
     fire_alarm(c, PILLARS2[1] + 6, 40)
-    fire_alarm(c, PILLARS2[3] + 6, 40)
     elevator(c, ELEV2, pried=True)
-    # the neck: the walls step in to one square wide, seen as two thick returns and a dark gap
-    a, b = PINCH
-    c.rect(a, CEIL + 2, b, FLOOR_Y, WHITE_D)
-    c.rect(a, CEIL + 2, a + 3, FLOOR_Y, (236, 234, 228))
-    c.rect(a + 8, DT - 6, b - 8, FLOOR_Y, (34, 32, 32))           # the opening through
-    c.rect(a + 8, DT - 6, b - 8, DT - 4, BLUE)
-    exit_sign(c, a + 16, CEIL + 8)
-    c.rect(a, FLOOR_Y - 4, b, FLOOR_Y, (70, 58, 52))
-    # the last stretch: a fire extinguisher cabinet, then the right-hand cave-in
-    c.rect(884, 62, 896, 86, (200, 60, 54))
-    c.rect(885, 63, 895, 85, (150, 160, 170))
-    c.rect(888, 68, 892, 82, (190, 40, 40))
-    hole_up(c, 914, 960)
-    th.heap(c, 900, 975, FLOOR_Y - 40, H, 40, ["wall", "tile", "concrete", "carpet", "pillar"])
-    th.dust(c, 900, FLOOR_Y + 16, 40, 12)
+    # past Sanjeev's room the hall is rubble, floor to ceiling (Martin): the ceiling broken open above it
+    hole_up(c, RUBBLE2 + 6, W)
+    c.rect(RUBBLE2, CEIL + 2, W, FLOOR_Y, (34, 32, 32))
+    th.heap(c, RUBBLE2 - 14, W + 30, CEIL - 2, FLOOR_Y + 14, 60, ["wall", "wall", "tile", "concrete", "carpet", "pillar", "wood"])
+    th.dust(c, RUBBLE2 - 20, FLOOR_Y + 16, 50, 14)
     # the cave-in on the left: the floor gone, the heap from the ground floor coming up through it,
     # the ceiling broken above it too
     hole_up(c, 4, 96)
@@ -395,11 +381,9 @@ def hall2():
         x = int(hx + ha * np.sin(t_))
         y = int(hy - hb * np.cos(t_) * r.choice([1, -1]))
         c.line(x, y, x + r.randint(-4, 4), y + r.randint(-3, 3), (104, 84, 76))
-    c.rect(560, 126, 578, 130, (196, 160, 110))                   # a pizza box
-    c.rect(560, 126, 578, 127, (220, 190, 140))
-    c.rect(612, 120, 620, 132, (236, 232, 222))                   # a box by the wall, like in the photo
-    c.rect(621, 122, 626, 132, (80, 170, 60))
-    debris(c, 0, W, 260)
+    c.rect(318, 126, 336, 130, (196, 160, 110))                   # a pizza box
+    c.rect(318, 126, 336, 127, (220, 190, 140))
+    debris(c, 0, W, 120)
     yy, xx = np.mgrid[0:H, 0:W]
     light *= np.clip(0.9 + 0.1 * np.cos(xx / 140.0), 0, 1.2)
     light[:, :6] *= 0.85

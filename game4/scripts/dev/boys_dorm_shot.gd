@@ -69,6 +69,8 @@ func _go() -> void:
 	await create_timer(2.0).timeout
 	print("area ", lvl.area["name"], " y ", lvl.player.position.y)
 	await _snap("dorm_05_hall2_in")
+	await _stand(1400.0)
+	await _snap("dorm_05d_hall2_end")
 	await _stand(520.0)
 	lvl._use(_thing("rubble"))
 	for i in 3:

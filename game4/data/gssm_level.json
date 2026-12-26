@@ -456,17 +456,17 @@
 			]
 		},
 		"dorm2_hall": {
-			"name": "2ND FLOOR", "width": 3840, "pitch_black": true, "enter_scene": "floor2_enter", "map": [0.3, 0.26],
+			"name": "2ND FLOOR", "width": 1792, "walk_max": 1540, "pitch_black": true, "enter_scene": "floor2_enter", "map": [0.3, 0.26],
 			"walk_min": 470,
 			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true}],
-			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, dorm rooms along the hall, the elevator and a small end room on the right. Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
+			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, the elevator, Dera's and Sanjeev's rooms, then rubble wall to wall right past Sanjeev's (Martin: no empty space). Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 520, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble", "climb": {"path": [[122, 134], [104, 132], [84, 139], [66, 152], [50, 172]], "fade_at": 0.6}, "climb_in": [[48, 178], [64, 154], [82, 139], [102, 131], [122, 134], [140, 134]], "_note": "the hole in the floor where the heap comes up (Martin): the party climbs up out of it, and back down into it (level.gd climb_party); the front lip (decal) hides their legs in the hole"},
 				{"id": "pickle_door", "kind": "door", "x": 944, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "pickle_room:door", "unless": "pickle_room/locked"},
 				{"id": "pickle_locked", "kind": "blocked", "x": 944, "verb": "OPEN THE", "label": "DOOR", "if": "pickle_room/locked", "lines": [["player", "Let’s not fuck with Dera again."]], "_note": "after Dera knocked Joseph out and threw them out (sac_story.gd _pickle_enter)"},
 				{"id": "white_door", "kind": "door", "x": 1488, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "white_room:door"},
-				{"id": "elevator", "kind": "blocked", "x": 2964, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
-				{"id": "elevator_ride", "kind": "inspect", "x": 2964, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"}
+				{"id": "elevator", "kind": "blocked", "x": 720, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator is dead]"]]},
+				{"id": "elevator_ride", "kind": "inspect", "x": 720, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"}
 			]
 		},
 		"pickle_room": {
