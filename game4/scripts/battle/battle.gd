@@ -4516,29 +4516,23 @@ func _bless(c: Dictionary) -> void:
 	await _wait(0.9)
 
 
-## GLIZZY BASH (stand-in pose until the real one is cut from video): staff up, then down hard.
+## GLIZZY BASH: staff overhead, then slammed down on the floor (joseph_bash.png).
 func _glizzy_bash(pm: PartyMember) -> void:
 	pm.face(1)
-	pm.sprite.play(&"staff_raise")
+	pm.sprite.play(&"bash")
 	await pm.sprite.animation_finished
-	await _wait(0.12)
-	var tw := create_tween()
-	tw.tween_property(pm, "rotation", 0.32, 0.07)
-	tw.tween_property(pm, "rotation", 0.32, 0.12)
-	tw.tween_property(pm, "rotation", 0.0, 0.15)
-	await get_tree().create_timer(0.08).timeout
-
-
-## RIZZ (stand-in pose): turns to the crowd and shows off, puffing up twice.
-func _rizz_pose(pm: PartyMember) -> void:
-	pm.sprite.play(&"idle")
-	var base := pm.scale
-	var tw := create_tween()
-	for i in 2:
-		tw.tween_property(pm, "scale", base * Vector2(1.08, 1.04), 0.14)
-		tw.tween_property(pm, "scale", base, 0.14)
-	await tw.finished
 	pm.use_side_idle()
+	pm.sprite.play(&"idle")
+
+
+## RIZZ: leans on the staff with a smirk, finger gun and wink, hand through the hair, blows a kiss
+## (joseph_rizz.png).
+func _rizz_pose(pm: PartyMember) -> void:
+	pm.face(1)
+	pm.sprite.play(&"rizz")
+	await pm.sprite.animation_finished
+	pm.use_side_idle()
+	pm.sprite.play(&"idle")
 
 
 ## The heart pops up over the rizzed enemy, then slides into the row beside its turn triangle.

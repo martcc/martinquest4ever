@@ -1,0 +1,135 @@
+"""Joseph's move poses for GLIZZY BASH (and RIZZ when its sheet is there): 4-frame strips cut from
+Diffus renders (Seedream 5.0 Pro, Edit Image, 16:9, reference assets/party/source/joseph_moves/joseph_ref.png).
+
+Each sheet is the full-res 2048 x 1152 render of four poses side by side on white, facing right. rembg
+(isnet-general-use) cuts it; the cut is split into the four figures at the emptiest column near each
+quarter line; the whole sheet is shrunk by one factor so the first (standing) frame is Joseph's standing
+height; each figure keeps its place in its panel (so the body leans and steps as rendered) and the strip
+is centred so frame 0's body sits where his battle idle stands. Feet on row 117 of a 120 px frame.
+
+Writes assets/party/joseph_<move>.png and the full-res cut next to the sheet.
+    python3 tools/build_joseph_poses.py            (from game4/)
+"""
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "assets" / "party" / "source" / "joseph_moves"
+FH, FOOT, STAND = 120, 117, 74       # frame height, feet row, kippah-to-soles of the standing frame
+# move: sheet, frame width
+MOVES = {
+    "bash": ("glizzy_sheet.png", 128),
+    "rizz": ("rizz_sheet.png", 128),
+}
+
+
+def shrink(a, w, h):
+    a = a.astype(np.float32) / 255.0
+    pre = a.copy()
+    pre[..., :3] *= pre[..., 3:4]
+    small = np.stack([np.asarray(Image.fromarray((pre[..., c] * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS),
+                                 np.float32) / 255.0 for c in range(4)], -1)
+    al = small[..., 3]
+    rgb = np.where(al[..., None] > 1e-3, small[..., :3] / np.maximum(al[..., None], 1e-3), 0)
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = np.clip(rgb * 255, 0, 255).astype(np.uint8)
+    out[..., 3] = np.where(al > 0.5, 255, 0)
+    out[out[..., 3] == 0, :3] = 0
+    return out
+
+
+def cut(path):
+    out = path.with_name(path.stem + "_cut.png")
+    if out.exists():
+        return np.array(Image.open(out))
+    from rembg import new_session, remove
+    c = remove(Image.open(path).convert("RGB"), session=new_session("isnet-general-use"))
+    c.save(out)
+    return np.array(c)
+
+
+for move, (sheet, FW) in MOVES.items():
+    p = SRC / sheet
+    if not p.exists():
+        print("no sheet yet for", move)
+        continue
+    arr = cut(p)
+    src = np.array(Image.open(p).convert("RGB"))
+    # Only holes rembg half-kept (mean alpha 15+) are figure; the gaps between the legs and inside a
+    # raised arm come back near 0 and stay background.
+    full = ndimage.binary_fill_holes(arr[..., 3] > 40)
+    holes, nh = ndimage.label(full & (arr[..., 3] <= 40))
+    means = ndimage.mean(arr[..., 3], holes, range(1, nh + 1))
+    hole = np.isin(holes, [i + 1 for i in range(nh) if means[i] >= 15])
+    a = (arr[..., 3] > 40) | hole
+    arr[hole, :3] = src[hole]
+    arr[a, 3] = np.maximum(arr[a, 3], 255 * hole[a])
+    arr[~a] = 0
+    # every pixel inside the outline is solid (the cut leaves the white stole half see-through)
+    arr[a, :3] = src[a]
+    arr[a, 3] = 255
+    # the four figures: the four biggest blobs; smaller bits go to the nearest one. If a staff joins
+    # two figures, fall back to cutting at the emptiest column near each quarter line.
+    lab, n = ndimage.label(a)
+    sizes = ndimage.sum(a, lab, range(1, n + 1))
+    keep = [i + 1 for i in range(n) if sizes[i] >= 400]
+    a = np.isin(lab, keep)
+    cols = a.sum(0)
+    xs_all = np.nonzero(cols)[0]
+    x0s, x1s = xs_all.min(), xs_all.max()
+    panel = (x1s - x0s + 1) / 4.0
+    big = sorted(keep, key=lambda i: -sizes[i - 1])[:4]
+    if len(big) == 4:
+        cx = {i: float(np.nonzero(lab == i)[1].mean()) for i in keep}
+        big.sort(key=lambda i: cx[i])
+        figs = [np.zeros_like(a) for _ in range(4)]
+        for i in keep:
+            k = int(np.argmin([abs(cx[i] - cx[j]) for j in big]))
+            figs[k] |= lab == i
+    else:
+        cuts = [x0s]
+        for k in (1, 2, 3):
+            c = int(x0s + k * panel)
+            cuts.append(c - 120 + int(np.argmin(cols[c - 120:c + 121])))
+        cuts.append(x1s + 1)
+        xx = np.arange(a.shape[1])[None, :]
+        figs = [a & (xx >= cuts[k]) & (xx < cuts[k + 1]) for k in range(4)]
+    boxes = []
+    for m in figs:
+        ys, xs = np.nonzero(m)
+        boxes.append((xs.min(), ys.min(), xs.max(), ys.max()))
+    # standing height of frame 0: the head (top of the body column) to the soles
+    m0 = figs[0]
+    body_x = int(np.median(np.nonzero(m0[boxes[0][3] - 40:boxes[0][3]])[1]))  # around the feet
+    head_top = np.nonzero(m0[:, body_x - 150:body_x + 150].any(1))[0].min()
+    K = STAND / float(boxes[0][3] - head_top + 1)
+    bottom = max(b[3] for b in boxes)
+    # frame 0's feet centre goes to the frame centre; everything else keeps its offset from its panel
+    shift = FW // 2 - round((body_x - (x0s + panel / 2)) * K)
+    frames = []
+    for i, (m, b) in enumerate(zip(figs, boxes)):
+        fig = arr.copy()
+        fig[~m] = 0
+        fig = fig[b[1]:b[3] + 1, b[0]:b[2] + 1]
+        w, h = max(1, round(fig.shape[1] * K)), max(1, round(fig.shape[0] * K))
+        s = shrink(fig, w, h)
+        fr = np.zeros((FH, FW, 4), np.uint8)
+        x = round((b[0] - (x0s + i * panel + panel / 2)) * K) + shift
+        y = FOOT + 1 - h - round((bottom - b[3]) * K)
+        if x < 0 or x + w > FW or y < 0:
+            print(move, "frame", i, "clipped: x", x, "w", w, "y", y)
+        x0, y0 = max(0, x), max(0, y)
+        fr[y0:y0 + h - (y0 - y), x0:x0 + w - (x0 - x)] = s[y0 - y:, x0 - x:][:FH - y0, :FW - x0]
+        fl, fn = ndimage.label(fr[..., 3] > 0)
+        fs = ndimage.sum(fr[..., 3] > 0, fl, range(1, fn + 1))
+        fr[np.isin(fl, [i + 1 for i in range(fn) if fs[i] < 12])] = 0
+        frames.append(fr)
+    st = np.concatenate(frames, 1)
+    rgb = Image.fromarray(st[..., :3]).quantize(colors=64, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE).convert("RGB")
+    st[..., :3] = np.asarray(rgb)
+    st[st[..., 3] == 0, :3] = 0
+    Image.fromarray(st, "RGBA").save(ROOT / "assets" / "party" / f"joseph_{move}.png")
+    print(move, "K=%.4f" % K, "boxes", [(int(f[..., 3].any(0).nonzero()[0].min()), int(f[..., 3].any(0).nonzero()[0].max())) for f in frames])
