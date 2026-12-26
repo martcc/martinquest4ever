@@ -32,6 +32,7 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
+const BATTLE_INTRO := preload("res://scripts/ui/battle_intro.gd")
 ## People met outside the party who talk with a portrait (assets/party/portraits/<id>.png, or "face").
 ## Each one needs <id>_backdrop.png and <id>_frame.png in their colour too: add them to
 ## tools/build_npc_portrait_frames.py whenever someone new gets a line.
@@ -1902,6 +1903,12 @@ func start_battle_spec(t: Dictionary, opts := {}) -> void:
 
 func _start_battle(t: Dictionary, opts := {}) -> void:
 	_begin()
+	# the screen freezes, flashes, gets slashed and splits open onto the fight (every fight;
+	# scripts/ui/battle_intro.gd). "no_intro" in opts skips it.
+	var intro: Node = null
+	if not opts.get("no_intro", false):
+		intro = BATTLE_INTRO.new()
+		await intro.start(self)
 	for n in npcs.values():
 		(n as Node2D).visible = false
 	Game.log_beat("gssm: battle %s" % t["battle"])
@@ -1913,6 +1920,8 @@ func _start_battle(t: Dictionary, opts := {}) -> void:
 		if k in b:
 			b.set(k, opts[k])
 	add_child(b)
+	if intro != null:
+		intro.split()
 	if _amb:
 		create_tween().tween_property(_amb, "volume_db", _amb_db - 14.0, 1.0)   # under the fight
 	var music := AudioStreamPlayer.new()
