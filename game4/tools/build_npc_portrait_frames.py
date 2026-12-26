@@ -1,4 +1,5 @@
-"""Stand-in talk-box pieces for people outside the party (Mabel, Coach O'Connor, Kevius), in the
+"""Talk-box pieces for people outside the party (Mabel, Coach O'Connor, Kevius, Dera, the computer,
+Sanjeev's spirits), in the
 party's style: <id>_backdrop.png (the dark glass with diagonal stripes) and <id>_frame.png (the
 border), recoloured from Sanjeev's in each person's colour, plus a placeholder <id>.png head crop
 from their battle idle strip where no real portrait exists yet. Run from game4/."""
@@ -13,6 +14,12 @@ NPCS = {
     "mabel": ((0.86, 0.42, 0.62), (42, 26, 66, 50)),
     "coach": ((0.78, 0.24, 0.2), None),
     "kevius": ((0.92, 0.56, 0.18), None),
+    # everyone else who talks with a portrait gets their glass in their tag colour (level.gd NPC_INFO)
+    "dera": ((0.45, 0.66, 0.2), None),           # pickle green
+    "ai_computer": ((0.45, 1.0, 0.55), None),    # the COMPUTER's talk face
+    "spirit_katherine": ((0.35, 1.0, 0.45), None),
+    "spirit_magna_carta": ((1.0, 0.9, 0.6), None),
+    "spirit_imaan": ((1.0, 0.35, 0.3), None),
 }
 SRC = (0.0, 0.325, 0.608)   # Sanjeev's Duke blue
 
