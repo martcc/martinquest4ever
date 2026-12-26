@@ -143,9 +143,16 @@ func choose(question: String, options: Array, detail := "", cancel_index := -1) 
 	_ask_q.size.x = w
 	_ask_detail.position.x = x0
 	_ask_detail.size.x = w
+	# With no detail line the box is shorter and the question sits as far from the top as the
+	# options sit from the bottom, so the text is centred in the box instead of hugging the top.
+	var has_detail := detail != ""
+	_ask_box.size.y = 150.0 if has_detail else 124.0
+	_ask_q.position.y = 204.0 if has_detail else 210.0
+	_ask_detail.visible = has_detail
+	var opt_y := 284.0 if has_detail else 266.0
 	for i in options.size():
 		var cx := 512.0 + (i - (options.size() - 1) / 2.0) * slot
-		var o := _label(Vector2(cx - slot / 2.0, 284), Vector2(slot, 34), 20, _ask_root)
+		var o := _label(Vector2(cx - slot / 2.0, opt_y), Vector2(slot, 34), 20, _ask_root)
 		_ask_opts.append(o)
 	_ask_q.text = question
 	_ask_detail.text = detail
