@@ -2730,6 +2730,21 @@ func _arrow_shot(from: Node2D, focus: Dictionary) -> void:
 
 # ------------------------------------------------------------------ enemy turns
 
+## Where an enemy stops to hit t: 150 px in front of them, or, when a party member in a nearer row
+## stands there (Joseph in front of Ben), just past that member, so it isn't hidden behind them.
+## Returns [x, draw order].
+func _attack_spot(t: Dictionary) -> Array:
+	var x := float(t["x"]) + 150.0
+	var z := int(t["y"]) - 299
+	for p: Dictionary in party:
+		if is_same(p, t) or p["down"] or float(p["y"]) <= float(t["y"]):
+			continue
+		if absf(float(p["x"]) - x) < 130.0:
+			x = maxf(x, float(p["x"]) + 120.0)
+			z = maxi(z, (p["node"] as Node2D).z_index + 1)
+	return [x, z]
+
+
 func _enemy_turn(e: Dictionary) -> void:
 	_turn_label.text = "ROUND %d  -  #%d %s" % [round_no, e["num"], e["name"]]
 	e["guard"] = false
@@ -2784,7 +2799,8 @@ func _enemy_turn(e: Dictionary) -> void:
 		if data.get("one_punch", false):
 			dmg = maxi(dmg, int(t["hp"]))   # a scripted fight: the first hit knocks them out (Dera)
 		_enemy_aim = {"atk": atk, "t": t, "dmg": dmg}
-		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299, 1500.0 if atk.get("rush", false) else 520.0)
+		var spot := _attack_spot(t)
+		await _walk(node, Vector2(spot[0], t["y"]), spot[1], 1500.0 if atk.get("rush", false) else 520.0)
 		_face(node, -1)
 		if not move.is_empty() and node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(StringName(move[0])):
 			var spr := node as AnimatedSprite2D
