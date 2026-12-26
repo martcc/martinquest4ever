@@ -246,6 +246,29 @@ const LINES := {
 		["joseph", "GO FUCK YOURSELF!"],
 		["joseph", "GUYS, LET’S KICK HIS ASS!"],
 	],
+	# ...and Ben and Sanjeev have backed away.
+	"pickle_alone": [
+		["joseph", "…"],
+		["joseph", "Guys?"],
+		["joseph", "…."],
+	],
+	"pickle_fuck": [
+		["joseph", "…"],
+		["joseph", "Fuck."],
+	],
+	# Back in the room after Dera's one punch, Joseph still on his knees in the juice.
+	"pickle_wife": [
+		["joseph", "Ok, ok."],
+		["joseph", "Alright."],
+		["joseph", "Just let me catch my breath for a second."],
+		["dera", "…"],
+		["joseph", "Whew-"],
+		["joseph", "…"],
+		["joseph", "…"],
+		["joseph", "…"],
+		["joseph", "So, how’s the wife?"],
+		["dera", "Get out."],
+	],
 	"ai_ladder_again": [
 		["player", "[PLACEHOLDER: the AI system again, the ladder already down]"],
 	],
@@ -522,7 +545,9 @@ func run(scene: String, thing: Dictionary) -> void:
 		"pickle_enter":
 			await _pickle_enter()
 		"dera_fight":
-			await level.start_battle_spec({"id": "dera_beaten", "battle": "pickle_room"})
+			# only if the scene was cut off before the punch: straight to it
+			_hold(true)
+			await _dera_ko(_member("joseph"))
 		"floor2_enter":
 			await level.say_lines(LINES["floor2_enter"])
 		"elevator_ride":
@@ -1802,9 +1827,46 @@ func _pickle_enter() -> void:
 			backs.append(m)
 	for m in backs:
 		_back_away(m, 90.0)
-	await get_tree().create_timer(1.6).timeout
-	await level.start_battle_spec({"id": "dera_beaten", "battle": "pickle_room"})
-	_hold(false)   # only after the fight: let go before it and the other two walk back to the leader
+	await get_tree().create_timer(3.2).timeout   # linger on them, backed off
+	await level.say_lines(LINES["pickle_alone"])
+	# Dera walks up to him, slowly, and stops right in front of him
+	var dera: AnimatedSprite2D = level.npcs.get("dera_npc")
+	if dera != null and jo != null:
+		dera.speed_scale = 0.6
+		await _actor_walk(dera, jo.position.x - 110.0, 45.0)
+		dera.speed_scale = 1.0
+		dera.flip_h = false   # facing Joseph
+		if dera.sprite_frames.has_animation(&"arms"):
+			dera.play(&"arms")   # arms crossed again
+		await get_tree().create_timer(0.8).timeout
+	await level.say_lines(LINES["pickle_fuck"])
+	await _dera_ko(jo)
+
+
+## Joseph alone against Dera (battle dera_ko): his lines, one punch, down on his knees. Back in the
+## room he's still kneeling in the juice; "So, how's the wife?" "Get out." Then they're out in the
+## hall and the room is locked for good (pickle_room/locked).
+func _dera_ko(jo: PartyMember) -> void:
+	await level.start_battle_spec({"id": "dera_ko", "battle": "dera_ko"})
+	_hold(true)   # the fight's end let everyone go: keep them where they are
+	var dera: AnimatedSprite2D = level.npcs.get("dera_npc")
+	if dera != null:
+		dera.visible = true
+		if jo != null:
+			dera.position.x = jo.position.x - 110.0
+		dera.flip_h = false
+	if jo != null:
+		jo.kneel()
+		jo.face(-1)
+	await get_tree().create_timer(1.2).timeout
+	await level.say_lines(LINES["pickle_wife"])
+	await get_tree().create_timer(0.6).timeout
+	RPG.set_flag("pickle_room/locked")
+	await Game.fade_to(1.0, 0.5)
+	if jo != null:
+		jo.sprite.play(&"idle")
+	await level.go_to("dorm2_hall", "pickle_door", true)
+	_hold(false)
 
 
 ## Slow steps backwards to the right, still facing left (away from someone, not turning their back).

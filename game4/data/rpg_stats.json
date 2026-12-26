@@ -1119,6 +1119,22 @@
 			],
 			"_about": "[PLACEHOLDER] A test fight for Mecha Kirti's art until the lounge is built; nothing starts it."
 		},
+		"dera_ko": {
+			"_about": "Joseph alone against Dera in the pickle room (sac_story.gd _pickle_enter): his pre-fight lines, Dera goes first (enemy_first) and his first hit knocks Joseph out whatever the numbers (one_punch). Joseph goes down on a knee (kneel_down), and losing just ends the fight (scripted_loss): no game over, no HP change, back to the room.",
+			"enemies": ["dera"], "party": ["joseph"],
+			"bg": "res://assets/gssm/bg_pickle_room.png", "bg_x": 0, "floor": [0.39, 0.41, 0.19], "boards": false, "court": false,
+			"wade": {"h": 44, "line": [0.84, 0.86, 0.6]}, "spots": [1],
+			"enemy_first": true, "one_punch": true, "kneel_down": true, "scripted_loss": true,
+			"intro": [
+				["joseph", "ALRIGHT MAN!"],
+				["joseph", "YOU WANNA GO?"],
+				["joseph", "WE CAN GO!"],
+				["joseph", "GLIZZY RABI, GONNA FUCK YOUR SHIT UP MAN."],
+				["joseph", "COME ON MAN!"],
+				["joseph", "LET’S DO THIS."],
+				["joseph", "HIT ME WITH YOUR BEST SHOT!"]
+			]
+		},
 		"pickle_room": {
 			"enemies": [
 				"dera"
