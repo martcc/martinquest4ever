@@ -614,20 +614,34 @@ func _forecast_box(act: Dictionary, t: Dictionary, compact := false) -> void:
 	var row1 := ir.position.y + (5.0 if compact else 8.0)
 	cx += UI.text(self, T, cx, row1, str(int(act.get("power", 0))), 0, T["text"]) + 6
 	cx += UI.text(self, T, cx, row1 + 2, "BASE", T["small_fs"], T["dim"]) + 14
-	for ch: Array in f["chips"]:
-		var w := _chip_w(String(ch[0]))
-		if cx + w > ir.end.x - 8:
-			break
-		cx += _chip(cx, row1, String(ch[0]), T["good"] if ch[1] else T["bad"]) + 8
 	var row2 := ir.position.y + (36.0 if compact else 48.0)
 	UI.text(self, T, ir.position.x + 12, row2 + 6, "TOTAL", T["small_fs"], T["dim"])
 	var tw := UI.width(T, "TOTAL ", T["small_fs"]) + 6
 	var m := float(f["mult"])
-	UI.head(self, T, ir.position.x + 12 + tw, row2 + 2, "x%.2f" % m, T["good"] if m >= 1.0 else T["bad"])
-	UI.head(self, T, ir.position.x, row2 + 2, "%d DMG" % int(f["dmg"]), T["accent"], HORIZONTAL_ALIGNMENT_RIGHT, ir.size.x - 14)
+	var mx := ir.position.x + 12 + tw
+	mx += UI.head(self, T, mx, row2 + 2, "x%.2f" % m, T["good"] if m >= 1.0 else T["bad"])
+	var dmg_s := "%d DMG" % int(f["dmg"])
+	UI.head(self, T, ir.position.x, row2 + 2, dmg_s, T["accent"], HORIZONTAL_ALIGNMENT_RIGHT, ir.size.x - 14)
+	# the chips: along the top row, and what doesn't fit there carries on between TOTAL and the damage
+	var row2_end := ir.end.x - 14 - UI.width(T, dmg_s, 0, "head_font") - 12
+	var row := row1
+	var end := ir.end.x - 8
+	for ch: Array in f["chips"]:
+		var w := _chip_w(ch)
+		if cx + w > end and row == row1:
+			row = row2
+			cx = mx + 16
+			end = row2_end
+		if cx + w > end:
+			break
+		cx += _chip(cx, row, ch) + 6
 
 
 ## What the move would do: the chips, the total multiplier and the damage (on t, or before DEFENSE).
+## A chip is [text, good, arrow, icon]. Colour says who it helps: green helps your hit, red hurts it.
+## The arrow and the sign say which way it moves the damage (up = more). icon: the status effect
+## behind it (the same icon the fighter wears: LECTURE's -DEFENSE, GUARD, a blessing...), or "";
+## a chip with an icon drops the arrow (room for all four in the box; colour and sign still say it).
 func _forecast(act: Dictionary, t: Dictionary) -> Dictionary:
 	var c: Dictionary = bt._current
 	if c.is_empty() or c.get("side", "") != "party" or not act.has("power"):
@@ -641,41 +655,72 @@ func _forecast(act: Dictionary, t: Dictionary) -> Dictionary:
 			var num := l.left(sp)
 			var what := l.substr(sp + 1)
 			what = what.get_slice(" (", 0)
-			if what == "THEIR DEFENSE":
-				what = "DEF"
 			if what == "ATTACK" or what == "INTELLECT":
-				chips.append(["%s x%.1f" % [what, 1.0 + float(num.trim_suffix("%").to_int()) / 100.0], true])
-			elif what == "DEF":
+				var m := 1.0 + float(num.trim_suffix("%").to_int()) / 100.0
+				chips.append(["%s x%.1f" % [what, m], true, "up" if m > 1.0 else "", ""])
+			elif what == "THEIR DEFENSE":
 				# "-8% THEIR DEFENSE" takes 8% off the hit. A cut below zero (LECTURE on a low-DEFENSE
-				# enemy: 8% - 30% = -22%) means they take MORE: show it as a green "DEF +22%", never "--22%".
+				# enemy: 8% - 30% = -22%) means they take MORE: a green "DEF +22%", never "--22%".
 				var cut := num.substr(1).trim_suffix("%").to_int()
+				var ic := _fx_icon(t, "def_bonus")
 				if cut < 0:
-					chips.append(["DEF +%d%%" % -cut, true])
+					chips.append(["DEF +%d%%" % -cut, true, "up", ic])
 				else:
-					chips.append(["DEF -%d%%" % cut, cut == 0])
+					chips.append(["DEF -%d%%" % cut, cut == 0, "down" if cut > 0 else "", ic])
 			else:
-				chips.append(["%s %s" % [what, num], l.begins_with("+")])
+				var up := l.begins_with("+")
+				# a blessing's chip: its icon says it's a prayer, so just "STRENGTH +25%"
+				chips.append(["%s %s" % [what.trim_prefix("PRAYER: "), num], up, "up" if up else "down", _fx_icon(c, "mult_bonus", what)])
+		elif l.begins_with("x") and l.ends_with("SPRING BREAK"):
+			chips.append(["SPRING BREAK %s" % l.get_slice(" ", 0), true, "up", "spring_break"])
 		else:
-			chips.append([l, true])
+			chips.append([l, true, "", ""])
 	var dmg := int(n["dmg"])
 	if not t.is_empty() and t.get("guard", false):
-		chips.append(["GUARD x0.5", false])
+		chips.append(["GUARD x0.5", false, "down", "guard"])
 		dmg = int(ceil(dmg * bt._guard_mult(t)))
 	var power := maxf(1.0, float(act.get("power", 1)))
 	return {"chips": chips, "dmg": dmg, "mult": dmg / power}
 
 
-func _chip_w(s: String) -> float:
-	return _chip_text_w(s) + 28
+## The icon (as _effect_icons draws it on the fighter) of the effect on f that carries key, or "".
+## label: only the effect with that label (a blessing's chip names it).
+func _fx_icon(f: Dictionary, key: String, label := "") -> String:
+	const ICONS := {"prayer": "halo", "rizz": "rizz", "pin": "pin", "def_down": "def_down", "sick": "sick",
+		"spring_break": "spring_break"}
+	for e: Dictionary in f.get("effects", []):
+		if e.has(key) and (label == "" or String(e.get("label", "")) == label):
+			var ic := String(ICONS.get(String(e.get("kind", "")), ""))
+			if ic != "" and ResourceLoader.exists("res://assets/icons/%s_16.png" % ic):
+				return ic
+	return ""
 
 
-func _chip(x: float, y: float, s: String, c: Color) -> float:
-	var w := _chip_text_w(s) + 26
+const CHIP_ICON := 20.0
+
+
+func _chip_w(ch: Array) -> float:
+	return _chip_text_w(String(ch[0])) + 28 + (CHIP_ICON if String(ch[3]) != "" else 0.0) - (8.0 if not _chip_arrow(ch) else 0.0)
+
+
+func _chip_arrow(ch: Array) -> bool:
+	return String(ch[2]) != "" and String(ch[3]) == ""
+
+
+func _chip(x: float, y: float, ch: Array) -> float:
+	var c: Color = T["good"] if ch[1] else T["bad"]
+	var w := _chip_w(ch) - 2
 	var r := Rect2(x, y + 2, w, 26)
 	draw_rect(r.grow(-2), Color(c.r, c.g, c.b, 0.16))
 	UI.ring(self, r, Color(c.r, c.g, c.b, 0.7))
-	UI.tri(self, x + 9, y + 15, 4, c, s.contains("-") or s.contains("x0."))
-	_chip_text(x + 17, y + 4, s, c)
+	var tx := x + 9
+	if _chip_arrow(ch):
+		UI.tri(self, x + 9, y + 15, 4, c, ch[2] == "down")
+		tx = x + 17
+	if String(ch[3]) != "":
+		UI.icon(self, String(ch[3]), tx - 1, y + 6, 16, 1.125)
+		tx += CHIP_ICON
+	_chip_text(tx, y + 4, String(ch[0]), c)
 	return w + 2
 
 
