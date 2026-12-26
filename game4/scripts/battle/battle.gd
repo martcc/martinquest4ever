@@ -1762,7 +1762,7 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 			target = await _choose_target(_by_x(downed), 0)
 		elif act.get("ally", false):
 			target = await _choose_target(_by_x(_alive(party)), 0)
-		elif not (act.get("all", false) or act.has("provoke")):
+		elif not (act.get("all", false) or act.has("provoke") or act.get("spring_break", false)):   # SPRING BREAK: the whole party, no target (Martin)
 			var pool := _by_x(_alive(enemies))
 			_aiming = act
 			target = await _choose_target(pool, pool.size() - 1)

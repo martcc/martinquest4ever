@@ -2094,7 +2094,7 @@
 		"moves": [
 			{
 				"id": "kirti_punch",
-				"name": "ROCKET PUNCH",
+				"name": "ROCKET PUNCH", "icon": "punch",
 				"kind": "magic",
 				"kirti": "punch",
 				"power": 4,
@@ -2104,7 +2104,7 @@
 			},
 			{
 				"id": "kirti_laser",
-				"name": "VISOR LASER",
+				"name": "VISOR LASER", "icon": "visor_laser",
 				"kind": "magic",
 				"kirti": "laser",
 				"power": 7,

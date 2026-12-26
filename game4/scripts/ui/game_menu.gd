@@ -27,7 +27,7 @@ const CHART_SHORT := {"hp": "HP", "def": "DEF", "atk": "ATK", "stamina": "STA", 
 const STAT_ICONS := {"hp": "heart", "def": "helmet", "atk": "sword", "stamina": "sneaker", "int": "brain", "mana": "crystal"}
 const PC := {"joseph": Color(0.93, 0.33, 0.27), "sanjeev": Color(0.36, 0.56, 1.0), "ben": Color(0.5, 0.76, 0.28)}
 ## Icons in move lists: only the signature moves and every spell.
-const MOVE_ICONS := {"PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle", "GRAVITY WELL": "gravity_well"}
+const MOVE_ICONS := {"ROCKET PUNCH": "punch", "PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle", "GRAVITY WELL": "gravity_well"}
 const SIDE_ROWS := ["PARTY", "ITEMS", "OPTIONS"]
 
 var _tab := 0                  # 0 party, 1 items
@@ -531,8 +531,8 @@ func _draw_moves(m: Dictionary) -> void:
 			UI.ring(ci, rr, T["inset_line"])
 		var name := String(mv["name"])
 		var ic := String(MOVE_ICONS.get(name, ""))
-		if ic == "" and mv.get("kind", "") == "magic":
-			ic = String(mv.get("id", ""))
+		if ic == "":
+			ic = String(mv.get("icon", mv.get("id", "")))
 		if ic != "" and UI.tex("res://assets/icons/%s_16.png" % ic) != null:
 			UI.icon(ci, ic, rr.position.x + 6, rr.position.y + 1, 16, 2.0)
 		var ncol: Color = T["sel_text"] if sel and _focus == "moves" else (T["label"] if mv.get("unprepared", false) else T["text"])

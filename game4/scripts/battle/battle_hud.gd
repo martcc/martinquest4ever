@@ -494,7 +494,15 @@ func _row_icon(o: Dictionary) -> String:
 	var n := String(o.get("name", ""))
 	if n.begins_with("PRAY FOR"):
 		return "pray"
-	return String(MOVE_ICONS.get(n, ""))
+	if MOVE_ICONS.has(n):
+		return String(MOVE_ICONS[n])
+	# a spell or Kirtinator move names its own icon (rpg_stats.json "icon", else its "id"):
+	# SPRING BREAK, RISE FROM BONES, BLOOD PACT, VISOR LASER... (Martin: Spring Break had none)
+	for k: String in ["icon", "id"]:
+		var ic := String(o.get(k, ""))
+		if ic != "" and ResourceLoader.exists("res://assets/icons/%s_16.png" % ic):
+			return ic
+	return ""
 
 
 func _cost(o: Dictionary) -> String:
