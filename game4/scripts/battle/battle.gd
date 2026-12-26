@@ -2397,14 +2397,16 @@ func _spring_break(c: Dictionary) -> void:
 		st.animation_finished.connect(st.queue_free)
 		if i % 4 == 3:
 			await _wait(0.12)
+	# the banner hangs over the party, but never up over the caption line at the top of the screen
+	var sy := maxf(top - 150.0, 112.0)
 	var scroll := _fx_sprite("res://assets/fx/fx_spring_scroll.png", 80, 12.0, false, 3.2)
-	scroll.position = Vector2(mid, top - 150.0)
+	scroll.position = Vector2(mid, sy)
 	_sfx_play("res://assets/sfx/whoosh.wav", -8.0, 1.3)
 	await _wait(0.5)
 	_sfx_play("res://assets/sfx/fireball_boom.wav", -14.0, 1.6)
 	_stage_flash(Color(1.0, 0.9, 0.5), 0.3, 0.1, 0.6)
-	_motes(Vector2(mid, top - 150.0), [Color(1, 0.85, 0.3), Color(1, 1, 1), Color(0.95, 0.45, 0.6), Color(0.45, 0.8, 1)], 60, 360.0, 220.0, 1.6, 6.0)
-	_spring_text(Vector2(mid, top - 150.0 + 64.0 + 46.0))   # the text message, right under the banner
+	_motes(Vector2(mid, sy), [Color(1, 0.85, 0.3), Color(1, 1, 1), Color(0.95, 0.45, 0.6), Color(0.45, 0.8, 1)], 60, 360.0, 220.0, 1.6, 6.0)
+	_spring_text(Vector2(mid, sy + 64.0 + 46.0))   # the text message, right under the banner
 	for p: Dictionary in _alive(party):
 		var node: Node2D = p["node"]
 		var g := create_tween()
