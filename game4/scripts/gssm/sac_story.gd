@@ -2254,12 +2254,38 @@ func _dera_ko(jo: PartyMember) -> void:
 	# out in the hall: the door slams shut behind them
 	await get_tree().create_timer(0.5).timeout
 	RPG.set_flag("pickle_room/slammed")
-	level.refresh_decals()
 	var slam := _sfx(preload("res://assets/sfx/desk_slam.wav"), 0.0)
 	slam.pitch_scale = 0.7
 	level.shake(0.3, 10.0)
-	await get_tree().create_timer(0.9).timeout
+	await _rattle_door(DERA_DOOR_LEAF)
+	await get_tree().create_timer(0.5).timeout
 	_hold(false)
+
+
+## Dera's door leaf in bg_dorm2_hall (bg px, inside the blue frame; tools/build_boys_dorm.py GREEN_DOOR).
+const DERA_DOOR_LEAF := Rect2i(221, 50, 30, 60)
+
+
+## A shut door in the hall's background rattles in its frame (slammed from the other side, Martin:
+## same door, it just shakes): a copy of that patch of the background jolts and settles, then goes.
+func _rattle_door(leaf: Rect2i) -> void:
+	var bg: Texture2D = level._bg.texture
+	var at := AtlasTexture.new()
+	at.atlas = bg
+	at.region = Rect2(leaf)
+	var sp := Sprite2D.new()
+	sp.texture = at
+	sp.centered = false
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sp.scale = Vector2.ONE * float(level.SCALE)
+	var home: Vector2 = Vector2(leaf.position) * float(level.SCALE)
+	sp.position = home
+	level._decals.add_child(sp)
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	for k in [3.0, -2.0, 2.0, -1.0, 1.0, 0.0]:   # bg px, a jolt that dies down
+		tw.tween_property(sp, "position", home + Vector2(k, absf(k) * -0.5) * float(level.SCALE), 0.05)
+	await tw.finished
+	sp.queue_free()
 
 
 ## Slow steps backwards to the right, still facing left (away from someone, not turning their back).

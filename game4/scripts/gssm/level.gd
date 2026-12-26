@@ -32,15 +32,17 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
-## People met outside the party who talk with a portrait (assets/party/portraits/<id>.png).
+## People met outside the party who talk with a portrait (assets/party/portraits/<id>.png, or "face").
+## Each one needs <id>_backdrop.png and <id>_frame.png in their colour too: add them to
+## tools/build_npc_portrait_frames.py whenever someone new gets a line.
 const NPC_INFO := {
 	"mabel": {"name": "MABEL", "color": Color(0.86, 0.42, 0.62), "pitch": 1.15},
 	"coach": {"name": "COACH O'CONNOR", "color": Color(0.78, 0.24, 0.2), "pitch": 0.6},
 	"kevius": {"name": "KEVIUS", "color": Color(0.92, 0.56, 0.18), "pitch": 0.75},
 	"godwin": {"name": "DR. GODWIN", "color": Color(0.72, 0.5, 0.3), "pitch": 0.7},
 	"bunn": {"name": "MRS. BUNN", "color": Color(0.36, 0.74, 0.8), "pitch": 1.1},
-	"dera": {"name": "DERA", "color": Color(0.9, 0.74, 0.22), "pitch": 0.7},
-	"computer": {"name": "COMPUTER", "color": Color(0.45, 1.0, 0.55), "pitch": 1.5},
+	"dera": {"name": "DERA", "color": Color(0.45, 0.66, 0.2), "pitch": 0.7},  # pickle green
+	"computer": {"name": "COMPUTER", "color": Color(0.45, 1.0, 0.55), "pitch": 1.5, "face": "ai_computer"},
 	# Sanjeev's three guardian spirits (portraits assets/party/portraits/spirit_*.png)
 	"spirit_katherine": {"name": "SPIRIT OF THE BONEYARD", "color": Color(0.35, 1.0, 0.45), "pitch": 1.3},
 	"spirit_magna_carta": {"name": "SPIRIT OF THE MAGNA CARTA", "color": Color(1.0, 0.9, 0.6), "pitch": 1.15},
@@ -79,6 +81,9 @@ var _dark_layer: Node2D
 ## everyone's feet; these are the ripple rings round each of them at the surface, a still one and one
 ## that keeps spreading out.
 var _wade_layer: Node2D
+## The back halves of those rings, behind the party: the near half goes in front of their legs, the far
+## half behind them, so a ring sits round the leg instead of being painted across it.
+var _wade_back: Node2D
 var _wade_rings: Array = []
 ## Drawn over everything in the room, darkness included: fire, the mana bar, HP bars (story scenes).
 var fx_layer: Node2D
@@ -174,6 +179,8 @@ func _ready() -> void:
 	add_child(_decals)
 	_marks = Node2D.new()
 	add_child(_marks)
+	_wade_back = Node2D.new()   # far halves of the wading rings, behind everyone
+	add_child(_wade_back)
 	_party = Node2D.new()
 	add_child(_party)
 	# fg_<area>.png, if there is one: a layer drawn in front of the party (the main office's front desk)
@@ -508,31 +515,37 @@ func _run_story(scene: String, t: Dictionary) -> void:
 ## "add": true draws it as light, "pulse": true fades it in and out.
 ## "front": true draws it in front of the party, like fg_<area>.png (timber posts they walk behind).
 func _make_wade_rings() -> void:
-	for c in _wade_layer.get_children():
+	for c in _wade_layer.get_children() + _wade_back.get_children():
 		c.queue_free()
 	_wade_rings.clear()
 	if not area.has("wade"):
 		return
-	var pts := PackedVector2Array()
-	for i in 21:
-		var a := i * TAU / 20.0
-		pts.append(Vector2(cos(a) * 13.0, sin(a) * 2.4) * SCALE)
+	# each ring is two half-ellipses: the near half (in front of the legs) and the far half (behind them)
+	var near := PackedVector2Array()
+	var far := PackedVector2Array()
+	for i in 11:
+		var a := i * PI / 10.0
+		near.append(Vector2(cos(a) * 13.0, sin(a) * 2.4) * SCALE)
+		far.append(Vector2(cos(a + PI) * 13.0, sin(a + PI) * 2.4) * SCALE)
 	var waders: Array = [player] + followers
 	for n in npcs.values():
 		if n is AnimatedSprite2D:
 			waders.append(n)   # someone standing in the juice (Dera)
 	for m: Node2D in waders:
-		var ring := Line2D.new()
-		ring.points = pts
-		ring.width = SCALE
-		ring.default_color = Color(0.84, 0.86, 0.6, 0.75)
-		_wade_layer.add_child(ring)
-		var wave := Line2D.new()
-		wave.points = pts
-		wave.width = SCALE * 0.75
-		wave.default_color = Color(0.84, 0.86, 0.6, 0.5)
-		_wade_layer.add_child(wave)
-		_wade_rings.append([m, ring, wave, randf()])
+		var lines: Array = []
+		for half: Array in [[near, _wade_layer], [far, _wade_back]]:
+			var ring := Line2D.new()
+			ring.points = half[0]
+			ring.width = SCALE
+			ring.default_color = Color(0.84, 0.86, 0.6, 0.75)
+			(half[1] as Node2D).add_child(ring)
+			var wave := Line2D.new()
+			wave.points = half[0]
+			wave.width = SCALE * 0.75
+			wave.default_color = Color(0.84, 0.86, 0.6, 0.5)
+			(half[1] as Node2D).add_child(wave)
+			lines.append([ring, wave])
+		_wade_rings.append([m, lines, randf()])
 
 
 func _sync_wade_rings() -> void:
@@ -543,15 +556,16 @@ func _sync_wade_rings() -> void:
 		var m: Node2D = r[0]
 		if not is_instance_valid(m):
 			continue
-		var ring: Line2D = r[1]
-		var wave: Line2D = r[2]
-		ring.visible = m.visible
-		ring.position = Vector2(m.position.x, y)
-		var t := fmod(Time.get_ticks_msec() / 1600.0 + float(r[3]), 1.0)
-		wave.visible = m.visible
-		wave.position = ring.position
-		wave.scale = Vector2.ONE * (1.0 + 0.7 * t)
-		wave.modulate.a = 1.0 - t
+		var t := fmod(Time.get_ticks_msec() / 1600.0 + float(r[2]), 1.0)
+		for pair: Array in r[1]:
+			var ring: Line2D = pair[0]
+			var wave: Line2D = pair[1]
+			ring.visible = m.visible
+			ring.position = Vector2(m.position.x, y)
+			wave.visible = m.visible
+			wave.position = ring.position
+			wave.scale = Vector2.ONE * (1.0 + 0.7 * t)
+			wave.modulate.a = 1.0 - t
 
 
 func refresh_decals() -> void:
@@ -1814,7 +1828,7 @@ func say_lines(lines: Array) -> void:
 		var face: String = String(l[2]) if l.size() > 2 else ""
 		if NPC_INFO.has(who):
 			var npc: Dictionary = NPC_INFO[who]
-			await _talk_box.say(npc["name"], npc["color"], l[1], npc["pitch"], face if face != "" else who)
+			await _talk_box.say(npc["name"], npc["color"], l[1], npc["pitch"], face if face != "" else npc.get("face", who))
 		elif not Game.PARTY_INFO.has(who):
 			# anyone outside the party (an enemy shouting mid-fight): their name as written, red tag
 			await _talk_box.say(who, Color(0.75, 0.2, 0.18), l[1], 0.7, "")

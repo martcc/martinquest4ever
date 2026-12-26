@@ -16,7 +16,8 @@ Draws, 150 px tall, shown 4x (level x = bg x * 4):
   assets/gssm/bg_dorm2_hall.png   960 x 150   rubble 56, pickle room 236, white bedroom 372, rubble wall 398
   assets/gssm/bg_pickle_room.png  256 x 150   door 42
   assets/gssm/bg_white_room.png   256 x 150   door 42 (+ white_room_ladder.png at bg x 230)
-  assets/gssm/bg_dorm3_hall.png  1408 x 150   Martin 50, rubble doors, lounge 430, ladder hatch 534, elevator 604, girls' door 760, rubble 812
+  assets/gssm/bg_dorm3_hall.png  1288 x 150   rubble cave-in, Martin's door, 12 rubbled doors, lounge, ladder hatch, elevator, cut off right
+  assets/gssm/bg_dorm3_girls.png  320 x 150   the girls' side: door 150, rubble 214
   assets/gssm/bg_pit_room.png     256 x 150   door 42, ladder 172
 Unscaled renders (before the palette cut) go to assets/gssm/source/<name>_src.png.
 Scale: the party stands ~52 px tall with their feet at y 134; the back wall meets the floor at y 112.
@@ -1034,20 +1035,21 @@ def trim(cols):
 # hall floor. All the way to the left, one door: Martin's room (an easter egg). Between it and the lounge's
 # double doors, a run of dorm doors caved in with rubble (no way in). Then the hatch, then the elevator on
 # the right, the same one as in the ground floor's elevator room. The hall ends in a wall at both ends.
-MARTIN3 = 50                                   # Martin's door, all the way to the left
+OFF3 = 80                                      # the hall goes on a bit left of Martin's door, into rubble (Martin)
+MARTIN3 = 50 + OFF3                            # Martin's door, the last one before the rubble on the left
 SETS3 = 3                                      # the run of 4 rubbled doors and a pillar, three times over (Martin)
 SET_W3 = 264
 SH3 = SET_W3 * (SETS3 - 1)                     # everything past the run moves right by this much
-RUBBLE_DOORS3 = [124 + g * SET_W3 + i * 64 for g in range(SETS3) for i in range(4)]   # buried in rubble
-LOUNGE3 = 430 + SH3                            # the lounge's double doors (the printer)
-PILLARS3 = [80 + g * SET_W3 for g in range(SETS3 + 1)] + [470 + SH3]
-HATCH3 = (534 + SH3, 136, 22, 7)               # the ladder's hole in the floor: centre x, y, half w, half h
+RUBBLE_DOORS3 = [OFF3 + 124 + g * SET_W3 + i * 64 for g in range(SETS3) for i in range(4)]   # buried in rubble
+LOUNGE3 = OFF3 + 430 + SH3                            # the lounge's double doors (the printer)
+PILLARS3 = [OFF3 + 80 + g * SET_W3 for g in range(SETS3 + 1)] + [OFF3 + 470 + SH3]
+HATCH3 = (OFF3 + 534 + SH3, 136, 22, 7)               # the ladder's hole in the floor: centre x, y, half w, half h
 HATCH_LIP = 136                                # the near lip from this row down (dorm3_hatch_front.png)
-ELEV3 = 604 + SH3
-NECK3 = (656 + SH3, 690 + SH3)                 # past the elevator, a little passage through to the girls' side
-GIRLS_DOOR3 = 760 + SH3                        # the one door on the girls' side: the empty room (Martin)
-RUBBLE3 = 812 + SH3                            # then rubble, wall to wall
-W3 = 880 + SH3
+ELEV3 = OFF3 + 604 + SH3
+GIRLS_W3 = 320                                 # the girls' side, its own short stretch past the right edge (Martin)
+GIRLS_DOOR3 = 150                              # the one door on the girls' side: the empty room
+RUBBLE3 = 214                                  # then rubble, wall to wall
+W3 = OFF3 + 680 + SH3                          # the hall runs off the right edge a little past the elevator
 
 
 def rubble_door(c, cx, seed):
@@ -1123,30 +1125,18 @@ def hall3():
     c.rect(cx - 22, DT + 32, cx - 19, DT + 42, (176, 178, 180))   # push bars
     c.rect(cx + 19, DT + 32, cx + 22, DT + 42, (176, 178, 180))
     for g in range(SETS3):
-        fire_alarm(c, 160 + g * SET_W3, 40)
-    fire_alarm(c, 500 + SH3, 40)
-    exit_sign(c, 300, CEIL + 8)
+        fire_alarm(c, OFF3 + 160 + g * SET_W3, 40)
+    fire_alarm(c, OFF3 + 500 + SH3, 40)
+    exit_sign(c, OFF3 + 300, CEIL + 8)
     elevator(c, ELEV3)
     hatch(c)
-    # past the elevator: the little passage, then the girls' side, the same hall with a red carpet
-    for x in range(NECK3[1], W):
-        for y in range(FLOOR_Y, H):
-            c.px(x, y, _shade((130, 46, 50), 0.88 + 0.14 * noise(x, y, 9)))
-    a, b = NECK3
-    c.rect(a, CEIL + 2, b, FLOOR_Y, WHITE_D)
-    c.rect(a + 7, DT - 6, b - 7, FLOOR_Y, (34, 32, 32))
-    c.rect(a + 7, DT - 6, b - 7, DT - 4, BLUE)
-    c.rect(a, FLOOR_Y - 4, b, FLOOR_Y, (70, 58, 52))
-    exit_sign(c, a + 10, CEIL + 8)
-    pillar(c, 712 + SH3)
-    door(c, GIRLS_DOOR3, "shut")
-    c.rect(784 + SH3, 50, 800 + SH3, 70, (236, 232, 222))                    # a blank notice
-    hole_up(c, RUBBLE3 + 6, W)
-    c.rect(RUBBLE3, CEIL + 2, W, FLOOR_Y, (34, 32, 32))
-    th.heap(c, RUBBLE3 - 14, W + 30, CEIL - 2, FLOOR_Y + 14, 60, ["wall", "wall", "tile", "concrete", "carpet", "pillar", "wood"])
-    th.dust(c, RUBBLE3 - 20, FLOOR_Y + 16, 50, 14)
+    # left of Martin's door the hall caves in too: rubble floor to ceiling, the ceiling broken open above it
+    LR = OFF3 - 2
+    hole_up(c, 0, LR - 6)
+    c.rect(0, CEIL + 2, LR, FLOOR_Y, (34, 32, 32))
+    th.heap(c, -30, LR + 14, CEIL - 2, FLOOR_Y + 14, 60, ["wall", "wall", "tile", "concrete", "carpet", "pillar", "wood"])
+    th.dust(c, LR + 20, FLOOR_Y + 16, 50, 14)
     debris(c, 0, W, 240)
-    end_wall(c, 0, 3)
     yy, xx = np.mgrid[0:H, 0:W]
     light *= np.clip(0.9 + 0.1 * np.cos(xx / 140.0), 0, 1.2)
     light[:, :6] *= 0.8
@@ -1155,6 +1145,33 @@ def hall3():
     bg = Image.open(OUT / "bg_dorm3_hall.png").convert("RGBA")
     hx, hy, ha, hb = HATCH3
     bg.crop((hx - ha - 6, HATCH_LIP, hx + ha + 6, H)).save(OUT / "dorm3_hatch_front.png")   # the near lip
+    trim(BLUES)
+
+
+def girls_hall3():
+    """The girls' side of the 3rd floor, past the right edge of the boys' hall (Martin, 2026-12-26): the same
+    hall with a red carpet, one door (the empty room, the easter egg), then rubble wall to wall."""
+    W = GIRLS_W3
+    trim(MAROON)
+    c = Canvas(W, 3035)
+    light = np.full((H, W), 0.72, np.float32)
+    ceiling(c, light, vents=[60, 200])
+    wall(c)
+    for x in range(W):                                             # the red carpet
+        for y in range(FLOOR_Y, H):
+            c.px(x, y, _shade((130, 46, 50), 0.88 + 0.14 * noise(x, y, 9)))
+    pillar(c, 70)
+    fire_alarm(c, 40, 40)
+    door(c, GIRLS_DOOR3, "shut")
+    c.rect(GIRLS_DOOR3 + 26, 50, GIRLS_DOOR3 + 42, 70, (236, 232, 222))   # a blank notice
+    hole_up(c, RUBBLE3 + 6, W)
+    c.rect(RUBBLE3, CEIL + 2, W, FLOOR_Y, (34, 32, 32))
+    th.heap(c, RUBBLE3 - 14, W + 30, CEIL - 2, FLOOR_Y + 14, 60, ["wall", "wall", "tile", "concrete", "carpet", "pillar", "wood"])
+    th.dust(c, RUBBLE3 - 20, FLOOR_Y + 16, 50, 14)
+    debris(c, 0, W, 90)
+    yy, xx = np.mgrid[0:H, 0:W]
+    light *= np.clip(0.9 + 0.1 * np.cos(xx / 140.0), 0, 1.2)
+    finish(c, light, "bg_dorm3_girls.png")
     trim(BLUES)
 
 
@@ -1235,5 +1252,6 @@ if __name__ == "__main__":
     white_room()
     martin_room()
     hall3()
+    girls_hall3()
     pit_room()
     empty_room()

@@ -457,8 +457,7 @@
 		"dorm2_hall": {
 			"name": "2ND FLOOR", "width": 1792, "walk_max": 1540, "pitch_black": true, "enter_scene": "floor2_enter", "map": [0.3, 0.26],
 			"walk_min": 470,
-			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true},
-				{"tex": "res://assets/gssm/pickle_door_shut.png", "x": 221, "y": 50, "if": "pickle_room/slammed", "_note": "Dera's door slammed shut behind them (sac_story.gd _dera_ko, tools/build_pickle_door_shut.py)"}],
+			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true}],
 			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, Dera's and Sanjeev's rooms (no elevator on this floor: Martin), then rubble wall to wall right past Sanjeev's (Martin: no empty space). Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
 			"things": [
 				{"id": "rubble", "kind": "door", "x": 520, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble", "climb": {"path": [[122, 134], [104, 132], [84, 139], [66, 152], [50, 172]], "fade_at": 0.6}, "climb_in": [[48, 178], [64, 154], [82, 139], [102, 131], [122, 134], [140, 134]], "_note": "the hole in the floor where the heap comes up (Martin): the party climbs up out of it, and back down into it (level.gd climb_party); the front lip (decal) hides their legs in the hole"},
@@ -502,26 +501,34 @@
 			]
 		},
 		"dorm3_hall": {
-			"name": "3RD FLOOR", "width": 5632, "walk_max": 5302, "pitch_black": true, "map": [0.3, 0.14],
-			"decals": [{"tex": "res://assets/gssm/dorm3_hatch_front.png", "x": 1034, "y": 136, "front": true, "_note": "the hatch's near lip: hides the party's legs in the hole (tools/build_boys_dorm.py hall3)"}],
-			"_about": "The boys' dorm, 3rd floor, as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the hall floor. All the way left, one door: Martin's room (an easter egg). Between it and the lounge's double doors, twelve dorm doors caved in with rubble, the run of four three times over (no way in). Then the hatch, then the elevator on the right, the same as the ground floor's. x = bg * 4 (tools/build_boys_dorm.py hall3).",
+			"name": "3RD FLOOR", "width": 5152, "walk_min": 300, "pitch_black": true, "map": [0.3, 0.14],
+			"decals": [{"tex": "res://assets/gssm/dorm3_hatch_front.png", "x": 1114, "y": 136, "front": true, "_note": "the hatch's near lip: hides the party's legs in the hole (tools/build_boys_dorm.py hall3)"}],
+			"_about": "The boys' dorm, 3rd floor, as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the hall floor. All the way left, past a rubble cave-in, one door: Martin's room (an easter egg). Between it and the lounge's double doors, twelve dorm doors caved in with rubble, the run of four three times over (no way in). Then the hatch, then the elevator on the right, the same as the ground floor's. x = bg * 4 (tools/build_boys_dorm.py hall3).",
 			"things": [
-				{"id": "martin_door", "kind": "door", "x": 200, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"},
-				{"id": "lounge", "kind": "blocked", "x": 3832, "verb": "OPEN THE", "label": "DOORS", "lines": [["player", "[PLACEHOLDER: the 3rd floor lounge, with the printer]"]]},
-				{"id": "ladder", "kind": "door", "x": 4248, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder",
-					"climb": {"path": [[1062, 136], [1062, 146], [1062, 162], [1062, 180]], "fade_at": 0.6},
-					"climb_in": [[1062, 180], [1062, 162], [1062, 146], [1064, 136], [1076, 134], [1090, 134]],
+				{"id": "martin_door", "kind": "door", "x": 520, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"},
+				{"id": "lounge", "kind": "blocked", "x": 4152, "verb": "OPEN THE", "label": "DOORS", "lines": [["player", "[PLACEHOLDER: the 3rd floor lounge, with the printer]"]]},
+				{"id": "ladder", "kind": "door", "x": 4568, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder",
+					"climb": {"path": [[1142, 136], [1142, 146], [1142, 162], [1142, 180]], "fade_at": 0.6},
+					"climb_in": [[1142, 180], [1142, 162], [1142, 146], [1144, 136], [1156, 134], [1170, 134]],
 					"_note": "the ladder up from Sanjeev's room comes out of a hole in the hall floor (Martin): the party climbs up out of it, and back down into it (level.gd climb_party)"},
-				{"id": "elevator", "kind": "blocked", "x": 4528, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
-				{"id": "elevator_ride", "kind": "inspect", "x": 4528, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
-				{"id": "girls_door", "kind": "door", "x": 5152, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "empty_room:door", "_note": "past the elevator and the little passage, the girls' side: one door, then rubble (Martin)"}
+				{"id": "elevator", "kind": "blocked", "x": 4848, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "[PLACEHOLDER: the elevator (runs once the 3rd floor is cleared)]"]]},
+				{"id": "elevator_ride", "kind": "inspect", "x": 4848, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
+				{"id": "girls_edge", "kind": "door", "x": 5120, "edge": "right", "seamless": true, "title": "3RD FLOOR", "label": "HALLWAY", "to": "dorm3_girls:hall_edge", "_note": "the hall runs off the right edge past the elevator: walk into it and you're on the girls' side (Martin)"}
+			]
+		},
+		"dorm3_girls": {
+			"name": "3RD FLOOR", "width": 1280, "walk_max": 820, "pitch_black": true, "map": [0.36, 0.14],
+			"_about": "The girls' side of the 3rd floor, off the right edge of the boys' hall (Martin, 2026-12-26): the same hall, red carpet, one door (the empty room, the easter egg), then rubble wall to wall. x = bg * 4 (tools/build_boys_dorm.py girls_hall3).",
+			"things": [
+				{"id": "hall_edge", "kind": "door", "x": 32, "edge": "left", "seamless": true, "title": "3RD FLOOR", "label": "HALLWAY", "to": "dorm3_hall:girls_edge"},
+				{"id": "girls_door", "kind": "door", "x": 600, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "empty_room:door"}
 			]
 		},
 		"empty_room": {
 			"name": "EMPTY ROOM", "width": 1216, "pitch_black": true, "map": [0.36, 0.12],
 			"_note": "The one room on the girls' side of the 3rd floor (Martin, 2026-12-26): completely empty, unfurnished, and at the end just a desk with a single sheet of paper (tools/build_boys_dorm.py empty_room, the close-up tools/build_never_paper.py).",
 			"things": [
-				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:girls_door"},
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_girls:girls_door"},
 				{"id": "paper", "kind": "inspect", "x": 1000, "verb": "LOOK AT THE", "label": "PAPER", "story": "never_paper"}
 			]
 		}

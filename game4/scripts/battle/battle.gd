@@ -943,21 +943,30 @@ func _wade(root: Node2D, spr: CanvasItem, c: Dictionary) -> void:
 		var l: Array = w["line"]
 		mat.set_shader_parameter("line_col", Color(l[0], l[1], l[2]))
 	spr.material = mat
-	var ring := Line2D.new()
-	var pts := PackedVector2Array()
-	for i in 21:
-		var a := i * TAU / 20.0
-		pts.append(Vector2(cos(a) * 26.0, sin(a) * 5.0))
-	ring.points = pts
-	ring.width = 2.0
-	ring.default_color = Color(0.86, 0.88, 0.62, 0.7)
-	_stage.add_child(ring)
-	var wave := Line2D.new()          # a second ring that keeps spreading out from them and fading
-	wave.points = pts
-	wave.width = 1.5
-	wave.default_color = Color(0.86, 0.88, 0.62, 0.5)
-	_stage.add_child(wave)
+	# The ripple rings are two half-ellipses each: the far half drawn just behind the fighter, the near half
+	# just in front, so the ring goes round their legs instead of being painted across them.
+	var ring := _wade_ring(2.0, Color(0.86, 0.88, 0.62, 0.7))
+	var wave := _wade_ring(1.5, Color(0.86, 0.88, 0.62, 0.5))   # keeps spreading out from them and fading
 	_waders.append([root, spr, mat, ring, wave, randf(), c])
+
+
+## A wading ring: a Node2D holding the far half (z -1, behind the fighter) and the near half (z +1, in front).
+## Its own z_index is set to the fighter's every frame (_sync_wade).
+func _wade_ring(width: float, col: Color) -> Node2D:
+	var holder := Node2D.new()
+	for half in 2:   # 0: near (lower) half, 1: far (upper) half
+		var pts := PackedVector2Array()
+		for i in 11:
+			var a := (i + half * 10) * PI / 10.0
+			pts.append(Vector2(cos(a) * 26.0, sin(a) * 5.0))
+		var l := Line2D.new()
+		l.points = pts
+		l.width = width
+		l.default_color = col
+		l.z_index = 1 if half == 0 else -1
+		holder.add_child(l)
+	_stage.add_child(holder)
+	return holder
 
 
 func _sync_wade() -> void:
@@ -973,18 +982,18 @@ func _sync_wade() -> void:
 		# knocked down, they lie floating on top: only what's flat on the floor goes under
 		var cut := root.global_position.y - (8.0 if (wd[6] as Dictionary).get("down", false) else h) * sc
 		(wd[2] as ShaderMaterial).set_shader_parameter("cut_y", cut)
-		var ring: Line2D = wd[3]
+		var ring: Node2D = wd[3]
 		ring.visible = root.visible and root.is_visible_in_tree()
 		ring.global_position = Vector2(root.global_position.x, cut)
 		ring.scale = Vector2.ONE * sc * 1.6
-		ring.z_index = root.z_index + 1
-		var wave: Line2D = wd[4]
+		ring.z_index = root.z_index
+		var wave: Node2D = wd[4]
 		var t := fmod(Time.get_ticks_msec() / 1600.0 + float(wd[5]), 1.0)
 		wave.visible = ring.visible
 		wave.global_position = ring.global_position
 		wave.scale = ring.scale * (1.0 + 0.6 * t)
 		wave.modulate.a = 1.0 - t
-		wave.z_index = root.z_index - 1
+		wave.z_index = root.z_index
 
 
 ## A party member's fighting numbers: HP, MANA and STAMINA as they were left.
