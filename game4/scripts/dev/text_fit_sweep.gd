@@ -33,6 +33,8 @@ func _go() -> void:
 		await _shops()
 	if only == "" or "prompt" in only:
 		await _prompts()
+	if only == "" or "spirit" in only:
+		await _spirits()
 	if only == "" or "battle" in only:
 		await _battles()
 	await _frames(5)
@@ -182,6 +184,7 @@ func _battles() -> void:
 
 
 func _battle_menus(bt) -> void:
+	var rpg: Node = root.get_node("RPG")
 	for c: Dictionary in bt.party:
 		c["mana"] = 99
 		c["stamina"] = 99
@@ -196,6 +199,36 @@ func _battle_menus(bt) -> void:
 			await _frames(2)
 		bt._picked.emit(2)
 		await _frames(2)
+		# SPECIAL: wear each item that gives one; its description on the root menu, then aimed at each enemy
+		for it: String in rpg.stats["items"]:
+			if not rpg.stats["items"][it].has("special"):
+				continue
+			rpg.equip(it, c["id"])
+			bt._specials_used.erase(c["id"])
+			bt._menu_trail.clear()
+			bt._turn_menu_pick(c)
+			await _frames(2)
+			bt._index = 3
+			bt._draw_menu()
+			await _frames(3)
+			var opt: Dictionary = bt._options[3]
+			bt._picked.emit(2)
+			await _frames(2)
+			if String(opt.get("special", {}).get("kind", "")) == "lecture":
+				bt._menu_trail.clear()
+				bt._menu_trail.append({"title": c["name"], "opts": [{"name": "ACTIONS"}, {"name": "ITEMS"}, {"name": "GUARD"}, opt], "index": 3})
+				bt._do_special(c, opt)
+				await _frames(2)
+				for k in bt._targets.size():
+					bt._index = k
+					bt._place_arrow()
+					await _frames(3)
+				bt._picked.emit(-1)
+				await _frames(2)
+			bt._specials_used.erase(c["id"])
+		for it: String in rpg.stats["items"]:
+			if rpg.worn_by(it) == c["id"]:
+				rpg.equip(it, "")
 		for monkey in [0]:   # (Monkey Mode is off for now: _monkey() has no moves)
 			bt.monkey_turns = monkey
 			for kind in ["physical", "magic"]:
@@ -240,6 +273,27 @@ func _battle_menus(bt) -> void:
 		bt._choosing = ""
 
 
+## Sanjeev's guardian spirit pick: each card, and the pop-up asking to be sure for each spirit.
+func _spirits() -> void:
+	var sp = load("res://scripts/ui/spirit_pick.gd").new()
+	root.add_child(sp)
+	for c in sp._cards:
+		c.modulate.a = 1.0
+	sp._live = true
+	for i in sp.SPIRITS.size():
+		sp._sel = i
+		sp._confirming = false
+		sp._box.visible = false
+		await _frames(3)
+		sp._confirming = true
+		sp._box.visible = true
+		sp._box_t0 = 0
+		sp._box.queue_redraw()
+		await _frames(3)
+	sp.queue_free()
+	await _frames(2)
+
+
 func _flag(what: String, s: String, why: String) -> void:
 	NightUI.audit_issues["%s|%s|%s" % [what, s, why]] = true
 
@@ -279,7 +333,8 @@ func _shops() -> void:
 						# the line under the list: the sell question, then what happened
 						var it: String = shop._list()[i][0]
 						var price := maxi(1, int(shop._list()[i][1]))
-						shop._confirm = [it, price] if mode == "sell" else []
+						shop._confirm = [mode, it, price]
+						shop._confirm_t0 = 0
 						await _frames(2)
 						shop._confirm = []
 						for note in ["BOUGHT 1 %s." % it.to_upper(), "SOLD 1 %s FOR %d SILVER." % [it.to_upper(), price], "SANJEEV LEARNED %s!" % it.to_upper()]:

@@ -553,8 +553,10 @@ func _detail(o: Dictionary, mode: String) -> void:
 			T["small_fs"], T["text"], 19.0 if four else 20.0, _desc_age(o))
 		_forecast_box(act, t if (not t.is_empty() and t["side"] == "enemy") else {}, four)
 	else:
-		UI.scroll_text(self, T, Rect2(x, y + 58, DETAIL.size.x - 2 * inner - 24, DETAIL.end.y - y - 66), Array(UI.lines(T, desc, DETAIL.size.x - 2 * inner - 24)),
-			0, T["text"], 24.0, _desc_age(o))
+		# the biggest size it all fits in (a long one, like LECTURE, goes down to the small size)
+		var dr := Rect2(x, y + 58, DETAIL.size.x - 2 * inner - 24, DETAIL.end.y - y - 66)
+		var f := UI.fit(T, desc, dr.size.x, dr.size.y, [[0, 24.0], [T["small_fs"], 21.0], [16, 18.0]])
+		UI.scroll_text(self, T, dr, Array(f["lines"]), int(f["fs"]), T["text"], float(f["lh"]), _desc_age(o))
 
 
 ## Where the description starts (from the name's x): past the move's name and whatever can show under

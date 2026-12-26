@@ -549,10 +549,6 @@ func _draw_moves(m: Dictionary) -> void:
 	var mv: Dictionary = moves[cur]
 	var pw := int(mv.get("power", 0))
 	var ds := String(mv.get("desc", "")).replace(" Power %d." % pw, "").replace(" %d BASE POWER." % pw, "")
-	var lines := Array(UI.lines(T, ds, dr.size.x - 28, int(T["small_fs"])))
-	if mv.has("power"):
-		lines.push_front("%d BASE POWER" % pw)
-	var cols := [T["label"]] if mv.has("power") else []
 	# spells say which kind they are: active (prepared, cast in battle) or passive (always on, story only)
 	var kind := ""
 	var kcol: Color = T["text"]
@@ -565,16 +561,31 @@ func _draw_moves(m: Dictionary) -> void:
 	elif mv.get("kind", "") == "magic":
 		kind = "ACTIVE SPELL: PREPARED AFTER A LONG REST, CAST IN BATTLE."
 		kcol = T["mana"][1]
-	if kind != "":
-		while cols.size() < lines.size():
+	# the kind, the base power, the description: at the biggest size where it all fits (GRAVITY WELL's
+	# long one goes a size down instead of scrolling)
+	var tr := Rect2(dr.position.x + 14, dr.position.y + 10, dr.size.x - 28, dr.size.y - 20)
+	var lines := []
+	var cols := []
+	var fs := 0
+	var lh := 0.0
+	for sz: Array in [[T["small_fs"], 19.0], [16, 17.0], [15, 15.0]]:
+		fs = int(sz[0])
+		lh = float(sz[1])
+		lines = []
+		cols = []
+		if kind != "":
+			for l in UI.lines(T, kind, tr.size.x, fs):
+				lines.append(l)
+				cols.append(kcol)
+		if mv.has("power"):
+			lines.append("%d BASE POWER" % pw)
+			cols.append(T["label"])
+		for l in UI.lines(T, ds, tr.size.x, fs):
+			lines.append(l)
 			cols.append(T["text"])
-		var kl := Array(UI.lines(T, kind, dr.size.x - 28, int(T["small_fs"])))
-		kl.reverse()
-		for l in kl:
-			lines.push_front(l)
-			cols.push_front(kcol)
-	UI.scroll_text(ci, T, Rect2(dr.position.x + 14, dr.position.y + 10, dr.size.x - 28, dr.size.y - 20), lines,
-		int(T["small_fs"]), T["text"], 19.0, (Time.get_ticks_msec() - _desc_t0) / 1000.0, cols)
+		if lines.size() <= int(tr.size.y / lh):   # as scroll_text counts the rows it has
+			break
+	UI.scroll_text(ci, T, tr, lines, fs, T["text"], lh, (Time.get_ticks_msec() - _desc_t0) / 1000.0, cols)
 
 
 ## Spending points: what changes, the keys.

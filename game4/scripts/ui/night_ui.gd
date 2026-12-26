@@ -291,6 +291,21 @@ static func para(ci: CanvasItem, T: Dictionary, x: float, y: float, s: String, w
 	return y
 
 
+## The biggest text size that shows all of s in a box w x h: sizes is a list of [font size, line
+## height], biggest first. Returns {"fs", "lh", "lines"}; if even the last size is too big, that one
+## (the box then scrolls, as scroll_text does). head: lines already above the text in the box.
+static func fit(T: Dictionary, s: String, w: float, h: float, sizes: Array, head := 0) -> Dictionary:
+	var best := {}
+	for sz: Array in sizes:
+		var fs := int(sz[0])
+		var lh := float(sz[1])
+		var ls := lines(T, s, w, fs)
+		best = {"fs": fs, "lh": lh, "lines": ls}
+		if ls.size() + head <= int(h / lh):   # as scroll_text counts the rows it has
+			break
+	return best
+
+
 ## Text in a box that may hold more than fits: it shows what fits and, after a pause, scrolls a line
 ## at a time to the end, then starts over (t: seconds since the text was put up). Small arrows
 ## say there's more above or below. cols: one colour per line, or empty for col.
