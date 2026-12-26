@@ -27,7 +27,7 @@ func _go() -> void:
 	await create_timer(2.5).timeout
 	lvl = current_scene
 	rpg.learn_passive("Passive Light")
-	lvl._enter_area("martin_room", 300.0)
+	lvl._enter_area("martin_room", float(OS.get_environment("MRX")) if OS.get_environment("MRX") != "" else 300.0)
 	await create_timer(1.5).timeout
 	await _snap("room")
 	quit()
