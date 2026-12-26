@@ -700,6 +700,7 @@
 				"rage_lines": [["joseph", "SHE'S GOING MONKEY MODE!"]],
 				"feast_at": 0.35,
 				"feast_hp": 10,
+				"feast_share": 0.5,
 				"feast_lines": [["sanjeev", "NOOOOOOOOOOOOOOOOO!"]]
 			}
 		}
