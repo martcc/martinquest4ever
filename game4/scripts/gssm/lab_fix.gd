@@ -93,11 +93,11 @@ func check() -> void:
 	await tw.finished
 
 
-## The blast shutters roll back up into the ceiling (both doors, at once).
+## The blast shutter over the double doors rolls back up into the ceiling.
 func open_shutters() -> void:
 	var S: float = level.SCALE
 	var rolls: Array = []
-	for d: Array in [["shutter_door.png", Vector2(209, 38)], ["shutter_exit.png", Vector2(0, 30)]]:
+	for d: Array in [["shutter_door.png", Vector2(209, 38)]]:
 		var s := Sprite2D.new()
 		s.texture = load(L + String(d[0]))
 		s.centered = false

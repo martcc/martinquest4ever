@@ -185,9 +185,7 @@ func play() -> void:
 		var pan := create_tween()
 		pan.tween_property(focus, "position:x", 900.0, 1.2).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 		await pan.finished
-	# 4. the shutters: the way out, then the double doors, rolling down and slamming
-	await _shutter(SHUTTER_EXIT, 0.0, 30.0)
-	await _wait(0.25)
+	# 4. the shutter over the double doors (the lounge's only way in and out), rolling down and slamming
 	await _shutter(SHUTTER_DOOR, 209.0, 38.0)
 	await _wait(0.5)
 	# 5. the floor splits down the middle onto the shaft, venting steam

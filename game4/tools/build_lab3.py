@@ -7,7 +7,6 @@ so the live change in lab_transform.gd lines up panel for panel with bg_lounge3.
   280-390    racks of servers and cable trunks, cyan status lights
   402-432    the printer, kept (now on a steel stand)
   436-470    the round table and the giant red button, kept
-  x 0-10     the way out, behind its own shutter
 The floor is steel deck plate with a seam down the middle (bg x 190-290), where it splits open.
 Also draws the moving parts lab_transform.gd needs, as separate layers (assets/gssm/lab3/):
   shutter_door.png  the blast shutter over the double doors (drops in), shutter_exit.png the left one
@@ -223,9 +222,7 @@ def main():
     c.rect(436, 78, 470, 79, bd.TABLE_L)
     c.rect(452, 81, 455, FLOOR_Y + 6, (40, 40, 44))
     c.rect(444, FLOOR_Y + 6, 463, FLOOR_Y + 8, (40, 40, 44))
-    # the way out, cut off left, behind its shutter frame
-    c.rect(0, 30, 12, FLOOR_Y - 6, (16, 16, 20))
-    c.rect(12, 30, 14, FLOOR_Y - 6, STEEL_L)
+    # (no way out on the left: the double doors are the lounge's only door, Martin)
     yy, xx = np.mgrid[0:H, 0:W]
     for fc in (85, 170, 315, 410):
         light += 0.10 * np.exp(-((xx - fc) / 60.0) ** 2)
