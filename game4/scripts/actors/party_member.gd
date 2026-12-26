@@ -41,6 +41,8 @@ const ART := {
 			# sliding along; then the hip thrust: 0/1 thrusts, 2 big wind-up, 3 big thrust, 4 rest.
 			"shadow": ["res://assets/party/ben_shadow.png", 176, [0, 1, 2, 3, 4, 5, 6, 7, 8], 11.0],
 			"backshot": ["res://assets/party/ben_backshot.png", 176, [0, 1, 2, 3, 4], 9.0],
+			# Hit in a fight: head snaps back, staggers, catches himself (tools/build_party_poses.py).
+			"hurt": ["res://assets/party/ben_hurt.png", 128, [1, 2, 2, 3], 1000.0 / 110.0],
 		},
 	},
 	"sanjeev": {
@@ -68,6 +70,8 @@ const ART := {
 			"firebolt": ["res://assets/party/sanjeev_firebolt.png", 176, [0, 1, 2, 3, 4, 5, 6], 1000.0 / 110.0],
 			# CRACKLE: 0 ready, 1 arm out, 2-4 lightning pouring from the hand, 5 follow-through
 			"crackle": ["res://assets/party/sanjeev_crackle.png", 176, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0],
+			# Hit in a fight: head snaps back, staggers, catches himself (tools/build_party_poses.py).
+			"hurt": ["res://assets/party/sanjeev_hurt.png", 128, [1, 2, 2, 3], 1000.0 / 110.0],
 		},
 	},
 	"joseph": {
@@ -90,11 +94,13 @@ const ART := {
 			"attack": ["res://assets/party/joseph_attack.png", 176, [0, 1, 2, 3], 1000.0 / 110.0],
 			# GLIZZY BASH: ready, staff overhead, swing, slammed on the floor. RIZZ: leans and smirks,
 			# finger gun and wink, hand through the hair, blows a kiss. All three from Diffus renders:
-			# tools/build_joseph_poses.py
+			# tools/build_party_poses.py
 			"bash": ["res://assets/party/joseph_bash.png", 128, [0, 1, 1, 2, 3, 3, 3], 1000.0 / 120.0],
 			"rizz": ["res://assets/party/joseph_rizz.png", 128, [0, 1, 1, 2, 2, 3, 3], 1000.0 / 330.0],
 			# PRAY: down on one knee, hands round the staff, head bowed (holds the last frame).
 			"pray": ["res://assets/party/joseph_pray.png", 128, [0, 1, 2, 3], 1000.0 / 260.0],
+			# Hit in a fight: head snaps back, staggers, catches himself (tools/build_party_poses.py).
+			"hurt": ["res://assets/party/joseph_hurt.png", 128, [1, 2, 2, 3], 1000.0 / 110.0],
 		},
 	},
 }

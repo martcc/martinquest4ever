@@ -1,14 +1,15 @@
-"""Joseph's move poses for GLIZZY BASH, RIZZ and PRAY: 4-frame strips cut from
-Diffus renders (Seedream 5.0 Pro, Edit Image, 16:9, reference assets/party/source/joseph_moves/joseph_ref.png).
+"""Party move poses from Diffus renders (Seedream 5.0 Pro, Edit Image, 16:9, each member's reference image):
+Joseph's GLIZZY BASH, RIZZ and PRAY (assets/party/source/joseph_moves/) and the hit reaction for all three
+(assets/party/source/hurt/).
 
 Each sheet is the full-res 2048 x 1152 render of four poses side by side on white, facing right. rembg
-(isnet-general-use) cuts it; the cut is split into the four figures at the emptiest column near each
-quarter line; the whole sheet is shrunk by one factor so the first (standing) frame is Joseph's standing
-height; each figure keeps its place in its panel (so the body leans and steps as rendered) and the strip
-is centred so frame 0's body sits where his battle idle stands. Feet on row 117 of a 120 px frame.
+(isnet-general-use) cuts it; the four figures are the four biggest blobs (smaller bits join the nearest);
+the whole sheet is shrunk by one factor so the first (standing) frame is the member's standing height;
+each figure keeps its place in its panel (so the body leans and steps as rendered) and the strip is
+centred so frame 0's feet sit where the member's battle idle stands.
 
-Writes assets/party/joseph_<move>.png and the full-res cut next to the sheet.
-    python3 tools/build_joseph_poses.py            (from game4/)
+Writes assets/party/<who>_<move>.png and the full-res cut next to each sheet.
+    python3 tools/build_party_poses.py            (from game4/)
 """
 from pathlib import Path
 
@@ -17,13 +18,17 @@ from PIL import Image
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets" / "party" / "source" / "joseph_moves"
-FH, FOOT, STAND = 120, 117, 74       # frame height, feet row, kippah-to-soles of the standing frame
-# move: sheet, frame width
+PARTY = ROOT / "assets" / "party" / "source"
+# who: frame height, feet row, head (hat, kippah) to soles of the standing frame, as in their other strips
+WHO = {"joseph": (120, 117, 74), "ben": (100, 97, 74), "sanjeev": (100, 97, 80)}
+# (who, move): folder, sheet, frame width
 MOVES = {
-    "bash": ("glizzy_sheet.png", 128),
-    "rizz": ("rizz_sheet.png", 128),
-    "pray": ("pray_sheet.png", 128),
+    ("joseph", "bash"): ("joseph_moves", "glizzy_sheet.png", 128),
+    ("joseph", "rizz"): ("joseph_moves", "rizz_sheet.png", 128),
+    ("joseph", "pray"): ("joseph_moves", "pray_sheet.png", 128),
+    ("joseph", "hurt"): ("hurt", "joseph_hurt_sheet.png", 128),
+    ("ben", "hurt"): ("hurt", "ben_hurt_sheet.png", 128),
+    ("sanjeev", "hurt"): ("hurt", "sanjeev_hurt_sheet.png", 128),
 }
 
 
@@ -52,10 +57,11 @@ def cut(path):
     return np.array(c)
 
 
-for move, (sheet, FW) in MOVES.items():
-    p = SRC / sheet
+for (who, move), (folder, sheet, FW) in MOVES.items():
+    FH, FOOT, STAND = WHO[who]
+    p = PARTY / folder / sheet
     if not p.exists():
-        print("no sheet yet for", move)
+        print("no sheet yet for", who, move)
         continue
     arr = cut(p)
     src = np.array(Image.open(p).convert("RGB"))
@@ -66,6 +72,11 @@ for move, (sheet, FW) in MOVES.items():
     means = ndimage.mean(arr[..., 3], holes, range(1, nh + 1))
     hole = np.isin(holes, [i + 1 for i in range(nh) if means[i] >= 15])
     a = (arr[..., 3] > 40) | hole
+    # white halo: hair strands rembg half-kept carry the white backdrop in them. Near the outline, light
+    # pixels it only half-kept are background.
+    edge = ndimage.distance_transform_edt(a) <= 8
+    light = src.min(axis=2) > 175
+    a &= ~(edge & light & (arr[..., 3] < 220) & ~hole)
     arr[hole, :3] = src[hole]
     arr[a, 3] = np.maximum(arr[a, 3], 255 * hole[a])
     arr[~a] = 0
@@ -132,5 +143,5 @@ for move, (sheet, FW) in MOVES.items():
     rgb = Image.fromarray(st[..., :3]).quantize(colors=64, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE).convert("RGB")
     st[..., :3] = np.asarray(rgb)
     st[st[..., 3] == 0, :3] = 0
-    Image.fromarray(st, "RGBA").save(ROOT / "assets" / "party" / f"joseph_{move}.png")
-    print(move, "K=%.4f" % K, "boxes", [(int(f[..., 3].any(0).nonzero()[0].min()), int(f[..., 3].any(0).nonzero()[0].max())) for f in frames])
+    Image.fromarray(st, "RGBA").save(ROOT / "assets" / "party" / f"{who}_{move}.png")
+    print(who, move, "K=%.4f" % K, "boxes", [(int(f[..., 3].any(0).nonzero()[0].min()), int(f[..., 3].any(0).nonzero()[0].max())) for f in frames])

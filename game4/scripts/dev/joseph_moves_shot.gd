@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev only: films Joseph's PRAY, GLIZZY BASH and RIZZ in Dr. Monkey's fight (the Diffus poses,
-## tools/build_joseph_poses.py).
+## tools/build_party_poses.py).
 ##   godot --path game4 -s res://scripts/dev/joseph_moves_shot.gd -- --shots=DIR
 var out := "/tmp"
 var _filming := false

@@ -3542,7 +3542,15 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 	if dmg > 0:
 		_hit_sfx.pitch_scale = randf_range(0.92, 1.06)
 		_hit_sfx.play()
+		var pm: PartyMember = t["node"] as PartyMember
+		if pm != null and pm.sprite.sprite_frames.has_animation(&"hurt") and pm.sprite.animation in [&"idle", &"hurt"]:
+			pm.sprite.play(&"hurt")   # head snaps back, staggers, catches himself
 		await _shake(t["node"])
+		if pm != null and pm.sprite.animation == &"hurt":
+			if pm.sprite.is_playing():
+				await pm.sprite.animation_finished
+			if pm.sprite.animation == &"hurt":
+				pm.sprite.play(&"idle")
 	else:
 		await _wait(0.25)
 	_refresh()
