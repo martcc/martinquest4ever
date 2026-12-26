@@ -2,7 +2,8 @@ extends CanvasLayer
 ## Sanjeev picks his guardian spirit (Martin): the room goes dark, coloured motes drift up, and the three
 ## spirits float side by side on tall cards, each with its gift. The one you're on floats forward (it
 ## grows, rises and glows; the others sink back and dim). A/D or the arrows (or the mouse) to look, E to
-## pick, then E again to be sure (Q backs out of that). Picked: it casts, a flash, the others fade away.
+## pick, then a pop-up box asks to be sure, like the shop's (Martin: "same pop up for picking a spirit"):
+## the spirit, its gift, YES / NO picked with A/D, E to choose, Q for no. Picked: it casts, a flash, the others fade away.
 ##   var pick = preload("res://scripts/ui/spirit_pick.gd").new(); level.add_child(pick)
 ##   var id: String = await pick.choose()    # "boneyard", "magna_carta" or "beamer"
 
@@ -13,6 +14,7 @@ const MOVE := preload("res://assets/sfx/whoosh.wav")
 const BEEP := preload("res://assets/sfx/blip.wav")
 const STING := preload("res://assets/sfx/spirit_chosen.wav")   # a happy jingle: picking one is a good thing (Martin)
 const GIGGLE := preload("res://assets/sfx/fairy_giggle.wav")
+const UI := preload("res://scripts/ui/night_ui.gd")
 
 ## id, name, art (assets/enemies/spirit_<art>_*.png), colour, gift, the gift spelled out
 const SPIRITS := [
@@ -36,7 +38,9 @@ var _cards: Array[Control] = []
 var _sprites: Array[AnimatedSprite2D] = []
 var _title: Label
 var _hint: Label
-var _ask: Label
+var _box: Control           # the pop-up asking to be sure (drawn over everything)
+var _yes := true
+var _box_t0 := 0
 var _flash: ColorRect
 var _motes: Array = []       # [pos, vel, colour, size, life]
 
@@ -101,12 +105,15 @@ func _init() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.modulate.a = 0.0
 	add_child(_hint)
-	_ask = _label("", 13, Color.WHITE)
-	_ask.position = Vector2(0, 552)
-	_ask.size = Vector2(1024, 24)
-	_ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ask.visible = false
-	add_child(_ask)
+	_box = Control.new()
+	_box.size = Vector2(1024, 600)
+	_box.z_index = 5
+	_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	_box.draw.connect(_draw_box)
+	_box.gui_input.connect(_box_input)
+	_box.visible = false
+	add_child(_box)
 	_flash = ColorRect.new()
 	_flash.size = Vector2(1024, 600)
 	_flash.color = Color(1, 1, 1, 0)
@@ -215,13 +222,84 @@ func _press() -> void:
 		_confirming = true
 		_sound(BEEP, -8.0, 1.1)
 		_hint.visible = false
-		_ask.text = "PICK %s?     E  YES     Q  NO" % String(SPIRITS[_sel][1]).replace("\n", " ")
-		_ask.add_theme_color_override("font_color", SPIRITS[_sel][3])
-		_ask.visible = true
+		_yes = true
+		_box_t0 = Time.get_ticks_msec()
+		_box.visible = true
+		return
+	if Time.get_ticks_msec() - _box_t0 < 150:
+		return   # not on the same mash that opened it
+	if not _yes:
+		_back_out()
 		return
 	_live = false
-	_ask.visible = false
+	_box.visible = false
 	_chosen()
+
+
+## NO (or Q): the box goes, back to looking.
+func _back_out() -> void:
+	_confirming = false
+	_box.visible = false
+	_hint.visible = true
+	_sound(BEEP, -10.0, 0.8)
+
+
+func _box_rects() -> Array:
+	var r := Rect2(512 - 260, 300 - 130, 520, 260)
+	var bw := 150.0
+	var by := r.end.y - 58
+	return [r, Rect2(r.get_center().x - bw - 16, by, bw, 38), Rect2(r.get_center().x + 16, by, bw, 38)]
+
+
+## The pop-up, in the same look as the shop's: the screen dimmed, a box with the spirit's name and
+## its gift in its colour, YES / NO.
+func _draw_box() -> void:
+	var T: Dictionary = UI.PAL
+	var k := clampf((Time.get_ticks_msec() - _box_t0) / 90.0, 0.0, 1.0)
+	_box.draw_rect(Rect2(0, 0, 1024, 600), Color(0, 0, 0, 0.55 * k))
+	var rs := _box_rects()
+	var full: Rect2 = rs[0]
+	var r := Rect2(full.get_center() - full.size * (0.85 + 0.15 * k) / 2, full.size * (0.85 + 0.15 * k))
+	UI.panel(_box, T, r)
+	if k < 1.0:
+		return
+	var sp: Array = SPIRITS[_sel]
+	var col: Color = sp[3]
+	var x := r.position.x + 28
+	var w := r.size.x - 56
+	UI.head(_box, T, x, r.position.y + 22, "PICK THIS SPIRIT?", T["label"])
+	UI.head(_box, T, x, r.position.y + 70, String(sp[1]).replace("\n", " "), col, HORIZONTAL_ALIGNMENT_CENTER, w)
+	UI.text(_box, T, x, r.position.y + 110, String(sp[4]), 0, col, HORIZONTAL_ALIGNMENT_CENTER, w)
+	var ly := r.position.y + 144
+	for ln in UI.lines(T, String(sp[5]), w, int(T["small_fs"])):
+		UI.text(_box, T, x, ly, ln, T["small_fs"], T["text"], HORIZONTAL_ALIGNMENT_CENTER, w)
+		ly += 20
+	for i in 2:
+		var br: Rect2 = rs[1 + i]
+		var on := _yes == (i == 0)
+		if on:
+			UI.select(_box, T, br)
+		else:
+			UI.inset(_box, T, br)
+		UI.text(_box, T, br.position.x, br.position.y + 7, "YES" if i == 0 else "NO", 0,
+			T["sel_text"] if on else T["dim"], HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
+
+
+func _box_input(event: InputEvent) -> void:
+	if not _live or not _confirming:
+		return
+	var rs := _box_rects()
+	if event is InputEventMouseMotion:
+		for i in 2:
+			if (rs[1 + i] as Rect2).has_point(event.position) and _yes != (i == 0):
+				_yes = i == 0
+				_sound(MOVE, -16.0, 1.6)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		for i in 2:
+			if (rs[1 + i] as Rect2).has_point(event.position):
+				_yes = i == 0
+				_box_t0 = 0
+				_press()
 
 
 func _chosen() -> void:
@@ -269,6 +347,8 @@ func _process(delta: float) -> void:
 	for i in _sprites.size():
 		_sprites[i].position.y = 250.0 + sin(_t * 2.0 + i * 1.7) * 6.0
 	_fx.queue_redraw()
+	if _box.visible:
+		_box.queue_redraw()
 	for c in _cards:
 		c.queue_redraw()
 
@@ -303,6 +383,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	match event.keycode:
+		KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT, KEY_W, KEY_UP, KEY_S, KEY_DOWN when _confirming:
+			_yes = not _yes
+			_sound(MOVE, -16.0, 1.6)
 		KEY_A, KEY_LEFT:
 			if not _confirming:
 				_sel = wrapi(_sel - 1, 0, SPIRITS.size())
@@ -315,7 +398,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			_press()
 		KEY_Q, KEY_ESCAPE:
 			if _confirming:
-				_confirming = false
-				_ask.visible = false
-				_hint.visible = true
-				_sound(BEEP, -10.0, 0.8)
+				_back_out()
