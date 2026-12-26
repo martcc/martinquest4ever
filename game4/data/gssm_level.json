@@ -507,7 +507,7 @@
 			"_about": "The boys' dorm, 3rd floor, as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the hall floor. All the way left, past a rubble cave-in, one door: Martin's room (an easter egg). Between it and the lounge's double doors, twelve dorm doors caved in with rubble, the run of four three times over (no way in). Then the hatch, then the elevator on the right, the same as the ground floor's. x = bg * 4 (tools/build_boys_dorm.py hall3).",
 			"things": [
 				{"id": "martin_door", "kind": "door", "x": 520, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"},
-				{"id": "lounge", "kind": "blocked", "x": 4152, "verb": "OPEN THE", "label": "DOORS", "lines": [["player", "[PLACEHOLDER: the 3rd floor lounge, with the printer]"]]},
+				{"id": "lounge", "kind": "door", "x": 4152, "title": "LOUNGE", "verb": "OPEN THE", "label": "DOORS", "to": "lounge3:door"},
 				{"id": "ladder", "kind": "door", "x": 4568, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder",
 					"climb": {"path": [[1142, 136], [1142, 146], [1142, 162], [1142, 180]], "fade_at": 0.6},
 					"climb_in": [[1142, 180], [1142, 162], [1142, 146], [1144, 136], [1156, 134], [1170, 134]],
@@ -523,6 +523,17 @@
 			"things": [
 				{"id": "hall_edge", "kind": "door", "x": 32, "edge": "left", "seamless": true, "title": "3RD FLOOR", "label": "HALLWAY", "to": "dorm3_hall:girls_edge"},
 				{"id": "girls_door", "kind": "door", "x": 600, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "empty_room:door"}
+			]
+		},
+		"lounge3": {
+			"name": "LOUNGE",
+			"width": 1920,
+			"pitch_black": true,
+			"map": [0.33, 0.12],
+			"_note": "The 3rd floor lounge behind the hall's double doors (Martin, 2026-12-26), from his lounge photo: cream walls, maroon frames on oak doors, brown carpet, the dark grey curved tables buried in snacks. No banner (Martin). The printer holds the Memory Unlock spell; this is where the mecha fights happen (tools/build_boys_dorm.py lounge3).",
+			"things": [
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:lounge"},
+				{"id": "printer", "kind": "inspect", "x": 1668, "verb": "CHECK THE", "label": "PRINTER", "lines": [["player", "[PLACEHOLDER: the printer, with the Memory Unlock spell in its tray]"]]}
 			]
 		},
 		"empty_room": {

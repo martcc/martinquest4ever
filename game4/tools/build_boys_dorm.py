@@ -19,6 +19,7 @@ Draws, 150 px tall, shown 4x (level x = bg x * 4):
   assets/gssm/bg_dorm3_hall.png  1288 x 150   rubble cave-in, Martin's door, 12 rubbled doors, lounge, ladder hatch, elevator, cut off right
   assets/gssm/bg_dorm3_girls.png  320 x 150   the girls' side: door 150, rubble 214
   assets/gssm/bg_pit_room.png     256 x 150   door 42, ladder 172
+  assets/gssm/bg_lounge3.png      480 x 150   the 3rd floor lounge: tables, snacks, printer 402
 Unscaled renders (before the palette cut) go to assets/gssm/source/<name>_src.png.
 Scale: the party stands ~52 px tall with their feet at y 134; the back wall meets the floor at y 112.
 Run from game4/:  python tools/build_boys_dorm.py
@@ -1318,6 +1319,223 @@ def empty_room():
     trim(BLUES)
 
 
+# ------------------------------------------------------------------ the 3rd floor lounge (the printer, the mecha fights)
+LW3 = 480                                      # two screens wide: 1920 level px
+LOUNGE_WALL = (222, 214, 192)                  # Martin's lounge photo: warm cream walls
+TABLE, TABLE_L, TABLE_D = (64, 66, 72), (92, 94, 102), (36, 36, 40)   # the dark grey curved tables
+CHROME = (168, 172, 178)
+PRINTER3 = 402                                 # the printer, where the spell came out
+
+
+def snack(c, x, y, r):
+    """One piece of party junk on a table or the floor: chip bags, candy, a box, a bottle, a wrapper."""
+    kind = r.choice(("bag", "bag", "bag", "candy", "candy", "box", "bottle", "wrapper", "cup", "soda", "sack"))
+    col = r.choice(((220, 60, 50), (240, 200, 60), (60, 140, 220), (70, 170, 80), (230, 120, 40),
+                    (150, 60, 160), (240, 240, 236)))
+    if kind == "bag":
+        w, h = r.randint(6, 10), r.randint(7, 10)
+        c.rect(x, y - h, x + w, y, col)
+        c.px(x, y - h, _shade(col, 0.8))                         # a crimped corner
+        c.rect(x, y - h, x + w, y - h + 1, _shade(col, 1.25))
+        c.rect(x + 1, y - h // 2 - 1, x + w - 1, y - h // 2 + 1, (250, 246, 230))   # the label
+        c.rect(x + w - 1, y - h, x + w, y, _shade(col, 0.6))
+    elif kind == "candy":
+        c.rect(x, y - 2, x + 3, y, col)
+        c.px(x - 1, y - 1, _shade(col, 0.8))
+        c.px(x + 3, y - 1, _shade(col, 0.8))
+    elif kind == "box":
+        w, h = r.randint(6, 9), r.randint(11, 17)
+        c.rect(x, y - h, x + w, y, col)
+        c.rect(x + w - 1, y - h, x + w, y, _shade(col, 0.6))
+        c.rect(x + 1, y - h + 2, x + w - 2, y - h + 5, (250, 220, 120))
+    elif kind == "bottle":
+        c.rect(x, y - 9, x + 3, y, (70, 40, 24))
+        c.rect(x + 1, y - 12, x + 2, y - 9, (70, 40, 24))
+        c.rect(x, y - 6, x + 3, y - 4, (230, 220, 200))
+        c.px(x, y - 8, (150, 110, 80))
+    elif kind == "wrapper":
+        c.rect(x, y - 1, x + 4, y, col)
+        c.px(x + 1, y - 2, (240, 240, 236))
+    elif kind == "soda":                                          # a two-liter
+        c.rect(x, y - 14, x + 4, y, (40, 30, 26))
+        c.rect(x + 1, y - 17, x + 3, y - 14, (40, 30, 26))
+        c.rect(x + 1, y - 18, x + 3, y - 17, col)
+        c.rect(x, y - 9, x + 4, y - 6, col)
+        c.px(x, y - 13, (110, 90, 80))
+    elif kind == "sack":                                          # a white plastic grocery bag, slumped
+        c.rect(x, y - 7, x + 11, y, (232, 232, 228))
+        c.rect(x + 2, y - 10, x + 9, y - 7, (232, 232, 228))
+        c.rect(x + 1, y - 2, x + 11, y, (196, 196, 192))
+        c.px(x + 3, y - 11, (232, 232, 228))
+        c.px(x + 8, y - 11, (232, 232, 228))
+    else:
+        c.rect(x, y - 6, x + 5, y, (236, 236, 232))
+        c.rect(x, y - 6, x + 5, y - 5, (200, 60, 60))
+
+
+def lounge_table(c, x0, x1, top, r, n_snacks=14):
+    """A long dark grey table, its front edge bowed (the curved ones in the photo), chrome legs on casters."""
+    c.rect(x0, top, x1, top + 3, TABLE)
+    c.rect(x0, top, x1, top + 1, TABLE_L)
+    mid = (x0 + x1) / 2
+    for x in range(x0, x1):                                      # the curved front edge sags in the middle
+        bow = int(round(2 * (1 - ((x - mid) / ((x1 - x0) / 2)) ** 2)))
+        c.rect(x, top + 3, x + 1, top + 4 + bow, TABLE_D)
+        if noise(x, top, 61) < 0.12:                             # scratches on the top
+            c.px(x, top + 1, (120, 122, 128))
+    for lx in (x0 + 3, x1 - 5):
+        c.rect(lx, top + 4, lx + 2, FLOOR_Y + 8, CHROME)
+        c.rect(lx + 1, top + 4, lx + 2, FLOOR_Y + 8, (120, 124, 130))
+        c.rect(lx - 2, FLOOR_Y + 8, lx + 4, FLOOR_Y + 9, (110, 114, 120))
+        c.rect(lx - 2, FLOOR_Y + 9, lx, FLOOR_Y + 11, (30, 30, 32))      # casters
+        c.rect(lx + 2, FLOOR_Y + 9, lx + 4, FLOOR_Y + 11, (30, 30, 32))
+    c.rect(x0 + 5, top + 14, x1 - 5, top + 15, (110, 114, 120))     # the crossbar
+    for _ in range(n_snacks):
+        snack(c, r.randint(x0 + 2, x1 - 9), top, r)
+
+
+def black_chair(c, x, tipped=False):
+    """A black plastic stacking chair on chrome legs."""
+    if tipped:                                                   # knocked over on its back
+        c.rect(x, FLOOR_Y + 12, x + 16, FLOOR_Y + 16, (28, 28, 30))
+        c.rect(x + 12, FLOOR_Y + 2, x + 15, FLOOR_Y + 13, (28, 28, 30))
+        c.rect(x + 2, FLOOR_Y + 8, x + 12, FLOOR_Y + 9, CHROME)
+        return
+    c.rect(x, 98, x + 12, 101, (28, 28, 30))
+    c.rect(x + 9, 82, x + 12, 99, (28, 28, 30))
+    c.rect(x + 9, 82, x + 10, 99, (54, 54, 58))
+    c.rect(x + 1, 101, x + 2, FLOOR_Y + 6, CHROME)
+    c.rect(x + 10, 101, x + 11, FLOOR_Y + 6, CHROME)
+
+
+def printer(c, x):
+    """The lounge's big office printer on its stand: a beige box, a dark paper tray, a little lit screen,
+    and one sheet sitting in the output tray (the Memory Unlock spell)."""
+    c.rect(x, 92, x + 30, FLOOR_Y + 4, (90, 90, 94))             # the stand, a cabinet
+    c.rect(x, 92, x + 30, 93, (120, 120, 126))
+    c.rect(x + 29, 92, x + 30, FLOOR_Y + 4, (60, 60, 64))
+    c.rect(x + 2, 98, x + 28, 99, (60, 60, 64))
+    c.rect(x + 2, 104, x + 28, 105, (60, 60, 64))
+    c.rect(x + 2, 64, x + 28, 92, (214, 210, 198))               # the printer body
+    c.rect(x + 2, 64, x + 28, 66, (232, 228, 216))
+    c.rect(x + 27, 64, x + 28, 92, (170, 166, 154))
+    c.rect(x + 4, 84, x + 26, 90, (80, 80, 84))                  # paper drawer
+    c.rect(x + 13, 86, x + 17, 87, (170, 170, 170))
+    c.rect(x + 4, 70, x + 18, 76, (60, 60, 64))                  # the output slot, dark
+    c.rect(x + 4, 74, x + 20, 75, (250, 250, 248))               # the one sheet, sticking out
+    c.rect(x + 18, 73, x + 21, 74, (250, 250, 248))
+    c.rect(x + 20, 68, x + 26, 72, (30, 50, 40))                 # the little screen, still lit
+    c.rect(x + 21, 69, x + 25, 70, (120, 220, 150))
+    c.px(x + 24, 78, (90, 230, 90))                              # the ready light
+    c.px(x + 22, 78, (230, 160, 60))
+
+
+def lounge3():
+    """The 3rd floor lounge behind the hall's double doors (Martin, 2026-12-26), from his lounge photo:
+    warm cream walls, maroon frames on oak doors, a whiteboard, brown carpet, the long dark grey curved
+    tables buried in party snacks, black chairs. No banner (Martin). The printer stands on the right with
+    the spell in its tray. This is where the mecha fights happen, so the middle of the floor is open, the
+    tables shoved back. The way out is the cut-off left edge, like the dorm rooms."""
+    trim(MAROON)
+    W = LW3
+    c = Canvas(W, 4417)
+    r = c.rnd
+    light = np.full((H, W), 0.8, np.float32)
+    ceiling(c, light, vents=[96, 330])
+    for x in range(W):
+        for y in range(CEIL + 2, FLOOR_Y - 4):
+            c.px(x, y, _shade(LOUNGE_WALL, 0.94 + 0.08 * noise(x, y, 2)))
+    c.rect(0, FLOOR_Y - 4, W, FLOOR_Y, (88, 36, 40))              # maroon rubber baseboard (the photo)
+    c.rect(0, FLOOR_Y - 4, W, FLOOR_Y - 3, (120, 56, 60))
+    carpet(c)
+    for (fx0, fx1) in ((150, 190), (390, 430)):                   # the fluorescent panels, the light under them
+        c.rect(fx0, 1, fx1, 7, (244, 244, 236))
+        c.rect(fx0, 6, fx1, 7, (200, 200, 190))
+    decay(c, light)
+    # the wall comes forward on the left (the corner in the photo): a shadowed return
+    c.rect(0, CEIL + 2, 10, FLOOR_Y, _shade(LOUNGE_WALL, 0.8))
+    # the whiteboard, wiped half clean, grey ghosts of old writing
+    c.rect(20, 34, 74, 76, (150, 154, 160))
+    c.rect(22, 36, 72, 74, (236, 238, 236))
+    for _ in range(40):
+        gx, gy = r.randint(24, 66), r.randint(38, 70)
+        c.rect(gx, gy, gx + r.randint(2, 6), gy + 1, (200, 204, 206))
+    c.rect(22, 74, 72, 76, (130, 134, 140))                      # the marker ledge
+    c.rect(30, 73, 36, 74, (40, 80, 200))
+    c.rect(40, 73, 45, 74, (200, 40, 40))
+    # the big oak door (left of the photo), shut, in its maroon frame
+    x0, x1 = 96, 150
+    c.rect(x0 - 3, DT - 6, x1 + 3, FLOOR_Y, BLUE)
+    c.rect(x0 - 3, DT - 6, x1 + 3, DT - 5, BLUE_L)
+    c.rect(x1 + 2, DT - 6, x1 + 3, FLOOR_Y, BLUE_D)
+    th.wood_leaf(c, x0, x1, top=DT - 3, bottom=FLOOR_Y, k=0.95)
+    c.rect(x1 - 6, DT + 30, x1 - 4, DT + 35, (176, 178, 180))
+    # the door with the tall glass sidelight (right of the photo), standing open on the dark beyond
+    dx0, dx1 = 260, 290
+    c.rect(dx0 - 3, DT - 6, dx1 + 16, FLOOR_Y, BLUE)
+    c.rect(dx0 - 3, DT - 6, dx1 + 16, DT - 5, BLUE_L)
+    c.rect(dx1 + 15, DT - 6, dx1 + 16, FLOOR_Y, BLUE_D)
+    th.wood_leaf(c, dx0, dx1, top=DT - 3, bottom=FLOOR_Y, k=0.9)
+    c.rect(dx1 - 6, DT + 30, dx1 - 4, DT + 35, (176, 178, 180))
+    c.rect(dx0 + 8, DT + 2, dx0 + 22, DT + 8, (200, 196, 180))      # the closer arm and kick plate
+    c.rect(dx1 + 1, DT - 3, dx1 + 3, FLOOR_Y, BLUE)                 # mullion
+    c.rect(dx1 + 3, DT - 3, dx1 + 13, FLOOR_Y - 4, (34, 38, 40))    # the sidelight glass, dark behind
+    for gy in range(DT, FLOOR_Y - 6, 3):
+        c.px(dx1 + 5 + (gy // 3) % 6, gy, (90, 100, 104))
+    c.line(dx1 + 4, DT + 20, dx1 + 12, DT + 34, (150, 160, 160))   # a crack across it
+    # thermostat, fire alarm strobe, a light switch, an outlet (the photo)
+    c.rect(222, 68, 228, 76, (232, 228, 220))
+    c.rect(223, 70, 227, 72, (120, 124, 120))
+    fire_alarm(c, 330, 34)
+    c.rect(246, 72, 249, 77, (236, 232, 224))
+    c.rect(190, 100, 193, 104, (236, 232, 224))
+    # posters' pale squares and tape where the banner hung once (no banner: Martin)
+    c.rect(170, 36, 214, 64, (120, 84, 52))                       # a cork board, flyers curling off it
+    c.rect(172, 38, 212, 62, (176, 132, 84))
+    for (fx, fy, fw, fh, fc) in ((175, 40, 9, 12, (240, 236, 220)), (187, 41, 10, 8, (250, 220, 120)),
+                                 (199, 39, 10, 13, (170, 210, 240)), (180, 53, 12, 8, (240, 170, 180)),
+                                 (196, 54, 9, 7, (240, 236, 220))):
+        c.rect(fx, fy, fx + fw, fy + fh, fc)
+        c.px(fx + fw // 2, fy, (200, 40, 40))
+        for ly in range(fy + 3, fy + fh - 1, 2):
+            c.rect(fx + 1, ly, fx + fw - 2, ly + 1, _shade(fc, 0.8))
+    for (px0, py0, w, h) in ((356, 38, 22, 28),):
+        c.rect(px0, py0, px0 + w, py0 + h, _shade(LOUNGE_WALL, 1.05))
+        c.rect(px0, py0, px0 + 2, py0 + 1, (220, 210, 170))
+        c.rect(px0 + w - 2, py0, px0 + w, py0 + 1, (220, 210, 170))
+    # the tall round grey table on the right (the photo), and the printer past it
+    c.rect(436, 78, 470, 81, TABLE)
+    c.rect(436, 78, 470, 79, TABLE_L)
+    c.rect(452, 81, 455, FLOOR_Y + 6, (40, 40, 44))
+    c.rect(444, FLOOR_Y + 6, 463, FLOOR_Y + 8, (40, 40, 44))
+    printer(c, PRINTER3)
+    # the long curved tables, shoved back to the walls, buried in snacks (the photo), chairs about
+    lounge_table(c, 16, 92, 100, r, 18)
+    lounge_table(c, 300, 386, 100, r, 20)
+    black_chair(c, 236)
+    black_chair(c, 200, tipped=True)
+    black_chair(c, 372, tipped=True)
+    # junk all over the carpet, more toward the tables, and a crushed can or two
+    for _ in range(70):
+        fx = int(r.triangular(0, W, r.choice((50, 340))))
+        fy = r.randint(FLOOR_Y + 6, H - 4)
+        if r.random() < 0.25:
+            snack(c, fx, fy, r)
+        else:
+            c.px(fx, fy, r.choice(((240, 240, 236), (220, 60, 50), (240, 200, 60), (120, 90, 60))))
+    for _ in range(18):                                           # scorch marks and dents from the fights
+        sx, sy = r.randint(120, 380), r.randint(FLOOR_Y + 12, H - 6)
+        for k in range(r.randint(6, 18)):
+            c.px(sx + r.randint(-4, 4), sy + r.randint(-2, 2), (60, 44, 38))
+    debris(c, 0, W, 60)
+    yy, xx = np.mgrid[0:H, 0:W]
+    for fc in (170, 410):                                         # pools of light under the panels
+        light += 0.16 * np.exp(-((xx - fc) / 70.0) ** 2)
+    light[:, :10] *= 0.8
+    finish(c, light, "bg_lounge3.png")
+    trim(BLUES)
+
+
 if __name__ == "__main__":
     lobby()
     hall2()
@@ -1328,3 +1546,4 @@ if __name__ == "__main__":
     girls_hall3()
     pit_room()
     empty_room()
+    lounge3()
