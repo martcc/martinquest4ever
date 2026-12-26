@@ -1223,7 +1223,11 @@ func _process(delta: float) -> void:
 	_prompt_name.visible = _prompt.visible and _toast.modulate.a <= 0.0
 	var bob := sin(Time.get_ticks_msec() / 150.0) * 3.0
 	if not _near.is_empty():
-		_prompt_name.text = "[E]  " + _verb(_near) + _near.get("label", "")
+		# Martin: no room names on the prompt either. A door with no verb of its own just opens.
+		if _near["kind"] == "door" and not _near.has("verb") and not SHOW_ROOM_NAMES:
+			_prompt_name.text = "[E]  OPEN THE DOOR"
+		else:
+			_prompt_name.text = "[E]  " + _verb(_near) + _near.get("label", "")
 		_prompt.position = Vector2(_near["x"] - 20, GROUND_Y - 260 + bob)
 	elif _near_friend:
 		_prompt_name.text = "[E]  TALK TO " + Game.PARTY_INFO[_near_friend.id]["name"]

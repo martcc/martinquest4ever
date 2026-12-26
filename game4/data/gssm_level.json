@@ -121,12 +121,12 @@
 				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
 				{"id": "pile_talk", "kind": "trigger", "x": 2950, "story": "office_pile", "unless": "west_hall/pile_talk", "_note": "a little before the office door, with the first body just in the torchlight: Sanjeev sees it, they walk up to the pile and talk (sac_story.gd)"},
 				{"id": "office_door", "kind": "door", "x": 2968, "label": "OFFICE", "to": "side_office:door"},
-				{"id": "boys_window", "kind": "inspect", "x": 3476, "label": "BOYS' DORM", "story": "boys_window", "unless": "west_hall/boys_open", "_note": "with the RA Keycard in the bag E uses it up (a beep) and the glass door stays open for good (sac_story.gd _boys_door_unlock)"},
+				{"id": "boys_window", "kind": "inspect", "x": 3476, "verb": "OPEN THE", "label": "DOOR", "story": "boys_window", "unless": "west_hall/boys_open", "_note": "with the RA Keycard in the bag E uses it up (a beep) and the glass door stays open for good (sac_story.gd _boys_door_unlock)"},
 				{"id": "boys_door", "kind": "door", "x": 3476, "title": "BOYS' DORM", "label": "BOYS' DORM", "to": "boys_lobby:glass", "if": "west_hall/boys_open"},
 				{"id": "pile", "kind": "inspect", "x": 3688, "label": "PILE OF BODIES", "story": "office_pile_look"},
-				{"id": "girls_window", "kind": "inspect", "x": 4240, "label": "GIRLS' DORM",
+				{"id": "girls_window", "kind": "inspect", "x": 4240, "label": "WINDOW",
 					"lines": [["player", "Yeah, no one is getting in THERE."]]},
-				{"id": "security_keypad", "kind": "inspect", "x": 4490, "label": "SECURITY OFFICE", "story": "security_keypad", "pin": "1988", "unless": "west_hall/security_open"},
+				{"id": "security_keypad", "kind": "inspect", "x": 4490, "verb": "USE THE", "label": "KEYPAD", "story": "security_keypad", "pin": "1988", "unless": "west_hall/security_open"},
 				{"id": "security_door", "kind": "door", "x": 4480, "label": "SECURITY OFFICE", "to": "security_office:door", "if": "west_hall/security_open"},
 				{"id": "east_door", "kind": "door", "x": 5172, "edge": "right", "seamless": true, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
 			]
@@ -157,7 +157,7 @@
 			"name": "THE BLUE ROOM", "width": 1984, "bounds": [500, 1984], "map": [0.72, 0.5],
 			"things": [
 				{"id": "hall_door", "kind": "door", "x": 688, "title": "THE HALLWAY", "label": "HALLWAY", "to": "teacher_hall:blue_doors"},
-				{"id": "offices", "kind": "blocked", "x": 555, "label": "OFFICES",
+				{"id": "offices", "kind": "blocked", "x": 555, "verb": "OPEN THE", "label": "DOORS",
 					"lines": [["player", "Fuck. I was hoping we could find a staff key in the offices. But the offices are completely caved in."], ["player", "Guess we’ll have to keep looking..."]]},
 				{"id": "stairs_up", "kind": "blocked", "x": 600, "label": "STAIRS",
 					"lines": [["player", "These stairs are a no-go..."], ["player", "But I think there was another set at the end of the classrooms hallway?"]]},
@@ -315,7 +315,7 @@
 			"things": [
 				{"id": "blue_doors", "kind": "door", "x": 70, "edge": "left", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"},
 				{"id": "godwin_door", "kind": "door", "x": 864, "label": "GODWIN", "to": "godwin_class:door"},
-				{"id": "door_3", "kind": "blocked", "x": 1280, "label": "CLASSROOM", "once": "teacher_hall/em_class", "unless": "teacher_hall/em_class",
+				{"id": "door_3", "kind": "blocked", "x": 1280, "verb": "OPEN THE", "label": "DOOR", "once": "teacher_hall/em_class", "unless": "teacher_hall/em_class",
 					"lines": [["joseph", "I think this is the classroom where I got that 7 on my Electromagnetism exam."], ["ben", "It’s completely caved in..."], ["joseph", "Good."]]},
 				{"id": "bunn_door", "kind": "door", "x": 1696, "label": "MRS. BUNN", "to": "bunn_room:door"},
 				{"id": "stairs", "kind": "door", "x": 2128, "label": "STAIRS UP", "verb": "GO UP THE", "to": "monkey_jungle:stairs"}
