@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev only: Dera's room, the first time in (sac_story.gd _pickle_enter). Walks in from the 2nd floor
-## hall, taps through every line and saves a frame every 0.25 s until the fight is on.
+## hall, taps through every line and saves a frame every 0.25 s through Dera's one punch until they're out in the hall.
 ##   godot --path game4 -s res://scripts/dev/pickle_enter_shot.gd -- --shots=DIR [--as=joseph|ben|sanjeev]
 var out := "/tmp"
 var lvl: Node
@@ -46,7 +46,7 @@ func _go() -> void:
 	lvl._use(door)
 	var n := 0
 	var talking := 0.0
-	while n < 900:
+	while n < 1400:
 		await create_timer(0.25).timeout
 		await RenderingServer.frame_post_draw
 		root.get_viewport().get_texture().get_image().save_png("%s/f_%04d.png" % [out, n])
@@ -58,16 +58,12 @@ func _go() -> void:
 				_tap()
 		else:
 			talking = 0.0
-		var in_battle := false
-		for c in lvl.get_children():
-			if "battle_id" in c:
-				in_battle = true
-		if in_battle:
-			for k in 12:
+		if rpg.has_flag("pickle_room/locked") and lvl.area_id == "dorm2_hall":
+			for k in 16:
 				await create_timer(0.25).timeout
 				await RenderingServer.frame_post_draw
 				root.get_viewport().get_texture().get_image().save_png("%s/f_%04d.png" % [out, n])
 				n += 1
 			break
-	print("frames ", n, " dera_here ", rpg.has_flag("pickle_room/dera_here"))
+	print("frames ", n, " locked ", rpg.has_flag("pickle_room/locked"), " area ", lvl.area_id, " joseph hp ", rpg.hp_now("joseph"))
 	quit()

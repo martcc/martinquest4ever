@@ -1014,6 +1014,10 @@ func _rank() -> void:
 		# the tutorial starts with the party's turn
 		tagged.sort_custom(func(a: Array, b: Array) -> bool:
 			return (a[0]["side"] == "party" and b[0]["side"] != "party") or (a[0]["side"] == b[0]["side"] and a[1] < b[1]))
+	if data.get("enemy_first", false):
+		# a scripted fight: the enemies go first, whatever their STAMINA (Dera's one punch)
+		tagged.sort_custom(func(a: Array, b: Array) -> bool:
+			return (a[0]["side"] == "enemy" and b[0]["side"] != "enemy") or (a[0]["side"] == b[0]["side"] and a[1] < b[1]))
 	order.clear()
 	for i in tagged.size():
 		var c: Dictionary = tagged[i][0]
@@ -1261,6 +1265,9 @@ func _run() -> void:
 				await preload("res://scripts/battle/diversity_day.gd").new().play(self, _finale_boss())
 		_current = {}
 		if _alive(party).is_empty():
+			if data.get("scripted_loss", false):
+				await _end_scripted_loss()
+				return
 			await _defeat()
 			return
 		if _alive(enemies).is_empty():
@@ -2402,6 +2409,8 @@ func _enemy_turn(e: Dictionary) -> void:
 			dmg = _rattled(dmg)
 		if t["guard"]:
 			dmg = int(ceil(dmg * _guard_mult(t)))
+		if data.get("one_punch", false):
+			dmg = maxi(dmg, int(t["hp"]))   # a scripted fight: the first hit knocks them out (Dera)
 		_enemy_aim = {"atk": atk, "t": t, "dmg": dmg}
 		await _walk(node, Vector2(t["x"] + 150.0, t["y"]), int(t["y"]) - 299, 1500.0 if atk.get("rush", false) else 520.0)
 		_face(node, -1)
@@ -3151,7 +3160,10 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 			_gob_leave(t, "")
 		_clear_effects(t)
 		if t["side"] == "party":
-			(t["node"] as PartyMember).knock_down()
+			if data.get("kneel_down", false):
+				(t["node"] as PartyMember).kneel()   # down on a knee, not out cold (Dera's one punch)
+			else:
+				(t["node"] as PartyMember).knock_down()
 			if t["id"] == "joseph" and not _prayer.is_empty():
 				_prayer = {}
 				_end_glow()
@@ -3159,7 +3171,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				monkey_turns = 0
 				(t["node"] as Node2D).modulate = Color.WHITE
 			_say("%s is knocked out!" % t["name"])
-			if _alive(party).is_empty() and not data.get("tutorial", false):
+			if _alive(party).is_empty() and not data.get("tutorial", false) and not data.get("scripted_loss", false):
 				_lights_out()   # the last one standing just went down: everything black, this frame
 		else:
 			var node: Node2D = t["node"]
@@ -4737,6 +4749,20 @@ func _loot_screen(found: Array) -> void:
 ## The party is wiped out: lights out, the death sound, then the game over countdown (copied from
 ## the high school game), which shows everyone who was in this fight beaten up. CONTINUE there puts
 ## the party back where they last entered a room.
+## A fight you're meant to lose (Dera's one punch): a beat on the knocked out party, then the screen
+## fades and you're back on the map where the story goes on. No game over, nothing saved: HP,
+## MANA and STAMINA stay as they were before the fight.
+func _end_scripted_loss() -> void:
+	Game.log_beat("battle: scripted loss %s" % battle_id)
+	_choosing = ""
+	_hide_menu()
+	await _wait(2.0)
+	await Game.fade_to(1.0, 0.6)
+	visible = false
+	finished.emit()
+	Game.fade_to(0.0, 0.6)
+
+
 func _defeat() -> void:
 	if not data.get("tutorial", false):
 		_blackout(true)

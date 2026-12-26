@@ -436,6 +436,19 @@ func knock_down() -> void:
 		lie_down()
 
 
+## Down on one knee (the "wake" strip's third frame: getting up off the floor), held there. Joseph,
+## punched to his knees by Dera. Falls back to knock_down without that strip.
+func kneel() -> void:
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	if not sprite.sprite_frames.has_animation(&"wake"):
+		knock_down()
+		return
+	sprite.play(&"wake")
+	sprite.pause()
+	sprite.frame = mini(2, sprite.sprite_frames.get_frame_count(&"wake") - 1)
+
+
 ## Sits up and stands, pivoting on the feet. After knock_down, plays the down animation backwards.
 func get_up(time := 0.7) -> void:
 	if sprite.animation == &"wake":
