@@ -339,6 +339,7 @@ const LINES := {
 	"greyson_lockbox": [["player", "It's locked. I need a staff key to open it."]],
 	# The Staff Key from Dr. Monkey opens it (the key is used up); the RA Keycard is inside.
 	"greyson_lockbox_open": [
+		["player", "I’ll use the [b]Staff Key[/b] I got from Dr. Monkey…"],
 		["player", "This is an [b]RA Keycard[/b]!"],
 		["player", "We can use this to unlock the door to the boys' dorm, and get up to my room!"],
 		["joseph", "We're one step closer to restoring Mabel and Kevius' memory!"],
