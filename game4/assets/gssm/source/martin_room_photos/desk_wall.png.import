@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hj0j050g3ops"
-path="res://.godot/imported/martin_tshirt.png-66e94221e447b83f5761ac2fb666d4dd.ctex"
+uid="uid://b6eqx1alyvyjy"
+path="res://.godot/imported/desk_wall.png-fb1dfe147a7cdb3897e3d1fe6779bd76.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gssm/martin_tshirt.png"
-dest_files=["res://.godot/imported/martin_tshirt.png-66e94221e447b83f5761ac2fb666d4dd.ctex"]
+source_file="res://assets/gssm/source/martin_room_photos/desk_wall.png"
+dest_files=["res://.godot/imported/desk_wall.png-fb1dfe147a7cdb3897e3d1fe6779bd76.ctex"]
 
 [params]
 

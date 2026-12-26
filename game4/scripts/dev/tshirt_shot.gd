@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev only: Martin's room with his T-shirt pinned between the posters.
+## Dev only: Martin's room, the wall over his desk (tools/build_martin_wall.py).
 ##   godot --path game4 -s res://scripts/dev/tshirt_shot.gd -- --shots=DIR
 var out := "/tmp"
 var lvl: Node
