@@ -11,3 +11,4 @@ private (not in the repo): these renders were made from it on Diffus (Nano Banan
   `hurt_down_take1.png` are the spare takes.
 - `cut.py` (from dr_monkey): rembg cut and per-figure split into `cut/`.
 - `tools/build_dera.py` makes `assets/enemies/dera_*.png` (128x100 frames, 72 px tall, 40 colours, alpha 0/255).
+- `arms_take2.png`: standing with his arms crossed (Martin's Dera scene), pose 1 used; `arms_take1_unused.png` the spare.

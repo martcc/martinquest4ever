@@ -474,7 +474,7 @@
 			"decals": [{"tex": "res://assets/gssm/pickle_room_juice_front.png", "x": 0, "y": 124, "front": true}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:pickle_door"},
-				{"id": "dera_npc", "kind": "npc", "x": 200, "actor": "dera", "face": 1, "if": "pickle_room/dera_here", "unless": "pickle_room/dera_beaten", "_note": "Dera blocking the way out, after he shows up in pickle_enter (sac_story.gd _pickle_enter)"},
+				{"id": "dera_npc", "kind": "npc", "x": 200, "actor": "dera", "anim": "arms", "face": 1, "if": "pickle_room/dera_here", "unless": "pickle_room/dera_beaten", "_note": "Dera blocking the way out, after he shows up in pickle_enter (sac_story.gd _pickle_enter)"},
 				{"id": "dera", "kind": "inspect", "x": 300, "verb": "FIGHT", "label": "DERA", "story": "dera_fight", "if": "pickle_room/dera_here", "unless": "pickle_room/dera_beaten", "_note": "only if the fight was lost or left: the scene starts it the first time"}
 			]
 		},

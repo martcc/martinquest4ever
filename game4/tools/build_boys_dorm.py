@@ -503,7 +503,7 @@ def decay(c, light):
 EW = DRW - 24                  # where the back wall turns into the end wall (dorm rooms)
 
 
-def end_window(c, light):
+def end_window(c, light, blocked=False):
     """The room's end wall on the right, turning toward the camera, almost all one giant window (Martin,
     2026-12-25), daylight pouring in: bright panes, a cracked one, shafts of light falling down-left across
     the floor and the furniture, the room warmer and brighter toward it."""
@@ -539,12 +539,57 @@ def end_window(c, light):
             x += dx // abs(dx) if r.random() < 0.7 else 0
             y += dy // abs(dy) if r.random() < 0.7 else 0
             c.px(x, y, (150, 160, 166))
+    if blocked:
+        rubble_window(c)
+        return
     c.rect(EW, CEIL + 2, EW + 1, FLOOR_Y, (246, 242, 230))         # the corner, lit
     # the light, cast for real: every pixel of the back wall (and what stands against it) and of the floor
     # is traced back toward the sun; if the ray leaves the room through a pane of the window (not the frame,
     # a mullion or the middle rail) it is sunlit. So the patches on the wall and floor are the window's
     # own shape, panes and mullions (no cross rail: Martin), stretched along the sun's direction.
     sun_light(c, light)
+
+
+def rubble_window(c):
+    """The end window blocked solid with rubble from the collapse (Martin, 2026-12-26: so the pickle room is
+    pitch black): broken slabs and chunks of concrete packed into the frame, dark gaps between them, bits
+    of rebar, dust spilling down the sill. No daylight, no sun on the walls."""
+    r = c.rnd
+    W = c.W
+    pts = []
+    for x in range(EW + 2, W - 1):
+        s = (x - EW) / (W - EW)
+        top, bot = CEIL + 2 - (CEIL + 2) * s * 0.9, FLOOR_Y + (H - FLOOR_Y) * s * 0.9
+        wt, wb = top + (bot - top) * 0.08, bot - (bot - top) * 0.16
+        for y in range(int(wt) + 1, int(wb)):
+            pts.append((x, y))
+    xs = np.array([p[0] for p in pts]); ys = np.array([p[1] for p in pts])
+    n = 34
+    cx = np.array([r.uniform(EW, W) for _ in range(n)]); cy = np.array([r.uniform(ys.min(), ys.max()) for _ in range(n)])
+    tone = [r.uniform(0.55, 1.0) for _ in range(n)]
+    d = (xs[:, None] - cx[None]) ** 2 * 1.6 + (ys[:, None] - cy[None]) ** 2
+    o = np.argsort(d, 1)
+    near, d1, d2 = o[:, 0], np.take_along_axis(d, o[:, :1], 1)[:, 0], np.take_along_axis(d, o[:, 1:2], 1)[:, 0]
+    base = np.array([112, 108, 102])
+    for i, (x, y) in enumerate(pts):
+        k = near[i]
+        if np.sqrt(d2[i]) - np.sqrt(d1[i]) < 1.1:
+            col = (26, 24, 24)                                     # the gaps between chunks
+        else:
+            lit = 1.12 if (x - cx[k]) + (y - cy[k]) < -2 else (0.82 if (x - cx[k]) + (y - cy[k]) > 3 else 1.0)
+            col = tuple(int(v) for v in np.clip(base * tone[k] * lit * r.uniform(0.94, 1.06), 0, 255))
+        c.px(x, y, col)
+    for _ in range(4):                                             # rebar sticking out
+        x, y = r.randint(EW + 3, W - 3), r.randint(int(ys.min()) + 4, int(ys.max()) - 4)
+        for j in range(r.randint(3, 6)):
+            c.px(x + (j if r.random() < 0.5 else 0), y - j, (120, 70, 44))
+    for x in range(EW + 2, W - 1):                                 # dust spilled down under the sill
+        s = (x - EW) / (W - EW)
+        top, bot = CEIL + 2 - (CEIL + 2) * s * 0.9, FLOOR_Y + (H - FLOOR_Y) * s * 0.9
+        wb = int(bot - (bot - top) * 0.16)
+        for y in range(wb, wb + r.randint(1, 4)):
+            c.px(x, y, (150, 146, 138))
+    c.rect(EW, CEIL + 2, EW + 1, FLOOR_Y, _shade(CREAM, 0.7))      # the corner, in shadow
 
 
 # the sun: per 1 px travelled to the left the light drops SUN_DY px and comes SUN_DZ px back toward the wall
@@ -587,7 +632,7 @@ def sun_light(c, light):
     light += 0.10 * np.exp(-((xx - c.W) / 80.0) ** 2)             # the room a touch brighter near the window
 
 
-def dorm_room(c, light, bed_x=(190, 230)):
+def dorm_room(c, light, bed_x=(190, 230), window_blocked=False):
     """What every dorm room had (Martin's photos of his room): cream walls, beige vinyl tile, the sink
     vanity, the bathroom door to the suite (the hall is through the cut-off left edge), the end wall a giant window, an oak desk with a drawer
     pedestal and a chair, an oak wardrobe, and a lofted oak bed frame. Returns nothing; rooms add on top."""
@@ -621,7 +666,7 @@ def dorm_room(c, light, bed_x=(190, 230)):
     c.rect(108, 78, 111, FLOOR_Y + 1, _shade(CREAM, 0.72))
     c.rect(100, 78, 111, 80, (244, 240, 230))
     c.rect(100, FLOOR_Y - 3, 111, FLOOR_Y + 2, (60, 52, 48))
-    end_window(c, light)
+    end_window(c, light, blocked=window_blocked)
     if bed_x:
         bunk_bed(c, *bed_x)
 
@@ -874,7 +919,7 @@ def pickle_room():
     c = Canvas(DRW, 731)
     r = c.rnd
     light = np.full((H, DRW), 0.7, np.float32)
-    dorm_room(c, light, bed_x=None)
+    dorm_room(c, light, bed_x=None, window_blocked=True)          # the window rubbled up: pitch black (Martin)
     single_bed(c, 114, 176, (60, 110, 70), seed=2, head_left=True)      # Joseph's: pickle green
     single_bed(c, 216, 278, (150, 100, 40), seed=5, head_left=False)    # Dera's
     desk(c, 178, 214)

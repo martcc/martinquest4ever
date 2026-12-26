@@ -4,6 +4,7 @@ render as the reference; cut.py makes the full-res transparent figures in cut/).
 
   assets/enemies/dera_<anim>.png   128 x 100 frames, feet on row 97, facing right (battle.gd mirrors)
     idle    fists-up stance, breathing (0,1,2,1)
+    arms    standing with his arms crossed, breathing (arms_take2.png pose 1; the overworld npc)
     punch   stance, wind-up, straight punch, follow-through (punch_take1.png)
     throw   reach in the jar, pickle up, throw (the pickle leaves his hand) (throw_take1.png; its 4th pose faced away)
     walk    stomping walk, 4 frames (walk_take1.png)
@@ -127,6 +128,8 @@ def main():
     k_t = STAND / (tb[0][3] - tb[0][1])
     walk, wb = figures("walk")
     k_w = STAND / (wb[1][3] - wb[1][1])          # passing pose, legs together
+    arms, ab = figures("arms")
+    k_a = STAND / (ab[0][3] - ab[0][1])          # arms crossed, standing (Martin's Dera scene)
     hurt, hb = figures("hurt")
     k_h = STAND / (hb[0][3] - hb[0][1]) * 1.02   # flinch leans back a little
 
@@ -137,6 +140,7 @@ def main():
         "walk": [frame(f, k_w) for f in walk],
         "hurt": [frame(hurt[0], k_h)],
         "down": breathe(frame(hurt[3], k_h), 0.5, 0.3),
+        "arms": breathe(frame(arms[0], k_a)),
     }
     names = list(anims)
     allf = np.concatenate([f for n in names for f in anims[n]], 1)
