@@ -3593,6 +3593,9 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				_stage.add_child(brk)
 				t["break"] = brk
 				tw.tween_interval(0.01)
+				if t.has("shadow") and is_instance_valid(t["shadow"]):
+					# nobody is standing there any more: the floor shadow fades with the body
+					tw.tween_property(t["shadow"], "modulate:a", 0.0, 0.3)
 				await brk.play(node)
 			elif node is AnimatedSprite2D and (node as AnimatedSprite2D).sprite_frames.has_animation(&"down"):
 				(node as AnimatedSprite2D).play(&"down")
