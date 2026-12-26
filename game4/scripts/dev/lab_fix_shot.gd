@@ -79,12 +79,12 @@ func _go() -> void:
 	game.change_scene(game.chapter_scene(), 0.1, -1.0)
 	await create_timer(2.5).timeout
 	lvl = current_scene
-	lvl._enter_area("lounge3", 1100.0)
+	lvl._enter_area("lounge3", 1750.0)
 	await create_timer(1.5).timeout
 	await _snap("_start")
 	if OS.get_environment("LF_FROM") != "elevator":
 		lvl._run_story("lab_fix", {})
-		await _run(6.0)
+		await _run(10.0)
 	else:
 		for f in ["lounge3/lab_fixed", "dorm/floor3_clear", "lounge3/kirtinator", "lounge3/kirti_ride"]:
 			rpg.set_flag(f)

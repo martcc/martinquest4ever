@@ -49,6 +49,14 @@ func _go() -> void:
 	await load("res://scripts/battle/kirti_bench.gd").new().play(b)
 	print("kirti in ", b.enemies.any(func(e): return e["id"] == "mecha_kirti"))
 	await create_timer(1.5).timeout
+	# and beaten: the drone carries him off before the victory (kirti_bench.gd outro)
+	for e in b.enemies:
+		if e["id"] == "mecha_kirti":
+			await b._hurt(e, 999, {"side": "party", "id": "ben"})
+	await create_timer(0.8).timeout
+	await load("res://scripts/battle/kirti_bench.gd").new().outro(b)
+	print("outro done")
+	await create_timer(0.5).timeout
 	snapping = false
 	await create_timer(0.3).timeout
 	quit()
