@@ -32,15 +32,17 @@ const USABLE := ["door", "blocked", "inspect", "loot", "body", "stairs", "hidden
 
 const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const BATTLE := preload("res://scripts/battle/battle.gd")
-## People met outside the party who talk with a portrait (assets/party/portraits/<id>.png).
+## People met outside the party who talk with a portrait (assets/party/portraits/<id>.png, or "face").
+## Each one needs <id>_backdrop.png and <id>_frame.png in their colour too: add them to
+## tools/build_npc_portrait_frames.py whenever someone new gets a line.
 const NPC_INFO := {
 	"mabel": {"name": "MABEL", "color": Color(0.86, 0.42, 0.62), "pitch": 1.15},
 	"coach": {"name": "COACH O'CONNOR", "color": Color(0.78, 0.24, 0.2), "pitch": 0.6},
 	"kevius": {"name": "KEVIUS", "color": Color(0.92, 0.56, 0.18), "pitch": 0.75},
 	"godwin": {"name": "DR. GODWIN", "color": Color(0.72, 0.5, 0.3), "pitch": 0.7},
 	"bunn": {"name": "MRS. BUNN", "color": Color(0.36, 0.74, 0.8), "pitch": 1.1},
-	"dera": {"name": "DERA", "color": Color(0.9, 0.74, 0.22), "pitch": 0.7},
-	"computer": {"name": "COMPUTER", "color": Color(0.45, 1.0, 0.55), "pitch": 1.5},
+	"dera": {"name": "DERA", "color": Color(0.45, 0.66, 0.2), "pitch": 0.7},  # pickle green
+	"computer": {"name": "COMPUTER", "color": Color(0.45, 1.0, 0.55), "pitch": 1.5, "face": "ai_computer"},
 	# Sanjeev's three guardian spirits (portraits assets/party/portraits/spirit_*.png)
 	"spirit_katherine": {"name": "SPIRIT OF THE BONEYARD", "color": Color(0.35, 1.0, 0.45), "pitch": 1.3},
 	"spirit_magna_carta": {"name": "SPIRIT OF THE MAGNA CARTA", "color": Color(1.0, 0.9, 0.6), "pitch": 1.15},
@@ -1814,7 +1816,7 @@ func say_lines(lines: Array) -> void:
 		var face: String = String(l[2]) if l.size() > 2 else ""
 		if NPC_INFO.has(who):
 			var npc: Dictionary = NPC_INFO[who]
-			await _talk_box.say(npc["name"], npc["color"], l[1], npc["pitch"], face if face != "" else who)
+			await _talk_box.say(npc["name"], npc["color"], l[1], npc["pitch"], face if face != "" else npc.get("face", who))
 		elif not Game.PARTY_INFO.has(who):
 			# anyone outside the party (an enemy shouting mid-fight): their name as written, red tag
 			await _talk_box.say(who, Color(0.75, 0.2, 0.18), l[1], 0.7, "")
