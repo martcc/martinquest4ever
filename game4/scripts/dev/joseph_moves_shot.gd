@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev only: films Joseph's PRAY, GLIZZY BASH and RIZZ in Dr. Monkey's fight (the Diffus poses,
+## Dev only: films Joseph's PRAY, GLIZZY BASH, RIZZ and GUARD, then the party's victory cheer in Dr. Monkey's fight (the Diffus poses,
 ## tools/build_party_poses.py).
 ##   godot --path game4 -s res://scripts/dev/joseph_moves_shot.gd -- --shots=DIR
 var out := "/tmp"
@@ -67,4 +67,17 @@ func _go() -> void:
 				await create_timer(0.4).timeout
 				_filming = false
 				await create_timer(0.2).timeout
+	# GUARD: Joseph braces and holds it through Dr. Monkey's turn; then the win: everyone cheers
+	_film("guard")
+	await bt._do_party_action(jo, {"kind": "guard", "name": "GUARD"}, jo)
+	bt._add_effect(e, "rizz", "heart", 3)   # she goes for Ben, so the brace stays on screen
+	await bt._enemy_turn(e)
+	await create_timer(0.3).timeout
+	_filming = false
+	await create_timer(0.2).timeout
+	_film("victory")
+	bt._victory()
+	await create_timer(3.0).timeout
+	_filming = false
+	await create_timer(0.2).timeout
 	quit()

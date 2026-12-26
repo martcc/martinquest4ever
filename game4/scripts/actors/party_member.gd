@@ -43,6 +43,9 @@ const ART := {
 			"backshot": ["res://assets/party/ben_backshot.png", 176, [0, 1, 2, 3, 4], 9.0],
 			# Hit in a fight: head snaps back, staggers, catches himself (tools/build_party_poses.py).
 			"hurt": ["res://assets/party/ben_hurt.png", 128, [1, 2, 2, 3], 1000.0 / 110.0],
+			# GUARD: braces (held until his next turn). Won the fight: cheers, then stands proud.
+			"guard": ["res://assets/party/ben_guard.png", 128, [0, 1], 12.0],
+			"cheer": ["res://assets/party/ben_guard.png", 128, [2, 2, 2, 2, 3], 6.0],
 		},
 	},
 	"sanjeev": {
@@ -72,6 +75,9 @@ const ART := {
 			"crackle": ["res://assets/party/sanjeev_crackle.png", 176, [0, 1, 2, 3, 4, 5], 1000.0 / 110.0],
 			# Hit in a fight: head snaps back, staggers, catches himself (tools/build_party_poses.py).
 			"hurt": ["res://assets/party/sanjeev_hurt.png", 128, [1, 2, 2, 3], 1000.0 / 110.0],
+			# GUARD: braces (held until his next turn). Won the fight: cheers, then stands proud.
+			"guard": ["res://assets/party/sanjeev_guard.png", 128, [0, 1], 12.0],
+			"cheer": ["res://assets/party/sanjeev_guard.png", 128, [2, 2, 2, 2, 3], 6.0],
 		},
 	},
 	"joseph": {
@@ -101,6 +107,9 @@ const ART := {
 			"pray": ["res://assets/party/joseph_pray.png", 128, [0, 1, 2, 3], 1000.0 / 260.0],
 			# Hit in a fight: head snaps back, staggers, catches himself (tools/build_party_poses.py).
 			"hurt": ["res://assets/party/joseph_hurt.png", 128, [1, 2, 2, 3], 1000.0 / 110.0],
+			# GUARD: braces (held until his next turn). Won the fight: cheers, then stands proud.
+			"guard": ["res://assets/party/joseph_guard.png", 128, [0, 1], 12.0],
+			"cheer": ["res://assets/party/joseph_guard.png", 128, [2, 2, 2, 2, 3], 6.0],
 		},
 	},
 }

@@ -1,6 +1,6 @@
 """Party move poses from Diffus renders (Seedream 5.0 Pro, Edit Image, 16:9, each member's reference image):
-Joseph's GLIZZY BASH, RIZZ and PRAY (assets/party/source/joseph_moves/) and the hit reaction for all three
-(assets/party/source/hurt/).
+Joseph's GLIZZY BASH, RIZZ and PRAY (assets/party/source/joseph_moves/), and for all three the hit reaction
+(assets/party/source/hurt/) and the GUARD brace and victory cheer (assets/party/source/guard_win/).
 
 Each sheet is the full-res 2048 x 1152 render of four poses side by side on white, facing right. rembg
 (isnet-general-use) cuts it; the four figures are the four biggest blobs (smaller bits join the nearest);
@@ -29,6 +29,16 @@ MOVES = {
     ("joseph", "hurt"): ("hurt", "joseph_hurt_sheet.png", 128),
     ("ben", "hurt"): ("hurt", "ben_hurt_sheet.png", 128),
     ("sanjeev", "hurt"): ("hurt", "sanjeev_hurt_sheet.png", 128),
+    # 0 ready, 1 GUARD brace, 2 victory cheer, 3 victory pose
+    ("joseph", "guard"): ("guard_win", "joseph_guard_win_sheet.png", 128),
+    ("ben", "guard"): ("guard_win", "ben_guard_win_sheet.png", 128),
+    ("sanjeev", "guard"): ("guard_win", "sanjeev_guard_win_sheet.png", 128),
+}
+
+# Bits the cut gave to the wrong frame, cleared in the finished frame: (who, move) -> [(frame, x0, y0, x1, y1)]
+ERASE = {
+    ("ben", "guard"): [(3, 40, 8, 52, 36), (3, 49, 36, 53, 58)],      # the top of the cheering frame's bow, joined to the cape
+    ("joseph", "guard"): [(0, 38, 110, 58, 119)],  # the next frame's staff shadow on the floor
 }
 
 
@@ -97,10 +107,19 @@ for (who, move), (folder, sheet, FW) in MOVES.items():
     if len(big) == 4:
         cx = {i: float(np.nonzero(lab == i)[1].mean()) for i in keep}
         big.sort(key=lambda i: cx[i])
-        figs = [np.zeros_like(a) for _ in range(4)]
+        figs = [lab == j for j in big]
+        # a smaller bit (a bow or staff end the cut split off) joins the figure it is nearest to,
+        # pixel to pixel; a bit far from every figure (a floor shadow, a speck) is dropped
+        dist = [ndimage.distance_transform_edt(~f) for f in figs]
         for i in keep:
-            k = int(np.argmin([abs(cx[i] - cx[j]) for j in big]))
-            figs[k] |= lab == i
+            if i in big:
+                continue
+            m = lab == i
+            d = [float(dd[m].min()) for dd in dist]
+            k = int(np.argmin(d))
+            if d[k] <= 30:
+                figs[k] |= m
+        a = np.any(figs, axis=0)
     else:
         cuts = [x0s]
         for k in (1, 2, 3):
@@ -135,6 +154,9 @@ for (who, move), (folder, sheet, FW) in MOVES.items():
             print(move, "frame", i, "clipped: x", x, "w", w, "y", y)
         x0, y0 = max(0, x), max(0, y)
         fr[y0:y0 + h - (y0 - y), x0:x0 + w - (x0 - x)] = s[y0 - y:, x0 - x:][:FH - y0, :FW - x0]
+        for k, x0, y0, x1, y1 in ERASE.get((who, move), []):
+            if k == i:
+                fr[y0:y1, x0:x1] = 0
         fl, fn = ndimage.label(fr[..., 3] > 0)
         fs = ndimage.sum(fr[..., 3] > 0, fl, range(1, fn + 1))
         fr[np.isin(fl, [i + 1 for i in range(fn) if fs[i] < 12])] = 0

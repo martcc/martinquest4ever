@@ -1346,6 +1346,9 @@ func _wait(t: float) -> void:
 func _party_turn(c: Dictionary) -> void:
 	_turn_label.text = "ROUND %d  -  #%d %s'S TURN" % [round_no, c["num"], c["name"]]
 	c["guard"] = false
+	var gp: PartyMember = c["node"] as PartyMember
+	if gp != null and gp.sprite.animation == &"guard":
+		gp.sprite.play(&"idle")
 	if c.get("stun", false):
 		c["stun"] = false
 		_say("%s is Stunned and can't move this turn." % c["name"])
@@ -1877,6 +1880,10 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	var kind: String = act.get("kind", "")
 	if kind == "guard":
 		c["guard"] = true
+		var gpm: PartyMember = c["node"] as PartyMember
+		if gpm != null and gpm.sprite.sprite_frames.has_animation(&"guard"):
+			gpm.face(1)
+			gpm.sprite.play(&"guard")   # braced until his next turn
 		c["stamina"] = mini(c["sta_max"], c["stamina"] + 1)
 		_say("%s braces and catches a breath. +1 STAMINA" % c["name"])
 		_refresh()
@@ -4984,6 +4991,11 @@ func _victory() -> void:
 		var sta_missing := int(p["sta_max"]) - int(p["stamina"])
 		RPG.set_stamina(p["id"], int(p["stamina"]) + (sta_missing + 1) / 2)
 	_say("VICTORY!" if NIGHT else "VICTORY!   +%d XP" % xp)
+	for p in party:
+		var vp: PartyMember = p["node"] as PartyMember
+		if vp != null and not p["down"] and vp.sprite.sprite_frames.has_animation(&"cheer"):
+			vp.face(1)
+			vp.sprite.play(&"cheer")   # fist up, then stands proud (holds the last frame)
 	Game.log_beat("battle: victory in round %d, +%d xp, level ups %s, loot %s" % [round_no, 0 if NIGHT else xp, ups, found])
 	var song: AudioStreamPlayer = null
 	if NIGHT:
