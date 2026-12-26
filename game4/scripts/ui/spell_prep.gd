@@ -29,13 +29,6 @@ func _ready() -> void:
 	_known = RPG.known_spells("sanjeev")
 	for m: Dictionary in RPG.prepared_spells("sanjeev"):
 		_picked.append(String(m["name"]))
-	# a spell he just bought (Dr. Godwin's) goes straight into a free slot, so DONE doesn't leave it
-	# behind by accident; E puts it back if he'd rather not
-	for m: Dictionary in _known:
-		if _picked.size() >= RPG.spell_slots():
-			break
-		if not _picked.has(String(m["name"])):
-			_picked.append(String(m["name"]))
 	_fill = float(_picked.size())
 	_cv = Control.new()
 	_cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
