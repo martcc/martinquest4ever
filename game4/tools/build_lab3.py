@@ -281,7 +281,54 @@ def main():
         for x in range(4, min(sx1 - sx0 - 4, 4 + n)):
             ip[x, y] = (60, 200, 220, 255) if x < 8 else (40, 140, 160, 255)
     idle.save(LAB / "screen_idle.png")
+    bench_and_towers()
     print("wrote bg_lab3.png and", sorted(p.name for p in LAB.iterdir()))
+
+
+def bench_and_towers():
+    """Mecha Kirti's bench (Martin: a normal park bench, him wired to it) and the two data towers that
+    come up out of the floor with it (scripts/battle/kirti_bench.gd)."""
+    # a park bench, side on: green wooden slats, black cast-iron ends, 44 x 26
+    b = Canvas(44, 9201, alpha=True)
+    GRN, GRN_L, GRN_D = (52, 104, 62), (80, 140, 88), (30, 66, 38)
+    IRON, IRON_L = (26, 26, 30), (64, 66, 72)
+    for y0 in (2, 6):                               # the back slats
+        b.rect(3, y0, 41, y0 + 3, GRN)
+        b.rect(3, y0, 41, y0 + 1, GRN_L)
+        b.rect(3, y0 + 2, 41, y0 + 3, GRN_D)
+    for y0 in (13, 16):                             # the seat slats
+        b.rect(1, y0, 43, y0 + 3, GRN)
+        b.rect(1, y0, 43, y0 + 1, GRN_L)
+        b.rect(1, y0 + 2, 43, y0 + 3, GRN_D)
+    for x0 in (4, 38):                              # the iron ends: a back post and a scrolled leg
+        b.rect(x0, 0, x0 + 3, 13, IRON)
+        b.rect(x0, 0, x0 + 1, 13, IRON_L)
+        b.rect(x0 - 1, 19, x0 + 4, 21, IRON)
+        b.rect(x0 - 2, 21, x0, 26, IRON)
+        b.rect(x0 + 3, 21, x0 + 5, 26, IRON)
+        b.rect(x0 - 3, 25, x0 + 1, 26, IRON)
+        b.rect(x0 + 2, 25, x0 + 6, 26, IRON)
+    b.rect(5, 10, 39, 11, IRON)                     # the rail under the back
+    for x in range(1, 43, 6):                       # nail heads
+        b.px(x + 2, 14, IRON_L)
+        b.px(x + 2, 17, IRON_L)
+    save_layer(b, "bench.png", 26)
+    # a data tower: a tall black cabinet, a green data screen, cyan rails, status lights, 18 x 64
+    t = Canvas(18, 9202, alpha=True)
+    t.rect(0, 0, 18, 64, (20, 22, 26))
+    t.rect(0, 0, 18, 2, STEEL_L)
+    t.rect(0, 0, 1, 64, (44, 48, 56))
+    t.rect(17, 0, 18, 64, (10, 10, 12))
+    t.rect(3, 5, 15, 30, (6, 20, 12))               # the screen (data scrolls over it in the game)
+    t.rect(3, 5, 15, 6, (40, 120, 70))
+    for y in range(34, 60, 3):
+        t.rect(3, y, 15, y + 2, (34, 38, 46))
+        for x in range(4, 14, 2):
+            n = noise(x, y, 211)
+            t.px(x, y, CYAN if n > 0.6 else (90, 230, 90) if n > 0.4 else (230, 60, 50) if n > 0.33 else (30, 34, 40))
+    t.rect(1, 2, 2, 62, CYAN_D)
+    t.rect(16, 2, 17, 62, CYAN_D)
+    save_layer(t, "tower.png", 64)
 
 
 if __name__ == "__main__":

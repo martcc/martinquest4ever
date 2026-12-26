@@ -44,6 +44,11 @@ func _go() -> void:
 	for e in b.enemies.duplicate():
 		await b._hurt(e, 999, {"side": "party", "id": "ben"})
 		await create_timer(0.5).timeout
+	# the second wave: the drones, the bench, Mecha Kirti (kirti_bench.gd), till he's in the fight
+	# (the battle's waiting on Ben's menu here, so the scene is run straight off, as _run would)
+	await load("res://scripts/battle/kirti_bench.gd").new().play(b)
+	print("kirti in ", b.enemies.any(func(e): return e["id"] == "mecha_kirti"))
+	await create_timer(1.5).timeout
 	snapping = false
 	await create_timer(0.3).timeout
 	quit()

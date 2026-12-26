@@ -236,3 +236,34 @@ write("bot_clatter.wav", c, 0.7)
 p1 = hp(noise(0.05), 0.4) * env(int(0.05 * R), 0.0005, 0.02) * 1.5
 spr = np.sin(2 * np.pi * np.cumsum(900 - 500 * t_(0.3)) / R) * env(int(0.3 * R), 0.002, 0.2, 3) * 0.5
 write("bot_pop.wav", mix((0, p1), (0.005, spr), (0.0, thud(0.25, 200, 80, 14) * 0.6)), 0.8)
+
+# ---- the drones and Mecha Kirti's bench (scripts/battle/kirti_bench.gd)
+# drone: rotor buzz, loops (2 s): a saw at the blade rate, chopped, with a motor whine
+sec = 2.0
+t = t_(sec)
+blade = sat(np.sin(2 * np.pi * 95 * t) * 3, 3) * (0.6 + 0.4 * np.sin(2 * np.pi * 47.5 * t))
+whine = np.sin(2 * np.pi * 760 * t + 0.4 * np.sin(2 * np.pi * 3 * t)) * 0.12
+air = lp(noise(sec), 0.1) * 0.6
+write("lab_drone.wav", lp(blade * 0.5 + whine + air, 0.5), 0.6)
+# tractor: a rising, warbling beam hum
+sec = 1.6
+t = t_(sec)
+f = 220 + 260 * t / sec
+ph = 2 * np.pi * np.cumsum(f) / R
+tr = (np.sin(ph) + 0.6 * np.sin(1.5 * ph + np.sin(2 * np.pi * 8 * t))) * np.minimum(1, t / 0.1) * np.minimum(1, (sec - t) / 0.2) * 0.4
+write("lab_tractor.wav", tr, 0.6)
+# unplug: a heavy connector yanked: a clunk, a spark crackle, a cable whip
+cl = mix((0, thud(0.2, 260, 90, 16) * 0.8), (0, lp(noise(0.06), 0.25) * env(int(0.06 * R), 0.0005, 0.02)))
+spark = hp(noise(0.25), 0.6) * (rng.random(int(0.25 * R)) > 0.9) * env(int(0.25 * R), 0.001, 0.15)
+whip = hp(noise(0.18), 0.3) * np.sin(np.pi * t_(0.18) / 0.18) ** 2 * 0.5
+write("lab_unplug.wav", mix((0, cl), (0.01, spark), (0.04, whip)), 0.8)
+# data: computer chatter, fast random beeps (loops, 2 s)
+sec = 2.0
+dat = np.zeros(int(sec * R))
+for k in range(int(sec / 0.05)):
+    if rng.random() < 0.7:
+        f = rng.choice([880, 1320, 1760, 2093, 2640])
+        bt = t_(0.035)
+        place = int(k * 0.05 * R)
+        dat[place:place + len(bt)] += np.sign(np.sin(2 * np.pi * f * bt)) * 0.25 * env(len(bt), 0.001, 0.03, 2)
+write("lab_data.wav", lp(dat, 0.5), 0.45)

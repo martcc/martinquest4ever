@@ -501,6 +501,68 @@ const LINES := {
 		["joseph", "HA! YEAH SUCK MY DICK SANJEEV!"],
 		["joseph", "GUESS YOU AREN’T THE ONLY ONE WHO GOT AN UPGRADE."],
 	],
+	# after Kirtinator comes online (Martin's lines)
+	"kirtinator_after": [
+		["ben", "Joseph, that’s great and all, but can you find any information on what happened to the school?"],
+		["kirtinator", "SEARCHING DATABASE..."],
+		["kirtinator", "NO INFORMATION FOUND."],
+		["kirtinator", "DATA HAS BEEN CORRUPTED."],
+		["kirtinator", "ONLY PRIMARY DIRECTIVE HAS BEEN RECOVERED."],
+		["kirtinator", "WE HAVE BEEN DESIGNED BY THE GLIZZY RABI FOR THE PURPOSE OF:"],
+		["kirtinator", "[b]KILL THE WARDEN.[/b]"],
+		["ben", "Ok, I think I’m starting to understand what’s going on here."],
+		["ben", "I think I understand why there’s a discrepancy between what we remember and what’s going on."],
+		["ben", "I think that we stepped into another world, or timeline or something."],
+		["ben", "One where the year is still 2022, and whatever this Warden character did made this world’s fate deviate from ours."],
+		["ben", "That’s why the school is all fucked up, why Sanjeev has an AI data center spell catalogue, and Joseph has this secret cyborg lab."],
+		["ben", "We were trying to stop the guy who did this to the school."],
+		["sanjeev", "But if that’s true, where is he?"],
+		["sanjeev", "And, where are we? The other versions of us?"],
+		["ben", "I don’t know."],
+		["ben", "But we have the key to figuring that out."],
+		["ben", "Once we use the Memory Unlock spell on Kevius and Mabel, we’ll have all the answer we need."],
+		["joseph", "I have Meca Kirti, so I’m happy."],
+	],
+	# Ghost COC shows up (like after the mother goblin)
+	"kirtinator_ghost": [
+		["ghost_coc", "GHOST COC HERE!"],
+		["ghost_coc", "Sorry to damped the mood, but it seems Joseph has unlocked a new ability."],
+		["sanjeev", "This is robotics, there’s no MANA? How do you know about this?"],
+		["ghost_coc", "Actually, smart ass, these cyborgs are half HUMAN."],
+		["ghost_coc", "That’s how cyborgs WORK?"],
+		["ghost_coc", "And the thing that holds these two natures together is MANA."],
+		["sanjeev", "I guess that makes sense?"],
+	],
+	# a fight menu with just Joseph, a tutorial (the MAGIC menu, MANA, ENERGY, the POWER battery: starts at 4)
+	"kirtinator_tutorial": [
+		["ghost_coc", "ANYWAYS."],
+		["ghost_coc", "Joseph, to use the Kirtinator you’re gonna have to go through your Magic Menu."],
+		["ghost_coc", "But that’s not ALL you’ll have to keep track of."],
+		["ghost_coc", "Each move with the Kirtinator uses up your MANA, and his ENERGY."],
+		["ghost_coc", "That’s this new bar here."],
+		["ghost_coc", "This bar isn’t affected by your STATS, but if you find the right components you might be able to upgrade the Kirtinator later."],
+		["ghost_coc", "If you have any powercells in your inventory, you can use those to recharge the Kirtinator."],
+		["ghost_coc", "He won’t recharge between battles naturally, you’ll need REST or ITEMS."],
+		["ghost_coc", "GHOST COC, OUT!"],
+	],
+	# back in free roam: Kirtinator turns into his little RC car and follows Joseph
+	"kirtinator_ride": [
+		["joseph", "I can’t wait to take this bad boy for a ride!"],
+		["kirtinator", "INITIATING, RIDE MODE."],
+	],
+	"kirtinator_ride_after": [
+		["joseph", "Oh my god, he even turns into a little car when he’s following me."],
+	],
+	"lab_leave": [
+		["ben", "Alright, we wasted enough time."],
+		["ben", "We kept Mabel and Kevius waiting too long."],
+		["ben", "Let’s find them in the gym and get answers."],
+		["ben", "We’re finally going to find out [b]what happened at this god forsaken school.[/b]"],
+	],
+	# free roam again: the first time they try the ladder down (then never again)
+	"ladder_not_elevator": [
+		["joseph", "Can we take the elevator instead, I think it’s unlocked..."],
+	],
 	# At the printer (sac_story _lounge_printer): Sanjeev takes the spell and reads it in his orb.
 	"lounge_found": [["sanjeev", "Found it."]],
 	"lounge_read": [

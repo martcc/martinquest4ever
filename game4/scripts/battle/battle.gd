@@ -405,6 +405,7 @@ var monkey_turns := 0
 var round_no := 0
 # STAR PLAYER (the gym's second phase, "boss" in the battle's data)
 var _boss_done := false
+var _phase2_done := false
 var _grunt_hits := {}   # party id -> the round a grunt last went for them (_grunt_victim)
 var _eat_pending := false
 var _feast_pending := {}       # Dr. Monkey just dropped low: she eats her banana pile between turns
@@ -1280,6 +1281,13 @@ func _run() -> void:
 			await _defeat()
 			return
 		if _alive(enemies).is_empty():
+			if data.has("phase2") and not _phase2_done:
+				# a second wave, brought on by its own scene (the lab: the drones and Mecha Kirti's bench)
+				_phase2_done = true
+				_turn_label.text = ""
+				_say("")
+				await load(String(data["phase2"]["script"])).new().play(self)
+				continue
 			if data.has("boss") and not _boss_done:
 				await _star_player_arrives()
 				continue
@@ -3520,7 +3528,7 @@ func _hurt(t: Dictionary, amount: int, source: Dictionary) -> void:
 				tw.tween_property(node, "rotation", PI / 2.2, 0.35)
 				tw.tween_property(node, "modulate", Color(0.45, 0.45, 0.5, 0.8), 0.35)
 			_say("%s goes down!" % t["name"])
-			if _alive(enemies).is_empty() and (not data.has("boss") or _boss_done):
+			if _alive(enemies).is_empty() and (not data.has("boss") or _boss_done) and (not data.has("phase2") or _phase2_done):
 				_music_stop()   # the last enemy just dropped: the music cuts right here
 		Game.log_beat("battle: %s down" % t["name"])
 		_event_check("down", t, source, dmg)
@@ -3970,6 +3978,39 @@ func _star_player_arrives() -> void:
 	c["badge"] = _badge(c)
 	_refresh()
 	_music_hold(false)
+
+
+## Someone new joins the fight as an enemy, already standing on the stage (node, at spot): an HP bar,
+## a place in the turn order by STAMINA, a badge. (Mecha Kirti, off his bench: kirti_bench.gd)
+func join_enemy(id: String, t: Node2D, spot: Array) -> Dictionary:
+	var e: Dictionary = RPG.stats["enemies"][id]
+	var art: Dictionary = ENEMY_ART.get(id, {})
+	var height := float(art.get("height", 80.0)) * absf(t.scale.y)
+	var c := {"id": id, "name": e["name"], "side": "enemy", "hp": int(e["hp"]), "max": int(e["hp"]),
+		"atk": int(e["atk"]), "def": int(e["def"]), "int": int(e.get("int", 0)),
+		"spd": int(e.get("stamina", 0)), "attacks": e["attacks"],
+		"mana": RPG.pool(int(e.get("mana", 0))), "mana_max": RPG.pool(int(e.get("mana", 0))),
+		"stamina": RPG.pool(int(e.get("stamina", 0))), "sta_max": RPG.pool(int(e.get("stamina", 0))),
+		"node": t, "down": false, "stun": false, "weak": false, "guard": false,
+		"x": spot[0], "y": spot[1], "s": spot[2], "top": spot[1] - height - 8.0}
+	if e.get("smart", false):
+		c["smart"] = true
+	c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
+	c["shadow"] = _shadow(spot, 1.0 / 3.0)
+	enemies.append(c)
+	var at := order.size()
+	for i in order.size():
+		if int(order[i]["spd"]) < int(c["spd"]):
+			at = i
+			break
+	order.insert(at, c)
+	for i in order.size():
+		order[i]["num"] = i + 1
+		if order[i].has("badge"):
+			order[i]["badge"]["num"].text = str(i + 1)
+	c["badge"] = _badge(c)
+	_refresh()
+	return c
 
 
 ## Pauses the battle music (a quick fade, then paused where it was) or resumes it from there.
