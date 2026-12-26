@@ -87,8 +87,10 @@ func play(battle: Node) -> void:
 	await _drones()
 	await _open_wide()
 	await _rise()
+	await _announce("ROOM: SUSPENDING PARK BENCH STASIS.")
 	await _unplug()
 	await _wake()
+	await _announce("ROOM: MECHA KIRTI DEPLOYED.")
 	await _close()
 	for l in _loops:
 		(l as AudioStreamPlayer).finished.disconnect((l as AudioStreamPlayer).play)
@@ -739,6 +741,57 @@ func _wake() -> void:
 	_sfx(S_SLAM, 0.0, 0.7)
 	_shake(0.5, 10.0)
 	await _wait(0.6)
+
+
+## The room's PA (Martin): no portrait, just a framed strip across the top of the screen. A klaxon chirp,
+## ROOM: in red, the words typed out with blips, a short hold, then it fades.
+const S_BLIP := preload("res://assets/sfx/blip.wav")
+const NUI := preload("res://scripts/ui/night_ui.gd")
+
+
+class Announce extends Control:
+	var shown := ""
+	var full := ""
+	func _draw() -> void:
+		var T: Dictionary = NUI.PAL
+		var r := Rect2(Vector2.ZERO, size)
+		NUI.panel(self, T, r)
+		NUI.ring(self, r.grow(-10.0), Color(0.85, 0.2, 0.18, 0.55))
+		var fs := 30
+		var f := NUI.font(String(T["head_font"]))
+		var w := f.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var x := (size.x - w) / 2.0
+		var y := (size.y - f.get_height(fs)) / 2.0
+		var tag := "ROOM:"
+		var head := shown.substr(0, mini(shown.length(), tag.length()))
+		var dx := NUI.text(self, T, x, y, head, fs, Color("ff5a4a"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, "head_font")
+		if shown.length() > tag.length():
+			NUI.text(self, T, x + dx, y, shown.substr(tag.length()), fs, Color("ffe08a"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, "head_font")
+
+
+func _announce(line: String) -> void:
+	var a := Announce.new()
+	a.full = line
+	a.size = Vector2(700, 58)
+	a.position = Vector2((1024 - a.size.x) / 2.0, 56)
+	a.z_index = 1000
+	a.modulate.a = 0.0
+	bt.add_child(a)   # the battle screen is a CanvasLayer: screen space, over the stage
+	_sfx(S_KLAXON, -14.0, 1.4)
+	var tw := create_tween()
+	tw.tween_property(a, "modulate:a", 1.0, 0.15)
+	await tw.finished
+	for i in line.length():
+		a.shown = line.substr(0, i + 1)
+		a.queue_redraw()
+		if line[i] != " " and i % 2 == 0:
+			_sfx(S_BLIP, -16.0, randf_range(0.9, 1.1))
+		await _wait(0.035)
+	await _wait(1.6)
+	var out := create_tween()
+	out.tween_property(a, "modulate:a", 0.0, 0.3)
+	await out.finished
+	a.queue_free()
 
 
 func _close() -> void:
