@@ -307,6 +307,29 @@ const ENEMY_ART := {
 		},
 		"moves": {"EYE LASER": ["attack", 3]},
 	},
+	# Sanjeev's three guardian spirits (he picks one; tools/build_spirits.py). Not fighters yet: how they
+	# join a fight is Martin's call. 144 x 110 frames, floating, facing right.
+	"spirit_imaan": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {
+			"idle": ["res://assets/enemies/spirit_imaan_idle.png", 144, [0, 1], 1000.0 / 600.0, true],
+			"cast": ["res://assets/enemies/spirit_imaan_cast.png", 144, [0, 1, 2, 2, 3, 3, 3], 1000.0 / 150.0, false],
+		},
+	},
+	"spirit_katherine": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {
+			"idle": ["res://assets/enemies/spirit_katherine_idle.png", 144, [0, 1], 1000.0 / 600.0, true],
+			"cast": ["res://assets/enemies/spirit_katherine_cast.png", 144, [0, 1, 2, 2, 3, 3, 3], 1000.0 / 150.0, false],
+		},
+	},
+	"spirit_magna_carta": {
+		"scale": 2.75, "height": 76.0,
+		"anims": {
+			"idle": ["res://assets/enemies/spirit_magna_carta_idle.png", 144, [0, 1], 1000.0 / 600.0, true],
+			"cast": ["res://assets/enemies/spirit_magna_carta_cast.png", 144, [0, 1, 2, 2, 3, 3, 3], 1000.0 / 150.0, false],
+		},
+	},
 	"mother_goblin": {
 		"scale": 2.75, "height": 100.0,
 		"anims": {
