@@ -34,3 +34,6 @@ Not touched in this pass: Martín's recorded voices, the whistles, sniff.wav, fl
 | `desk_slam.wav` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) by rubberduck (CC0): wooden_01<br>[RPG Audio](https://opengameart.org/content/50-rpg-sound-effects) by Kenney (CC0): chop (built by `tools/sfx_recorded/build_foley.py`) |
 | `fireball_boom.wav` | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) by rubberduck (CC0): cannon_01, bang_03, bang_09, fw_loop (built by `tools/sfx_recorded/build_fireball.py`) |
 | `pin_wrong.wav` | Synthesized sine double beep (no recording), built by `tools/sfx_recorded/build_pin_wrong.py` |
+| `key_type.wav` | Synthesized keystroke (no recording), built by `tools/sfx_recorded/build_scis_sfx.py` |
+| `computer_work.wav` | Synthesized computer hum, drive chatter and beeps (no recording), built by `tools/sfx_recorded/build_scis_sfx.py` |
+| `fairy_giggle.wav` | Synthesized fairy giggles and sparkle (no recording), built by `tools/sfx_recorded/build_scis_sfx.py` |

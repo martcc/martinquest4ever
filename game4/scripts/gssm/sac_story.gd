@@ -180,9 +180,112 @@ const LINES := {
 	],
 	"office_pile_again": [["player", "I can’t stand to look at them."]],
 	# The window onto the boys' dorm elevator room.
-	"ai_ladder": [
-		["player", "[PLACEHOLDER: accessing Ben and Sanjeev's AI system; it wakes up and attacks]"],
+	# Sanjeev's room, the first time in (Martin)
+	"white_enter": [
+		["sanjeev", "This is it."],
+		["ben", "Everything is exactly how I remember it…"],
+		["joseph", "Alright, where is your spell collection Sanjeev?"],
+		["sanjeev", "I don’t know…"],
+		["sanjeev", "In highschool I didn’t HAVE a spell collection."],
+		["sanjeev", "So I’m not sure where it would be HERE."],
+		["ben", "We’ll just have to keep looking."],
 	],
+	# The Sanjeev Central Intelligence System (Martin)
+	"scis_hello": [
+		["joseph", "I don’t think this was here before."],
+		["computer", "HELLO."],
+		["computer", "I AM THE SANJEEV CENTRAL INTELLIGENCE SYSTEM."],
+		["ben", "This must be Sanjeev’s computer."],
+		["ben", "Sanjeev, ask if it has the [b]Memory Unlock[/b] spell."],
+		["sanjeev", "Uhh… computer?"],
+		["sanjeev", "Look up [b]Memory Unlock Spell[/b]."],
+		["computer", "COMPUTING! COMPUTING! COMPUTING!"],
+		["computer", "COMPUTING COMPLETE!"],
+		["computer", "MEMORY UNLOCK SPELL FOUND!"],
+		["joseph", "YES!"],
+		["joseph", "NOW WE CAN RECOVER MABEL AND KEVIUS’ MEMORIES!"],
+		["sanjeev", "LET’S GOOOO!"],
+		["ben", "Ok tell it to print it out or something, Sanjeev."],
+		["sanjeev", "Oh, right. Yeah."],
+		["sanjeev", "AHEM!"],
+		["sanjeev", "Computer, print [b]Memory Unlock Spell[/b]."],
+		["computer", "PRINTING! PRINTING! PRINTING!"],
+		["computer", "WAIT."],
+		["computer", "HOW DO I KNOW YOU ARE REALLY SANJEEV?"],
+		["sanjeev", "Umm what do you mean, it’s me?"],
+		["sanjeev", "I’m Sanjeev."],
+		["computer", "INSUFFICIENT!"],
+		["computer", "YOU MUST ANSWER THE SECURITY QUESTIONS TO CONTINUE!"],
+		["ben", "FUCK!"],
+		["ben", "Alright, I mean these are questions to prove Sanjeev is Sanjeev."],
+		["ben", "So he should be able to answer them."],
+		["joseph", "Ok Sanjeev, you need to lock in."],
+		["sanjeev", "Alright…."],
+		["computer", "QUESTION ONE!"],
+	],
+	# question one is on the screen (the cursor sits on YES)
+	"scis_q1": [
+		["joseph", "…"],
+		["ben", "…"],
+		["sanjeev", "…"],
+		["sanjeev", "Not on my birthday…"],
+	],
+	"scis_q2": [
+		["sanjeev", "BRO COME ON!"],
+		["ben", "Sanjeev just answer truthfully."],
+		["sanjeev", "ALRIGHT. FINE. YES."],
+	],
+	"scis_q2_after": [
+		["computer", "CORRECT!"],
+		["sanjeev", "Just give me the next question."],
+		["computer", "LAST QUESTION!"],
+	],
+	"scis_confirmed": [
+		["computer", "CORRECT!"],
+		["computer", "YOU HAVE CONFIRMED THAT YOU ARE SANJEEV! PRINTING MEMORY UNLOCK SPELL!"],
+		["ben", "Alright! That wasn’t so bad."],
+		["joseph", "How were you little spoon though? Like, she’s so tiny and you’re so… long…"],
+		["sanjeev", "Why don’t you mind your own business, moron."],
+		["ben", "DAMN SANJEEV!"],
+		["ben", "YOU ROASTED HIS ASS CHILL!"],
+		["sanjeev", "Whatever. Let’s just wait for this spell to print."],
+	],
+	"scis_printed": [
+		["computer", "PRINTING COMPLETE!"],
+		["sanjeev", "Finally!"],
+		["sanjeev", "Wait, where is the paper?"],
+		["computer", "PRINTING FORWARDED TO PRINTER ON THIRD FLOOR LOUNGE!"],
+		["sanjeev", "GOD DAMN IT!"],
+		["computer", "DEPLOYING LADDER TO THIRD FLOOR!"],
+	],
+	"scis_ladder": [
+		["ben", "Well, I guess we’re going up there."],
+	],
+	"scis_lights": [
+		["joseph", "Yo what the fuck is that?"],
+	],
+	"scis_again": [
+		["computer", "PRINTING FORWARDED TO PRINTER ON THIRD FLOOR LOUNGE!"],
+	],
+	# Sanjeev's three guardian spirits (Martin): the Boneyard (green), the Magna Carta (white), the Beamer (red)
+	"spirits_intro": [
+		["spirit_katherine", "Sanjeev… it is us…"],
+		["spirit_katherine", "The three great spirits…"],
+		["spirit_katherine", "[b]The Spirit of the Boneyard.[/b]"],
+		["spirit_magna_carta", "[b]The Spirit of the Magna Carta.[/b]"],
+		["spirit_imaan", "and [b]The Spirit of the Beamer.[/b]"],
+		["spirit_katherine", "We have waited for your return, so we may bless you with our guidance."],
+		["sanjeev", "Ummm… Ok?"],
+		["sanjeev", "Welcome to the party guys…"],
+		["spirit_imaan", "I’m afraid it’s not that simple… you can only pick one of us to guide you!"],
+		["spirit_imaan", "And the companion you pick will grant you a set of specialized spells…"],
+		["spirit_katherine", "Pick me, Sanjeev, and you will be granted the [b]healing powers[/b] one can only find at night in the Boneyard with me."],
+		["spirit_imaan", "No, Sanjeev! Pick me, and you will receive the [b]destructive power[/b] of long impish nights in the beamer!"],
+		["spirit_magna_carta", "If you pick me Sanjeev, I will grant you an [b]army to command[/b] from the steamy bathroom."],
+	],
+	"spirit_follow_boneyard": [["spirit_katherine", "I will follow you to the ends of the Boneyard, Sanjeev."]],
+	"spirit_follow_magna_carta": [["spirit_magna_carta", "I will follow you to the ends of the Steamy Bathroom, Sanjeev."]],
+	"spirit_follow_beamer": [["spirit_imaan", "I will follow you to the ends of the Beamer, Sanjeev."]],
 	# Dera, Joseph's pissed-off roommate, in the flooded pickle room
 	# Dera's room, the first time in (Martin's lines; _pickle_enter does the walking).
 	"pickle_sink": [
@@ -537,19 +640,12 @@ func run(scene: String, thing: Dictionary) -> void:
 			else:
 				RPG.set_flag("west_hall/pile_looked")
 				await level.say_lines(LINES["office_pile_look"])
-		"ai_ladder":
-			if RPG.has_flag("white_room/ladder_down"):
-				await level.say_lines(LINES["ai_ladder_again"])
-			else:
-				# accessing it wakes it up and it fights (Martin: "we're going to be fighting it"); beaten, it's
-				# a wreck (white_room/ai_beaten swaps the decal) and the ladder comes down
-				await level.say_lines(LINES["ai_ladder"])
-				if not RPG.has_flag("white_room/ai_beaten"):
-					await level.start_battle_spec({"id": "ai_beaten", "battle": "ai_computer"})
-				if RPG.has_flag("white_room/ai_beaten"):
-					await _ai_ladder_down()
 		"pickle_enter":
 			await _pickle_enter()
+		"white_enter":
+			await level.say_lines(LINES["white_enter"])
+		"scis":
+			await _scis()
 		"dera_fight":
 			# only if the scene was cut off before the punch: straight to it
 			_hold(true)
@@ -1773,6 +1869,190 @@ func _vishnu_body() -> void:
 ## elevator room (boys_lobby).
 ## Ben and Sanjeev's AI system: accessed, it beeps and the hidden ladder slides down out of the ceiling
 ## hatch in the corner (the decal shows from the flag on); then it can be climbed to the 3rd floor.
+## The Sanjeev Central Intelligence System (Martin, 2026-12-25): it finds the Memory Unlock spell, won't
+## print it until Sanjeev proves he's Sanjeev, and puts up its security questions on its own screen
+## (ComputerQuiz, over the game like the keypad). The answer is kept, so it picks up where you left off.
+func _scis() -> void:
+	if RPG.has_flag("white_room/scis_done"):
+		await level.say_lines(LINES["scis_again"])
+		return
+	await level.say_lines(LINES["scis_hello"])
+	_hold(true)
+	var scr = preload("res://scripts/ui/computer_quiz.gd").new()
+	level.add_child(scr)
+	scr.show_question("QUESTION ONE!", "DID YOU EVER GET BIRTHDAY HEAD FROM KATHERINE!",
+		["YES", "NOT ON MY BIRTHDAY...."])
+	await get_tree().create_timer(1.2).timeout
+	await level.say_lines(LINES["scis_q1"])
+	await scr.pick(1)
+	await level.say_lines([["computer", "CORRECT!"], ["computer", "QUESTION TWO!"]])
+	scr.show_question("QUESTION TWO!", "WHEN YOU WAS CUDDLING WITH KATELYN, WERE YOU LOWKEY LITTLE SPOON.",
+		["YES", "NO"])
+	await get_tree().create_timer(1.2).timeout
+	await level.say_lines(LINES["scis_q2"])
+	await scr.pick(0)
+	await level.say_lines(LINES["scis_q2_after"])
+	scr.show_question("LAST QUESTION!", "HOW MANY FRONTSHOTS DID YOU GIVE KATELYN!", [])
+	await get_tree().create_timer(2.2).timeout   # the cursor blinks, waiting
+	await level.say_lines([["sanjeev", "…"]])
+	await get_tree().create_timer(0.6).timeout
+	await scr.type_answer("ONLY ONE")
+	await level.say_lines(LINES["scis_confirmed"].slice(0, 2))
+	scr.show_text("PRINTING...", "MEMORY UNLOCK SPELL")
+	await get_tree().create_timer(1.0).timeout
+	scr.queue_free()
+	await level.say_lines(LINES["scis_confirmed"].slice(2))
+	# it lingers while the computer works away
+	await _sfx(preload("res://assets/sfx/computer_work.wav"), -6.0).finished
+	await get_tree().create_timer(0.4).timeout
+	await level.say_lines(LINES["scis_printed"])
+	await _ai_ladder_drop()
+	await level.say_lines(LINES["scis_ladder"])
+	RPG.set_flag("white_room/scis_done")
+	await _spirits_arrive()
+	await level.say_lines(LINES["spirits_intro"])
+	await _spirit_pick()
+	_hold(false)
+
+
+## The ladder drops out of the ceiling hatch: it slides down, lands with a bang and a shake.
+func _ai_ladder_drop() -> void:
+	# the camera eases over toward the hatch to watch it come down
+	var focus := Node2D.new()
+	focus.position.x = level._camera.get_screen_center_position().x
+	level.add_child(focus)
+	level.cam_focus = focus
+	var pan := create_tween()
+	pan.tween_property(focus, "position:x", float(level.area["width"]) - 512.0, 0.9).set_trans(Tween.TRANS_SINE)
+	await pan.finished
+	RPG.set_flag("white_room/ladder_down")
+	level.refresh_decals()
+	var lad: Sprite2D = null
+	for c in level._decals.get_children() + level._front_decals.get_children():
+		if c is Sprite2D and (c as Sprite2D).texture and (c as Sprite2D).texture.resource_path.ends_with("white_room_ladder.png"):
+			lad = c
+	_sfx(preload("res://assets/sfx/chain_rattle.wav"), -4.0)
+	if lad != null:
+		var to := lad.position
+		lad.position.y = to.y - lad.texture.get_height() * lad.scale.y
+		var tw := create_tween()
+		tw.tween_property(lad, "position:y", to.y, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await tw.finished
+	_sfx(preload("res://assets/sfx/heavy_impact.wav"), -6.0)
+	level.shake(0.35, 8.0)
+	await get_tree().create_timer(1.0).timeout
+	var back := create_tween()
+	back.tween_property(focus, "position:x", level.player.position.x, 0.8).set_trans(Tween.TRANS_SINE)
+	await back.finished
+	level.cam_focus = null
+	focus.queue_free()
+	level._build_marks()
+
+
+const SPIRITS := [   # [npc id, light colour] (Martin: red the imp, white Magna Carta, green the nature spirit)
+	["spirit_imaan_npc", Color(1.0, 0.25, 0.2)],
+	["spirit_magna_carta_npc", Color(1.0, 1.0, 0.95)],
+	["spirit_katherine_npc", Color(0.35, 1.0, 0.4)],
+]
+## Where they float round Sanjeev, and how high (world px off the ground line).
+const SPIRIT_SPOTS := [Vector2(-150, -120), Vector2(0, -230), Vector2(150, -120)]
+
+
+const SPIRIT_NPC := {"boneyard": "spirit_katherine_npc", "magna_carta": "spirit_magna_carta_npc", "beamer": "spirit_imaan_npc"}
+
+
+## Sanjeev picks one (scripts/ui/spirit_pick.gd). The picked one says it'll follow him; the other two
+## fade away, and it drifts over behind him and from then on follows him everywhere (level.make_spirit).
+func _spirit_pick() -> void:
+	var pick = preload("res://scripts/ui/spirit_pick.gd").new()
+	level.add_child(pick)
+	var id: String = await pick.choose()
+	pick.queue_free()
+	Game.log_beat("gssm: sanjeev picks the spirit of the %s" % id)
+	RPG.set_flag("sanjeev/spirit_" + id)
+	await level.say_lines(LINES["spirit_follow_" + id])
+	var fade := create_tween().set_parallel()
+	for k: String in SPIRIT_NPC:
+		var n: Node2D = level.npcs.get(SPIRIT_NPC[k])
+		if n != null and k != id:
+			fade.tween_property(n, "modulate:a", 0.0, 1.0)
+	_sfx(preload("res://assets/sfx/fairy_giggle.wav"), -10.0).pitch_scale = 0.9
+	await fade.finished
+	# the picked one turns into the companion, starting where it floats now
+	var mine: Node2D = level.npcs.get(SPIRIT_NPC[id])
+	RPG.set_flag("white_room/spirit_picked")
+	level.make_spirit()
+	if mine != null and is_instance_valid(level.spirit):
+		level.spirit.position = mine.position
+		mine.visible = false
+	await get_tree().create_timer(1.6).timeout
+	level.build_npcs()
+
+
+## Little fairy giggles, and three coloured lights fly round the screen; Joseph asks what the fuck that
+## is; they swoop over Sanjeev and the spirits themselves fade in round him (white_room/spirits_here).
+func _spirits_arrive() -> void:
+	_sfx(preload("res://assets/sfx/fairy_giggle.wav"), -4.0)
+	var cam := get_viewport().get_camera_2d()
+	var mid: Vector2 = cam.get_screen_center_position() if cam else Vector2(level.player.position.x, 300.0)
+	var orbs: Array[Sprite2D] = []
+	var tex := GradientTexture2D.new()
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.25, Color(1, 1, 1, 0.9))
+	tex.gradient = g
+	for i in SPIRITS.size():
+		var o := Sprite2D.new()
+		o.texture = tex
+		o.modulate = SPIRITS[i][1]
+		o.scale = Vector2(1.1, 1.1)
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		o.material = mat
+		level.fx_layer.add_child(o)
+		orbs.append(o)
+	var fly := func(k: float) -> void:
+		for i in orbs.size():
+			var ph := k * TAU * (0.55 + 0.12 * i) + i * 2.1
+			orbs[i].position = mid + Vector2(sin(ph) * (380.0 - 40.0 * i), sin(ph * 1.7 + i) * 150.0 - 40.0)
+			orbs[i].scale = Vector2.ONE * (1.0 + 0.25 * sin(k * 40.0 + i))
+	var tw := create_tween()
+	tw.tween_method(fly, 0.0, 6.0, 14.0)   # long enough to outlast Joseph's line
+	await get_tree().create_timer(2.4).timeout
+	await level.say_lines(LINES["scis_lights"])
+	tw.kill()
+	# over Sanjeev
+	var sj: Node2D = _member("sanjeev")
+	var over: Vector2 = (sj.position if sj else level.player.position) + Vector2(0, -170)
+	var sw := create_tween().set_parallel()
+	for i in orbs.size():
+		sw.tween_property(orbs[i], "position", over + SPIRIT_SPOTS[i] * Vector2(0.4, 0.3), 0.8).set_trans(Tween.TRANS_SINE)
+	await sw.finished
+	_sfx(preload("res://assets/sfx/fairy_giggle.wav"), -8.0).pitch_scale = 1.2
+	RPG.set_flag("white_room/spirits_here")
+	level.build_npcs()
+	var fade := create_tween().set_parallel()
+	for i in SPIRITS.size():
+		var sp: Node2D = level.npcs.get(SPIRITS[i][0])
+		if sp == null:
+			continue
+		sp.position = Vector2((sj.position.x if sj else over.x) + SPIRIT_SPOTS[i].x, level.GROUND_Y + SPIRIT_SPOTS[i].y)
+		sp.modulate.a = 0.0
+		fade.tween_property(sp, "modulate:a", 1.0, 0.9)
+		fade.tween_property(orbs[i], "scale", Vector2(3.5, 3.5), 0.9)
+		fade.tween_property(orbs[i], "modulate:a", 0.0, 0.9)
+	await fade.finished
+	for o in orbs:
+		o.queue_free()
+	await get_tree().create_timer(0.8).timeout
+
+
 func _ai_ladder_down() -> void:
 	RPG.set_flag("white_room/ladder_down")
 	for s: AudioStream in [preload("res://assets/sfx/blip.wav"), preload("res://assets/sfx/chain_rattle.wav")]:
