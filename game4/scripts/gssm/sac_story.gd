@@ -620,6 +620,7 @@ const LINES := {
 	],
 	"greyson_lockbox": [["player", "It's locked. I need a staff key to open it."]],
 	# The Staff Key from Dr. Monkey opens it (the key is used up); the RA Keycard is inside.
+	# "my room" is Sanjeev's line; with anyone else leading it becomes "Sanjeev's room".
 	"greyson_lockbox_open": [
 		["player", "I’ll use the [b]Staff Key[/b] I got from Dr. Monkey…"],
 		["player", "This is an [b]RA Keycard[/b]!"],
@@ -875,7 +876,12 @@ func run(scene: String, thing: Dictionary) -> void:
 				RPG.use_item("Staff Key")
 				RPG.add_item("RA Keycard", 1)
 				level._refresh_bag()
-				await level.say_lines(LINES["greyson_lockbox_open"])
+				# "my room" is Sanjeev's room: anyone else leading says "Sanjeev's room".
+				var open_lines: Array = LINES["greyson_lockbox_open"].duplicate(true)
+				if level.player.id != "sanjeev":
+					for l in open_lines:
+						l[1] = String(l[1]).replace("up to my room!", "up to Sanjeev's room!")
+				await level.say_lines(open_lines)
 				var got: Array[String] = ["1x RA Keycard"]
 				level._show_loot(got)
 			else:
