@@ -286,7 +286,7 @@ func _empty_card(x: float) -> void:
 
 
 ## Little icons for what's on someone: guarding, blessed, rizzed, pinned, -DEFENSE, SICK,
-## Stunned, attack down (CRACKLE's rattle).
+## SPRING BREAK (double damage next turn), Stunned, attack down (CRACKLE's rattle).
 func _effect_icons(c: Dictionary) -> Array:
 	var out := []
 	if c.get("guard", false):
@@ -303,6 +303,8 @@ func _effect_icons(c: Dictionary) -> Array:
 			out.append("def_down")
 		elif k == "sick" and not out.has("sick"):
 			out.append("sick")
+		elif k == "spring_break" and not out.has("spring_break"):
+			out.append("spring_break")
 	if c.get("stun", false) and not c.get("down", false):
 		out.append("stun")
 	if c.get("weak", false) and not c.get("down", false):
