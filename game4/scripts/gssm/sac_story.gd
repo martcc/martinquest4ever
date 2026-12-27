@@ -762,6 +762,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _bin_talk("mabel", "mabel_bin", -1)
 		"freed":
 			await _freed()
+		"warden":
+			await _warden()
 		"coach_talk":
 			var ev := await _bin_talk("coach", "coach_gym", 1, false)
 			if ev == "coach_confront":
@@ -4382,3 +4384,241 @@ func _mark(who: Node2D, mark: String, above: float) -> Label:
 	level.add_child(l)
 	return l
 
+
+
+# ------------------------------------------------------------------ the Warden
+
+const TIME_FREEZE := preload("res://assets/sfx/time_freeze.wav")
+const TIME_RESUME := preload("res://assets/sfx/time_resume.wav")
+const ARMOR_STEP := preload("res://assets/sfx/armor_step.wav")
+const SWORD_SLASH := preload("res://assets/sfx/sword_slash.wav")
+const BODY_FALL := preload("res://assets/sfx/body_fall.wav")
+## The frozen world: everything drawn before it turns grey-blue. The Warden is drawn after it (a
+## higher z), so he stays in full colour, and so do the cuts he leaves.
+const FROZEN_SHADER := """shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
+uniform float amt = 0.0;
+uniform float flash = 0.0;
+void fragment() {
+	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
+	float g = dot(c, vec3(0.299, 0.587, 0.114));
+	vec3 frozen = vec3(g) * vec3(0.78, 0.86, 1.08) * 0.9;
+	COLOR = vec4(mix(c, frozen, amt) + vec3(flash), 1.0);
+}"""
+const FROZEN_Z := 90
+const WARDEN_Z := 95
+## Where the party lines up, left of the volleyball bin (leader first).
+const WARDEN_MARKS := [330.0, 245.0, 160.0, 75.0]
+## How far right of a victim the Warden stands to land the lunge (his blade reaches ~150 px).
+const WARDEN_REACH := 132.0
+## Where the bodies come to rest (the centre of the body art, tools/build_warden_victims.py; same as
+## mabel_dead / kevius_dead in the level file): far enough apart that they don't overlap, each one's
+## head about where they stood.
+const DEAD_X := {"mabel": 430.0, "kevius": 690.0}
+
+
+## Back from the lab with the Memory Unlock spell (Martin, 2026-12-27): Mabel and Kevius come over,
+## Sanjeev gets ready to cast, and time stops. The world goes grey and still, the ticking dies, and
+## the Warden walks in from the right in full colour, cuts Kevius down, then Mabel, and walks off.
+## Time starts again: they drop where they stand. Plays once (gym/warden); their bodies stay.
+## The lines are stand-ins until Martin writes them.
+func _warden() -> void:
+	if RPG.has_flag("gym/warden"):
+		return
+	var mabel: AnimatedSprite2D = level.npcs.get("mabel_bin2")
+	var kev: AnimatedSprite2D = level.npcs.get("kevius_bin2")
+	if mabel == null or kev == null:
+		return
+	_hold(true)
+	var party: Array = [level.player] + level.followers
+	var cam: Camera2D = level._camera
+	var focus := Node2D.new()
+	focus.position.x = cam.position.x
+	level.add_child(focus)
+	level.cam_focus = focus
+	create_tween().tween_property(focus, "position:x", 520.0, 1.2).set_trans(Tween.TRANS_SINE)
+	# the party lines up on the left, facing them
+	var longest := 0.0
+	for i in party.size():
+		var m: PartyMember = party[i]
+		var x: float = WARDEN_MARKS[mini(i, WARDEN_MARKS.size() - 1)]
+		longest = maxf(longest, absf(x - m.position.x) / walk_speed)
+		_walk_to(m, x)
+	# they stop passing: the ball drops out of play and they turn round to the party
+	for k: String in level.npcs.keys():
+		if k.begins_with("_ball_"):
+			(level.npcs[k] as Node2D).visible = false
+	for a in [mabel, kev]:
+		a.process_mode = Node.PROCESS_MODE_INHERIT
+		a.play(&"stand")
+	await get_tree().create_timer(longest + 0.25).timeout
+	for m: PartyMember in party:
+		m.face(1)
+	var caster := "sanjeev" if _member("sanjeev") != null else "player"
+	await level.say_lines([
+		["mabel", "You're back!"],
+		["kevius", "Did you find anything?"],
+		[caster, "I've got the Memory Unlock spell."],
+		[caster, "Hold still. This might feel a little weird."],
+	])
+
+	# --- time stops
+	var amb: AudioStreamPlayer = level._amb
+	_sfx(TIME_FREEZE, -2.0)
+	var veil := ColorRect.new()
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.position = Vector2(-4000.0, -4000.0)
+	veil.size = Vector2(float(level.area["width"]) + 8000.0, 8000.0)
+	veil.z_index = FROZEN_Z
+	var sh := Shader.new()
+	sh.code = FROZEN_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	veil.material = mat
+	level.add_child(veil)
+	var drain := create_tween()
+	drain.tween_method(func(v: float) -> void: mat.set_shader_parameter("amt", v), 0.0, 1.0, 1.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# everyone slows to a stop with the ticking
+	var still: Array = [mabel, kev]
+	for m: PartyMember in party:
+		still.append(m.sprite)
+	var slow := create_tween()
+	slow.tween_method(func(v: float) -> void:
+		for s in still:
+			if is_instance_valid(s):
+				(s as AnimatedSprite2D).speed_scale = v, 1.0, 0.0, 1.6)
+	if amb != null:
+		create_tween().tween_property(amb, "volume_db", -60.0, 1.4)
+	await drain.finished
+	for s: AnimatedSprite2D in still:
+		s.pause()
+		s.speed_scale = 1.0
+	if amb != null:
+		amb.stream_paused = true
+	var pop := create_tween()
+	pop.tween_method(func(v: float) -> void: mat.set_shader_parameter("flash", v), 0.35, 0.0, 0.5)
+	level.shake(0.25, 4.0)
+	await get_tree().create_timer(1.6).timeout
+
+	# --- the Warden walks in from the right
+	var w: AnimatedSprite2D = level.make_actor("warden")
+	w.z_index = WARDEN_Z
+	w.position.x = cam.position.x + 700.0
+	level._party.add_child(w)
+	w.frame_changed.connect(func() -> void:
+		if w.animation == &"walk" and w.frame in [0, 2]:
+			_sfx(ARMOR_STEP, -7.0))
+	await _actor_walk(w, kev.position.x + WARDEN_REACH, 95.0)
+	w.flip_h = true
+	await get_tree().create_timer(1.1).timeout
+	await _warden_cut(w, kev)
+	await get_tree().create_timer(0.7).timeout
+	await _actor_walk(w, mabel.position.x + WARDEN_REACH, 95.0)
+	w.flip_h = true
+	await get_tree().create_timer(0.6).timeout
+	await _warden_cut(w, mabel)
+	await get_tree().create_timer(1.4).timeout
+	# he turns his back on them and walks off the way he came
+	await _actor_walk(w, cam.position.x + 720.0, 95.0)
+	w.queue_free()
+	await get_tree().create_timer(1.0).timeout
+
+	# --- time starts again: they fall
+	_sfx(TIME_RESUME, -3.0)
+	var back := create_tween()
+	back.tween_method(func(v: float) -> void: mat.set_shader_parameter("amt", v), 1.0, 0.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if amb != null:
+		amb.stream_paused = false
+		create_tween().tween_property(amb, "volume_db", level._amb_db, 1.5)
+	await back.finished
+	veil.queue_free()
+	for m: PartyMember in party:
+		m.sprite.play()
+	var cuts: Array = get_meta("warden_cuts", [])
+	for c in cuts:
+		if is_instance_valid(c):
+			(c as Node).queue_free()
+	remove_meta("warden_cuts")
+	_warden_fall(kev, DEAD_X["kevius"])
+	await get_tree().create_timer(0.18).timeout
+	await _warden_fall(mabel, DEAD_X["mabel"])
+	level.shake(0.3, 5.0)
+	await get_tree().create_timer(0.5).timeout
+	for m: PartyMember in party:
+		_pop(m, "!", 300.0)
+	await get_tree().create_timer(0.9).timeout
+	await level.say_lines([
+		["ben", "WHAT THE FUCK?!"],
+		["sanjeev", "MABEL! KEVIUS!"],
+		["joseph", "They were just standing there... I didn't even see anything!"],
+		["ben", "Something cut them down. Right in front of us."],
+		["sanjeev", "...The Warden."],
+	])
+	RPG.set_flag("gym/warden")
+	level.cam_focus = null
+	focus.queue_free()
+	_hold(false)
+	# the bodies stay as the area's npcs from now on
+	level.build_npcs()
+	level._build_marks()
+
+
+## One slash: the wind-up, the swing (the blade whistles), and on the lunge a bright red cut opens
+## across them. Time is stopped, so they don't react; the cut is drawn over the grey (it stays red).
+func _warden_cut(w: AnimatedSprite2D, who: AnimatedSprite2D) -> void:
+	w.play(&"slash")
+	var hit := [false]
+	var on_frame := func() -> void:
+		if w.animation != &"slash":
+			return
+		if w.frame == 4:
+			_sfx(SWORD_SLASH, -2.0)
+		elif w.frame == 5 and not hit[0]:
+			hit[0] = true
+			level.shake(0.15, 3.0)
+			var cut := Line2D.new()
+			cut.width = 7.0
+			cut.default_color = Color(0.86, 0.05, 0.08)
+			cut.z_index = WARDEN_Z + 1
+			var p := who.position
+			cut.add_point(p + Vector2(-34.0, -168.0))
+			cut.add_point(p + Vector2(30.0, -112.0))
+			level.add_child(cut)
+			var cuts: Array = get_meta("warden_cuts", [])
+			cuts.append(cut)
+			set_meta("warden_cuts", cuts)
+	w.frame_changed.connect(on_frame)
+	await w.animation_finished
+	w.frame_changed.disconnect(on_frame)
+	w.play(&"idle")
+
+
+## Time is back: blood bursts from the cut and they go over backwards on their heels, then lie still.
+func _warden_fall(who: AnimatedSprite2D, rest_x: float) -> void:
+	_blood_burst(who.position + Vector2(0.0, -140.0))
+	var tw := create_tween()
+	tw.tween_property(who, "rotation", PI / 2.0 * 0.96, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	who.rotation = 0.0
+	who.flip_h = false
+	who.play(&"dead")
+	who.position.x = rest_x
+	_sfx(BODY_FALL, -3.0)
+
+
+func _blood_burst(at: Vector2) -> void:
+	for i in 22:
+		var p := ColorRect.new()
+		var sz := randf_range(5.0, 11.0)
+		p.size = Vector2(sz, sz)
+		p.color = Color(0.55, 0.02, 0.05).lerp(Color(0.85, 0.08, 0.1), randf())
+		p.position = at
+		p.z_index = 20
+		level.add_child(p)
+		var v := Vector2(randf_range(-60.0, 260.0), randf_range(-320.0, -80.0))
+		var t := randf_range(0.45, 0.7)
+		var tw := p.create_tween().set_parallel()
+		tw.tween_method(func(u: float) -> void:
+			p.position = at + v * u + Vector2(0.0, 900.0) * u * u, 0.0, t, t)
+		tw.tween_property(p, "modulate:a", 0.0, 0.2).set_delay(t - 0.2)
+		tw.chain().tween_callback(p.queue_free)

@@ -100,6 +100,8 @@ const ENEMY_ART := {
 			"run": ["res://assets/enemies/mabel_run.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
 			# warming up with Kevius at the volleyball bin: forearm bump, faces right (no ball drawn)
 			"warmup": ["res://assets/enemies/mabel_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
+			# cut down by the Warden in the gym: on her back in a pool of blood (tools/build_warden_victims.py)
+			"dead": ["res://assets/enemies/mabel_dead.png", 96, [0], 1.0, false],
 			# fleeing when Anne Hacket walks in: panicked sprint, faces right
 			"run_scared": ["res://assets/enemies/mabel_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
 		},
@@ -128,8 +130,22 @@ const ENEMY_ART := {
 			"warmup": ["res://assets/enemies/kevius_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
 			# fleeing when Anne Hacket walks in: panicked sprint, faces right
 			"run_scared": ["res://assets/enemies/kevius_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
+	# cut down by the Warden in the gym: on his back in a pool of blood (tools/build_warden_victims.py)
+			"dead": ["res://assets/enemies/kevius_dead.png", 96, [0], 1.0, false],
 		},
 		"moves": {"SERVE": ["serve", 4]},
+	},
+	# THE WARDEN: the silver-armoured knight in the purple cape (Martin's reference; tools/build_warden.py).
+	# 176 x 130 frames (room for the raised sword and the lunge), feet 2 px above the bottom, faces right.
+	"warden": {
+		"scale": 2.75, "height": 84.0,
+		"anims": {
+			"idle": ["res://assets/enemies/warden_idle.png", 176, [0, 1, 2, 1], 1000.0 / 320.0, true],
+			"walk": ["res://assets/enemies/warden_walk.png", 176, [0, 1, 2, 3], 1000.0 / 230.0, true],
+			# one-handed, effortless: sword on his shoulder (held), the cut out at chest height, the
+			# follow-through down (held), lowered to his side
+			"slash": ["res://assets/enemies/warden_slash.png", 176, [0, 0, 0, 0, 1, 2, 2, 2, 3, 3], 1000.0 / 90.0, false],
+		},
 	},
 	# STAR PLAYER (Anne Hacket): Coach O'Connor's last resort once the team is down. Strips are
 	# 150 px tall (feet 2 px above the bottom, hence "offset"; the headroom is for Coach held overhead); normal Anne is 76 px, hulked out ~100.
