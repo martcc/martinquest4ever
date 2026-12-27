@@ -145,6 +145,14 @@ func _explore() -> void:
 			if _pending(a) and not skip.has("%s@%s" % [a, _items_sig()]):
 				target = a
 				break
+		if _chapter_over():
+			_note("CHAPTER OVER: the CHAPTER 1 card is up")
+			_shot("chapter_over")
+			return
+		if target == "" and not _allow_last:
+			_allow_last = true
+			_note("EVERYTHING ELSE DONE: now the ending")
+			continue
 		if target == "":
 			_note("NOTHING LEFT TO DO from %s (rooms reachable: %s)" % [lvl.area_id, ", ".join(order)])
 			idle += 1
@@ -178,10 +186,27 @@ func _items_sig() -> String:
 
 ## Something left to do in a room: a thing not used yet (with the bag as it is now), a trigger not
 ## walked past, a battle not fought, a hidden spot not crouched on.
+## The Warden scene ends the chapter: everything else gets done first.
+const LAST_STORIES := ["mabel_spell", "kevius_spell"]
+var _allow_last := false
+
+
+func _held_back(t: Dictionary) -> bool:
+	return not _allow_last and String(t.get("story", "")) in LAST_STORIES
+
+
+## The CHAPTER 1 card is up: the chapter is over.
+func _chapter_over() -> bool:
+	for n in get_tree().root.find_children("*", "", true, false):
+		if n.has_meta("chapter_title"):
+			return true
+	return false
+
+
 func _pending(room: String) -> bool:
 	var areas: Dictionary = _areas()
 	for t: Dictionary in areas[room]["things"]:
-		if not lvl._present(t):
+		if not lvl._present(t) or _held_back(t):
 			continue
 		var id := String(t["id"])
 		match String(t["kind"]):
@@ -424,7 +449,7 @@ func _work_room() -> void:
 		var picked := {}
 		var sig := _items_sig()
 		for t: Dictionary in lvl.area["things"]:
-			if not lvl._present(t) or t["kind"] in ["door", "trigger", "battle", "npc", "pass_ball"]:
+			if not lvl._present(t) or _held_back(t) or t["kind"] in ["door", "trigger", "battle", "npc", "pass_ball"]:
 				continue
 			if t["kind"] == "hidden" and not lvl._seen(t):
 				continue
