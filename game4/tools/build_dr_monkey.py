@@ -51,9 +51,11 @@ def shrink(im, k):
     return out
 
 
-def defringe(s, passes=2):
+def defringe(s, passes=2, keep=True):
     """Drops the pale grey edge pixels the white studio background leaves in the fur (outline pixels only;
     the yellow bananas, green leaves and white teeth are kept)."""
+    if keep:   # off: it also deleted real pale/peach parts (skin, teeth, banana) along the outline
+        return s
     for _ in range(passes):
         a = s[..., 3] > 0
         pad = np.pad(a, 1)
