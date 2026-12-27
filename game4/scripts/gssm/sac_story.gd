@@ -4506,7 +4506,7 @@ func _warden() -> void:
 	w.position.x = cam.position.x + 700.0
 	level._party.add_child(w)
 	w.frame_changed.connect(func() -> void:
-		if w.animation == &"walk" and w.frame in [0, 2]:
+		if w.animation == &"walk" and w.frame in [0, 4]:
 			_sfx(ARMOR_STEP, -7.0))
 	await _actor_walk(w, kev.position.x + WARDEN_REACH, 95.0)
 	w.flip_h = true
@@ -4571,9 +4571,9 @@ func _warden_cut(w: AnimatedSprite2D, who: AnimatedSprite2D) -> void:
 	var on_frame := func() -> void:
 		if w.animation != &"slash":
 			return
-		if w.frame == 4:
+		if w.frame == 5:
 			_sfx(SWORD_SLASH, -2.0)
-		elif w.frame == 5 and not hit[0]:
+		elif w.frame == 6 and not hit[0]:
 			hit[0] = true
 			level.shake(0.15, 3.0)
 			var cut := Line2D.new()

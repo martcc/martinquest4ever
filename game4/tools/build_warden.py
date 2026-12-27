@@ -1,16 +1,15 @@
-"""The Warden: the silver-armoured knight with the purple cape (Martin's reference picture,
-assets/enemies/source/warden/reference.png). Strips from the Diffus sheets in assets/enemies/source/warden/
-(Nano Banana Pro, Edit Image, 16:9, the reference as image 1; cut.py cuts them with rembg birefnet-general
-into cut/).
+"""The Warden: the black-armoured knight with the crimson-lined cape (Martin's second reference,
+assets/enemies/source/warden/v2/reference_martin.png). Every frame comes from two Diffus videos (Seedance 2.6 Flash,
+image to video, v2/start_frame.png as the first frame), pulled as stills (v2/*_video/frames, the originals) and
+cut with rembg birefnet-general (v2/cut_frames.py -> v2/*_video/cut).
 
-  assets/enemies/warden_<anim>.png   176 x 130 frames, feet 2 px above the bottom, facing right
-    idle    standing tall, sword point-down, breathing (idle_take2.png pose 1, mirrored: it faced left)
-    walk    a long marching stride, contact / passing / contact / passing, sword low in his right hand
-            (walk3/walk3_take3.png, the legs alternate; walk_sword.py puts the sword back in the passing
-            poses. walk2_take2 and walk1_* stepped with one leg only, unused)
-    slash   one-handed and effortless (Martin): sword cocked on his shoulder, the cut straight out at
-            chest height, the follow-through down, lowered to his side (slash1h_take1.png; split_slash.py
-            pulls poses 2-4 apart, the 2-handed slash2h_* takes are unused)
+  assets/enemies/warden_<anim>.png   FW x FH frames, feet 3 px above the bottom, facing right
+    idle    standing side-on, sword low in his right hand, breathing (slash video at 2.833 s)
+    walk    one full stride of a normal relaxed walk, legs alternating: 8 frames picked evenly from the
+            21-frame cycle that starts 1.75 s into the walk video (frames f00 f03 f05 f08 f10 f13 f16 f18)
+    slash   one-handed, one motion (Martin: no shoulder rest, whole blade in frame): sword low, point
+            forward, rising, overhead, the cut, forward, held out (slash video 2.833 - 3.875 s; blade_fix.py
+            gives the blurred cut frame a sharp blade)
 
 He stands about 84 px, a head taller than the party (Kevius is 76).
     python3 tools/build_warden.py      (from game4/)
@@ -23,12 +22,15 @@ from PIL import Image, ImageDraw, ImageEnhance
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets" / "enemies" / "source" / "warden" / "cut"
+SRC = ROOT / "assets" / "enemies" / "source" / "warden" / "v2"
 OUT = ROOT / "assets" / "enemies"
 FW, FH = 176, 130
 FOOT = FH - 3          # last row with feet on it
 STAND = 84.0
-BODY_X = 72            # where his head/torso sits across the frame (room in front for the blade)
+BODY_X = 72            # where his head sits across the frame (room in front for the blade)
+WALK = ["f00", "f03", "f05", "f08", "f10", "f13", "f16", "f18"]
+SLASH = ["s3000", "s3125", "s3208", "s3333", "s3500b", "s3583", "s3875"]
+IDLE = "s2833"
 
 
 def shrink(im, k, ath=0.5):
@@ -69,35 +71,17 @@ def dropspecks(s, minpx=4):
     return s
 
 
-## The slash blades, guard to tip, in slash1h_take1.png's pixels. At his size a blade is about one
-## game pixel wide and the shrink loses it, so each is painted back over the render thick enough to
-## survive (a darker edge under a pale steel core) before it's shrunk.
-SLASH_BLADES = {0: ((236, 182), (52, 62)), 1: ((700, 181), (814, 133)), 2: ((1004, 356), (1121, 423))}
+def fig(video, name):
+    return Image.open(SRC / f"{video}_video" / "cut" / f"{name}.png").convert("RGBA")
 
 
-## The same for the walk (walk2_take2.png; poses 2 and 4 carry pose 1's sword, see walk_sword.py).
-WALK_BLADES = {0: ((222, 462), (414, 650)), 1: ((562, 465), (754, 653)), 2: ((885, 460), (1062, 667)),
-               3: ((1232, 464), (1424, 652))}
+def height(im):
+    ys = np.nonzero(np.asarray(im)[..., 3].any(1))[0]
+    return ys.max() - ys.min()
 
 
-def with_blade(im, i, box, blades=SLASH_BLADES):
-    if i not in blades:
-        return im
-    (x0, y0), (x1, y1) = blades[i]
-    pts = [(x0 - box[0], y0 - box[1]), (x1 - box[0], y1 - box[1])]
-    big = Image.new("RGBA", (im.width + 400, im.height + 400))
-    big.alpha_composite(im, (200, 200))
-    d = ImageDraw.Draw(big)
-    pts = [(x + 200, y + 200) for x, y in pts]
-    d.line(pts, fill=(96, 100, 112, 255), width=17)
-    d.line(pts, fill=(206, 210, 222, 255), width=9)
-    bb = big.getbbox()
-    return big.crop(bb)
-
-
-def fig(name, i, mirror=False):
-    im = Image.open(SRC / f"{name}_{i}.png").convert("RGBA")
-    return im.transpose(Image.FLIP_LEFT_RIGHT) if mirror else im
+def px(im, k):
+    return dropspecks(defringe(shrink(im, k, ath=0.35)))
 
 
 def place(s, x_anchor, at_x):
@@ -142,26 +126,24 @@ def breathe(f, waist_frac=0.55, shoulder_frac=0.3):
 
 
 def main():
-    ib = json.load(open(SRC / "idle_boxes.json"))
-    k_i = STAND / (ib[0][3] - ib[0][1])
-    wb = json.load(open(SRC / "walk_boxes.json"))
-    k_w = STAND / np.mean([b[3] - b[1] for b in wb])
-    # slash: pose 4 (sword lowered, nothing above his helmet) is his standing height
-    sb = json.load(open(SRC / "slash_boxes.json"))
-    k_s = STAND / (sb[3][3] - sb[3][1])
+    walk_src = [fig("walk", n) for n in WALK]
+    k_w = STAND / np.mean([height(im) for im in walk_src])
+    idle_src = fig("slash", IDLE)
+    k_s = STAND / height(idle_src)
 
-    idle = dropspecks(defringe(shrink(fig("idle", 0, mirror=True), k_i)))
-    idle_f = place(idle, head_x(idle), BODY_X)
     walk = []
-    for i in range(len(wb)):
-        s = dropspecks(defringe(shrink(with_blade(fig("walk", i), i, wb[i], WALK_BLADES), k_w)))
+    for im in walk_src:
+        s = px(im, k_w)
         walk.append(place(s, head_x(s), BODY_X))
-    # slash: the back foot stays planted where his back heel is in the idle
+    idle = px(idle_src, k_s)
+    hx = head_x(idle)
+    idle_f = place(idle, hx, BODY_X)
+    # slash: his back heel stays planted where it is in the idle
     heel = back_foot_x(idle_f)
-    slash = []
-    for i in range(4):
-        s = dropspecks(defringe(shrink(with_blade(fig("slash", i), i, sb[i]), k_s)))
-        slash.append(place(s, back_foot_x(s), heel - 4))
+    slash = [idle_f]
+    for n in SLASH:
+        s = px(fig("slash", n), k_s)
+        slash.append(place(s, back_foot_x(s), heel))
 
     anims = {"idle": breathe(idle_f), "walk": walk, "slash": slash}
     names = list(anims)
