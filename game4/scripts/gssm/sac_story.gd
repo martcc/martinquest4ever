@@ -4841,6 +4841,11 @@ func _warden() -> void:
 		still.append(m.sprite)
 	for s: AnimatedSprite2D in still:
 		s.pause()
+	# the companions stop too (Martin): Kirtinator's RC car and Sanjeev's spirit hang dead still, no bob,
+	# no wheel bounce, no idle loop, until time starts again
+	var companions: Array = [level.spirit, level.rc_car].filter(func(c) -> bool: return c != null and is_instance_valid(c))
+	for c: Node in companions:
+		c.process_mode = Node.PROCESS_MODE_DISABLED
 	if amb != null:
 		amb.stream_paused = true
 	var music: AudioStreamPlayer = music_box[0]
@@ -4932,6 +4937,9 @@ func _warden() -> void:
 		create_tween().tween_property(amb, "volume_db", level._amb_db, 1.5)
 	for m: PartyMember in party:
 		m.sprite.play()
+	for c: Node in companions:
+		if is_instance_valid(c):
+			c.process_mode = Node.PROCESS_MODE_INHERIT
 	for v in [mabel, kev]:
 		v.z_index = 0
 
