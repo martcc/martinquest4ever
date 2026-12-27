@@ -5,8 +5,9 @@ cut with rembg birefnet-general (v2/cut_frames.py -> v2/*_video/cut).
 
   assets/enemies/warden_<anim>.png   FW x FH frames, feet 3 px above the bottom, facing right
     idle    standing side-on, sword low in his right hand, breathing (slash video at 2.833 s)
-    walk    one full stride of a normal relaxed walk, legs alternating: 8 frames picked evenly from the
-            21-frame cycle that starts 1.75 s into the walk video (frames f00 f03 f05 f08 f10 f13 f16 f18)
+    walk    one full stride of a normal relaxed walk, legs alternating, cape kept off the legs: 12 frames,
+            every 3rd of the 36-frame cycle that starts 0.5 s into the second walk video (walk2_video,
+            started from walk_video/start_side.png; the first walk_video hid his far leg behind the cape)
     slash   one-handed, one motion (Martin: no shoulder rest, whole blade in frame): sword low, point
             forward, rising, overhead, the cut, forward, held out (slash video 2.833 - 3.875 s; blade_fix.py
             gives the blurred cut frame a sharp blade)
@@ -28,7 +29,7 @@ FW, FH = 176, 130
 FOOT = FH - 3          # last row with feet on it
 STAND = 84.0
 BODY_X = 72            # where his head sits across the frame (room in front for the blade)
-WALK = ["f00", "f03", "f05", "f08", "f10", "f13", "f16", "f18"]
+WALK = [f"w{i:02d}" for i in range(12)]
 SLASH = ["s3000", "s3125", "s3208", "s3333", "s3500b", "s3583", "s3875"]
 IDLE = "s2833"
 
@@ -126,7 +127,7 @@ def breathe(f, waist_frac=0.55, shoulder_frac=0.3):
 
 
 def main():
-    walk_src = [fig("walk", n) for n in WALK]
+    walk_src = [fig("walk2", n) for n in WALK]
     k_w = STAND / np.mean([height(im) for im in walk_src])
     idle_src = fig("slash", IDLE)
     k_s = STAND / height(idle_src)
