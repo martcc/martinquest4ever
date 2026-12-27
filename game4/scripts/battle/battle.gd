@@ -2232,14 +2232,19 @@ func _spawn_spirit_hover() -> void:
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sp.centered = false
 	sp.offset = Vector2(-72, -108)
-	sp.scale = Vector2.ONE * 2.2 * float(c["s"])
-	sp.position = Vector2(float(c["x"]) - 4.0, float(c["top"]) - 32.0)
+	# about twice the size of his head, like on the map (spirit_companion.gd), hovering by his head, behind
+	# him; she drifts around in a slow loop so it's clear she's his
+	var s := float(c["s"])
+	sp.scale = Vector2.ONE * 1.15 * s
+	var home := Vector2(float(c["x"]) - 62.0 * s, float(c["top"]) + 95.0 * s)   # beside his head (his HP tag is above it)
+	sp.position = home
 	sp.z_index = (c["node"] as Node2D).z_index - 1
 	sp.play()
 	_stage.add_child(sp)
-	var bob := sp.create_tween().set_loops()
-	bob.tween_property(sp, "position:y", sp.position.y - 7.0, 0.9).set_trans(Tween.TRANS_SINE)
-	bob.tween_property(sp, "position:y", sp.position.y, 0.9).set_trans(Tween.TRANS_SINE)
+	var drift := sp.create_tween().set_loops()
+	drift.tween_method(func(a: float) -> void:
+		sp.position = home + Vector2(cos(a) * 30.0 * s, sin(a * 2.0) * 10.0 * s)
+		sp.flip_h = sin(a) > 0.0, 0.0, TAU, 5.0)
 	spirit_hover = sp
 
 
