@@ -41,8 +41,12 @@ def shrink(im, k):
     return out
 
 
-def defringe(s, passes=2):
-    """Drops pale grey outline pixels the white studio background leaves (outline only)."""
+def defringe(s, passes=2, keep=True):
+    """Used to drop pale grey outline pixels the white studio background leaves (outline only).
+    That also deleted real white/grey clothing and thin arms along the outline, so it is off by default now:
+    the birefnet cuts carry no backdrop, and tools/polish/defringe_all.py recolours any pale rim instead."""
+    if keep:
+        return s
     for _ in range(passes):
         a = s[..., 3] > 0
         pad = np.pad(a, 1)

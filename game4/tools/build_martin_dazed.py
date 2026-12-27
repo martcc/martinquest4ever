@@ -18,7 +18,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from build_dera import shrink, defringe  # noqa: E402
+from build_dera import shrink  # noqa: E402
 
 SRC = ROOT / "assets" / "party" / "source" / "martin" / "cut"
 FW, FH = 96, 100
@@ -34,7 +34,7 @@ def main():
     k = height / (b[3] - b[1])
     frames = []
     for i, f in enumerate(figs):
-        s = defringe(shrink(f, k))
+        s = shrink(f, k)  # no defringe: it deleted his white shirt and arms along the outline
         if i == 2:
             s = s[:, ::-1].copy()
         ys, xs = np.nonzero(s[..., 3] > 0)

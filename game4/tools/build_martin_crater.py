@@ -22,7 +22,7 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from build_dera import shrink, defringe  # noqa: E402
+from build_dera import shrink  # noqa: E402
 
 SRC = ROOT / "assets/party/source/martin/cut/crater_full.png"
 FW, FH = 160, 100
@@ -51,7 +51,7 @@ def main():
     k = height / figs[3].height          # the standing pose sets the scale: his idle height
     frames = []
     for f in figs:
-        s = defringe(shrink(f, k))[:, ::-1].copy()   # his strips face right; the scene turns him with face(-1)
+        s = shrink(f, k)[:, ::-1].copy()   # no defringe (it deleted his white shirt and arms); his strips face right, the scene turns him with face(-1)
         ys, xs = np.nonzero(s[..., 3] > 0)
         s = s[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         h, w = s.shape[:2]
