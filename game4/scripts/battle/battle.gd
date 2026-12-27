@@ -431,6 +431,8 @@ var _phase2_done := false
 var _outro_done := false
 ## Kirtinator, behind Joseph (kirti_moves.gd), once he's online.
 var kirti_node: AnimatedSprite2D = null
+## Sanjeev's guardian spirit, hovering over him for the whole fight (once he's picked one).
+var spirit_hover: AnimatedSprite2D = null
 var _grunt_hits := {}   # party id -> the round a grunt last went for them (_grunt_victim)
 var _eat_pending := false
 var _feast_pending := {}       # Dr. Monkey just dropped low: she eats her banana pile between turns
@@ -913,6 +915,7 @@ func _setup() -> void:
 		c["bar"] = _hp_bar(Vector2(spot[0], c["top"]))
 		party.append(c)
 	kirti_node = KIRTI.spawn(self)
+	_spawn_spirit_hover()
 	var list: Array = data["enemies"]
 	for i in list.size():
 		var e: Dictionary = RPG.stats["enemies"][list[i]]
@@ -2207,6 +2210,39 @@ const SPELL_SPIRIT := {"rise_from_bones": ["spirit_katherine", Color(0.4, 1.0, 0
 	"spring_break": ["spirit_magna_carta", Color(1.0, 0.88, 0.5)]}
 
 
+## Sanjeev's spirit (the one he picked, spirit_companion.gd) hovers over him all fight (Martin): its float_idle
+## loop, bobbing, just above his HP tag. It steps aside while the big one casts (_spirit_cameo).
+func _spawn_spirit_hover() -> void:
+	var id: String = load("res://scripts/actors/spirit_companion.gd").picked()
+	var c: Variant = _member("sanjeev")
+	if id == "" or c == null:
+		return
+	var art: Array = load("res://scripts/actors/spirit_companion.gd").ART[id]
+	var tex: Texture2D = load("res://assets/enemies/spirit_%s_float_idle.png" % art[0])
+	var frames := SpriteFrames.new()
+	frames.set_animation_speed(&"default", 1000.0 / 380.0)
+	frames.set_animation_loop(&"default", true)
+	for f in 4:
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(f * 144, 0, 144, tex.get_height())
+		frames.add_frame(&"default", at)
+	var sp := AnimatedSprite2D.new()
+	sp.sprite_frames = frames
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sp.centered = false
+	sp.offset = Vector2(-72, -108)
+	sp.scale = Vector2.ONE * 2.2 * float(c["s"])
+	sp.position = Vector2(float(c["x"]) - 4.0, float(c["top"]) - 32.0)
+	sp.z_index = (c["node"] as Node2D).z_index - 1
+	sp.play()
+	_stage.add_child(sp)
+	var bob := sp.create_tween().set_loops()
+	bob.tween_property(sp, "position:y", sp.position.y - 7.0, 0.9).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(sp, "position:y", sp.position.y, 0.9).set_trans(Tween.TRANS_SINE)
+	spirit_hover = sp
+
+
 ## Sanjeev raises his wand (his cast strip, held up) while his spirit fades in big behind him, casting.
 ## Returns the spirit for _spirit_gone.
 func _spirit_cameo(c: Dictionary, spell: String) -> AnimatedSprite2D:
@@ -2215,6 +2251,8 @@ func _spirit_cameo(c: Dictionary, spell: String) -> AnimatedSprite2D:
 	if pm.sprite.sprite_frames.has_animation(&"cast"):
 		pm.sprite.play(&"cast")
 	var info: Array = SPELL_SPIRIT[spell]
+	if is_instance_valid(spirit_hover):
+		create_tween().tween_property(spirit_hover, "modulate:a", 0.0, 0.3)
 	var sp := _enemy_sprite(ENEMY_ART[info[0]])
 	sp.flip_h = false   # the art faces right: toward the enemies
 	sp.scale = Vector2.ONE * 2.2 * float(c.get("s", 1.0))
@@ -2240,6 +2278,8 @@ func _spirit_gone(c: Dictionary, sp: AnimatedSprite2D) -> void:
 	tw.tween_property(sp, "modulate:a", 0.0, 0.5)
 	tw.tween_property(sp, "position:y", sp.position.y - 40.0, 0.5)
 	tw.chain().tween_callback(sp.queue_free)
+	if is_instance_valid(spirit_hover):
+		create_tween().tween_property(spirit_hover, "modulate:a", 1.0, 0.5)
 	var pm: PartyMember = c["node"]
 	pm.sprite.play(&"idle")
 

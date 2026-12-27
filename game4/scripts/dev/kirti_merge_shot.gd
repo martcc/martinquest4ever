@@ -24,6 +24,7 @@ func _go() -> void:
 	var rpg: Node = root.get_node("RPG")
 	rpg.clear()
 	rpg.set_flag(rpg.KIRTI_FLAG)
+	rpg.set_flag("sanjeev/spirit_magna_carta")
 	rpg.add_item("Power Cell", 2)
 	rpg.add_item("Banana", 2)
 	rpg.set_kirti_power(2)

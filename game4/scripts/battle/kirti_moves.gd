@@ -25,7 +25,7 @@ static func _sfx(bt: Node, stream: AudioStream, db := 0.0, pitch := 1.0) -> void
 	p.finished.connect(p.queue_free)
 
 
-## Behind Joseph, a little back and to his left (called once the party is placed).
+## Behind Joseph, a row back and to his right, clear of Ben (called once the party is placed).
 static func spawn(bt: Node) -> AnimatedSprite2D:
 	if not RPG.kirti_on():
 		return null
@@ -35,9 +35,10 @@ static func spawn(bt: Node) -> AnimatedSprite2D:
 	var art: Dictionary = bt.ENEMY_ART["kirtinator"]
 	var k: AnimatedSprite2D = bt._enemy_sprite(art)
 	k.flip_h = false            # he's on the party's side: facing the enemies
-	var y: float = float(jo["y"]) - 30.0
+	# a row further back than Joseph and to his right, so he stands clear of Ben (and behind him)
+	var y: float = float(jo["y"]) - 52.0
 	var s: float = float(jo["s"]) * (y - bt.DEPTH_Y0) / (float(jo["y"]) - bt.DEPTH_Y0)
-	k.position = Vector2(maxf(40.0, float(jo["x"]) - 74.0), y)
+	k.position = Vector2(float(jo["x"]) + 50.0, y)
 	k.scale = Vector2.ONE * ART_SCALE * s
 	k.z_index = int(y) - 301
 	k.play(&"idle")
