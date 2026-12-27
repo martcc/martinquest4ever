@@ -363,6 +363,28 @@ static func bar(ci: CanvasItem, T: Dictionary, r: Rect2, v: float, m: float, pai
 
 
 ## A stat row: tag, gauge, and "v/m" sitting on top of the gauge's right end.
+## POWER as cells (Kirtinator's battery, Martin): a tag, then one rounded yellow chunk per cell, lit or empty.
+static func cells(ci: CanvasItem, T: Dictionary, x: float, y: float, w: float, tag: String, v: int, m: int) -> void:
+	text(ci, T, x, y - 4, tag, T["small_fs"], T["label"])
+	var bx := x + 46
+	var bw := w - 46 - 8
+	var cw := minf(26.0, floorf((bw - (m - 1) * 3) / maxf(1, m)))
+	for i in m:
+		var cr := Rect2(bx + i * (cw + 3), y + 2, cw, 14)
+		var on := i < v
+		var fill := Color("f4d03f") if on else Color(0.16, 0.15, 0.2)
+		# a rounded chunk: corners cut by a pixel, a light top, a darker bottom
+		ci.draw_rect(Rect2(cr.position.x + 2, cr.position.y, cr.size.x - 4, cr.size.y), Color("000000"))
+		ci.draw_rect(Rect2(cr.position.x, cr.position.y + 2, cr.size.x, cr.size.y - 4), Color("000000"))
+		ci.draw_rect(Rect2(cr.position.x + 2, cr.position.y + 2, cr.size.x - 4, cr.size.y - 4), fill)
+		ci.draw_rect(Rect2(cr.position.x + 1, cr.position.y + 3, cr.size.x - 2, cr.size.y - 6), fill)
+		if on:
+			ci.draw_rect(Rect2(cr.position.x + 3, cr.position.y + 3, cr.size.x - 6, 2), Color(1, 1, 0.8, 0.7))
+			ci.draw_rect(Rect2(cr.position.x + 2, cr.end.y - 4, cr.size.x - 4, 2), Color("b8901a"))
+	# the battery's cap
+	ci.draw_rect(Rect2(bx + m * (cw + 3) - 1, y + 6, 4, 6), Color(0.55, 0.55, 0.6))
+
+
 static func gauge(ci: CanvasItem, T: Dictionary, x: float, y: float, w: float, tag: String, v: float,
 		m: float, pair: Array, ghost := 0.0) -> void:
 	text(ci, T, x, y - 4, tag, T["small_fs"], T["label"])

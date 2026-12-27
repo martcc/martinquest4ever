@@ -246,12 +246,11 @@ func _gauge(x: float, y: float, w: float, tag: String, v: float, m: float, pair:
 ## STAMINA gets back half of what's missing).
 func _pools(x: float, y: float, w: float, id: String, lh := 22.0) -> void:
 	_gauge(x, y, w, "HP", RPG.hp_now(id), RPG.pool_of(id, "hp"), T["hp"], RPG.locked(id, "hp"))
-	if RPG.on_power(id):
-		# Joseph + Kirtinator: one bar, POWER, in place of STAMINA and MANA
-		_gauge(x, y + lh, w, "POWER", RPG.kirti_power(), RPG.KIRTI_POWER, T["power"], false)
-		return
 	_gauge(x, y + lh, w, "STA", RPG.sta_now(id), RPG.pool_of(id, "stamina"), T["sta"], RPG.locked(id, "stamina"))
 	_gauge(x, y + 2 * lh, w, "MANA", RPG.mana_now(id), RPG.pool_of(id, "mana"), T["mana"], RPG.locked(id, "mana"))
+	if RPG.on_power(id):
+		# Kirtinator's POWER cells, a 3rd row under them (Martin)
+		UI.cells(_cv, T, x, y + 3 * lh, w, "PWR", RPG.kirti_power(), RPG.KIRTI_POWER)
 
 
 func _stats_of(id: String, pending := {}) -> Dictionary:
@@ -283,11 +282,12 @@ func _draw_party() -> void:
 		var y := rr.position.y + 10
 		var nc: Color = T["accent"] if sel else T["text"]
 		UI.head(ci, T, x, y, String(m["name"]).to_upper(), nc)
-		if RPG.on_power(id):
-			UI.text(ci, T, x, y + 28, "+ KIRTINATOR", T["small_fs"], Color(1.0, 0.62, 0.3))
 		UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
 		UI.head(ci, T, x + 276, y, str(RPG.level_of(id)), nc)
-		_pools(x, y + 52, 300, id)
+		if RPG.on_power(id):
+			_pools(x, y + 38, 300, id, 21.0)   # 4 rows (the POWER cells): a little higher and tighter
+		else:
+			_pools(x, y + 52, 300, id)
 		var pts := RPG.points_of(id)
 		if pts > 0:
 			NightUI.alert_badge(ci, Vector2(rr.position.x + rh - 14, rr.position.y + 16), 12.0)
@@ -425,9 +425,8 @@ func _move_cost(mv: Dictionary) -> Array:
 		return ["PASSIVE", Color(1.0, 0.84, 0.4)]
 	if mv.get("unprepared", false):
 		return ["NOT READY", T["label"]]
-	if RPG.on_power(_page):
-		var pc := RPG.power_cost(mv)
-		return ["%d POWER" % pc, T["power"][1]] if pc > 0 else ["FREE", T["good"]]
+	if mv.has("kirti"):
+		return ["%d POWER" % RPG.power_cost(mv), T["power"][1]]
 	if int(mv.get("mana", 0)) > 0:
 		return ["%d MANA" % int(mv["mana"]), T["mana"][1]]
 	if int(mv.get("stamina", 0)) > 0:
@@ -448,8 +447,6 @@ func _draw_member(id: String) -> void:
 	var x := hr.position.x + hr.size.y
 	var y := hr.position.y + 16
 	UI.head(ci, T, x, y, String(m["name"]).to_upper(), T["accent"])
-	if RPG.on_power(id):
-		UI.text(ci, T, x + 110, y + 8, "+ KIRTINATOR", T["small_fs"], Color(1.0, 0.62, 0.3))
 	UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
 	UI.head(ci, T, x + 276, y, str(RPG.level_of(id)))
 	_pools(x + 330, y + 6, 260, id, 24.0)
@@ -570,10 +567,7 @@ func _draw_moves(m: Dictionary) -> void:
 		kind = "IN HIS BOOK, NOT PREPARED YET: TAKE A LONG REST AND PREPARE IT TO CAST IT IN BATTLE (%d MANA)." % int(mv.get("mana", 0))
 		kcol = T["label"]
 	elif mv.has("kirti"):
-		kind = "KIRTINATOR'S MOVE: PAID FROM JOSEPH + KIRTINATOR'S POWER. POWER CELLS REFILL IT."
-		kcol = T["power"][1]
-	elif RPG.on_power(_page) and mv.get("kind", "") == "magic":
-		kind = "SPELL: PAID FROM JOSEPH + KIRTINATOR'S POWER."
+		kind = "KIRTINATOR'S MOVE: SPENDS POWER. POWER CELLS REFILL IT."
 		kcol = T["power"][1]
 	elif mv.get("kind", "") == "magic":
 		kind = "ACTIVE SPELL: PREPARED AFTER A LONG REST, CAST IN BATTLE."

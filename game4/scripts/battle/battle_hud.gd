@@ -267,12 +267,11 @@ func _card(c: Dictionary, x: float, now: bool, dim: bool) -> void:
 		UI.text(self, T, tx, ty, tag, T["small_fs"], T["accent"] if now else T["bad"], HORIZONTAL_ALIGNMENT_RIGHT, CARD_W - 2 * inner - 12)
 	var gw := CARD_W - 2 * inner - 12
 	if c.get("pw", false):
-		# Joseph + Kirtinator, one fighter (Martin): both faces, both names, one bar, POWER
-		UI.text(self, T, tx, ty + 22, "+ KIRTINATOR", T["small_fs"], Color(1.0, 0.62, 0.3))
-		UI.text(self, T, tx, ty + 42, "POWER", T["small_fs"], T["power"][1])
-		UI.text(self, T, tx, ty + 42, "%d/%d" % [c["pow_now"], c["pow_max"]], T["small_fs"], T["text"], HORIZONTAL_ALIGNMENT_RIGHT, gw)
-		UI.bar(self, T, Rect2(tx, ty + 62, gw, 14), c["pow_now"], c["pow_max"], T["power"])
-		spots["power"] = [Rect2(tx - 4, ty + 38, gw + 8, 42)]
+		# Joseph + Kirtinator (Martin): both faces, STAMINA, MANA and a 3rd bar, POWER (Kirtinator's moves)
+		UI.gauge(self, T, tx, ty + 24, gw, "STA", c["stamina"], c["sta_max"], T["sta"])
+		UI.gauge(self, T, tx, ty + 45, gw, "MANA", c["mana"], c["mana_max"], T["mana"])
+		UI.cells(self, T, tx, ty + 66, gw, "PWR", int(c["pow_now"]), int(c["pow_max"]))
+		spots["power"] = [Rect2(tx - 4, ty + 60, gw + 8, 22)]
 		return
 	# HP lives over their head now (_enemy_tag); the card keeps STAMINA and MANA.
 	UI.gauge(self, T, tx, ty + 30, gw, "STA", c["stamina"], c["sta_max"], T["sta"])

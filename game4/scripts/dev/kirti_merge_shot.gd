@@ -26,7 +26,7 @@ func _go() -> void:
 	rpg.set_flag(rpg.KIRTI_FLAG)
 	rpg.add_item("Power Cell", 2)
 	rpg.add_item("Banana", 2)
-	rpg.set_kirti_power(5)
+	rpg.set_kirti_power(2)
 	var lv := GDScript.new()
 	lv.source_code = "extends Node\nvar id := \"joseph\"\nvar player: Node\nfunc say_lines(_l) -> void:\n\tawait get_tree().process_frame\n"
 	lv.reload()
@@ -50,7 +50,7 @@ func _go() -> void:
 	bt._turn_menu_pick(jo)
 	await create_timer(0.2).timeout
 	await _snap("km_2_root")
-	# ACTIONS > MAGIC, on ROCKET PUNCH; then on VISOR LASER (5 POWER left: 4 is fine)
+	# ACTIONS > MAGIC, on ROCKET PUNCH
 	bt._picked.emit(0)
 	await create_timer(0.2).timeout
 	bt._picked.emit(1)
@@ -74,7 +74,7 @@ func _go() -> void:
 	bt._hud_frames = ["power"]
 	await _snap("km_5_power_frame")
 	bt._hud_frames = []
-	# a Power Cell into him: 5 -> 11
+	# a Power Cell into him: 2 -> 3
 	bt._do_party_action(jo, {"kind": "item", "item": "Power Cell", "name": "POWER CELL"}, jo)
 	await create_timer(0.6).timeout
 	await _snap("km_6_cell")

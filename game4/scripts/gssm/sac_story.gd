@@ -530,11 +530,7 @@ const LINES := {
 		["sanjeev", "This is robotics, there’s no MANA? How do you know about this?"],
 		["ghost_coc", "Actually, smart ass, these cyborgs are half HUMAN."],
 		["ghost_coc", "That’s how cyborgs WORK?"],
-		["ghost_coc", "And the thing that holds these two natures together is POWER."],
-		["ghost_coc", "Joseph and the Kirtinator are bonded now. In a fight, they’re ONE fighter."],
-		["joseph", "Wait, so me and him are like... the same guy now?"],
-		["ghost_coc", "Same guy. Same card. Same POWER bar. Every move either of you makes spends it."],
-		["ghost_coc", "Your STAMINA and MANA? Gone. POWER CELLS are what fill you back up now."],
+		["ghost_coc", "And the thing that holds these two natures together is MANA."],
 		["sanjeev", "I guess that makes sense?"],
 	],
 	# then a fight menu with just Joseph: the tutorial is rpg_stats.json lessons "kirtinator" (battle kirti_tutorial)

@@ -39,14 +39,13 @@ const STAT_NAMES := {"hp": "HP", "atk": "ATTACK", "def": "DEFENSE", "int": "INTE
 const MAX_POINTS := 20
 ## Ben's starting arrows (given once, on a new game or the first load of an older save).
 const START_ARROWS := 3
-## Kirtinator (Joseph's cyborg, from the floor 3 lab). Once he's online, Joseph and Kirtinator are ONE fighter
-## (Martin, 2026-12-26): one card, one bar, POWER. Everything that fighter does (Joseph's moves and spells,
-## Kirtinator's) is paid in POWER instead of STAMINA or MANA. POWER never comes back by itself: a Power Cell
-## used on the party puts KIRTI_CELL back, a long rest fills it. {"charge"}
+## Kirtinator (Joseph's cyborg, from the floor 3 lab). Once he's online, he shares Joseph's card (Martin,
+## 2026-12-26), which gets a 3rd bar under STAMINA and MANA: POWER, what Kirtinator's moves spend. It never
+## comes back by itself: a Power Cell used on the party puts KIRTI_CELL back, a long rest fills it. {"charge"}
 var kirti_state: Dictionary = {}
 const KIRTI_FLAG := "lounge3/kirtinator"
-const KIRTI_POWER := 12
-const KIRTI_CELL := 6
+const KIRTI_POWER := 4     # POWER cells (chunks) to start
+const KIRTI_CELL := 1
 ## "area/thing" ids that are done: looted, found, battles won, checks passed.
 var flags: Dictionary = {}
 ## Where the party is ("" = not started: the level opens at its start).
@@ -361,14 +360,12 @@ func set_kirti_power(value: int) -> void:
 	save()
 
 
-## What a move costs Joseph once he and Kirtinator are one: its "charge", else its STAMINA + MANA.
+## What a Kirtinator move costs in POWER (its "charge").
 static func power_cost(m: Dictionary) -> int:
-	if m.has("charge"):
-		return int(m["charge"])
-	return int(m.get("stamina", 0)) + int(m.get("mana", 0))
+	return int(m.get("charge", 0))
 
 
-## Joseph fights on POWER (one bar) instead of STAMINA and MANA.
+## Joseph has the POWER bar (Kirtinator is online).
 func on_power(id: String) -> bool:
 	return id == "joseph" and kirti_on()
 
