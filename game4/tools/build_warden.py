@@ -6,8 +6,8 @@ into cut/).
   assets/enemies/warden_<anim>.png   176 x 130 frames, feet 2 px above the bottom, facing right
     idle    standing tall, sword point-down, breathing (idle_take2.png pose 1, mirrored: it faced left)
     walk    a long marching stride, contact / passing / contact / passing, sword low in his right hand
-            (walk2_take2.png; walk_sword.py puts the sword back in the passing poses. walk1_* is the
-            first take, a shuffle, unused)
+            (walk3/walk3_take3.png, the legs alternate; walk_sword.py puts the sword back in the passing
+            poses. walk2_take2 and walk1_* stepped with one leg only, unused)
     slash   one-handed and effortless (Martin): sword cocked on his shoulder, the cut straight out at
             chest height, the follow-through down, lowered to his side (slash1h_take1.png; split_slash.py
             pulls poses 2-4 apart, the 2-handed slash2h_* takes are unused)
