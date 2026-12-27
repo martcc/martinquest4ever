@@ -369,10 +369,6 @@
 			"icon": "key",
 			"desc": "Coach O'Connor had it on him. It opens the locked door in Dr. Parshall's office."
 		},
-		"Shiny Silver Whistle": {
-			"icon": "whistle",
-			"desc": "Coach O'Connor's shiny silver whistle. He said he cast a mind binding spell through it."
-		},
 		"Pistol": {
 			"icon": "pistol",
 			"battle": "damage",
@@ -960,10 +956,6 @@
 				[
 					"Silver",
 					4
-				],
-				[
-					"Shiny Silver Whistle",
-					1
 				],
 				[
 					"Coach O'Connor's Key Ring",

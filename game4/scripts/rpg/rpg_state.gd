@@ -544,6 +544,7 @@ func write_to(cfg: ConfigFile) -> void:
 
 func read_from(cfg: ConfigFile) -> void:
 	items = cfg.get_value("bag", "items", {})
+	items.erase("Shiny Silver Whistle")   # cut from the game (Martin, 2026-12-26): it did nothing
 	silver = cfg.get_value("bag", "silver", 0)
 	pistol_rounds = cfg.get_value("bag", "pistol_rounds", 0)
 	stolen = cfg.get_value("bag", "stolen", {})

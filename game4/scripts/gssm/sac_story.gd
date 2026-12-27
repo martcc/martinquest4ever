@@ -4392,6 +4392,7 @@ const TIME_FREEZE := preload("res://assets/sfx/time_freeze.wav")
 const TIME_RESUME := preload("res://assets/sfx/time_resume.wav")
 const ARMOR_STEP := preload("res://assets/sfx/armor_step.wav")
 const SWORD_SLASH := preload("res://assets/sfx/sword_slash.wav")
+const HEAVY_IMPACT := preload("res://assets/sfx/heavy_impact.wav")
 const BODY_FALL := preload("res://assets/sfx/body_fall.wav")
 ## The frozen world: everything drawn before it turns grey-blue. The Warden is drawn after it (a
 ## higher z), so he stays in full colour, and so do the cuts he leaves.
@@ -4399,11 +4400,22 @@ const FROZEN_SHADER := """shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
 uniform float amt = 0.0;
 uniform float flash = 0.0;
+uniform vec2 center = vec2(0.5);
+uniform float radius = 0.0;
 void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 	float g = dot(c, vec3(0.299, 0.587, 0.114));
 	vec3 frozen = vec3(g) * vec3(0.78, 0.86, 1.08) * 0.9;
-	COLOR = vec4(mix(c, frozen, amt) + vec3(flash), 1.0);
+	c = mix(c, frozen, amt);
+	// THE WORLD: inside the sphere the colours turn inside out, with a bright rim
+	vec2 d = (SCREEN_UV - center) * vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0);
+	float r = length(d);
+	if (r < radius) {
+		c = vec3(1.0) - c;
+		c = mix(c, c * vec3(0.7, 0.8, 1.25), 0.5);
+	}
+	float rim = smoothstep(0.02, 0.0, abs(r - radius)) * step(0.001, radius);
+	COLOR = vec4(c + vec3(flash) + rim * vec3(0.9, 0.95, 1.0), 1.0);
 }"""
 const FROZEN_Z := 90
 const WARDEN_Z := 95
@@ -4417,11 +4429,13 @@ const WARDEN_REACH := 132.0
 const DEAD_X := {"mabel": 430.0, "kevius": 690.0}
 
 
-## Back from the lab with the Memory Unlock spell (Martin, 2026-12-27): Mabel and Kevius come over,
-## Sanjeev gets ready to cast, and time stops. The world goes grey and still, the ticking dies, and
-## the Warden walks in from the right in full colour, cuts Kevius down, then Mabel, and walks off.
+## Back from the lab with the Memory Unlock spell (Martin, 2026-12-26): talking to Mabel or Kevius starts
+## the talk, Sanjeev casts Memory Unlock, their memories come back, and as Mabel names him time stops
+## (THE WORLD). The Warden walks in from the left in full colour, speaks, cuts Kevius down, then Mabel,
+## and walks off.
 ## Time starts again: they drop where they stand. Plays once (gym/warden); their bodies stay.
-## The lines are stand-ins until Martin writes them.
+## The talk before it is Martin's (2026-12-26), staged with the party and them stepping in and turning
+## as they speak, and the rally music (RALLY_MUSIC) under Sanjeev's speech to the end.
 func _warden() -> void:
 	if RPG.has_flag("gym/warden"):
 		return
@@ -4437,34 +4451,150 @@ func _warden() -> void:
 	level.add_child(focus)
 	level.cam_focus = focus
 	create_tween().tween_property(focus, "position:x", 520.0, 1.2).set_trans(Tween.TRANS_SINE)
-	# the party lines up on the left, facing them
+	# the party lines up on the left facing them: Ben in front (he does the telling), Sanjeev
+	# beside him, Joseph behind, anyone else at the back
+	var marks := {"ben": 280.0, "sanjeev": 210.0, "joseph": 140.0}
+	var spare := 70.0
 	var longest := 0.0
-	for i in party.size():
-		var m: PartyMember = party[i]
-		var x: float = WARDEN_MARKS[mini(i, WARDEN_MARKS.size() - 1)]
+	for m: PartyMember in party:
+		var x: float = marks.get(m.id, spare)
+		if not marks.has(m.id):
+			spare -= 75.0
 		longest = maxf(longest, absf(x - m.position.x) / walk_speed)
 		_walk_to(m, x)
-	# they stop passing: the ball drops out of play and they turn round to the party
+	# they stop passing: the ball drops out of play, and they come over to meet the party
 	for k: String in level.npcs.keys():
 		if k.begins_with("_ball_"):
 			(level.npcs[k] as Node2D).visible = false
 	for a in [mabel, kev]:
 		a.process_mode = Node.PROCESS_MODE_INHERIT
-		a.play(&"stand")
+	_gym_step(mabel, 560.0, 150.0)
+	_gym_step(kev, 665.0, 150.0)
 	await get_tree().create_timer(longest + 0.25).timeout
 	for m: PartyMember in party:
 		m.face(1)
-	var caster := "sanjeev" if _member("sanjeev") != null else "player"
-	await level.say_lines([
-		["mabel", "You're back!"],
-		["kevius", "Did you find anything?"],
-		[caster, "I've got the Memory Unlock spell."],
-		[caster, "Hold still. This might feel a little weird."],
+	var ben := _member("ben")
+	var san := _member("sanjeev")
+	var jo := _member("joseph")
+	var lead: PartyMember = ben if ben != null else level.player
+	var music_box: Array = [null]   # the rally music, once it starts
+	await _gym_scene([
+		["mabel", "So, did you guys find the spell."],
+		["sanjeev", "Yes, you were right about that spell collection."],
+		["sanjeev", "We found it in my old room."],
+		["mabel", "That's great!"],
+		["mabel", "Go ahead, unlock our memories."],
+		func() -> void: await _step(lead, 20.0),   # Ben steps up
+		["ben", "Hold on, wait a second guys."],
+		["ben", "There's something you should know."],
+		["kevius", "What is it?"],
+		["ben", "We aren't who you think we are."],
+		["kevius", "You're not Benjamin?"],
+		["ben", "Well, yes I am Benjamin. And this is Joseph and Sanjeev."],
+		["ben", "But we aren't the ones that YOU know. Or, knew."],
+		["mabel", "What do you mean?"],
+		["ben", "Where we're from, this whole thing didn't happen."],
+		["ben", "Everyone graduated, and went on to do their own thing."],
+		func() -> void: await _step(jo, 15.0),
+		["joseph", "Yeah, in our time Kevius lives with Wyatt and Varun."],
+		["joseph", "and Mabel…"],
+		["joseph", "Honestly, I’m not sure. I just remember you being kinda washed."],
+		func() -> void: _turn(san, -1),            # Sanjeev turns round on Joseph
+		["sanjeev", "That was unnecessary, Joseph."],
+		func() -> void: _turn(san, 1),
+		["sanjeev", "But yeah he’s not lying. You fuck up your hair and you get this ugly ass nose ring, look that’s not the point."],
+		func() -> void: await _step(lead, 15.0),
+		["ben", "THE POINT IS."],
+		["ben", "We don’t know what happened that fucked up this world so much."],
+		["ben", "And we don’t know why we were “summoned” here."],
+		["ben", "Especially right now."],
+		func() -> void: mabel.flip_h = false,      # she turns away
+		["mabel", "This is a lot to take in…"],
+		["kevius", "We lived normal lives…"],
+		["kevius", "It almost makes this worse…"],
+		["kevius", "Knowing that we all had futures, they were just taken from us."],
+		["mabel", "Yeah, I mean I don’t want to be a foid… but everyone I know is dead here."],
+		["mabel", "So it’s a real catch 22…"],
+		["ben", "I’m sorry."],
+		["ben", "I wish we knew more."],
+		func() -> void: mabel.flip_h = true,       # back round to them
+		["mabel", "But you can! If you unlock our memories, we can tell you who did this, and what happened to the school!"],
+		func() -> void: await _gym_step(mabel, 530.0, 160.0),
+		["mabel", "And you can stop him. You can give us our lives back!"],
+		["sanjeev", "Mabel…"],
+		func() -> void: await _gym_step(kev, 625.0, 160.0),
+		["kevius", "Yeah, she’s right!"],
+		["kevius", "You can help us!"],
+		func() -> void: _turn(lead, -1),           # Ben looks away
+		["ben", "I’m sorry, guys. But-"],
+		# Sanjeev's speech: the music comes up under it
+		func() -> void: await _rally_start(san, music_box),   # he steps up and turns to Ben
+		["sanjeev", "Benjamin, wait."],
+		["sanjeev", "I know what you’re going to say."],
+		["sanjeev", "And I’m tempted to agree with you."],
+		["sanjeev", "I want to get back to our normal lives too…"],
+		func() -> void: _turn(san, 1),             # and back to Mabel and Kevius
+		["sanjeev", "But… we can’t leave them here."],
+		["sanjeev", "We must set things right."],
+		["sanjeev", "I don’t know what brought us here, but there has to be a reason for it."],
+		["sanjeev", "Vishnu, Greyson, Varun, Tobin, EVERYBODY here. In the face of death, they decided it was better to die standing than live on their knees."],
+		["sanjeev", "And even though every fiber of my being is telling me to tuck my wand between my legs and run, I need to get off my knees and stand up for what’s right."],
+		func() -> void: await _step(jo, 20.0),
+		["joseph", "YEAH!"],
+		["joseph", "I don’t know where the Joseph of this timeline is, but he’s obviously fighting like hell for this world."],
+		["joseph", "And if he’s willing to put his neck on the line, then I am too!"],
+		["ben", "Yare, yare…"],
+		["ben", "Heh, you guys are such fools…"],
+		["ben", "You’re gonna get yourselves killed…"],
+		func() -> void: _turn(lead, 1),            # he turns back round, grinning
+		["ben", "Heh, guess it can’t be helped!"],
+		func() -> void: await _step(lead, 20.0),
+		["ben", "Mabel! Kevius!"],
+		["ben", "Listen up!"],
+		["ben", "It's decided, open your minds!"],
+		["ben", "Because if we’re going to set things right in this fucked up timeline, we’re gonna need all the info that’s locked away in there!"],
 	])
+	# Sanjeev steps up to them and casts Memory Unlock
+	if san != null:
+		await _walk_to(san, mabel.position.x - 150.0, 120.0)
+		san.face(1)
+	await get_tree().create_timer(0.5).timeout
+	var rally: AudioStreamPlayer = music_box[0]
+	if rally != null:   # the music falls away as he starts the spell
+		var fm := create_tween()
+		fm.tween_property(rally, "volume_db", -60.0, 2.5)
+		fm.tween_callback(rally.queue_free)
+		music_box[0] = null
+	await _memory_unlock(san, mabel, kev)
+	await level.say_lines([
+		["mabel", "It's all coming back to me..."],
+		["kevius", "Yeah, I remember everything..."],
+		["kevius", "The night he first came..."],
+		["kevius", "The imprisonment..."],
+		["kevius", "The torture..."],
+		["kevius", "The rebellion..."],
+		["mabel", "That night Coach O' Connor and Anne-Hacket brought us to the gym... we survived..."],
+		["mabel", "And he-"],
+		["mabel", "[b]The Warden...[/b]"],
+		["mabel", "THE WARDEN!"],
+		["mabel", "THE SICK BASTARD THAT DID ALL THIS-"],
+		["kevius", "AHHHHHHH!"],
+		["kevius", "WE KNEW HIM-"],
+		["kevius", "WE TRUSTED HIM-"],
+	])
+	# "THE WARDEN- IT WA": cut off mid-word by the time stop, and the box stays up, frozen with the world
+	var box = level._talk_box
+	box.locked = true
+	var npc: Dictionary = level.NPC_INFO["mabel"]
+	box.say(npc["name"], npc["color"], "THE WARDEN- IT WA", npc["pitch"], "mabel")
+	while box.typing():
+		await get_tree().process_frame
 
-	# --- time stops
+	# --- time stops (THE WORLD): a sphere of inverted colour bursts out from the left, where he is,
+	# swallows the screen and shrinks away, leaving everything grey and still
 	var amb: AudioStreamPlayer = level._amb
-	_sfx(TIME_FREEZE, -2.0)
+	_sfx(TIME_FREEZE, 0.0)
+	_sfx(HEAVY_IMPACT, -4.0)
 	var veil := ColorRect.new()
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veil.position = Vector2(-4000.0, -4000.0)
@@ -4474,43 +4604,55 @@ func _warden() -> void:
 	sh.code = FROZEN_SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
+	mat.set_shader_parameter("center", Vector2(0.02, 0.6))
 	veil.material = mat
 	level.add_child(veil)
-	var drain := create_tween()
-	drain.tween_method(func(v: float) -> void: mat.set_shader_parameter("amt", v), 0.0, 1.0, 1.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	# everyone slows to a stop with the ticking
+	# everything stops dead: the people, the ambience, the music
 	var still: Array = [mabel, kev]
 	for m: PartyMember in party:
 		still.append(m.sprite)
-	var slow := create_tween()
-	slow.tween_method(func(v: float) -> void:
-		for s in still:
-			if is_instance_valid(s):
-				(s as AnimatedSprite2D).speed_scale = v, 1.0, 0.0, 1.6)
-	if amb != null:
-		create_tween().tween_property(amb, "volume_db", -60.0, 1.4)
-	await drain.finished
 	for s: AnimatedSprite2D in still:
 		s.pause()
-		s.speed_scale = 1.0
 	if amb != null:
 		amb.stream_paused = true
+	var music: AudioStreamPlayer = music_box[0]
+	if music != null and is_instance_valid(music):
+		music.queue_free()
+	level.shake(0.4, 6.0)
+	var burst := create_tween()
+	burst.tween_method(func(v: float) -> void: mat.set_shader_parameter("radius", v), 0.0, 2.2, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	burst.tween_interval(0.35)
+	burst.tween_method(func(v: float) -> void:
+		mat.set_shader_parameter("radius", 2.2 * v)
+		mat.set_shader_parameter("amt", 1.0 - v), 1.0, 0.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await burst.finished
 	var pop := create_tween()
-	pop.tween_method(func(v: float) -> void: mat.set_shader_parameter("flash", v), 0.35, 0.0, 0.5)
-	level.shake(0.25, 4.0)
-	await get_tree().create_timer(1.6).timeout
+	pop.tween_method(func(v: float) -> void: mat.set_shader_parameter("flash", v), 0.3, 0.0, 0.5)
+	await get_tree().create_timer(2.0).timeout
 
-	# --- the Warden walks in from the right
+	# --- the Warden walks in from the left, through the frozen party, and stops behind Mabel and Kevius
 	var w: AnimatedSprite2D = level.make_actor("warden")
 	w.z_index = WARDEN_Z
-	w.position.x = cam.position.x + 700.0
+	w.position.x = cam.position.x - 700.0
 	level._party.add_child(w)
 	w.frame_changed.connect(func() -> void:
 		if w.animation == &"walk" and w.frame in [0, 4]:
 			_sfx(ARMOR_STEP, -7.0))
 	await _actor_walk(w, kev.position.x + WARDEN_REACH, 95.0)
-	w.flip_h = true
-	await get_tree().create_timer(1.1).timeout
+	w.play(&"idle")
+	await get_tree().create_timer(0.8).timeout
+	w.flip_h = true   # he turns round to look down at them
+	await get_tree().create_timer(1.0).timeout
+	box.locked = false
+	box.close()
+	await level.say_lines([
+		["???", "So this was the result of your last stance?"],
+		["???", "..."],
+		["???", "How pathetic."],
+		["???", "I suppose their determination could spell trouble for me."],
+		["???", "If nothing else, I'm cautious."],
+	])
+	await get_tree().create_timer(0.6).timeout
 	await _warden_cut(w, kev)
 	await get_tree().create_timer(0.7).timeout
 	await _actor_walk(w, mabel.position.x + WARDEN_REACH, 95.0)
@@ -4518,8 +4660,8 @@ func _warden() -> void:
 	await get_tree().create_timer(0.6).timeout
 	await _warden_cut(w, mabel)
 	await get_tree().create_timer(1.4).timeout
-	# he turns his back on them and walks off the way he came
-	await _actor_walk(w, cam.position.x + 720.0, 95.0)
+	# he walks off the way he came
+	await _actor_walk(w, cam.position.x - 720.0, 95.0)
 	w.queue_free()
 	await get_tree().create_timer(1.0).timeout
 
@@ -4565,6 +4707,229 @@ func _warden() -> void:
 
 ## One slash: the wind-up, the swing (the blade whistles), and on the lunge a bright red cut opens
 ## across them. Time is stopped, so they don't react; the cut is drawn over the grey (it stays red).
+## MEMORY UNLOCK (Martin): Sanjeev raises his wand and the spell streams out of it into Mabel's and
+## Kevius' heads. They drop to their knees and convulse while the magic flows through them, a flash,
+## they collapse onto the floor, lie still a moment, and get back up, themselves again.
+const SPELL_SFX := preload("res://assets/sfx/spirit_chosen.wav")
+const REVEAL_SFX := preload("res://assets/sfx/reveal.wav")
+const RUMBLE_SFX := preload("res://assets/sfx/rumble.wav")
+const FALL_SFX := preload("res://assets/sfx/body_fall.wav")
+const SPELL_COLS := [Color(0.75, 0.55, 1.0), Color(0.45, 0.85, 1.0), Color(1.0, 0.9, 0.55), Color(1, 1, 1)]
+## the wand's orb in Sanjeev's cast pose, from his feet (cast frame 3: x 87, y 32 of 96x100, x2.75)
+const WAND_TIP := Vector2(107.0, -181.0)
+
+
+func _memory_unlock(san: PartyMember, mabel: AnimatedSprite2D, kev: AnimatedSprite2D) -> void:
+	var victims: Array = [mabel, kev]
+	var tip := Vector2(mabel.position.x - 200.0, mabel.position.y - 180.0)
+	if san != null:
+		san.scripted = true
+		if san.sprite.sprite_frames.has_animation(&"cast"):
+			san.sprite.play(&"cast")
+		tip = san.position + Vector2(WAND_TIP.x * san.facing, WAND_TIP.y)
+	_sfx(SPELL_SFX, -2.0)
+	await get_tree().create_timer(0.6).timeout
+	# the orb swells
+	var orb := _glow_dot(tip, 10.0, SPELL_COLS[0])
+	var swell := create_tween()
+	swell.tween_property(orb, "scale", Vector2.ONE * 3.0, 0.7).set_trans(Tween.TRANS_BACK)
+	await swell.finished
+	_sfx(REVEAL_SFX, -4.0)
+	var rumble := _sfx(RUMBLE_SFX, -10.0)
+	level.shake(0.4, 4.0)
+	# the streams: motes arc from the wand into their heads the whole time they're down
+	var flowing := {"on": true}
+	for v: AnimatedSprite2D in victims:
+		_spell_stream(tip, v, flowing)
+	await get_tree().create_timer(0.7).timeout
+	# they drop to their knees and convulse while it flows through them
+	var states: Array = []
+	for v: AnimatedSprite2D in victims:
+		var st := {"on": true, "amp": 3.0}
+		states.append(st)
+		v.play(&"kneel" if v.sprite_frames.has_animation(&"kneel") else &"down")
+		_convulse(v, st)
+	await get_tree().create_timer(3.4).timeout
+	for st: Dictionary in states:
+		st["amp"] = 6.0
+	level.shake(0.8, 6.0)
+	await get_tree().create_timer(0.9).timeout
+	# the burst: everything goes white, the streams stop, they collapse
+	flowing["on"] = false
+	for st: Dictionary in states:
+		st["on"] = false
+	_sfx(FALL_SFX, -6.0)
+	var white := ColorRect.new()
+	white.color = Color(1, 1, 1, 0.0)
+	white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var layer := CanvasLayer.new()
+	layer.layer = 6
+	layer.add_child(white)
+	white.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	var wf := create_tween()
+	wf.tween_property(white, "color:a", 0.85, 0.08)
+	wf.tween_property(white, "color:a", 0.0, 0.9)
+	wf.tween_callback(layer.queue_free)
+	var fade_orb := create_tween()
+	fade_orb.tween_property(orb, "modulate:a", 0.0, 0.4)
+	fade_orb.tween_callback(orb.queue_free)
+	if rumble != null and is_instance_valid(rumble):
+		create_tween().tween_property(rumble, "volume_db", -60.0, 1.0)
+	if san != null:
+		san.sprite.play(&"idle")
+		san.scripted = false
+	for v: AnimatedSprite2D in victims:
+		v.modulate = Color.WHITE
+		if v.sprite_frames.has_animation(&"collapse"):
+			v.play(&"collapse")
+		else:
+			v.play(&"down")
+	level.shake(0.3, 5.0)
+	await get_tree().create_timer(2.2).timeout
+	# and they get back up, themselves again
+	for v: AnimatedSprite2D in victims:
+		if v.sprite_frames.has_animation(&"getup"):
+			v.play(&"getup")
+	await get_tree().create_timer(1.2).timeout
+	for v: AnimatedSprite2D in victims:
+		v.play(&"stand")
+		v.flip_h = true
+	await get_tree().create_timer(0.6).timeout
+
+
+func _glow_dot(at: Vector2, r: float, col: Color) -> Node2D:
+	var n := Node2D.new()
+	n.position = at
+	n.z_index = 60
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for k in 3:
+		var p := Polygon2D.new()
+		var rr := r * (1.0 - k * 0.3)
+		var pts := PackedVector2Array()
+		for i in 12:
+			pts.append(Vector2(cos(TAU * i / 12.0), sin(TAU * i / 12.0)) * rr)
+		p.polygon = pts
+		p.color = col.lerp(Color.WHITE, k * 0.4)
+		p.color.a = 0.35 + k * 0.25
+		p.material = add
+		n.add_child(p)
+	level._party.add_child(n)
+	return n
+
+
+## Where someone's head is (their sprite's top fifth), in the party's space.
+func _head_of(v: AnimatedSprite2D) -> Vector2:
+	var tex := v.sprite_frames.get_frame_texture(v.animation, v.frame)
+	var h := float(tex.get_height()) * v.scale.y if tex != null else 260.0
+	return v.position + Vector2(0.0, -h * 0.62)
+
+
+func _spell_stream(from: Vector2, to: AnimatedSprite2D, state: Dictionary) -> void:
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	while state["on"] and is_instance_valid(to):
+		for k in 2:
+			var m := ColorRect.new()
+			var sz := float([4, 4, 8][randi() % 3])
+			m.size = Vector2(sz, sz)
+			m.color = SPELL_COLS[randi() % SPELL_COLS.size()]
+			m.material = add
+			m.z_index = 60
+			m.position = from
+			level._party.add_child(m)
+			var end := _head_of(to) + Vector2(randf_range(-20, 20), randf_range(-20, 30))
+			var lift := randf_range(25.0, 70.0)
+			var t := randf_range(0.45, 0.7)
+			var tw := m.create_tween()
+			tw.tween_method(func(u: float) -> void:
+				var p := from.lerp(end, u)
+				p.y -= sin(u * PI) * lift
+				m.position = p.snapped(Vector2(4, 4)), 0.0, 1.0, t)
+			tw.tween_callback(m.queue_free)
+		await get_tree().create_timer(0.05).timeout
+
+
+## Shaking on the spot, with the magic pulsing through them (a violet glow).
+func _convulse(v: AnimatedSprite2D, state: Dictionary) -> void:
+	var home := v.position
+	var t := 0.0
+	while state["on"] and is_instance_valid(v):
+		var a: float = state["amp"]
+		v.position = home + Vector2(randf_range(-a, a), randf_range(-a * 0.4, a * 0.2)).round()
+		t += 0.05
+		var g := 0.5 + 0.5 * sin(t * 18.0)
+		v.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.5, 1.2, 2.0), g)
+		await get_tree().create_timer(0.05).timeout
+	if is_instance_valid(v):
+		v.position = home
+		v.modulate = Color.WHITE
+
+
+## The talk before the Warden: lines, with staging calls (Callables) between them.
+func _gym_scene(script: Array) -> void:
+	var run: Array = []
+	for item in script:
+		if item is Callable:
+			if not run.is_empty():
+				await level.say_lines(run)
+				run = []
+			await (item as Callable).call()
+		else:
+			run.append(item)
+	if not run.is_empty():
+		await level.say_lines(run)
+
+
+## A party member steps forward (toward Mabel and Kevius, to the right) and faces them.
+func _step(m: PartyMember, dx: float) -> void:
+	if m == null:
+		return
+	await _walk_to(m, m.position.x + dx, 110.0)
+	m.face(1)
+
+
+func _turn(m: PartyMember, dir: int) -> void:
+	if m != null:
+		m.face(dir)
+
+
+## Mabel or Kevius walks to x and stands facing the party (on the left).
+func _gym_step(who: AnimatedSprite2D, x: float, speed: float) -> void:
+	if absf(x - who.position.x) > 4.0:
+		who.flip_h = x < who.position.x
+		who.play(&"walk")
+		var tw := create_tween()
+		tw.tween_property(who, "position:x", x, absf(x - who.position.x) / speed)
+		await tw.finished
+	who.play(&"stand")
+	who.flip_h = true
+
+
+## "Brave Journey" by sterlingray (CC0, opengameart.org/content/brave-journey): fades in under
+## Sanjeev's speech.
+const RALLY_MUSIC := preload("res://assets/audio/brave_journey.ogg")
+const RALLY_MUSIC_DB := -10.0
+func _rally_start(san: PartyMember, box: Array) -> void:
+	box[0] = _rally_music()
+	await _step(san, 30.0)
+	_turn(san, -1)
+
+
+func _rally_music() -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = RALLY_MUSIC
+	p.volume_db = -40.0
+	add_child(p)
+	p.play()
+	create_tween().tween_property(p, "volume_db", RALLY_MUSIC_DB, 3.0)
+	var amb: AudioStreamPlayer = level._amb
+	if amb != null:
+		create_tween().tween_property(amb, "volume_db", level._amb_db - 14.0, 2.0)
+	return p
+
+
 func _warden_cut(w: AnimatedSprite2D, who: AnimatedSprite2D) -> void:
 	w.play(&"slash")
 	var hit := [false]
