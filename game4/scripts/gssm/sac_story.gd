@@ -2693,7 +2693,6 @@ func _kirti_hack() -> void:
 	# he unfolds out of the car
 	var bot: AnimatedSprite2D = level.make_actor("kirtinator")
 	bot.position = Vector2(car.position.x, level.GROUND_Y)
-	bot.z_index = 1
 	level._party.add_child(bot)
 	car.visible = false
 	_sfx(S_FOLD, -4.0).pitch_scale = 1.6
@@ -2716,7 +2715,6 @@ func _kirti_hack() -> void:
 	var light := ColorRect.new()
 	light.size = Vector2(8, 8)
 	light.position = KEYPAD_AT + Vector2(-4, -14)
-	light.z_index = 2
 	level._party.add_child(light)
 	var hum := _sfx(S_COMPUTER, -6.0)
 	var data := _sfx(S_DATA, -12.0)
@@ -2763,7 +2761,6 @@ func _kirti_hack() -> void:
 ## level's 4 px grid, so it reads as pixel art), drawn in front of the party.
 func _wire(_from: Vector2, _to: Vector2) -> Node2D:
 	var w := Node2D.new()
-	w.z_index = 2
 	for spec: Array in [[8.0, Color(0.07, 0.07, 0.09)], [4.0, Color(0.42, 0.43, 0.48)]]:
 		var l := Line2D.new()
 		l.width = spec[0]

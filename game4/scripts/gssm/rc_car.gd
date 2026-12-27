@@ -35,6 +35,14 @@ func snap() -> void:
 		spr.flip_h = int(jo.get("facing")) < 0
 
 
+func _process(_delta: float) -> void:
+	# drawn last in the party (in front of their legs) without leaving their layer: anyone added later
+	# (a follower, a prop) would otherwise end up over him
+	var p := get_parent()
+	if p != null and get_index() != p.get_child_count() - 1:
+		p.move_child.call_deferred(self, -1)
+
+
 func _physics_process(delta: float) -> void:
 	var jo := _joseph()
 	if jo == null:
