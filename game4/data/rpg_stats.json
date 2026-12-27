@@ -193,6 +193,27 @@
 			]
 		}
 	},
+	"joining": {
+		"_about": "Party members who join later in the story. RPG.member() finds them here too, but they get no XP, rests or level-up notices until the story moves them into \"party\".",
+		"martin": {
+			"name": "MARTIN",
+			"skills": {"perception": 1, "investigation": 1},
+			"hp": 2,
+			"atk": 2,
+			"def": 1,
+			"int": 2,
+			"mana": 1,
+			"stamina": 1,
+			"moves": [
+				{"id": "saber", "name": "SABER SLASH", "power": 3, "stamina": 2, "desc": "Winds the saber up over his head and cuts through. 3 BASE POWER.", "kind": "physical"},
+				{"id": "fireball", "name": "FIREBALL", "anim": "fireball", "power": 4, "mana": 2, "desc": "Gathers fire in his palms and pushes it out. 4 BASE POWER, boosted by INTELLECT.", "kind": "magic"},
+				{"id": "punch", "name": "PUNCH", "power": 1, "stamina": 1, "desc": "A quick punch. 1 BASE POWER.", "kind": "physical"}
+			],
+			"bio": [
+				{"flag": "", "text": "Long hair, a saber at his hip and fire in his hands."}
+			]
+		}
+	},
 	"items": {
 		"Banana": {
 			"icon": "banana",
@@ -749,6 +770,7 @@
 		}
 	},
 	"battles": {
+		"martin_test": {"_about": "Test only (scripts/dev/martin_shot.gd): the whole party with Martin against Mabel and Kevius.", "enemies": ["mabel", "kevius"], "party": ["joseph", "sanjeev", "ben", "martin"], "bg": "res://assets/gssm/bg_gym.png", "bg_x": 1100, "intro": [], "win": []},
 		"kirti_tutorial": {
 			"enemies": [],
 			"party": [
