@@ -140,6 +140,8 @@ const ART := {
 			# Coming to in the crater (end of Chapter 1, tools/build_martin_dazed.py): 0 hand on his head
 			# facing us, 1 looking right, 2 looking left, 3 side on staring (the scene steps the frames)
 			"dazed": ["res://assets/party/martin_dazed.png", 96, [0, 1, 2, 3], 1.0],
+			# the crater (tools/build_martin_crater.py): on his back, sitting up, one knee, standing turned to them
+			"crater": ["res://assets/party/martin_crater.png", 160, [0, 1, 2, 3], 1.0],
 		},
 	},
 }
