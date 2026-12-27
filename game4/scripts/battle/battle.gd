@@ -5009,7 +5009,9 @@ func _lesson_menu(title: String) -> int:
 			_set_highlight("")
 			return NO_AUTO
 		if st.has("auto"):
-			# the lesson moves the cursor and picks for them
+			# the lesson moves the cursor and picks for them; Coach's box stays up meanwhile, so
+			# his next line follows on in it instead of the box blinking out and back
+			level._talk_box.hold(0.8)
 			if aim != "BACK":
 				_set_highlight("option:" + aim)
 			await _wait(0.45)

@@ -17,6 +17,11 @@ var shake := 0.0
 ## The last slow_tail characters of the next line type at slow_cps (lingering "..."); reset after.
 var slow_tail := 0
 var slow_cps := 2.5
+## After a line closes, the box stays on screen this long before it hides. When the next line comes
+## right after (the same frame or a few frames later, like Coach's tutorial lines between menus) it
+## just carries on in the same box instead of blinking off and back on.
+var linger := 0.12
+var _hide_in := 0.0
 var _age := 0.0
 var _visible_f := 0.0
 var _text_home := Vector2.ZERO
@@ -131,6 +136,7 @@ func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -
 	_visible_f = 0.0
 	_age = 0.0
 	_blip.pitch_scale = pitch
+	_hide_in = 0.0
 	_box.visible = true
 	is_open = true
 	await _closed
@@ -154,8 +160,25 @@ func close() -> void:
 	if not is_open:
 		return
 	_text.position = _text_home
-	_box.visible = false
+	_finish()
+
+
+## Keeps a just-closed box on screen a while longer (only if it's still lingering), so a pause of
+## that length before the next line doesn't flash it off and on.
+func hold(seconds: float) -> void:
+	if not is_open and _box.visible:
+		_hide_in = maxf(_hide_in, seconds)
+
+
+## The line is over: stop taking input and tell whoever is waiting, but leave the box up for
+## `linger` seconds (say() in that time reuses it).
+func _finish() -> void:
 	is_open = false
+	_next_on = false
+	_panel.queue_redraw()
+	_hide_in = linger
+	if _hide_in <= 0.0:
+		_box.visible = false
 	_closed.emit()
 
 
@@ -175,6 +198,10 @@ func _typing() -> bool:
 
 func _process(delta: float) -> void:
 	if not is_open:
+		if _box.visible and _hide_in > 0.0:
+			_hide_in -= delta
+			if _hide_in <= 0.0:
+				_box.visible = false
 		return
 	_age += delta
 	if _typing():
@@ -205,6 +232,4 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _typing():
 		_text.visible_characters = _text.get_total_character_count()
 		return
-	_box.visible = false
-	is_open = false
-	_closed.emit()
+	_finish()
