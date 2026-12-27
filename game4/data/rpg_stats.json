@@ -1141,10 +1141,13 @@
 							"{victim}",
 							"I think I'm gonna be sick..."
 						],
-						[
-							"{helper}",
-							"We have [b]Nausea Tablets[/b]. Maybe those will help."
-						]
+						{
+							"if_item": "Nausea Tablets",
+							"line": [
+								"{helper}",
+								"We have [b]Nausea Tablets[/b]. Maybe those will help."
+							]
+						}
 					]
 				}
 			},

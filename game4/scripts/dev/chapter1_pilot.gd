@@ -21,7 +21,7 @@ var _visits := {}
 var _start_ms := 0
 var _stuck_shots := 0
 ## Ways between rooms that aren't doors: "from": {"to": thing to use}.
-const PORTALS := {"gym": {"tunnel": "rubble"}}
+const PORTALS := {"gym": {"tunnel": "rubble"}, "boys_lobby": {"dorm3_hall": "elevator_ride"}, "dorm3_hall": {"boys_lobby": "elevator_ride"}}
 
 
 func _ready() -> void:
@@ -136,28 +136,81 @@ func _time_left() -> bool:
 
 ## Keeps sweeping every reachable room until a whole sweep changes nothing.
 func _explore() -> void:
-	var quiet_sweeps := 0
-	while _time_left() and quiet_sweeps < 2:
-		var before := _state_sig()
+	var skip := {}
+	var idle := 0
+	while _time_left() and idle < 3:
 		var order := _reachable_order()
-		_note("SWEEP rooms: %s" % ", ".join(order))
+		var target := ""
 		for a in order:
-			if not _time_left():
-				return
-			if not _scene_ok():
-				return
-			if not await _go_to_area(a):
-				_note("COULDN'T REACH %s" % a)
-				continue
+			if _pending(a) and not skip.has("%s@%s" % [a, _items_sig()]):
+				target = a
+				break
+		if target == "":
+			_note("NOTHING LEFT TO DO from %s (rooms reachable: %s)" % [lvl.area_id, ", ".join(order)])
+			idle += 1
+			# talk to the party / walk around once more in case a trigger needs it
 			await _work_room()
-			# a door, a crawl or a cut scene took us somewhere new: work that room too, right away
-			var hops := 0
-			var here: String = a
-			while _scene_ok() and lvl.area_id != here and hops < 6 and _time_left():
-				here = lvl.area_id
-				hops += 1
-				await _work_room()
-		quiet_sweeps = quiet_sweeps + 1 if _state_sig() == before else 0
+			continue
+		idle = 0
+		if not _scene_ok():
+			return
+		if not await _go_to_area(target):
+			_note("COULDN'T REACH %s" % target)
+			skip["%s@%s" % [target, _items_sig()]] = true
+			continue
+		await _work_room()
+		var hops := 0
+		var here: String = target
+		while _scene_ok() and lvl.area_id != here and hops < 6 and _time_left():
+			here = lvl.area_id
+			hops += 1
+			await _work_room()
+		if lvl.area_id == target and _pending(target):
+			# worked it and it still looks pending (something we can't use yet): don't loop on it
+			skip["%s@%s" % [target, _items_sig()]] = true
+
+
+func _items_sig() -> String:
+	var k: Array = RPG.items.keys()
+	k.sort()
+	return ",".join(k)
+
+
+## Something left to do in a room: a thing not used yet (with the bag as it is now), a trigger not
+## walked past, a battle not fought, a hidden spot not crouched on.
+func _pending(room: String) -> bool:
+	var areas: Dictionary = _areas()
+	for t: Dictionary in areas[room]["things"]:
+		if not lvl._present(t):
+			continue
+		var id := String(t["id"])
+		match String(t["kind"]):
+			"door", "npc", "pass_ball", "blocked", "stairs":
+				if t["kind"] == "blocked" and not _visits.has("used/%s/%s" % [room, id]):
+					return true
+				continue
+			"trigger":
+				if t.has("story") and not _visits.has("trig/%s/%s" % [room, id]) and absf(float(t.get("x", 0))) < 50000.0:
+					return true
+			"battle":
+				if not RPG.has_flag("%s/%s" % [room, id]) and absf(float(t["x"])) < 50000.0:
+					return true
+			"loot", "hidden":
+				if not RPG.has_flag("%s/%s" % [room, id]) and not _visits.has("used/%s/%s@%s" % [room, id, _items_sig()]):
+					if t["kind"] == "hidden" and _visits.has("crouch/%s/%s" % [room, id]) and not RPG.has_flag("%s/%s/seen" % [room, id]):
+						continue
+					return true
+			_:
+				if int(_visits.get("n/%s/%s" % [room, id], 0)) < 3 and not _visits.has("used/%s/%s@%s" % [room, id, _items_sig()]):
+					return true
+	return false
+
+
+var _areas_cache := {}
+func _areas() -> Dictionary:
+	if _areas_cache.is_empty():
+		_areas_cache = JSON.parse_string(FileAccess.get_file_as_string("res://data/gssm_level.json"))["areas"]
+	return _areas_cache
 
 
 func _scene_ok() -> bool:
@@ -195,7 +248,7 @@ func _reachable_order() -> Array:
 				seen.append(to)
 				q.append(to)
 		for to: String in PORTALS.get(a, {}):
-			if not seen.has(to):
+			if not seen.has(to) and _portal_ok(areas, a, PORTALS[a][to]):
 				seen.append(to)
 				q.append(to)
 	return seen
@@ -212,9 +265,22 @@ func _door_open(t: Dictionary) -> bool:
 		var met := false
 		for f in (until if until is Array else [until]):
 			met = met or RPG.has_flag(String(f))
-		if not met:
+		# a hold that sets its own "until" flag only stops you once
+		if not met and String(h.get("set", "")) not in (until if until is Array else [until]):
 			return false
 	return true
+
+
+## A non-door route (inspect that moves you) whose thing is there right now.
+func _portal_ok(areas: Dictionary, a: String, id: String) -> bool:
+	for t: Dictionary in areas[a]["things"]:
+		if t["id"] == id:
+			if t.has("if") and not RPG.has_flag(String(t["if"])):
+				return false
+			if t.has("unless") and RPG.has_flag(String(t["unless"])):
+				return false
+			return true
+	return false
 
 
 func _path_to(target: String) -> Array:
@@ -233,7 +299,7 @@ func _path_to(target: String) -> Array:
 				prev[to] = [a, t["id"]]
 				q.append(to)
 		for to: String in PORTALS.get(a, {}):
-			if not prev.has(to):
+			if not prev.has(to) and _portal_ok(areas, a, PORTALS[a][to]):
 				prev[to] = [a, PORTALS[a][to]]
 				q.append(to)
 	if not prev.has(target):
@@ -338,17 +404,25 @@ func _work_room() -> void:
 		var tx := float(lvl._trigger_x.get(t["id"], t.get("x", 0.0)))
 		if tx > 50000.0 or tx < -50000.0:
 			continue
+		_visits["trig/%s/%s" % [room, t["id"]]] = true
 		var left := String(t.get("dir", "right")) == "left"
 		tx = clampf(tx + (-30.0 if left else 30.0), lvl._room_left() + 20.0, lvl._room_right() - 20.0)
 		await _walk_x(tx)
 		await _handle(10.0)
 		if lvl.area_id != room or not _scene_ok():
 			return
+	# battles that start when you walk past them
+	for t: Dictionary in lvl.area["things"]:
+		if t["kind"] == "battle" and lvl._present(t) and not lvl._done(t) and absf(float(t["x"])) < 50000.0:
+			await _walk_x(maxf(float(t["x"]) - 20.0, lvl._room_left() + 10.0))
+			await _handle(10.0)
+			if lvl.area_id != room or not _scene_ok():
+				return
 	var guard := 0
 	while guard < 40 and _time_left():
 		guard += 1
 		var picked := {}
-		var sig := _state_sig()
+		var sig := _items_sig()
 		for t: Dictionary in lvl.area["things"]:
 			if not lvl._present(t) or t["kind"] in ["door", "trigger", "battle", "npc", "pass_ball"]:
 				continue
@@ -358,13 +432,14 @@ func _work_room() -> void:
 				continue
 			if t["kind"] in ["loot", "hidden"] and lvl._done(t):
 				continue
-			var vk := "%s/%s@%s" % [room, t["id"], sig]
+			var vk := "used/%s/%s@%s" % [room, t["id"], sig]
 			var uses := int(_visits.get("n/%s/%s" % [room, t["id"]], 0))
 			if _visits.has(vk) or uses >= 3:
 				continue
 			_visits["n/%s/%s" % [room, t["id"]]] = uses + 1
 			picked = t
 			_visits[vk] = true
+			_visits["used/%s/%s" % [room, t["id"]]] = true
 			break
 		if picked.is_empty():
 			# hidden things nobody noticed: crouch on each spot
@@ -441,7 +516,13 @@ func _handle(settle := 4.0) -> void:
 			continue
 		if dice and dice._ask_open:
 			await _wait(0.4)
-			await _tap(KEY_E)   # first option
+			# CH1_PICK="QUESTION PART=OPTION;...": pick that option instead of the first
+			for rule in OS.get_environment("CH1_PICK").split(";", false):
+				if dice._ask_q.text.contains(rule.get_slice("=", 0)):
+					var want: int = dice._ask_names.find(rule.get_slice("=", 1))
+					for i in maxi(want, 0):
+						await _tap(KEY_D)
+			await _tap(KEY_E)   # first option (or the picked one)
 			await _wait(0.3)
 			total += 0.7
 			continue
@@ -502,8 +583,26 @@ func _menu_step() -> void:
 		if f in ["shop_menu.gd", "pin_pad.gd", "computer_quiz.gd", "spirit_pick.gd", "spell_prep.gd"]:
 			_note("SCREEN %s" % f)
 			_shot(f.get_basename())
-			if f == "pin_pad.gd" and c.has_method("_type") :
-				pass
+			var n := int(_visits.get("screen/%d" % c.get_instance_id(), 0)) + 1
+			_visits["screen/%d" % c.get_instance_id()] = n
+			if f == "spell_prep.gd":
+				# keep what's prepared, go down to DONE: START THE DAY
+				for i in 5:
+					await _tap(KEY_S)
+				await _tap(KEY_E)
+				await _wait(0.4)
+				return
+			if f == "shop_menu.gd" and n > 4:
+				_note("SHOP leave")
+				await _tap(KEY_Q)
+				await _wait(0.4)
+				return
+			if n > 40:
+				_note("SCREEN %s: still open after 40 presses, Escape" % f)
+				await _tap(KEY_ESCAPE)
+				await _tap(KEY_Q)
+				await _wait(0.4)
+				return
 			await _tap(KEY_E)
 			await _wait(0.4)
 			return

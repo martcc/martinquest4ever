@@ -6,8 +6,10 @@
 			"name": "THE COURTYARD", "width": 1668, "map": [0.5, 0.62], "outdoor": true,
 			"things": [
 				{"id": "pile", "kind": "inspect", "x": 1412, "label": "PILE OF BODIES", "flies": true, "scene": "pile"},
-				{"id": "front_doors", "kind": "blocked", "x": 1578, "label": "FRONT DOORS",
+				{"id": "front_doors", "kind": "blocked", "x": 1578, "label": "FRONT DOORS", "unless": "gym/mabel_met",
 					"lines": [["player", "The bodies are piled up on this door. I'll have to find another way in..."]]},
+				{"id": "front_doors_inside", "kind": "blocked", "x": 1578, "label": "FRONT DOORS", "if": "gym/mabel_met",
+					"lines": [["player", "The bodies are still piled up on this door. Good thing we found another way in."]]},
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:courtyard_door"},
 				{"id": "ash", "kind": "hidden", "x": 1101, "label": "SOMETHING IN THE RUBBLE", "item": "Silver",
 					"tiers": [[5, 0, [["player", "Let me dig around in here..."], ["player", "Nothing. Just dirt and rocks..."]]],

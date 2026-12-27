@@ -3800,7 +3800,10 @@ func _event_check(kind: String, t: Dictionary, source: Dictionary, dmg: int) -> 
 	for l: Variant in ev.get("lines", []):
 		var line: Array
 		if l is Dictionary:
-			if not RPG.has_flag(String(l["if"])):
+			if l.has("if") and not RPG.has_flag(String(l["if"])):
+				continue
+			# "if_item": only said when the bag has one (no "We have Nausea Tablets" once they're gone)
+			if l.has("if_item") and int(RPG.items.get(String(l["if_item"]), 0)) <= 0:
 				continue
 			line = (l["line"] as Array).duplicate()
 		else:
