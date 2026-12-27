@@ -268,7 +268,7 @@ func _card(c: Dictionary, x: float, now: bool, dim: bool) -> void:
 	var gw := CARD_W - 2 * inner - 12
 	if c.get("pw", false):
 		# Joseph + Kirtinator, one fighter (Martin): both faces, both names, one bar, POWER
-		UI.text(self, T, tx, ty + 22, "+ KIRTINATOR I", T["small_fs"], Color(1.0, 0.62, 0.3))
+		UI.text(self, T, tx, ty + 22, "+ KIRTINATOR", T["small_fs"], Color(1.0, 0.62, 0.3))
 		UI.text(self, T, tx, ty + 42, "POWER", T["small_fs"], T["power"][1])
 		UI.text(self, T, tx, ty + 42, "%d/%d" % [c["pow_now"], c["pow_max"]], T["small_fs"], T["text"], HORIZONTAL_ALIGNMENT_RIGHT, gw)
 		UI.bar(self, T, Rect2(tx, ty + 62, gw, 14), c["pow_now"], c["pow_max"], T["power"])
