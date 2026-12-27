@@ -4423,10 +4423,9 @@ const WARDEN_Z := 95
 const WARDEN_MARKS := [330.0, 245.0, 160.0, 75.0]
 ## How far right of a victim the Warden stands to land the lunge (his blade reaches ~150 px).
 const WARDEN_REACH := 132.0
-## Where the bodies come to rest (the centre of the body art, tools/build_warden_victims.py; same as
-## mabel_dead / kevius_dead in the level file): far enough apart that they don't overlap, each one's
-## head about where they stood.
-const DEAD_X := {"mabel": 430.0, "kevius": 690.0}
+## Where the bodies end up (mabel_dead / kevius_dead in the level file): each staggers 60 px aside from
+## where they stood (530 and 625) as they bleed out, so they lie apart, Mabel head left, Kevius head right.
+const DEAD_X := {"mabel": 470.0, "kevius": 685.0}
 
 
 ## Back from the lab with the Memory Unlock spell (Martin, 2026-12-26): talking to Mabel or Kevius starts
@@ -4651,62 +4650,257 @@ func _warden() -> void:
 		["???", "How pathetic."],
 		["???", "I suppose their determination could spell trouble for me."],
 		["???", "If nothing else, I'm cautious."],
+		["???", "Cold."],
+		["???", "Calculating."],
+		["???", "I suppose, I just don't know when to stop."],
 	])
 	await get_tree().create_timer(0.6).timeout
-	await _warden_cut(w, kev)
-	await get_tree().create_timer(0.7).timeout
+	# he cuts Kevius' throat, then Mabel's: each one comes out of the freeze in colour, clutching at
+	# the neck, bleeding, and goes down (time is stopped for everyone else)
+	var bits: Array = []   # blood left on the floor
+	await _warden_cut(w, kev, func() -> void: _bleed_out(kev, "kevius", 60.0, bits))
+	await get_tree().create_timer(0.5).timeout
 	await _actor_walk(w, mabel.position.x + WARDEN_REACH, 95.0)
 	w.flip_h = true
-	await get_tree().create_timer(0.6).timeout
-	await _warden_cut(w, mabel)
-	await get_tree().create_timer(1.4).timeout
+	await get_tree().create_timer(0.4).timeout
+	await _warden_cut(w, mabel, func() -> void: _bleed_out(mabel, "mabel", -60.0, bits))
+	# he stands over them while they bleed out, and lingers on the bodies
+	while mabel.animation != &"dead" or kev.animation != &"dead":
+		await get_tree().process_frame
+	await get_tree().create_timer(1.6).timeout
+	w.flip_h = false   # a look over at Kevius
+	await get_tree().create_timer(1.3).timeout
+	w.flip_h = true
+	await get_tree().create_timer(1.2).timeout
+	await level.say_lines([["???", "..."]])
+	await get_tree().create_timer(0.5).timeout
 	# he walks off the way he came
 	await _actor_walk(w, cam.position.x - 720.0, 95.0)
 	w.queue_free()
 	await get_tree().create_timer(1.0).timeout
 
-	# --- time starts again: they fall
+	# --- time starts again: THE WORLD in reverse. The sphere swells back out over the grey, colour
+	# comes back behind it, and it shrinks away to the left
 	_sfx(TIME_RESUME, -3.0)
+	_sfx(HEAVY_IMPACT, -8.0)
 	var back := create_tween()
-	back.tween_method(func(v: float) -> void: mat.set_shader_parameter("amt", v), 1.0, 0.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	back.tween_method(func(v: float) -> void: mat.set_shader_parameter("radius", v), 0.0, 2.2, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	back.tween_callback(func() -> void: mat.set_shader_parameter("amt", 0.0))
+	back.tween_interval(0.3)
+	back.tween_method(func(v: float) -> void: mat.set_shader_parameter("radius", v), 2.2, 0.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await back.finished
+	var pop2 := create_tween()
+	pop2.tween_method(func(v: float) -> void: mat.set_shader_parameter("flash", v), 0.3, 0.0, 0.4)
+	await pop2.finished
+	veil.queue_free()
+	level.shake(0.25, 4.0)
 	if amb != null:
 		amb.stream_paused = false
 		create_tween().tween_property(amb, "volume_db", level._amb_db, 1.5)
-	await back.finished
-	veil.queue_free()
 	for m: PartyMember in party:
 		m.sprite.play()
-	var cuts: Array = get_meta("warden_cuts", [])
-	for c in cuts:
-		if is_instance_valid(c):
-			(c as Node).queue_free()
-	remove_meta("warden_cuts")
-	_warden_fall(kev, DEAD_X["kevius"])
-	await get_tree().create_timer(0.18).timeout
-	await _warden_fall(mabel, DEAD_X["mabel"])
-	level.shake(0.3, 5.0)
+	for v in [mabel, kev]:
+		v.z_index = 0
+
+	# --- the party: Ben sees it first and runs to them
+	await get_tree().create_timer(0.7).timeout
+	if ben != null:
+		_pop(ben, "!", 300.0)
+		await get_tree().create_timer(0.7).timeout
+		await _walk_to(ben, (mabel.position.x + kev.position.x) / 2.0 - 10.0, 330.0)
+		ben.face(-1)
+		if ben.sprite.sprite_frames.has_animation(&"crouch"):
+			ben.scripted = true
+			ben.sprite.play(&"crouch")   # down beside her, feeling for a pulse
+		await get_tree().create_timer(1.0).timeout
+	await level.say_lines([
+		["sanjeev", "Wha- What the fuck just happened."],
+		["joseph", "MABEL! KEVIUS!"],
+	])
+	if ben != null:
+		ben.face(1)   # and Kevius
+		await get_tree().create_timer(1.0).timeout
+		ben.face(-1)
+	await level.say_lines([
+		["ben", "..."],
+		["ben", "They're gone."],
+	])
+	if ben != null and ben.sprite.animation == &"crouch":
+		ben.sprite.play_backwards(&"crouch")   # he stands
+		await ben.sprite.animation_finished
+		ben.sprite.play(&"idle")
+		ben.face(-1)
+		await get_tree().create_timer(0.4).timeout
+	await level.say_lines([
+		["joseph", "WHAT HAPPENED TO THEM."],
+		["joseph", "WHO DID THIS?"],
+		["joseph", "THEY WERE ALIVE ONE MOMENT AND THEN..."],
+		["sanjeev", "I didn't know magic this powerful existed..."],
+		["sanjeev", "This was time manipulation."],
+		["ben", "It was The Warden. He couldn't have us learning his identity..."],
+		["ben", "If we hadn't pushed-"],
+		["sanjeev", "No, Benjamin. You can't think that way."],
+		["sanjeev", "They're gone."],
+		["ben", "..."],
+		["ben", "You're right Sanjeev."],
+		["ben", "There's only one thing left for us to do."],
+		["joseph", "What is that...?"],
+		["ben", "We're going to-"],
+	])
+	if ben != null:
+		ben.face(-1 if ben.position.x > 300.0 else 1)
+	await level.say_lines([["ben", "[font_size=60][b]KILL THE WARDEN.[/b][/font_size]"]])
+	# --- a crash outside: the whole room shakes
+	_sfx(HEAVY_IMPACT, 0.0)
+	_sfx(RUMBLE_SFX, -2.0)
+	level.shake(1.6, 16.0)
 	await get_tree().create_timer(0.5).timeout
 	for m: PartyMember in party:
 		_pop(m, "!", 300.0)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(1.3).timeout
 	await level.say_lines([
-		["ben", "WHAT THE FUCK?!"],
-		["sanjeev", "MABEL! KEVIUS!"],
-		["joseph", "They were just standing there... I didn't even see anything!"],
-		["ben", "Something cut them down. Right in front of us."],
-		["sanjeev", "...The Warden."],
+		["joseph", "What was that??"],
+		["sanjeev", "The sound came from the courtyard-"],
 	])
+	for b in bits:
+		if is_instance_valid(b):
+			(b as Node).queue_free()
 	RPG.set_flag("gym/warden")
-	level.cam_focus = null
+	# everyone runs for the courtyard door, on the right of the gym
+	var door_x := 1880.0
 	focus.queue_free()
-	_hold(false)
-	# the bodies stay as the area's npcs from now on
-	level.build_npcs()
-	level._build_marks()
+	level.cam_focus = null
+	ben = _member("ben")
+	var longest_run := 0.0
+	var order: Array = [level.player] + level.followers
+	for i in order.size():
+		var m: PartyMember = order[i]
+		var tx := door_x - 60.0 * i
+		longest_run = maxf(longest_run, absf(tx - m.position.x) / 360.0)
+		_walk_to(m, tx, 360.0)
+	await get_tree().create_timer(longest_run + 0.1).timeout
+	await _courtyard_crater()
 
 
-## One slash: the wind-up, the swing (the blade whistles), and on the lunge a bright red cut opens
-## across them. Time is stopped, so they don't react; the cut is drawn over the grey (it stays red).
+## Throat cut, while time is stopped for everyone else: they come out of the freeze in colour
+## (drawn over the grey veil) and the bleed-out plays (tools/build_bleed.py): a hand flies to the neck
+## as the blood spurts, both hands clamped on it, staggering (a step to one side), down on the knees,
+## and over onto the floor, the pool spreading out under them. Then their "dead" frame (the same pose,
+## lying in the full pool) takes over. Arterial spurts, drips and splats on the floor all the way.
+const BLEED_NECKS := {   # the neck in each bleed frame (frame pixels; build_bleed.py prints these)
+	"mabel": [Vector2(47, 38), Vector2(45, 38), Vector2(41, 45), Vector2(38, 63), Vector2(24, 90)],
+	"kevius": [Vector2(47, 38), Vector2(49, 39), Vector2(54, 45), Vector2(57, 57), Vector2(61, 91)],
+}
+const BLEED_POOL := {"mabel": Vector2(-2, 83), "kevius": Vector2(23, 83)}   # the pool's top-left in the frame
+const BLOOD_POOL_TEX := preload("res://assets/enemies/blood_pool.png")
+const BLOOD_COLS := [Color8(70, 4, 8), Color8(112, 8, 14), Color8(150, 16, 22), Color8(196, 40, 44)]
+
+
+func _bleed_out(who: AnimatedSprite2D, id: String, drift: float, bits: Array) -> void:
+	who.z_index = WARDEN_Z - 1
+	who.flip_h = false
+	who.play(&"bleed")
+	who.pause()
+	who.frame = 0
+	var state := {"on": true, "frame": 0}
+	_bleed_spurts(who, id, state, bits)
+	_sfx(preload("res://assets/sfx/body_fall.wav"), -20.0)
+	await get_tree().create_timer(1.1).timeout
+	who.frame = 1
+	state["frame"] = 1
+	await get_tree().create_timer(1.3).timeout
+	# a stagger to one side
+	who.frame = 2
+	state["frame"] = 2
+	var st := create_tween()
+	st.tween_property(who, "position:x", who.position.x + drift, 0.9).set_trans(Tween.TRANS_SINE)
+	await st.finished
+	await get_tree().create_timer(0.3).timeout
+	who.frame = 3
+	state["frame"] = 3
+	_sfx(FALL_SFX, -12.0)
+	level.shake(0.12, 2.0)
+	# the pool starts spreading under them
+	var pool := Sprite2D.new()
+	pool.texture = BLOOD_POOL_TEX
+	pool.hframes = 6
+	pool.frame = 0
+	pool.centered = false
+	pool.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pool.scale = who.scale
+	pool.position = who.position + (BLEED_POOL[id] + who.offset) * who.scale.x
+	pool.z_index = who.z_index - 1
+	level.add_child(pool)
+	bits.append(pool)
+	await get_tree().create_timer(1.2).timeout
+	who.frame = 4
+	state["frame"] = 4
+	_sfx(BODY_FALL, -3.0)
+	level.shake(0.2, 4.0)
+	for f in range(1, 6):
+		await get_tree().create_timer(0.45).timeout
+		pool.frame = f
+	state["on"] = false
+	await get_tree().create_timer(0.3).timeout
+	who.play(&"dead")
+	pool.visible = false
+
+
+## The neck in the world, for the bleed frame on now.
+func _neck_at(who: AnimatedSprite2D, id: String, frame: int) -> Vector2:
+	var n: Vector2 = BLEED_NECKS[id][frame]
+	return who.position + (n + who.offset) * who.scale.x
+
+
+## Blood from the neck: hard spurts with the heartbeat while standing, weaker as they go down, and
+## drips running off; where a drop hits the floor it leaves a splat that stays.
+func _bleed_spurts(who: AnimatedSprite2D, id: String, state: Dictionary, bits: Array) -> void:
+	var beat := 0
+	var px: float = who.scale.x
+	while state["on"] and is_instance_valid(who):
+		var f: int = state["frame"]
+		var at := _neck_at(who, id, f)
+		var strength: float = [1.0, 0.85, 0.7, 0.45, 0.25][f]
+		var n := int(round((16 if beat == 0 else 9) * strength)) + 2
+		for i in n:
+			var side := -1.0 if (i % 2 == 0) else 1.0
+			var v := Vector2(side * randf_range(30.0, 240.0) * strength, randf_range(-360.0, -90.0) * strength)
+			if f >= 3:
+				v.y = randf_range(-90.0, 20.0)
+			_blood_drop(at, v, px * (2.0 if randf() < 0.3 else 1.0), who.position.y, bits)
+		for i in 3:   # drips running down
+			_blood_drop(at + Vector2(randf_range(-2.0, 2.0) * px, 0.0), Vector2(randf_range(-10.0, 10.0), randf_range(0.0, 40.0)), px, who.position.y, bits)
+		beat += 1
+		await get_tree().create_timer(0.42 if f < 3 else 0.6).timeout
+
+
+func _blood_drop(at: Vector2, v: Vector2, size: float, floor_y: float, bits: Array) -> void:
+	var p := ColorRect.new()
+	p.size = Vector2(size, size)
+	p.color = BLOOD_COLS[randi_range(1, 3)]
+	p.position = at
+	p.z_index = WARDEN_Z
+	level.add_child(p)
+	var land := floor_y - randf_range(0.0, 3.0) * 2.75
+	var g := 1100.0
+	# when it reaches the floor: solve at + v t + g t^2/2 = land
+	var a := 0.5 * g
+	var b := v.y
+	var c := at.y - land
+	var t := (-b + sqrt(maxf(0.0, b * b - 4.0 * a * c))) / (2.0 * a)
+	t = maxf(0.08, t)
+	var tw := p.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		p.position = at + v * u + Vector2(0.0, g) * u * u * 0.5, 0.0, t, t)
+	tw.tween_callback(func() -> void:
+		# a splat on the floor, a few pixels wide
+		p.color = BLOOD_COLS[randi_range(0, 2)]
+		p.size = Vector2(size * float(randi_range(1, 3)), 2.75)
+		p.position = Vector2(p.position.x, land)
+		p.z_index = WARDEN_Z - 2)
+	bits.append(p)
+
+
 ## MEMORY UNLOCK (Martin): Sanjeev raises his wand and the spell streams out of it into Mabel's and
 ## Kevius' heads. They drop to their knees and convulse while the magic flows through them, a flash,
 ## they collapse onto the floor, lie still a moment, and get back up, themselves again.
@@ -4930,7 +5124,9 @@ func _rally_music() -> AudioStreamPlayer:
 	return p
 
 
-func _warden_cut(w: AnimatedSprite2D, who: AnimatedSprite2D) -> void:
+## One slash: the wind-up, the swing (the blade whistles), and on the lunge across the throat on_hit
+## starts their bleed-out.
+func _warden_cut(w: AnimatedSprite2D, who: AnimatedSprite2D, on_hit: Callable) -> void:
 	w.play(&"slash")
 	var hit := [false]
 	var on_frame := func() -> void:
@@ -4941,49 +5137,246 @@ func _warden_cut(w: AnimatedSprite2D, who: AnimatedSprite2D) -> void:
 		elif w.frame == 6 and not hit[0]:
 			hit[0] = true
 			level.shake(0.15, 3.0)
-			var cut := Line2D.new()
-			cut.width = 7.0
-			cut.default_color = Color(0.86, 0.05, 0.08)
-			cut.z_index = WARDEN_Z + 1
-			var p := who.position
-			cut.add_point(p + Vector2(-34.0, -168.0))
-			cut.add_point(p + Vector2(30.0, -112.0))
-			level.add_child(cut)
-			var cuts: Array = get_meta("warden_cuts", [])
-			cuts.append(cut)
-			set_meta("warden_cuts", cuts)
+			on_hit.call()
 	w.frame_changed.connect(on_frame)
 	await w.animation_finished
 	w.frame_changed.disconnect(on_frame)
 	w.play(&"idle")
 
 
-## Time is back: blood bursts from the cut and they go over backwards on their heels, then lie still.
-func _warden_fall(who: AnimatedSprite2D, rest_x: float) -> void:
-	_blood_burst(who.position + Vector2(0.0, -140.0))
-	var tw := create_tween()
-	tw.tween_property(who, "rotation", PI / 2.0 * 0.96, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tw.finished
-	who.rotation = 0.0
-	who.flip_h = false
-	who.play(&"dead")
-	who.position.x = rest_x
-	_sfx(BODY_FALL, -3.0)
+# ------------------------------------------------------------------ the end of Chapter 1
+
+const CRATER_TEX := preload("res://assets/gssm/crater.png")
+const CROW_FRAMES := preload("res://assets/mary/crow_frames.tres")
+const TITLE_LOGO := preload("res://assets/intro/title_logo.png")
+const CRATER_X := 992.0   # where they woke up at the start of the chapter (the level's start)
 
 
-func _blood_burst(at: Vector2) -> void:
-	for i in 22:
-		var p := ColorRect.new()
-		var sz := randf_range(5.0, 11.0)
-		p.size = Vector2(sz, sz)
-		p.color = Color(0.55, 0.02, 0.05).lerp(Color(0.85, 0.08, 0.1), randf())
-		p.position = at
-		p.z_index = 20
-		level.add_child(p)
-		var v := Vector2(randf_range(-60.0, 260.0), randf_range(-320.0, -80.0))
-		var t := randf_range(0.45, 0.7)
-		var tw := p.create_tween().set_parallel()
-		tw.tween_method(func(u: float) -> void:
-			p.position = at + v * u + Vector2(0.0, 900.0) * u * u, 0.0, t, t)
-		tw.tween_property(p, "modulate:a", 0.0, 0.2).set_delay(t - 0.2)
-		tw.chain().tween_callback(p.queue_free)
+## Out in the courtyard (Martin, 2026-12-26): a giant cloud of dust where they woke up. It clears: a
+## crater, Martin lying in it face down, the crow standing on his back. He gets up slowly, holding his
+## head, looks round (dazed, serious), and stops facing them. "Guys?" Cut to black, the title, and
+## CHAPTER 1 under it. Then the chapter's save goes out to Documents (Game.export_chapter_save).
+func _courtyard_crater() -> void:
+	var stage := {}
+	level.pre_fade_in = func() -> void: stage.merge(_crater_stage())
+	await level.go_to("courtyard", "gym_door")
+	_hold(true)
+	var party: Array = [level.player] + level.followers
+	var focus := Node2D.new()
+	focus.position.x = level._camera.position.x
+	level.add_child(focus)
+	level.cam_focus = focus
+	create_tween().tween_property(focus, "position:x", CRATER_X - 200.0, 3.2).set_trans(Tween.TRANS_SINE)
+	# they walk out to the middle and stop short of the dust
+	var marks := [CRATER_X - 330.0, CRATER_X - 405.0, CRATER_X - 480.0, CRATER_X - 555.0]
+	var longest := 0.0
+	for i in party.size():
+		var m: PartyMember = party[i]
+		longest = maxf(longest, absf(marks[i] - m.position.x) / 230.0)
+		_walk_to(m, marks[i], 230.0)
+	await get_tree().create_timer(longest + 0.3).timeout
+	for m: PartyMember in party:
+		m.face(1)
+	await get_tree().create_timer(0.8).timeout
+	await level.say_lines([["joseph", "There's something in there..."]])
+	# the dust clears
+	var dust: Array = stage["dust"]
+	var clear_t := 3.2
+	for d: Sprite2D in dust:
+		var away := Vector2(signf(d.position.x - CRATER_X) * randf_range(120.0, 320.0), randf_range(-160.0, -40.0))
+		var tw := d.create_tween().set_parallel()
+		tw.tween_property(d, "position", d.position + away, clear_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_property(d, "modulate:a", 0.0, clear_t * randf_range(0.6, 1.0)).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(d, "scale", d.scale * 1.4, clear_t)
+	await get_tree().create_timer(clear_t + 0.4).timeout
+	for d in dust:
+		(d as Node).queue_free()
+	var martin: PartyMember = stage["martin"]
+	var crow: AnimatedSprite2D = stage["crow"]
+	await get_tree().create_timer(1.2).timeout
+	for m: PartyMember in party:
+		_pop(m, "!", 300.0)
+	await get_tree().create_timer(0.9).timeout
+	await level.say_lines([["joseph", "Holy fuck-"]])
+	await get_tree().create_timer(0.8).timeout
+	# he stirs: the crow hops off and flutters down beside the crater
+	crow.play(&"takeoff")
+	var hop := create_tween()
+	hop.tween_property(crow, "position", crow.position + Vector2(150.0, -110.0), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	hop.tween_callback(func() -> void: crow.play(&"fly"))
+	hop.tween_property(crow, "position", Vector2(CRATER_X + 250.0, level.GROUND_Y - 44.0 * crow.scale.y), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	hop.tween_callback(func() -> void:
+		crow.flip_h = true
+		crow.play(&"land"))
+	await hop.finished
+	await crow.animation_finished
+	crow.play(&"perch")
+	await get_tree().create_timer(0.6).timeout
+	# Martin gets up, slowly: pushes up, a knee, stands
+	martin.sprite.frame = 2   # up onto his hands first
+	_sfx(FALL_SFX, -22.0)
+	await get_tree().create_timer(1.0).timeout
+	martin.sprite.speed_scale = 0.45
+	martin.sprite.play(&"wake")
+	create_tween().tween_property(martin, "position:y", level.GROUND_Y, 1.2)
+	await martin.sprite.animation_finished
+	martin.sprite.speed_scale = 1.0
+	# dazed, a hand on his head; looks one way, then the other (frames of his "dazed" strip)
+	martin.sprite.play(&"dazed")
+	martin.sprite.pause()
+	martin.sprite.frame = 0
+	martin.sprite.flip_h = false
+	await get_tree().create_timer(1.4).timeout
+	await level.say_lines([["martin", "Ugh... my head..."]])
+	martin.sprite.frame = 1   # looks off to the right (away from them)
+	await get_tree().create_timer(1.6).timeout
+	martin.sprite.frame = 0
+	await get_tree().create_timer(0.5).timeout
+	martin.sprite.frame = 2   # and to the left
+	await get_tree().create_timer(1.4).timeout
+	# and stops, side on, facing them, the hand coming down
+	martin.sprite.frame = 3
+	martin.sprite.flip_h = true
+	await get_tree().create_timer(1.6).timeout
+	await level.say_lines([
+		["martin", "..."],
+		["martin", "Guys?"],
+	])
+	# cut to black
+	await _chapter_title(1)
+	if Game.has_method("export_chapter_save"):
+		Game.export_chapter_save(1)
+
+
+## Builds the courtyard while the screen is still black: the crater, Martin face down in it with the
+## crow on his back, and the dust cloud over all of it.
+func _crater_stage() -> Dictionary:
+	var out := {}
+	var crater := Sprite2D.new()
+	crater.texture = CRATER_TEX
+	crater.centered = false
+	crater.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	crater.scale = Vector2(4.0, 4.0)
+	crater.position = Vector2(CRATER_X - 60.0 * 4.0, level.GROUND_Y - 16.0 * 4.0)
+	level.add_child(crater)
+	level.move_child(crater, level._party.get_index())   # on the ground, under everyone
+	var m := PartyMember.new()
+	m.id = "martin"
+	m.name = "MartinCrater"
+	m.scripted = true
+	m.controllable = false
+	m.position = Vector2(CRATER_X, level.GROUND_Y + 10.0)   # down in the pit
+	level._party.add_child(m)
+	m.sprite.play(&"down")
+	m.sprite.pause()
+	m.sprite.frame = m.sprite.sprite_frames.get_frame_count(&"down") - 1
+	m.sprite.flip_h = false
+	out["martin"] = m
+	# the crow, standing on his back (down frame 3: his back at about x 95, y 86 of 176 x 100)
+	var crow := AnimatedSprite2D.new()
+	crow.sprite_frames = CROW_FRAMES
+	crow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	crow.scale = Vector2(0.45, 0.45)
+	crow.position = m.position + Vector2(44.0, -42.0)
+	crow.flip_h = true   # looking down at him, towards his head
+	crow.z_index = 2
+	level.add_child(crow)
+	crow.play(&"perch")
+	out["crow"] = crow
+	# the dust: a towering cloud of soft puffs, darker and denser low down, billowing
+	var puff := _dust_puff_tex()
+	var dust: Array = []
+	for i in 56:
+		var d := Sprite2D.new()
+		d.texture = puff
+		var low := randf()   # 0 at the top of the cloud, 1 on the ground
+		var sc := randf_range(2.6, 4.6) * (0.75 + 0.5 * low)
+		d.scale = Vector2(sc, sc * randf_range(0.8, 1.0))
+		var spread := 300.0 * (0.55 + 0.45 * low)
+		d.position = Vector2(CRATER_X + randf_range(-spread, spread), level.GROUND_Y - 20.0 - (1.0 - low) * 330.0)
+		var shade := lerpf(0.95, 0.68, low) * randf_range(0.92, 1.05)
+		d.modulate = Color(0.66 * shade, 0.6 * shade, 0.52 * shade, 1.0)
+		d.z_index = 5
+		level.add_child(d)
+		var bob := d.create_tween().set_loops()
+		var dp := Vector2(randf_range(-16.0, 16.0), randf_range(-14.0, 4.0))
+		var bt := randf_range(1.6, 2.8)
+		bob.tween_property(d, "position", d.position + dp, bt).set_trans(Tween.TRANS_SINE)
+		bob.tween_property(d, "position", d.position, bt).set_trans(Tween.TRANS_SINE)
+		dust.append(d)
+	out["dust"] = dust
+	return out
+
+
+## A soft round dust puff (64 px, solid in the middle, fading out at the edge).
+func _dust_puff_tex() -> GradientTexture2D:
+	var tex := GradientTexture2D.new()
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.45, Color(1, 1, 1, 0.95))
+	g.add_point(0.75, Color(1, 1, 1, 0.5))
+	tex.gradient = g
+	return tex
+
+
+## The end of a chapter: a hard cut to black, MARTIN QUEST4EVER slams in with a boom, and under it
+## CHAPTER n fades in, slowly.
+func _chapter_title(n: int) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(black)
+	var amb: AudioStreamPlayer = level._amb
+	if amb != null:
+		amb.stream_paused = true
+	var vp := get_viewport().get_visible_rect().size
+	await get_tree().create_timer(2.2).timeout
+	var logo := TextureRect.new()
+	var at := AtlasTexture.new()
+	at.atlas = TITLE_LOGO
+	at.region = Rect2(30, 36, 352, 228)   # the logo, out of its 1024 x 600 title layer
+	logo.texture = at
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	logo.stretch_mode = TextureRect.STRETCH_SCALE
+	var lsz := Vector2(352, 228) * 1.6
+	logo.size = lsz
+	logo.pivot_offset = lsz / 2.0
+	logo.position = Vector2((vp.x - lsz.x) / 2.0, vp.y * 0.38 - lsz.y / 2.0)
+	logo.scale = Vector2(2.2, 2.2)
+	logo.modulate.a = 0.0
+	layer.add_child(logo)
+	_sfx(HEAVY_IMPACT, 0.0)
+	var slam := create_tween().set_parallel()
+	slam.tween_property(logo, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	slam.tween_property(logo, "modulate:a", 1.0, 0.12)
+	await slam.finished
+	var shake := create_tween()
+	for i in 6:
+		shake.tween_property(logo, "position:x", logo.position.x + (8.0 if i % 2 == 0 else -8.0) * (1.0 - i / 6.0), 0.04)
+	shake.tween_property(logo, "position:x", logo.position.x, 0.04)
+	await get_tree().create_timer(2.0).timeout
+	var ch := Label.new()
+	ch.text = "CHAPTER %d" % n
+	ch.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
+	ch.add_theme_font_size_override("font_size", 34)
+	ch.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
+	ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ch.size = Vector2(vp.x, 50.0)
+	ch.position = Vector2(0.0, vp.y * 0.38 + lsz.y / 2.0 + 30.0)
+	ch.modulate.a = 0.0
+	layer.add_child(ch)
+	var fade := create_tween()
+	fade.tween_property(ch, "modulate:a", 1.0, 3.5).set_trans(Tween.TRANS_SINE)
+	await fade.finished
+	await get_tree().create_timer(3.0).timeout
+	set_meta("chapter_title", layer)

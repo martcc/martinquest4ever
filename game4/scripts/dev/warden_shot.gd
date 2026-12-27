@@ -45,21 +45,23 @@ func _go() -> void:
 	lvl = current_scene
 	lvl.player.position.x = 520.0   # at Mabel: talking to her starts it (Martin's talk, then the Warden)
 	await create_timer(0.3).timeout
+	Engine.time_scale = float(OS.get_environment("WS_SPEED")) if OS.get_environment("WS_SPEED") != "" else 1.0
+	lvl._begin()   # as when you talk to her: no stray E presses on the room while it plays
 	lvl._run_story("warden", {})
 	var talking := 0.0
-	for i in 3000:
+	for i in 6000:
 		await create_timer(0.1).timeout
 		await _snap()
 		if lvl._talk_box._box.visible:
 			talking += 0.1
-			if talking >= 1.4:
+			if talking >= 1.4 / Engine.time_scale + 0.3:
 				talking = 0.0
 				_tap()
 		else:
 			talking = 0.0
-		if rpg.has_flag("gym/warden") and not lvl.busy:
+		if lvl._story != null and lvl._story.has_meta("chapter_title"):
 			break
-	print("warden done ", rpg.has_flag("gym/warden"))
+	print("warden done ", rpg.has_flag("gym/warden"), " area ", lvl.area_id, " title ", lvl._story != null and lvl._story.has_meta("chapter_title"))
 	for i in 4:
 		await create_timer(0.3).timeout
 		await _snap()

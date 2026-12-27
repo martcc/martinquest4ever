@@ -102,6 +102,14 @@ const ENEMY_ART := {
 			"warmup": ["res://assets/enemies/mabel_warmup.png", 96, [0, 1, 2, 3, 2, 1], 1000.0 / 160.0, true],
 			# cut down by the Warden in the gym: on her back in a pool of blood (tools/build_warden_victims.py)
 			"dead": ["res://assets/enemies/mabel_dead.png", 96, [0], 1.0, false],
+			# Memory Unlock (tools/build_memory_unlock.py): on their knees convulsing (arched / clutching
+			# the head, alternated), collapsed on the floor, getting back up on one knee
+			"kneel": ["res://assets/enemies/mabel_kneel.png", 96, [0, 1], 7.0, true],
+			"collapse": ["res://assets/enemies/mabel_collapse.png", 96, [0], 1.0, false],
+			"getup": ["res://assets/enemies/mabel_getup.png", 96, [0], 1.0, false],
+			# Throat cut by the Warden (tools/build_bleed.py): hand to the neck, both hands on it,
+			# staggering, slumped on the knees, lying on the side (the scene steps through the frames)
+			"bleed": ["res://assets/enemies/mabel_bleed.png", 96, [0, 1, 2, 3, 4], 1.0, false],
 			# fleeing when Anne Hacket walks in: panicked sprint, faces right
 			"run_scared": ["res://assets/enemies/mabel_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
 		},
@@ -132,6 +140,14 @@ const ENEMY_ART := {
 			"run_scared": ["res://assets/enemies/kevius_run_scared.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 75.0, true],
 	# cut down by the Warden in the gym: on his back in a pool of blood (tools/build_warden_victims.py)
 			"dead": ["res://assets/enemies/kevius_dead.png", 96, [0], 1.0, false],
+			# Memory Unlock (tools/build_memory_unlock.py): on their knees convulsing (arched / clutching
+			# the head, alternated), collapsed on the floor, getting back up on one knee
+			"kneel": ["res://assets/enemies/kevius_kneel.png", 96, [0, 1], 7.0, true],
+			"collapse": ["res://assets/enemies/kevius_collapse.png", 96, [0], 1.0, false],
+			"getup": ["res://assets/enemies/kevius_getup.png", 96, [0], 1.0, false],
+			# Throat cut by the Warden (tools/build_bleed.py): hand to the neck, both hands on it,
+			# staggering, slumped on the knees, lying on the side (the scene steps through the frames)
+			"bleed": ["res://assets/enemies/kevius_bleed.png", 96, [0, 1, 2, 3, 4], 1.0, false],
 		},
 		"moves": {"SERVE": ["serve", 4]},
 	},

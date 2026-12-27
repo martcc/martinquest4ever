@@ -34,3 +34,4 @@ re-pixelate) starts from these files.
   `video_start_frame.png`: 0.80 hand on hilt, 2.10 draws, 3.40 steps in overhead, 3.60 winds back,
   3.84 slash, 4.20 follow-through. Tiles are equal thirds, so the build keeps where he stands in each.
   `attack_take1/2.png`: earlier sheets where the saber barely moved (not used).
+- dazed_take1.png (Nano Banana Pro, Edit Image, 16:9, 1K; martin_ref.png + martin_ref_face.png): coming to in the crater, hand on his head, looking round, side on -> cut/dazed_*.png (birefnet) -> tools/build_martin_dazed.py -> martin_dazed.png

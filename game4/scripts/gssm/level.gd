@@ -57,6 +57,8 @@ const NPC_INFO := {
 	"kimreybot": {"name": "KIMREYBOT", "color": Color(0.85, 0.2, 0.18), "pitch": 0.6},
 	"mecha_kirti": {"name": "MECHA KIRTI", "color": Color(0.85, 0.2, 0.18), "pitch": 0.45},
 	"kirtinator": {"name": "KIRTINATOR", "color": Color(0.95, 0.55, 0.15), "pitch": 0.5},
+	# Martín, out of the crater at the end of Chapter 1 (portrait assets/party/portraits/martin.png)
+	"martin": {"name": "MARTIN", "color": Color(0.9, 0.3, 0.34), "pitch": 0.85},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.
 const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius",

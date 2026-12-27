@@ -137,6 +137,9 @@ const ART := {
 			# GUARD: saber up across his face (held until his next turn). Won: saber up high, then on his shoulder.
 			"guard": ["res://assets/party/martin_guard.png", 128, [0, 1], 12.0],
 			"cheer": ["res://assets/party/martin_guard.png", 128, [2, 2, 2, 2, 3], 6.0],
+			# Coming to in the crater (end of Chapter 1, tools/build_martin_dazed.py): 0 hand on his head
+			# facing us, 1 looking right, 2 looking left, 3 side on staring (the scene steps the frames)
+			"dazed": ["res://assets/party/martin_dazed.png", 96, [0, 1, 2, 3], 1.0],
 		},
 	},
 }
