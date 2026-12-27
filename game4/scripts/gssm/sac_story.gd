@@ -4269,6 +4269,53 @@ func _lab_fix() -> void:
 	fx.finish()
 	level.cam_focus = null
 	cam.queue_free()
+	# after the Kirtinator fight and all the talk: everyone levels up (Martin, 2026-12-27; once)
+	if not RPG.has_flag("lounge3/kirti_xp"):
+		RPG.set_flag("lounge3/kirti_xp")
+		RPG.level_up_all()
+		await _level_up_banner()
+		level.toast("LEVEL UP!  TAB: MENU")
+
+
+## A story level up: LEVEL UP AVAILABLE! pops up in the middle of the screen in gold with a chime and a burst of
+## sparkles round the party, holds a moment and fades.
+func _level_up_banner() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 40
+	level.add_child(layer)
+	var vp := get_viewport().get_visible_rect().size
+	var l := Label.new()
+	l.text = "LEVEL UP AVAILABLE!"
+	l.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
+	l.add_theme_font_size_override("font_size", 40)
+	l.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 14)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(vp.x, 80.0)
+	l.pivot_offset = Vector2(vp.x / 2.0, 40.0)
+	l.position = Vector2(0.0, vp.y * 0.32)
+	l.scale = Vector2(0.2, 0.2)
+	l.modulate.a = 0.0
+	layer.add_child(l)
+	_sfx(SPELL_SFX, -2.0)
+	for m in [level.player] + level.followers:
+		_sparkle_burst((m as Node2D).position + Vector2(0.0, -110.0))
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 1.0, 0.2)
+	await tw.finished
+	# it pulses for a bit, then fades
+	for i in 3:
+		var pulse := create_tween()
+		pulse.tween_property(l, "scale", Vector2(1.08, 1.08), 0.25).set_trans(Tween.TRANS_SINE)
+		pulse.tween_property(l, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_SINE)
+		await pulse.finished
+	await get_tree().create_timer(1.0).timeout
+	var out := create_tween()
+	out.tween_property(l, "modulate:a", 0.0, 0.5)
+	await out.finished
+	layer.queue_free()
 
 
 ## A burst of pale blue sparkles (Sanjeev's magic) at a point on the stage.
