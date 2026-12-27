@@ -187,12 +187,12 @@ func _items_sig() -> String:
 ## Something left to do in a room: a thing not used yet (with the bag as it is now), a trigger not
 ## walked past, a battle not fought, a hidden spot not crouched on.
 ## The Warden scene ends the chapter: everything else gets done first.
-const LAST_STORIES := ["mabel_spell", "kevius_spell"]
+const LAST_STORIES := ["warden", "mabel_spell", "kevius_spell"]
 var _allow_last := false
 
 
 func _held_back(t: Dictionary) -> bool:
-	return not _allow_last and String(t.get("story", "")) in LAST_STORIES
+	return not _allow_last and (String(t.get("story", "")) in LAST_STORIES or String(t.get("id", "")) in LAST_STORIES)
 
 
 ## The CHAPTER 1 card is up: the chapter is over.
