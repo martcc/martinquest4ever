@@ -22,7 +22,10 @@ Every render is kept here untouched, full-res and unpixelated, before any backgr
 re-pixelate) starts from these files.
 
 ## Redone from Diffus videos (Seedance 2.5, image to video, 720p, 5 s)
-- `crouch_walk_sheet.png` (used): 8 frames of a hunched tiptoe sneak with both hands held out in front (to match
+- `crouch_walk_sheet.png` (used): 8 frames of small alternating shuffle steps, hands out in front, video
+  20261227021310 from `crouch_walk2_start_frame.png`, at 1.2 + 0.3 s steps (two steps: the back leg swings
+  through at 2.1 and again at 3.3; 3.6 s matches 1.2 s).
+- `crouch_walk_take2.png`: high-stepping tiptoe sneak (legs read wrong, not used): 8 frames of a hunched tiptoe sneak with both hands held out in front (to match
   the others' crouch-walks), video 20261227020605 from the same start frame, at 1.35 1.6 2.3 2.5 2.75 3.05 3.35 3.55 s.
 - `crouch_walk_take1.png`: the first redo, hands on his knees (not used): 8 frames of a sneaking half-crouch, from a video that starts on
   `crouch_video_start_frame.png` (crouch frame 3 on white), camera tracking him. Frames at 1.15 s + 0.3625 s steps,
