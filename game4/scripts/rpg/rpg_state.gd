@@ -69,6 +69,8 @@ func _read_json(path: String) -> Dictionary:
 
 
 func member(id: String) -> Dictionary:
+	if not stats["party"].has(id) and stats.get("joining", {}).has(id):
+		return stats["joining"][id]   # joins later in the story (Martin)
 	return stats["party"][id]
 
 

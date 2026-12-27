@@ -112,11 +112,38 @@ const ART := {
 			"cheer": ["res://assets/party/joseph_guard.png", 128, [2, 2, 2, 2, 3], 6.0],
 		},
 	},
+	"martin": {
+		# Martín (5'4"): his sheets are Diffus renders from his reference, built by tools/build_martin.py.
+		"tex": "res://assets/party/martin_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 66 px hair to soles -> 5'4"
+		# 0-7 walk, 8-11 front idle, 12-15 crouch down (15 = full squat, unused), 16-23 crouch-walk
+		"idle": [[8, 9, 10, 11, 10, 9], 4.0, true],
+		"walk": [[0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 150.0, true],
+		# Down into his sneak: hunched, both hands out in front like the others (crouch-walk frame 16).
+		"crouch": [[12, 13, 16], 12.0, false],
+		"crouch_idle": [[16], 1.0, true],
+		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 170.0, true],
+		"strips": {
+			# Knocked out: knees buckle, down on his hands, face down. Wake: pushes up, one knee, stands.
+			"down": ["res://assets/party/martin_down.png", 176, [0, 1, 2, 3], 1000.0 / 170.0],
+			"wake": ["res://assets/party/martin_wake.png", 176, [0, 1, 2, 3], 1000.0 / 420.0],
+			# Melee: SABER SLASH. 0 hand on the hilt, 1 draws, 2 steps in with it overhead, 3 winds back,
+			# 4 the slash, 5 follow-through (held).
+			"attack": ["res://assets/party/martin_attack.png", 176, [0, 1, 2, 3, 4, 5, 5, 5], 1000.0 / 110.0],
+			# FIREBALL: 0 ready, 1 palms cupped at the hip, 2 thrust (the ball leaves), 3 holding the push
+			"fireball": ["res://assets/party/martin_cast.png", 176, [0, 1, 2, 3], 1000.0 / 120.0],
+			"cast": ["res://assets/party/martin_cast.png", 176, [0, 1, 2, 3, 3], 1000.0 / 140.0],
+			# Hit in a fight: head snaps back, hunches over, catches himself.
+			"hurt": ["res://assets/party/martin_hurt.png", 128, [1, 2, 2, 3], 1000.0 / 110.0],
+			# GUARD: saber up across his face (held until his next turn). Won: saber up high, then on his shoulder.
+			"guard": ["res://assets/party/martin_guard.png", 128, [0, 1], 12.0],
+			"cheer": ["res://assets/party/martin_guard.png", 128, [2, 2, 2, 2, 3], 6.0],
+		},
+	},
 }
 const CROUCH_SPEED := 0.45
 ## In fights the party stands side-on, facing the enemies, instead of the front-facing idle:
 ## one held frame from a side-on animation, [animation, frame].
-const SIDE_IDLE := {"ben": ["walk", 0], "joseph": ["walk", 3], "sanjeev": ["cast", 0]}
+const SIDE_IDLE := {"ben": ["walk", 0], "joseph": ["walk", 3], "sanjeev": ["cast", 0], "martin": ["cast", 0]}
 
 @export var id := "joseph"
 @export var speed := 220.0

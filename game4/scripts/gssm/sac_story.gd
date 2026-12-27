@@ -2224,14 +2224,14 @@ func _coc_spirit_spell() -> void:
 
 
 ## Renting the beds from the computer (after paying): Ben climbs into the top bunk, Sanjeev the bottom,
-## Joseph lies down on the floor (level._inn tucks them in where "inn_sleep" says).
+## Joseph lies down on the floor, and Martin beside him (level._inn tucks them in where "inn_sleep" says).
 func _scis_bed(t: Dictionary) -> void:
 	_hold(true)
 	var spots := {}
 	for sp: Dictionary in t.get("inn_sleep", []):
 		spots[String(sp["who"])] = float(sp.get("walk_x", sp["x"]))
 	var walks: Array = []
-	for id: String in ["ben", "sanjeev", "joseph"]:
+	for id: String in ["ben", "sanjeev", "joseph", "martin"]:   # Martin lies on the floor too
 		var m := _member(id)
 		if m != null and spots.has(id):
 			walks.append([m, float(spots[id])])
@@ -4301,9 +4301,9 @@ func _bunn_bed(t: Dictionary) -> void:
 		if sanj != null and spots.has("sanjeev"):
 			await _slow_walk(sanj, float(spots["sanjeev"]))
 			await _into_cage(sanj, t)
-	# Joseph and Ben, slowly, to their beds (side by side)
+	# Joseph and Ben, slowly, to their beds (side by side); Martin to his spot on the floor
 	var walking := [0]
-	for who in ["joseph", "ben"]:
+	for who in ["joseph", "ben", "martin"]:
 		var m := _member(who)
 		if m != null and spots.has(who):
 			walking[0] += 1

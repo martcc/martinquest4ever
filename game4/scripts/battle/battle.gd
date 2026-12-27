@@ -2116,6 +2116,8 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 					await _firebolt(pm, focus)
 				&"crackle":
 					await _crackle(pm)
+				&"fireball":
+					await _fireball(pm, focus)
 				&"backshot":
 					await _backshot(pm, focus)
 					return   # he stays behind the target for the hit, then _shadow_home
@@ -2214,6 +2216,25 @@ func _firebolt(pm: PartyMember, focus: Dictionary) -> void:
 	await tw.finished
 	ball.queue_free()
 	var boom := _fx_sprite("res://assets/fx/fx_explosion.png", 40, 11.0, false, 3.3)
+	boom.position = end
+	boom.animation_finished.connect(boom.queue_free)
+
+
+## FIREBALL: Martín cups his palms at his hip and thrusts them out; the ball flies from his hands.
+func _fireball(pm: PartyMember, focus: Dictionary) -> void:
+	await _frames(pm, &"fireball", [[0, 0.1], [1, 0.3], [2, 0.0]])
+	var start := _art_point(pm, Vector2(108, 42))
+	var end := Vector2(focus["x"], (float(focus["top"]) + float(focus["y"])) / 2.0)
+	var ball := _fx_sprite("res://assets/fx/fx_firebolt.png", 24, 16.0, true, 3.3)
+	ball.offset = Vector2(-4, 0)
+	ball.position = start
+	var tw := create_tween()
+	tw.tween_property(ball, "position", end, clampf(start.distance_to(end) / 1200.0, 0.2, 0.5))
+	await _wait(0.12)
+	pm.sprite.frame = 3
+	await tw.finished
+	ball.queue_free()
+	var boom := _fx_sprite("res://assets/fx/fx_explosion.png", 40, 11.0, false, 3.6)
 	boom.position = end
 	boom.animation_finished.connect(boom.queue_free)
 
@@ -4907,7 +4928,7 @@ func _show_charts(on: bool) -> void:
 	back.position = Vector2(96, 246)
 	back.size = Vector2(832, 168)
 	_charts.add_child(back)
-	var colors := {"joseph": Color(0.95, 0.42, 0.36), "sanjeev": Color(0.42, 0.6, 1.0), "ben": Color(0.6, 0.78, 0.36)}
+	var colors := {"joseph": Color(0.95, 0.42, 0.36), "sanjeev": Color(0.42, 0.6, 1.0), "ben": Color(0.6, 0.78, 0.36), "martin": Color(0.9, 0.3, 0.34)}
 	var ids := ["joseph", "sanjeev", "ben"]
 	for i in ids.size():
 		var id: String = ids[i]
