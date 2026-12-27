@@ -161,6 +161,9 @@ const ENEMY_ART := {
 			"walk": ["res://assets/enemies/warden_walk.png", 176, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 1000.0 / 100.0, true],
 			# one-handed, one motion: sword low, point forward, up, overhead, the cut, held out
 			"slash": ["res://assets/enemies/warden_slash.png", 176, [0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 7, 7, 7], 1000.0 / 80.0, false],
+			# looking round over the bodies (tools/build_warden_look.py): head down, turning to us, looking
+			# down behind him, straight again. Stepped by hand in the story, not played.
+			"look": ["res://assets/enemies/warden_look.png", 176, [0, 1, 2, 3], 1.0, false],
 		},
 	},
 	# STAR PLAYER (Anne Hacket): Coach O'Connor's last resort once the team is down. Strips are

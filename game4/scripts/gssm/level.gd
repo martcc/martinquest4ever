@@ -59,6 +59,8 @@ const NPC_INFO := {
 	"kirtinator": {"name": "KIRTINATOR", "color": Color(0.95, 0.55, 0.15), "pitch": 0.5},
 	# Martín, out of the crater at the end of Chapter 1 (portrait assets/party/portraits/martin.png)
 	"martin": {"name": "MARTIN", "color": Color(0.9, 0.3, 0.34), "pitch": 0.85},
+	# the Warden, before anyone says his name (the gym): portrait from tools/build_warden_portrait.py
+	"???": {"name": "???", "color": Color(0.62, 0.1, 0.13), "pitch": 0.5, "face": "warden"},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.
 const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius",

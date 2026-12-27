@@ -454,7 +454,7 @@ const LINES := {
 	# the three robot people in (lab_bots.gd), then their fight
 	"lab_bots": [
 		["ben", "Firdavs? Irtija? Aiden Kimrey?"],
-		["firbot", "DESTROY. THE WARDEN."],
+		["firbot", "DESTROY. [b]THE WARDEN[/b]."],
 		["joseph", "Alright guys I’m gonna be so fucking for real-"],
 		["joseph", "I think we really fucked up pressing that button."],
 		["sanjeev", "WHO THE FUCK IS WE????"],
@@ -513,7 +513,7 @@ const LINES := {
 		["ben", "Ok, I think I’m starting to understand what’s going on here."],
 		["ben", "I think I understand why there’s a discrepancy between what we remember and what’s going on."],
 		["ben", "I think that we stepped into another world, or timeline or something."],
-		["ben", "One where the year is still 2022, and whatever this Warden character did made this world’s fate deviate from ours."],
+		["ben", "One where the year is still 2022, and whatever this [b]Warden[/b] character did made this world’s fate deviate from ours."],
 		["ben", "That’s why the school is all fucked up, why Sanjeev has an AI data center spell catalogue, and Joseph has this secret cyborg lab."],
 		["ben", "We were trying to stop the guy who did this to the school."],
 		["sanjeev", "But if that’s true, where is he?"],
@@ -683,7 +683,7 @@ const LINES := {
 	"papers_b": [["player", "The rest of the journal entry is in here!"]],
 	"papers_b_after": [
 		["player", "This was Vishnu’s journal! But when did he come back to this school? We all graduated years ago…"],
-		["player", "He talks about some warden keeping everyone here, but this school is empty. It definitely has been for a while."],
+		["player", "He talks about some [b]warden[/b] keeping everyone here, but this school is empty. It definitely has been for a while."],
 		["player", "Did their escape plan work?"],
 		["player", "If they did, we have to figure out where they went."],
 		["player", "They could be the key to figuring out what’s going on here."],
@@ -4659,7 +4659,7 @@ const DEAD_X := {"mabel": 470.0, "kevius": 685.0}
 
 ## Back from the lab with the Memory Unlock spell (Martin, 2026-12-26): talking to Mabel or Kevius starts
 ## the talk, Sanjeev casts Memory Unlock, their memories come back, and as Mabel names him time stops
-## (THE WORLD). The Warden walks in from the left in full colour, speaks, cuts Kevius down, then Mabel,
+## (THE WORLD). The Warden walks in from the right in full colour, speaks, cuts Kevius down, then Mabel,
 ## and walks off.
 ## Time starts again: they drop where they stand. Plays once (gym/warden); their bodies stay.
 ## The talk before it is Martin's (2026-12-26), staged with the party and them stepping in and turning
@@ -4804,7 +4804,7 @@ func _warden() -> void:
 		["mabel", "That night Coach O’Connor and Anne-Hacket brought us to the gym... we survived..."],
 		["mabel", "And he-"],
 		["mabel", "[b]The Warden...[/b]"],
-		["mabel", "THE WARDEN!"],
+		["mabel", "[b]THE WARDEN[/b]!"],
 		["mabel", "THE SICK BASTARD THAT DID ALL THIS-"],
 		["kevius", "AHHHHHHH!"],
 		["kevius", "WE KNEW HIM-"],
@@ -4814,11 +4814,11 @@ func _warden() -> void:
 	var box = level._talk_box
 	box.locked = true
 	var npc: Dictionary = level.NPC_INFO["mabel"]
-	box.say(npc["name"], npc["color"], "THE WARDEN- IT WA", npc["pitch"], "mabel")
+	box.say(npc["name"], npc["color"], "[b]THE WARDEN[/b]- IT WA", npc["pitch"], "mabel")
 	while box.typing():
 		await get_tree().process_frame
 
-	# --- time stops (THE WORLD): a sphere of inverted colour bursts out from the left, where he is,
+	# --- time stops (THE WORLD): a sphere of inverted colour bursts out from the right, where he is,
 	# swallows the screen and shrinks away, leaving everything grey and still
 	var amb: AudioStreamPlayer = level._amb
 	_sfx(TIME_FREEZE, 0.0)
@@ -4832,7 +4832,7 @@ func _warden() -> void:
 	sh.code = FROZEN_SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
-	mat.set_shader_parameter("center", Vector2(0.02, 0.6))
+	mat.set_shader_parameter("center", Vector2(0.98, 0.6))
 	veil.material = mat
 	level.add_child(veil)
 	# everything stops dead: the people, the ambience, the music
@@ -4858,10 +4858,10 @@ func _warden() -> void:
 	pop.tween_method(func(v: float) -> void: mat.set_shader_parameter("flash", v), 0.3, 0.0, 0.5)
 	await get_tree().create_timer(2.0).timeout
 
-	# --- the Warden walks in from the left, through the frozen party, and stops behind Mabel and Kevius
+	# --- the Warden walks in from the right (Martin) and stops behind Mabel and Kevius
 	var w: AnimatedSprite2D = level.make_actor("warden")
 	w.z_index = WARDEN_Z
-	w.position.x = cam.position.x - 700.0
+	w.position.x = cam.position.x + 700.0
 	level._party.add_child(w)
 	w.frame_changed.connect(func() -> void:
 		if w.animation == &"walk" and w.frame in [3, 9]:
@@ -4869,7 +4869,7 @@ func _warden() -> void:
 	await _actor_walk(w, kev.position.x + WARDEN_REACH, 95.0)
 	w.play(&"idle")
 	await get_tree().create_timer(0.8).timeout
-	w.flip_h = true   # he turns round to look down at them
+	w.flip_h = true   # (facing them, to the left)
 	await get_tree().create_timer(1.0).timeout
 	box.locked = false
 	box.close()
@@ -4896,20 +4896,24 @@ func _warden() -> void:
 	# he stands over them while they bleed out, and lingers on the bodies
 	while mabel.animation != &"dead" or kev.animation != &"dead":
 		await get_tree().process_frame
-	await get_tree().create_timer(1.6).timeout
-	w.flip_h = false   # a look over at Kevius
-	await get_tree().create_timer(1.3).timeout
-	w.flip_h = true
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(0.8).timeout
+	# a slow look round (Martin: a real animation, not a flip): down at Mabel at his feet, round over
+	# his shoulder at Kevius behind him, back to her, and straight again (warden_look.png frames:
+	# 0 head down, 1 turning to us, 2 turned right round looking down, 3 head level)
+	w.play(&"look")
+	w.pause()
+	for step: Array in [[0, 1.6], [1, 0.3], [2, 1.5], [1, 0.3], [0, 0.9], [3, 1.0]]:
+		w.frame = step[0]
+		await get_tree().create_timer(step[1]).timeout
 	await level.say_lines([["???", "..."]])
 	await get_tree().create_timer(0.5).timeout
 	# he walks off the way he came
-	await _actor_walk(w, cam.position.x - 720.0, 95.0)
+	await _actor_walk(w, cam.position.x + 720.0, 95.0)
 	w.queue_free()
 	await get_tree().create_timer(1.0).timeout
 
 	# --- time starts again: THE WORLD in reverse. The sphere swells back out over the grey, colour
-	# comes back behind it, and it shrinks away to the left
+	# comes back behind it, and it shrinks away to the right
 	_sfx(TIME_RESUME, -3.0)
 	_sfx(HEAVY_IMPACT, -8.0)
 	var back := create_tween()
@@ -4966,7 +4970,7 @@ func _warden() -> void:
 		["joseph", "THEY WERE ALIVE ONE MOMENT AND THEN..."],
 		["sanjeev", "I didn't know magic this powerful existed..."],
 		["sanjeev", "This was time manipulation."],
-		["ben", "It was The Warden. He couldn't have us learning his identity..."],
+		["ben", "It was [b]The Warden[/b]. He couldn't have us learning his identity..."],
 		["ben", "If we hadn't pushed-"],
 		["sanjeev", "No, Benjamin. You can't think that way."],
 		["sanjeev", "They're gone."],
@@ -5379,10 +5383,11 @@ const CRATER_TEX := preload("res://assets/gssm/crater.png")
 const CROW_FRAMES := preload("res://assets/mary/crow_frames.tres")
 const TITLE_LOGO := preload("res://assets/intro/title_logo.png")
 const CRATER_X := 992.0   # where they woke up at the start of the chapter (the level's start)
+const CRATER_STOMACH := 6.0   # from the crater's middle to his stomach as he lies there (screen px)
 
 
 ## Out in the courtyard (Martin, 2026-12-26): a giant cloud of dust where they woke up. It clears: a
-## crater, Martin lying in it face down, the crow standing on his back. He gets up slowly, holding his
+## crater, Martin lying in it on his back, the crow standing on his stomach. He gets up slowly, holding his
 ## head, looks round (dazed, serious), and stops facing them. "Guys?" Cut to black, the title, and
 ## CHAPTER 1 under it. Then the chapter's save goes out to Documents (Game.export_chapter_save).
 func _courtyard_crater() -> void:
@@ -5408,7 +5413,8 @@ func _courtyard_crater() -> void:
 		m.face(1)
 	await get_tree().create_timer(0.8).timeout
 	await level.say_lines([["joseph", "There's something in there..."]])
-	# the dust clears
+	# the dust clears: no more rolls up off the ground, and what's there blows apart and thins out
+	stage["churn"]["on"] = false
 	var dust: Array = stage["dust"]
 	var clear_t := 3.2
 	for d: Sprite2D in dust:
@@ -5428,12 +5434,12 @@ func _courtyard_crater() -> void:
 	await get_tree().create_timer(0.9).timeout
 	await level.say_lines([["joseph", "Holy fuck-"]])
 	await get_tree().create_timer(0.8).timeout
-	# he stirs: the crow hops off and flutters down beside the crater
+	# he stirs: the crow hops off and flutters down onto the crater's rim
 	crow.play(&"takeoff")
 	var hop := create_tween()
 	hop.tween_property(crow, "position", crow.position + Vector2(150.0, -110.0), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	hop.tween_callback(func() -> void: crow.play(&"fly"))
-	hop.tween_property(crow, "position", Vector2(CRATER_X + 250.0, level.GROUND_Y - 44.0 * crow.scale.y), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	hop.tween_property(crow, "position", Vector2(CRATER_X + 215.0, level.GROUND_Y - 44.0 * crow.scale.y - 40.0), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	hop.tween_callback(func() -> void:
 		crow.flip_h = true
 		crow.play(&"land"))
@@ -5441,31 +5447,26 @@ func _courtyard_crater() -> void:
 	await crow.animation_finished
 	crow.play(&"perch")
 	await get_tree().create_timer(0.6).timeout
-	# Martin gets up, slowly: pushes up, a knee, stands
-	martin.sprite.frame = 2   # up onto his hands first
+	# he comes round slowly (Martin: serious, not a goofy moment): sits up holding his head, up onto
+	# one knee, stands turned towards them; a dazed look round, and he stops facing them
 	_sfx(FALL_SFX, -22.0)
-	await get_tree().create_timer(1.0).timeout
-	martin.sprite.speed_scale = 0.45
-	martin.sprite.play(&"wake")
-	create_tween().tween_property(martin, "position:y", level.GROUND_Y, 1.2)
-	await martin.sprite.animation_finished
-	martin.sprite.speed_scale = 1.0
-	# dazed, a hand on his head; looks one way, then the other (frames of his "dazed" strip)
-	martin.sprite.play(&"dazed")
-	martin.sprite.pause()
-	martin.sprite.frame = 0
-	martin.sprite.flip_h = false
-	await get_tree().create_timer(1.4).timeout
-	await level.say_lines([["martin", "Ugh... my head..."]])
-	martin.sprite.frame = 1   # looks off to the right (away from them)
+	martin.sprite.frame = 1   # sat up, a hand to his head
+	await get_tree().create_timer(1.8).timeout
+	martin.sprite.frame = 2   # up on one knee
+	create_tween().tween_property(martin, "position:y", level.GROUND_Y, 0.8)
 	await get_tree().create_timer(1.6).timeout
-	martin.sprite.frame = 0
-	await get_tree().create_timer(0.5).timeout
-	martin.sprite.frame = 2   # and to the left
-	await get_tree().create_timer(1.4).timeout
-	# and stops, side on, facing them, the hand coming down
-	martin.sprite.frame = 3
-	martin.sprite.flip_h = true
+	martin.sprite.frame = 3   # on his feet, hand still at his head
+	await get_tree().create_timer(1.2).timeout
+	await level.say_lines([["martin", "Ugh... my head..."]])
+	martin.sprite.play(&"dazed")   # hand on his head, looking round
+	martin.sprite.pause()
+	for step: Array in [[1, 1.4], [0, 0.6], [2, 1.3]]:
+		martin.sprite.frame = step[0]
+		await get_tree().create_timer(step[1]).timeout
+	martin.sprite.play(&"crater")
+	martin.sprite.pause()
+	martin.sprite.frame = 3   # and stops, turned towards them
+	martin.face(-1)
 	await get_tree().create_timer(1.6).timeout
 	await level.say_lines([
 		["martin", "..."],
@@ -5486,7 +5487,7 @@ func _crater_stage() -> Dictionary:
 	crater.centered = false
 	crater.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	crater.scale = Vector2(4.0, 4.0)
-	crater.position = Vector2(CRATER_X - 60.0 * 4.0, level.GROUND_Y - 16.0 * 4.0)
+	crater.position = Vector2(CRATER_X - 75.0 * 4.0, level.GROUND_Y - 26.0 * 4.0)   # build_crater.py: centre x 75, floor row 26
 	level.add_child(crater)
 	level.move_child(crater, level._party.get_index())   # on the ground, under everyone
 	var m := PartyMember.new()
@@ -5494,20 +5495,20 @@ func _crater_stage() -> Dictionary:
 	m.name = "MartinCrater"
 	m.scripted = true
 	m.controllable = false
-	m.position = Vector2(CRATER_X, level.GROUND_Y + 10.0)   # down in the pit
+	m.position = Vector2(CRATER_X, level.GROUND_Y + 8.0)   # down in the pit
 	level._party.add_child(m)
-	m.sprite.play(&"down")
+	m.sprite.play(&"crater")   # tools/build_martin_crater.py: 0 on his back, out cold
 	m.sprite.pause()
-	m.sprite.frame = m.sprite.sprite_frames.get_frame_count(&"down") - 1
-	m.sprite.flip_h = false
+	m.sprite.frame = 0
+	m.face(-1)   # head towards the party
 	out["martin"] = m
-	# the crow, standing on his back (down frame 3: his back at about x 95, y 86 of 176 x 100)
+	# the crow, standing on his stomach
 	var crow := AnimatedSprite2D.new()
 	crow.sprite_frames = CROW_FRAMES
 	crow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	crow.scale = Vector2(0.45, 0.45)
-	crow.position = m.position + Vector2(44.0, -42.0)
-	crow.flip_h = true   # looking down at him, towards his head
+	crow.position = m.position + Vector2(CRATER_STOMACH, -40.0)
+	crow.flip_h = false
 	crow.z_index = 2
 	level.add_child(crow)
 	crow.play(&"perch")
@@ -5527,14 +5528,48 @@ func _crater_stage() -> Dictionary:
 		d.modulate = Color(0.66 * shade, 0.6 * shade, 0.52 * shade, 1.0)
 		d.z_index = 5
 		level.add_child(d)
+		# the mass heaves: each puff swells, turns and drifts about its place
+		d.rotation = randf() * TAU
 		var bob := d.create_tween().set_loops()
-		var dp := Vector2(randf_range(-16.0, 16.0), randf_range(-14.0, 4.0))
-		var bt := randf_range(1.6, 2.8)
+		var dp := Vector2(randf_range(-40.0, 40.0), randf_range(-36.0, 10.0))
+		var bt := randf_range(1.2, 2.2)
 		bob.tween_property(d, "position", d.position + dp, bt).set_trans(Tween.TRANS_SINE)
+		bob.parallel().tween_property(d, "scale", d.scale * randf_range(1.12, 1.3), bt).set_trans(Tween.TRANS_SINE)
+		bob.parallel().tween_property(d, "rotation", d.rotation + randf_range(-0.6, 0.6), bt)
 		bob.tween_property(d, "position", d.position, bt).set_trans(Tween.TRANS_SINE)
+		bob.parallel().tween_property(d, "scale", d.scale, bt).set_trans(Tween.TRANS_SINE)
+		bob.parallel().tween_property(d, "rotation", d.rotation, bt)
 		dust.append(d)
 	out["dust"] = dust
+	out["churn"] = {"on": true}
+	_dust_churn(out["churn"], puff)
 	return out
+
+
+## The cloud keeps rolling: new puffs boil up off the crater floor, swell and turn as they climb and
+## spread, and thin out at the top, until on["on"] goes false.
+func _dust_churn(on: Dictionary, puff: Texture2D) -> void:
+	while on["on"]:
+		var d := Sprite2D.new()
+		d.texture = puff
+		var sc := randf_range(1.4, 2.4)
+		d.scale = Vector2(sc, sc)
+		d.rotation = randf() * TAU
+		d.position = Vector2(CRATER_X + randf_range(-210.0, 210.0), level.GROUND_Y - randf_range(10.0, 60.0))
+		var shade := randf_range(0.7, 0.92)
+		d.modulate = Color(0.66 * shade, 0.6 * shade, 0.52 * shade, 0.0)
+		d.z_index = 6
+		level.add_child(d)
+		var life := randf_range(3.2, 5.0)
+		var rise := Vector2(signf(d.position.x - CRATER_X) * randf_range(30.0, 140.0), -randf_range(160.0, 330.0))
+		var tw := d.create_tween().set_parallel()
+		tw.tween_property(d, "position", d.position + rise, life).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(d, "scale", d.scale * randf_range(1.8, 2.6), life)
+		tw.tween_property(d, "rotation", d.rotation + randf_range(-1.2, 1.2), life)
+		tw.tween_property(d, "modulate:a", 0.85, life * 0.25)
+		tw.tween_property(d, "modulate:a", 0.0, life * 0.5).set_delay(life * 0.5)
+		tw.chain().tween_callback(d.queue_free)
+		await get_tree().create_timer(0.07).timeout
 
 
 ## A soft round dust puff (64 px, solid in the middle, fading out at the edge).
