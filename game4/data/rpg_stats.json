@@ -1436,6 +1436,13 @@
 				"line": [
 					"ghost_coc",
 					"Each move with the Kirtinator uses up your MANA, and his ENERGY."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"line": [
+					"ghost_coc",
+					"You can use ONE Kirtinator move a turn, and you still get your own action after it, so that’s 2 attacks!"
 				],
 				"auto": "BACK"
 			},
@@ -2097,21 +2104,21 @@
 				"name": "ROCKET PUNCH", "icon": "rocket_punch",
 				"kind": "magic",
 				"kirti": "punch",
-				"power": 4,
+				"power": 2,
 				"mana": 1,
 				"charge": 1,
-				"desc": "Kirtinator dashes in and fires his rocket fist. 4 BASE POWER."
+				"desc": "Kirtinator dashes in and fires his rocket fist. 2 BASE POWER."
 			},
 			{
 				"id": "kirti_laser",
 				"name": "VISOR LASER", "icon": "visor_laser",
 				"kind": "magic",
 				"kirti": "laser",
-				"power": 7,
-				"mana": 2,
+				"power": 3,
+				"mana": 1,
 				"charge": 2,
 				"pierce": true,
-				"desc": "Kirtinator fires a red laser out of his visor. 7 BASE POWER, IGNORES DEFENSE."
+				"desc": "Kirtinator fires a red laser out of his visor. 3 BASE POWER, IGNORES DEFENSE."
 			}
 		]
 	}

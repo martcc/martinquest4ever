@@ -249,6 +249,10 @@ const ENEMY_ART := {
 			"walk": ["res://assets/enemies/kirtinator_stand.png", 128, [0], 1.0, true],
 			"punch": ["res://assets/enemies/kirtinator_punch.png", 128, [0, 1, 2], 10.0, false],
 			"laser": ["res://assets/enemies/kirtinator_laser.png", 128, [0], 1.0, false],
+			# VISOR LASER, animated (tools/build_kirtinator_laser_anim.py): wind-up and charge, fire (flicker), cool-down
+			"laser_charge": ["res://assets/enemies/kirtinator_laser_anim.png", 128, [0, 1, 2], 7.0, false],
+			"laser_fire": ["res://assets/enemies/kirtinator_laser_anim.png", 128, [3, 4], 16.0, true],
+			"laser_cool": ["res://assets/enemies/kirtinator_laser_anim.png", 128, [5], 1.0, false],
 			"down": ["res://assets/enemies/kirtinator_down.png", 128, [0, 1, 2, 1], 1000.0 / 300.0, true],
 			"stand": ["res://assets/enemies/kirtinator_stand.png", 128, [0], 1.0, true],
 			"transform": ["res://assets/enemies/kirtinator_transform.png", 128, [0, 1, 2, 3], 6.0, false],
@@ -516,6 +520,8 @@ var _heavy_sfx: AudioStreamPlayer
 var _prayer: Dictionary = {}
 ## Used this turn's free item already (ITEMS greys out until the next turn).
 var _item_used := false
+## Kirtinator acted this turn (one of his moves a turn is free: Joseph still gets his own action after it).
+var _kirti_used := false
 ## Party member ids who've used their SPECIAL this fight (once a fight each).
 var _specials_used := {}
 ## Lesson (data["lesson"] -> rpg_stats.json "lessons"): steps still to come; the one option the
@@ -1377,6 +1383,7 @@ func _party_turn(c: Dictionary) -> void:
 	_turn_name.text = c["name"]
 	# One item a turn is free: use it, then still pick a move.
 	_item_used = false
+	_kirti_used = false
 	var picked: Array = []
 	while true:
 		_show_turn_box(true)
@@ -1392,6 +1399,14 @@ func _party_turn(c: Dictionary) -> void:
 			continue
 		if String(picked[0].get("kind", "")) == "special":
 			await _do_special(c, picked[0])
+			continue
+		if picked[0].has("kirti") and not _kirti_used:
+			# Kirtinator's move doesn't use up Joseph's turn: once a turn, then his moves gray out
+			_kirti_used = true
+			await _do_party_action(c, picked[0], picked[1])
+			if c["down"] or _alive(enemies).is_empty() or _alive(party).is_empty():
+				picked = []
+				break
 			continue
 		if String(picked[0].get("kind", "")) == "item" and not _item_used:
 			_item_used = true
@@ -1742,7 +1757,9 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 			var pc := RPG.power_cost(m)
 			o["pw_cost"] = pc
 			o["cost"] = "COST %d MANA %d POWER" % [mana, pc]
-			if not o.has("blocked") and pc > int(c.get("pow_now", 0)):
+			if _kirti_used:
+				o["blocked"] = "Kirtinator already acted this turn."
+			elif not o.has("blocked") and pc > int(c.get("pow_now", 0)):
 				o["blocked"] = "Not enough POWER. A Power Cell or a long rest charges it."
 		opts.append(o)
 	if opts.is_empty():

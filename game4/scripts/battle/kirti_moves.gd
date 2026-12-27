@@ -108,59 +108,75 @@ static func _punch(bt: Node, k: AnimatedSprite2D, t: Dictionary, dmg: int, c: Di
 
 
 static func _laser(bt: Node, k: AnimatedSprite2D, t: Dictionary, dmg: int, c: Dictionary) -> void:
-	k.play(&"laser")
-	_sfx(bt, S_SCAN, -6.0, 1.6)
-	# the visor: about 75 px up the 100 px frame (feet on the node), a little forward
-	var eye := k.position + Vector2(10.0, -75.0) * k.scale
-	var glow := Polygon2D.new()
-	var pts := PackedVector2Array()
-	for i in 12:
-		var a := TAU * i / 12.0
-		pts.append(Vector2(cos(a), sin(a)) * 10.0)
-	glow.polygon = pts
-	glow.color = Color(1, 0.2, 0.15, 0.0)
-	glow.position = eye
-	glow.z_index = 800
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	glow.material = add
-	bt._stage.add_child(glow)
-	var gt: Tween = bt.create_tween().set_parallel()
-	gt.tween_property(glow, "color:a", 0.9, 0.45)
-	gt.tween_property(glow, "scale", Vector2.ONE * 2.2, 0.45)
-	await gt.finished
+	# 1. charge: fists up, then the pose, the visor glowing hotter; red sparks drawn into the visor
+	k.play(&"laser_charge")
+	_sfx(bt, S_SCAN, -6.0, 1.6)
+	# the visor: 69, 27 in the 128 x 100 frame (feet on row 97, the node's spot), facing right
+	var eye := k.position + Vector2(69.0 - 64.0, 27.0 - 97.0) * k.scale
+	for i in 10:
+		var p := ColorRect.new()
+		p.size = Vector2(6, 6)
+		p.color = Color(1.0, 0.25 + randf() * 0.3, 0.2)
+		p.material = add
+		p.z_index = 810
+		var from := eye + Vector2.from_angle(randf() * TAU) * randf_range(60, 110)
+		p.position = from
+		bt._stage.add_child(p)
+		var pt: Tween = p.create_tween()
+		pt.tween_interval(i * 0.03)
+		pt.tween_property(p, "position", eye - Vector2(3, 3), 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		pt.tween_callback(p.queue_free)
+	await bt._wait(0.5)
+	# 2. fire: the beam shoots out from the visor to the target, thick, flickering, sparks at the hit
+	k.play(&"laser_fire")
 	var node: Node2D = t["node"]
 	var hit := node.position + Vector2(0, -90.0 * node.scale.y / 2.7)
-	var beam := Line2D.new()
-	beam.points = PackedVector2Array([eye, hit])
-	beam.width = 22.0
-	beam.default_color = Color(1.0, 0.15, 0.1, 0.8)
-	beam.material = add
-	beam.z_index = 799
-	beam.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	beam.end_cap_mode = Line2D.LINE_CAP_ROUND
-	var core := Line2D.new()
-	core.points = beam.points
-	core.width = 7.0
-	core.default_color = Color(1.0, 0.9, 0.85)
-	core.z_index = 800
-	bt._stage.add_child(beam)
-	bt._stage.add_child(core)
+	var layers := []
+	for spec in [[34.0, Color(1.0, 0.1, 0.05, 0.35)], [20.0, Color(1.0, 0.2, 0.12, 0.85)], [7.0, Color(1.0, 0.92, 0.85, 1.0)]]:
+		var l := Line2D.new()
+		l.points = PackedVector2Array([eye, eye])
+		l.width = spec[0]
+		l.default_color = spec[1]
+		l.material = add
+		l.z_index = 799 + layers.size()
+		l.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		l.end_cap_mode = Line2D.LINE_CAP_ROUND
+		bt._stage.add_child(l)
+		layers.append(l)
 	_sfx(bt, S_LASER, 0.0, 0.8)
+	var reach: Tween = bt.create_tween().set_parallel()
+	for l: Line2D in layers:
+		reach.tween_method(func(v: Vector2) -> void: l.set_point_position(1, v), eye, hit, 0.12)
+	await reach.finished
 	_flash(bt, hit, Color(1.0, 0.3, 0.2))
-	bt._shake_screen(0.4)
-	var pulse: Tween = bt.create_tween().set_loops(4)
-	pulse.tween_property(beam, "width", 30.0, 0.05)
-	pulse.tween_property(beam, "width", 18.0, 0.05)
+	bt._shake_screen(0.45)
+	var widths := [34.0, 20.0, 7.0]
+	var pulse: Tween = bt.create_tween().set_loops(6)
+	for i in layers.size():
+		var l: Line2D = layers[i]
+		pulse.parallel().tween_property(l, "width", widths[i] * 1.35, 0.05)
+	for i in layers.size():
+		var l: Line2D = layers[i]
+		pulse.parallel().tween_property(l, "width", widths[i] * 0.8, 0.05)
+	var sparks := func() -> void: _flash(bt, hit, Color(1.0, 0.55, 0.3))
+	var st: Tween = bt.create_tween().set_loops(3)
+	st.tween_interval(0.12)
+	st.tween_callback(sparks)
 	await bt._hurt(t, dmg, c)
-	await bt._wait(0.2)
+	await bt._wait(0.15)
+	# 3. cool-down: the beam thins out from the visor end, the visor goes dark and smokes
+	pulse.kill()
+	k.play(&"laser_cool")
 	var off: Tween = bt.create_tween().set_parallel()
-	off.tween_property(beam, "width", 0.0, 0.2)
-	off.tween_property(core, "width", 0.0, 0.2)
-	off.tween_property(glow, "color:a", 0.0, 0.25)
+	for l: Line2D in layers:
+		off.tween_property(l, "width", 0.0, 0.22)
+		off.tween_method(func(v: Vector2) -> void: l.set_point_position(0, v), eye, hit, 0.22)
 	await off.finished
-	for n in [beam, core, glow]:
-		(n as Node).queue_free()
+	for l: Line2D in layers:
+		l.queue_free()
+	await bt._wait(0.35)
 
 
 static func _flash(bt: Node, at: Vector2, col: Color) -> void:

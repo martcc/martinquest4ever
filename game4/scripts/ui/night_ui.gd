@@ -399,6 +399,12 @@ static func portrait(ci: CanvasItem, T: Dictionary, id: String, r: Rect2, dim :=
 	# Joseph + Kirtinator are one character once Kirtinator is online: both faces in one portrait
 	if id == "joseph" and RPG.kirti_on():
 		id = "joseph_kirtinator"
+	# Sanjeev + the guardian spirit he picked, the same way (tools/build_duo_portraits.py)
+	if id == "sanjeev":
+		for sp: String in ["boneyard", "magna_carta", "beamer"]:
+			if RPG.has_flag("sanjeev/spirit_" + sp):
+				id = "sanjeev_" + sp
+				break
 	if wide and tex("res://assets/party/portraits/%s_wide.png" % id) != null:
 		# a portrait made for the wide band (the battle cards): drawn whole, no crop
 		for p in ["_wide_backdrop", "_wide"]:
