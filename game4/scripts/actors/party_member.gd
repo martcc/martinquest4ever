@@ -118,9 +118,9 @@ const ART := {
 		# 0-7 walk, 8-11 front idle, 12-15 crouch down (15 = full squat, unused), 16-23 crouch-walk
 		"idle": [[8, 9, 10, 11, 10, 9], 4.0, true],
 		"walk": [[0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 150.0, true],
-		# He sneaks in a half crouch (frame 14), the pose his crouch-walk video starts from.
-		"crouch": [[12, 13, 14], 12.0, false],
-		"crouch_idle": [[14], 1.0, true],
+		# Down into his sneak: hunched, both hands out in front like the others (crouch-walk frame 16).
+		"crouch": [[12, 13, 16], 12.0, false],
+		"crouch_idle": [[16], 1.0, true],
 		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 170.0, true],
 		"strips": {
 			# Knocked out: knees buckle, down on his hands, face down. Wake: pushes up, one knee, stands.
