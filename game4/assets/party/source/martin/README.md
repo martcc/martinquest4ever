@@ -20,3 +20,12 @@ Every render is kept here untouched, full-res and unpixelated, before any backgr
 `*_cut.png` are the rembg (isnet-general-use) cut-outs at full size. `tools/build_martin.py` turns them into
 `assets/party/martin_*.png` and `portraits/martin.png`. The final polish pass (birefnet re-cut on Brev, then
 re-pixelate) starts from these files.
+
+## Redone from Diffus videos (Seedance 2.5, image to video, 720p, 5 s)
+- `crouch_walk_sheet.png` (used): 8 frames of a sneaking half-crouch, from a video that starts on
+  `crouch_video_start_frame.png` (crouch frame 3 on white), camera tracking him. Frames at 1.15 s + 0.3625 s steps,
+  one full cycle (4.05 s matches 1.15 s). The old crouch-walk was the bottom row of `crouch_sheet.png`.
+- `attack_sheet.png` (used): 6 frames of a saber draw and slash, from a static-camera video that starts on
+  `video_start_frame.png`: 0.80 hand on hilt, 2.10 draws, 3.40 steps in overhead, 3.60 winds back,
+  3.84 slash, 4.20 follow-through. Tiles are equal thirds, so the build keeps where he stands in each.
+  `attack_take1/2.png`: earlier sheets where the saber barely moved (not used).

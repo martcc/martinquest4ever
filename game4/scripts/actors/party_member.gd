@@ -115,18 +115,20 @@ const ART := {
 	"martin": {
 		# Martín (5'4"): his sheets are Diffus renders from his reference, built by tools/build_martin.py.
 		"tex": "res://assets/party/martin_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 66 px hair to soles -> 5'4"
-		# 0-7 walk, 8-11 front idle, 12-15 crouch down, 16-19 crouch-walk
+		# 0-7 walk, 8-11 front idle, 12-15 crouch down (15 = full squat, unused), 16-23 crouch-walk
 		"idle": [[8, 9, 10, 11, 10, 9], 4.0, true],
 		"walk": [[0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 150.0, true],
-		"crouch": [[12, 13, 14, 15], 14.0, false],
-		"crouch_idle": [[15], 1.0, true],
-		"crouch_walk": [[16, 17, 18, 19], 1000.0 / 170.0, true],
+		# He sneaks in a half crouch (frame 14), the pose his crouch-walk video starts from.
+		"crouch": [[12, 13, 14], 12.0, false],
+		"crouch_idle": [[14], 1.0, true],
+		"crouch_walk": [[16, 17, 18, 19, 20, 21, 22, 23], 1000.0 / 170.0, true],
 		"strips": {
 			# Knocked out: knees buckle, down on his hands, face down. Wake: pushes up, one knee, stands.
 			"down": ["res://assets/party/martin_down.png", 176, [0, 1, 2, 3], 1000.0 / 170.0],
 			"wake": ["res://assets/party/martin_wake.png", 176, [0, 1, 2, 3], 1000.0 / 420.0],
-			# Melee: SABER SLASH. 0 ready, 1 wind-up overhead, 2 lunging slash, 3 follow-through.
-			"attack": ["res://assets/party/martin_attack.png", 176, [0, 1, 2, 3, 3], 1000.0 / 110.0],
+			# Melee: SABER SLASH. 0 hand on the hilt, 1 draws, 2 steps in with it overhead, 3 winds back,
+			# 4 the slash, 5 follow-through (held).
+			"attack": ["res://assets/party/martin_attack.png", 176, [0, 1, 2, 3, 4, 5, 5, 5], 1000.0 / 110.0],
 			# FIREBALL: 0 ready, 1 palms cupped at the hip, 2 thrust (the ball leaves), 3 holding the push
 			"fireball": ["res://assets/party/martin_cast.png", 176, [0, 1, 2, 3], 1000.0 / 120.0],
 			"cast": ["res://assets/party/martin_cast.png", 176, [0, 1, 2, 3, 3], 1000.0 / 140.0],

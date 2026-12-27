@@ -12,7 +12,7 @@ at 6'0"), then each figure goes into its frame with its feet 2 px above the bott
   - "panel" sheets keep each figure's place in its panel (so lunges and steps move as rendered);
   - "centre" sheets (walk, idle, crouch-walk) put each figure's hips in the middle of the frame.
 
-Writes assets/party/martin_anims.png (0-7 walk, 8-11 front idle, 12-15 crouch down, 16-19 crouch-walk),
+Writes assets/party/martin_anims.png (0-7 walk, 8-11 front idle, 12-15 crouch down, 16-23 crouch-walk),
 martin_attack.png, martin_cast.png, martin_hurt.png, martin_guard.png, martin_down.png, martin_wake.png,
 and portraits/martin.png (+ backdrop and frame in his colour).
 
@@ -27,6 +27,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets" / "party" / "source" / "martin"
 OUT = ROOT / "assets" / "party"
+HIP_X = 60          # "tile" sheets: where the first frame's hips go
 HEIGHT = 66          # top of the hair to the soles, standing
 FH, FOOT = 100, 97   # frame height, feet row
 
@@ -36,8 +37,8 @@ SHEETS = {
     "walk": ("walk_sheet.png", 2, 4, range(8), 96, "centre", ("max", 65)),
     "idle": ("idle_sheet.png", 1, 4, range(4), 96, "centre", 0),
     "crouch": ("crouch_sheet.png", 2, 4, range(4), 96, "centre", 0),
-    "crouch_walk": ("crouch_sheet.png", 2, 4, range(4, 8), 96, "centre", None),
-    "attack": ("attack_sheet.png", 1, 4, range(4), 176, "panel", (0, 60)),   # wide fencing stance
+    "crouch_walk": ("crouch_walk_sheet.png", 2, 4, range(8), 96, "centre", None),
+    "attack": ("attack_sheet.png", 2, 3, range(6), 176, "tile", 0),         # frame 0 stands tall, hand on the hilt
     "cast": ("cast_sheet.png", 1, 4, range(4), 176, "panel", 0),
     "hurt": ("hurt_sheet.png", 1, 4, range(4), 128, "panel", 0),
     "guard": ("guard_sheet.png", 1, 4, range(4), 128, "panel", 3),           # frame 3 stands tall
@@ -197,7 +198,16 @@ for name in order:
         fig = fig[b[1]:b[3] + 1, b[0]:b[2] + 1]
         w, h = max(1, round(fig.shape[1] * K)), max(1, round(fig.shape[0] * K))
         s = shrink(fig, w, h)
-        if place == "centre":
+        if place == "tile":
+            # the sheet is cut into equal tiles from one static-camera video: keep each figure where it
+            # stands in its tile, with the first frame's hips at HIP_X (room in front for the blade)
+            tw = arr.shape[1] / per_row
+            if i == 0:
+                tshift = HIP_X - round((hips_x(m) - (idx % per_row) * tw) * K)
+            x = round((b[0] - (idx % per_row) * tw) * K) + tshift
+            ground = max(np.nonzero(f)[0].max() for f in figrows[r])
+            y = FOOT + 1 - h - round((ground - b[3]) * K)
+        elif place == "centre":
             x = FW // 2 - round((hips_x(m) - b[0]) * K)
             y = FOOT + 1 - h
         else:
