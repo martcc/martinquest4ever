@@ -294,7 +294,9 @@ func make_rc_car(at_x := NAN) -> void:
 	rc_car = RC_CAR.new()
 	rc_car.setup(self)
 	_party.add_child(rc_car)
-	rc_car.z_index = 1   # in front of the party, so he's never hidden behind someone's legs (Martin)
+	# in front of the party, so he's never hidden behind someone's legs (Martin), but on the party's own
+	# layer (z 0, the last child of _party, rc_car.gd keeps him there), so the front desk and the other
+	# "front" layers still cover him like they cover everyone (Martin, 2026-12-27)
 	if is_nan(at_x):
 		rc_car.call_deferred("snap")
 	else:

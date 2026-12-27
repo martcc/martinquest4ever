@@ -130,7 +130,8 @@
 				{"id": "pile", "kind": "inspect", "x": 3688, "label": "PILE OF BODIES", "story": "office_pile_look"},
 				{"id": "girls_window", "kind": "inspect", "x": 4240, "label": "WINDOW",
 					"lines": [["player", "Yeah, no one is getting in THERE."]]},
-				{"id": "security_keypad", "kind": "inspect", "x": 4490, "verb": "USE THE", "label": "KEYPAD", "story": "security_keypad", "pin": "1988", "unless": "west_hall/security_open"},
+				{"id": "kirti_hack", "kind": "trigger", "x": 0, "away": 1, "story": "kirti_hack", "if": "lounge3/kirti_ride", "unless": ["west_hall/security_open", "west_hall/kirti_hack"], "_note": "coming out of the boys' dorm with Kirtinator while the security door is still shut: he offers to hack the keypad (sac_story.gd _kirti_hack)"},
+				{"id": "security_keypad", "kind": "inspect", "x": 4490, "verb": "USE THE", "label": "KEYPAD", "story": "security_keypad", "pin": "0001", "unless": "west_hall/security_open"},
 				{"id": "security_door", "kind": "door", "x": 4480, "label": "SECURITY OFFICE", "to": "security_office:door", "if": "west_hall/security_open"},
 				{"id": "east_door", "kind": "door", "x": 5172, "edge": "right", "seamless": true, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
 			]
