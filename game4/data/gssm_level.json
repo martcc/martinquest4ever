@@ -120,7 +120,7 @@
 				{"id": "dark_talk", "kind": "trigger", "x": 380, "story": "hall_dark", "unless": "west_hall/dark_talk"},
 				{"id": "ceiling", "kind": "hidden", "x": 1000, "label": "LOOSE CEILING TILE", "verb": "SEARCH", "item": "Power Cell",
 					"tiers": [[10, 0, [["player", "Nothing here."]]],
-						[20, 1, [["player", "There's a [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]]]},
+						[20, 1, [["player", "There's [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]]]},
 				{"id": "nurse_door", "kind": "door", "x": 1600, "title": "NURSE'S OFFICE", "label": "NURSE'S OFFICE", "to": "nurse_office:door"},
 				{"id": "vishnu_find", "kind": "trigger", "x": 2020, "story": "vishnu_find", "unless": "west_hall/vishnu_seen", "_note": "100 px before Vishnu, before his E prompt shows (USE_DISTANCE 80): the finding talk and sad music (sac_story.gd)"},
 				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "flies_quiet_until": "west_hall/vishnu_done", "story": "vishnu_body"},

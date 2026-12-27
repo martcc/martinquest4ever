@@ -226,7 +226,7 @@ func _pending(room: String) -> bool:
 						continue
 					return true
 			_:
-				if int(_visits.get("n/%s/%s" % [room, id], 0)) < 3 and not _visits.has("used/%s/%s@%s" % [room, id, _items_sig()]):
+				if int(_visits.get("n/%s/%s@%s" % [room, id, _items_sig()], 0)) < 3 and not _visits.has("used/%s/%s@%s" % [room, id, _items_sig()]):
 					return true
 	return false
 
@@ -458,10 +458,10 @@ func _work_room() -> void:
 			if t["kind"] in ["loot", "hidden"] and lvl._done(t):
 				continue
 			var vk := "used/%s/%s@%s" % [room, t["id"], sig]
-			var uses := int(_visits.get("n/%s/%s" % [room, t["id"]], 0))
+			var uses := int(_visits.get("n/%s/%s@%s" % [room, t["id"], _items_sig()], 0))
 			if _visits.has(vk) or uses >= 3:
 				continue
-			_visits["n/%s/%s" % [room, t["id"]]] = uses + 1
+			_visits["n/%s/%s@%s" % [room, t["id"], _items_sig()]] = uses + 1
 			picked = t
 			_visits[vk] = true
 			_visits["used/%s/%s" % [room, t["id"]]] = true

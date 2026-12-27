@@ -592,7 +592,7 @@ const LINES := {
 	"security_first": [
 		["ben", "This is where the campus security guy was. There could definitely be something useful in there."],
 		["sanjeev", "We need a PIN to unlock the door…"],
-		["joseph", "Oh I got it. put in 0000."],
+		["joseph", "Oh I got it. Put in 0000."],
 	],
 	"security_typing": [["sanjeev", "Ok… 0000."]],
 	"security_after": [
