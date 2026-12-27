@@ -10,6 +10,8 @@ config/description="Comic-book brawler that slowly turns into a horror game."
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.png"
+config/use_custom_user_dir.beta=true
+config/custom_user_dir_name.beta="MartinQuest4Ever Beta"
 
 [autoload]
 
