@@ -4707,7 +4707,7 @@ func _warden() -> void:
 	var lead: PartyMember = ben if ben != null else level.player
 	var music_box: Array = [null]   # the rally music, once it starts
 	await _gym_scene([
-		["mabel", "So, did you guys find the spell."],
+		["mabel", "So, did you guys find the spell?"],
 		["sanjeev", "Yes, you were right about that spell collection."],
 		["sanjeev", "We found it in my old room."],
 		["mabel", "That's great!"],
@@ -5476,6 +5476,32 @@ func _courtyard_crater() -> void:
 	await _chapter_title(1)
 	if Game.has_method("export_chapter_save"):
 		Game.export_chapter_save(1)
+	# the chapter is over: nothing moves under the title card (the story never hands the level back,
+	# so it stays busy and everyone stays held). A key takes them back to the main menu.
+	await _press_any_key(get_meta("chapter_title"))
+	Game.change_scene(Game.MAIN_MENU, 1.2)
+
+
+## A blinking PRESS ANY KEY at the bottom of the title card; returns on the next key, button or click.
+func _press_any_key(layer: CanvasLayer) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var lbl := Label.new()
+	lbl.text = "PRESS ANY KEY"
+	lbl.add_theme_font_override("font", load("res://assets/fonts/PressStart2P-Regular.ttf"))
+	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_color_override("font_color", Color(0.7, 0.68, 0.64))
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.size = Vector2(vp.x, 30.0)
+	lbl.position = Vector2(0.0, vp.y - 70.0)
+	layer.add_child(lbl)
+	var blink := lbl.create_tween().set_loops()
+	blink.tween_property(lbl, "modulate:a", 0.15, 0.8).set_trans(Tween.TRANS_SINE)
+	blink.tween_property(lbl, "modulate:a", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+	while Input.is_anything_pressed():   # let go of whatever was held through the ending first
+		await get_tree().process_frame
+	while not Input.is_anything_pressed():
+		await get_tree().process_frame
+	blink.kill()
 
 
 ## Builds the courtyard while the screen is still black: the crater, Martin face down in it with the
