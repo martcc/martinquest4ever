@@ -62,4 +62,11 @@ func _go() -> void:
 		if st.has_meta("chapter_title"):
 			break
 	print("crater done ", lvl.area_id, " ", st.has_meta("chapter_title"))
+	# the PRESS ANY KEY: a key goes back to the main menu
+	await create_timer(1.5).timeout
+	await _snap()
+	_tap()
+	await create_timer(3.5).timeout
+	await _snap()
+	print("after key: ", current_scene.scene_file_path)
 	quit()
