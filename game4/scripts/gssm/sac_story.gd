@@ -588,7 +588,7 @@ const LINES := {
 		["ben", "Joseph, the elevator is NOT coming."],
 		["joseph", "Just one more minute bro."],
 	],
-	# The security office's keypad, the first time (then the PIN pad: 1988, "pin" in the level file).
+	# The security office's keypad, the first time (then the PIN pad: 0001, "pin" in the level file).
 	"security_first": [
 		["ben", "This is where the campus security guy was. There could definitely be something useful in there."],
 		["sanjeev", "We need a PIN to unlock the door…"],
@@ -599,6 +599,22 @@ const LINES := {
 		["sanjeev", "No, it didn’t work. Are you sure that was it?"],
 		["joseph", "Ok, now try 0001."],
 		["ben", "Alright Joseph. Shut your dumb ass up."],
+	],
+	# Out of the boys' dorm with Kirtinator, the security door still shut (Martin, 2026-12-27)
+	"kirti_hack_offer": [
+		["kirtinator", "MASTER."],
+		["joseph", "Yes, Kirtinator?"],
+		["kirtinator", "I DETECT A PIN TERMINAL NEARBY."],
+		["kirtinator", "WOULD YOU LIKE ME TO HACK IT TO GAIN ENTRY TO THE ROOM?"],
+		["joseph", "Oh, yeah sure Kirtinator."],
+	],
+	"kirti_hack_done": [
+		["kirtinator", "HACKING COMPLETE! PASSWORD IS: 0001."],
+		["sanjeev", "YOU’VE GOT TO BE FUCKING KIDDING ME."],
+	],
+	# the PIN is 0001, the one Joseph said: getting it right on the pad, any time
+	"pin_0001": [
+		["sanjeev", "YOU’VE GOT TO BE FUCKING KIDDING ME."],
 	],
 	# The gun safe in the campus security office, right after it's opened (2 Pistol Ammo).
 	"security_safe": [
@@ -863,8 +879,10 @@ func run(scene: String, thing: Dictionary) -> void:
 			else:
 				RPG.set_flag("west_hall/boys_window")
 				await level.say_lines(LINES["boys_window"])
+		"kirti_hack":
+			await _kirti_hack()
 		"security_keypad":
-			await _security_keypad(String(thing.get("pin", "1988")))
+			await _security_keypad(String(thing.get("pin", "0001")))
 		"greyson_note":
 			if not RPG.has_flag("side_office/note_read"):
 				RPG.set_flag("side_office/note_read")
@@ -2609,6 +2627,173 @@ func _security_keypad(pin: String) -> void:
 	if ok:
 		RPG.set_flag("west_hall/security_open")
 		level.refresh_decals()
+		# the PIN is Joseph's 0001 (Martin): typing it in always gets this out of Sanjeev
+		await level.say_lines(LINES["pin_0001"])
+
+
+## Out of the boys' dorm with Kirtinator riding along and the security door still shut (Martin,
+## 2026-12-27): he offers to hack the keypad, the party walks over, he unfolds from the RC car, a wire
+## snakes out of the top of his head into the keypad, computer noises, and the PIN is 0001 (Joseph's).
+## If nobody's tried the keypad yet, Joseph's 0000 bit plays first, so the joke has its setup.
+const KEYPAD_AT := Vector2(4490.0, 342.0)   # the keypad on the security door (bg px ~1122, 85)
+const BOYS_DOOR_X := 3476.0
+const S_KEYS := preload("res://assets/sfx/key_type.wav")
+const S_COMPUTER := preload("res://assets/sfx/computer_work.wav")
+const S_DATA := preload("res://assets/sfx/lab_data.wav")
+const S_FOLD := preload("res://assets/sfx/lab_lift.wav")
+const S_BOOT := preload("res://assets/sfx/lab_boot.wav")
+
+
+func _kirti_hack() -> void:
+	var car: Node2D = level.rc_car
+	var jo := _member("joseph")
+	# only coming out of the boys' dorm door, with him riding along (any other way in: next time)
+	if car == null or not is_instance_valid(car) or jo == null \
+			or absf(level.player.position.x - BOYS_DOOR_X) > 500.0:
+		return
+	RPG.set_flag("west_hall/kirti_hack")
+	_hold(true)
+	car.set_physics_process(false)
+	await get_tree().create_timer(0.3).timeout
+	await level.say_lines(LINES["kirti_hack_offer"])
+	# everyone over to the security door: Kirtinator in front of it, Joseph behind him, then the rest
+	var kx := KEYPAD_AT.x - 95.0
+	var spots := {"joseph": kx - 95.0}
+	var next := kx - 185.0
+	for m: PartyMember in _party_list():
+		if m.id != "joseph":
+			spots[m.id] = next
+			next -= 80.0
+	var far := 0.0
+	for m: PartyMember in _party_list():
+		far = maxf(far, absf(float(spots[m.id]) - m.position.x))
+		_walk_to(m, float(spots[m.id]))
+	var csp: AnimatedSprite2D = car.spr
+	csp.flip_h = false
+	csp.speed_scale = 1.6
+	var drive := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	drive.tween_property(car, "position:x", kx, maxf(0.4, absf(kx - car.position.x) / walk_speed))
+	await get_tree().create_timer(far / walk_speed + 0.3).timeout
+	if drive.is_running():
+		await drive.finished
+	csp.speed_scale = 0.5
+	for m: PartyMember in _party_list():
+		m.face(1)
+	if not RPG.has_flag("west_hall/security_tried"):
+		# nobody's been here yet: Joseph's 0000 first, so everyone's heard the 0001
+		RPG.set_flag("west_hall/security_tried")
+		await level.say_lines(LINES["security_first"].slice(2))
+		await level.say_lines(LINES["security_typing"])
+		var pad := PinPad.new()
+		level.add_child(pad)
+		await pad.play_typed("0000")
+		await get_tree().create_timer(0.3).timeout
+		pad.queue_free()
+		await level.say_lines(LINES["security_after"])
+	# he unfolds out of the car
+	var bot: AnimatedSprite2D = level.make_actor("kirtinator")
+	bot.position = Vector2(car.position.x, level.GROUND_Y)
+	bot.z_index = 1
+	level._party.add_child(bot)
+	car.visible = false
+	_sfx(S_FOLD, -4.0).pitch_scale = 1.6
+	bot.play(&"untransform")
+	await bot.animation_finished
+	bot.play(&"stand")
+	_sfx(S_BOOT, -4.0).pitch_scale = 1.5
+	await get_tree().create_timer(0.5).timeout
+	# the wire: up out of the top of his head, over and down into the keypad
+	var head := bot.position + Vector2(6.0, -228.0)
+	var wire := _wire(head, KEYPAD_AT)
+	_sfx(preload("res://assets/sfx/lab_scan.wav"), -10.0)
+	var out := create_tween()
+	out.tween_method(func(u: float) -> void: _wire_to(wire, head, KEYPAD_AT, u), 0.0, 1.0, 0.9) \
+		.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	await out.finished
+	_sfx(preload("res://assets/sfx/blip.wav"), -6.0).pitch_scale = 0.8
+	await get_tree().create_timer(0.4).timeout
+	# hacking: the computer noises, keys clattering, his visor and the keypad's light flickering
+	var light := ColorRect.new()
+	light.size = Vector2(8, 8)
+	light.position = KEYPAD_AT + Vector2(-4, -14)
+	light.z_index = 2
+	level._party.add_child(light)
+	var hum := _sfx(S_COMPUTER, -6.0)
+	var data := _sfx(S_DATA, -12.0)
+	var t := 0.0
+	while t < 3.4:
+		if randf() < 0.55:
+			var k := _sfx(S_KEYS, -8.0)
+			k.pitch_scale = randf_range(0.9, 1.3)
+		light.color = [Color(0.3, 1.0, 0.45), Color(1.0, 0.25, 0.15), Color(0.1, 0.25, 0.12)][randi() % 3]
+		bot.modulate = Color(1.25, 0.92, 0.9) if randf() < 0.5 else Color.WHITE
+		await get_tree().create_timer(0.12).timeout
+		t += 0.12
+	for p in [hum, data]:
+		if is_instance_valid(p):
+			p.stop()
+	bot.modulate = Color.WHITE
+	light.color = Color(0.3, 1.0, 0.45)
+	_sfx(preload("res://assets/sfx/blip.wav"), -6.0).pitch_scale = 1.6
+	await get_tree().create_timer(0.5).timeout
+	await level.say_lines(LINES["kirti_hack_done"])
+	# the wire reels back in, the door's open for good
+	var back := create_tween()
+	back.tween_method(func(u: float) -> void: _wire_to(wire, head, KEYPAD_AT, u), 1.0, 0.0, 0.6) \
+		.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	await back.finished
+	wire.queue_free()
+	light.queue_free()
+	RPG.set_flag("west_hall/security_open")
+	_sfx(DOOR_OPEN, -6.0)
+	level.refresh_decals()
+	level._build_marks()
+	await get_tree().create_timer(0.6).timeout
+	# back into RIDE MODE
+	_sfx(S_FOLD, -4.0).pitch_scale = 1.6
+	bot.play(&"transform")
+	await bot.animation_finished
+	bot.queue_free()
+	car.visible = true
+	car.set_physics_process(true)
+	_hold(false)
+
+
+## The hacking wire: a dark cable with a lighter core and a little plug on the end (Line2Ds on the
+## level's 4 px grid, so it reads as pixel art), drawn in front of the party.
+func _wire(_from: Vector2, _to: Vector2) -> Node2D:
+	var w := Node2D.new()
+	w.z_index = 2
+	for spec: Array in [[8.0, Color(0.07, 0.07, 0.09)], [4.0, Color(0.42, 0.43, 0.48)]]:
+		var l := Line2D.new()
+		l.width = spec[0]
+		l.default_color = spec[1]
+		l.joint_mode = Line2D.LINE_JOINT_SHARP
+		w.add_child(l)
+	var plug := ColorRect.new()
+	plug.size = Vector2(12, 12)
+	plug.color = Color(0.75, 0.62, 0.25)
+	w.add_child(plug)
+	level._party.add_child(w)
+	return w
+
+
+## Lays the wire out as far as u (0..1) along its arc: up out of his head, over, down into the keypad.
+func _wire_to(w: Node2D, from: Vector2, to: Vector2, u: float) -> void:
+	var c1 := from + Vector2(10.0, -110.0)
+	var c2 := to + Vector2(-30.0, -90.0)
+	var pts := PackedVector2Array()
+	var steps := maxi(2, int(ceil(u * 26.0)))
+	for i in steps + 1:
+		var s := u * float(i) / float(steps)
+		var p := from.bezier_interpolate(c1, c2, to, s)
+		pts.append((p / 4.0).round() * 4.0)
+	for c in w.get_children():
+		if c is Line2D:
+			(c as Line2D).points = pts
+	var plug: ColorRect = w.get_child(2)
+	plug.position = pts[pts.size() - 1] - plug.size * 0.5
+	w.visible = u > 0.01
 
 
 ## Into the dark main office: Sanjeev spots the first body at the edge of the torchlight, then the
