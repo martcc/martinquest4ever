@@ -3,7 +3,6 @@
 	"party": {
 		"joseph": {
 			"name": "JOSEPH",
-			"class": "Warlock, The Rizz God",
 			"skills": {
 				"perception": -4,
 				"investigation": -1
@@ -29,7 +28,7 @@
 					"melee": true,
 					"power": 3,
 					"stamina": 2,
-					"desc": "Bashes them over the head with the glizzy. Power 3.",
+					"desc": "Bashes them over the head with the glizzy. 3 BASE POWER.",
 					"kind": "physical"
 				},
 				{
@@ -37,7 +36,7 @@
 					"name": "PUNCH",
 					"power": 1,
 					"stamina": 1,
-					"desc": "A quick punch. Power 1.",
+					"desc": "A quick punch. 1 BASE POWER.",
 					"kind": "physical"
 				},
 				{
@@ -56,17 +55,17 @@
 					"id": "endurance",
 					"name": "ENDURANCE",
 					"icon": "shield",
-					"def_bonus": 0.1,
+					"def_bonus": 0.25,
 					"turns": 3,
-					"desc": "The target's DEFENSE blocks 10% more damage for 3 of their turns."
+					"desc": "The target's DEFENSE blocks 25% more damage for 3 of their turns."
 				},
 				{
 					"id": "strength",
 					"name": "STRENGTH",
 					"icon": "explosion",
-					"mult_bonus": 0.1,
+					"mult_bonus": 0.25,
 					"turns": 3,
-					"desc": "The target's ATTACK and INTELLECT multipliers go up by 0.1 for 3 of their turns."
+					"desc": "The target's ATTACK and INTELLECT multipliers go up by 0.25 for 3 of their turns."
 				},
 				{
 					"id": "stamina",
@@ -78,17 +77,16 @@
 			"bio": [
 				{
 					"flag": "",
-					"text": "The Rizz God. A warlock who talks his way into and out of everything. Woke up in the GSSM courtyard dressed for a fantasy convention, with no idea how he got there."
+					"text": "The Rizz God. Talks his way out of anything. Woke up in the GSSM courtyard with no idea how."
 				},
 				{
 					"flag": "gym/fight",
-					"text": "The Rizz God. Turns out the rizz works on the volleyball team, and on Coach O'Connor. Joseph is starting to think this is not a dream."
+					"text": "The Rizz God. The rizz works on the volleyball team, and on Coach O'Connor. Maybe this isn't a dream."
 				}
 			]
 		},
 		"sanjeev": {
 			"name": "SANJEEV",
-			"class": "Wizard",
 			"skills": {
 				"perception": 4,
 				"investigation": 6
@@ -106,7 +104,7 @@
 					"anim": "firebolt",
 					"power": 6,
 					"pierce": true,
-					"desc": "Charges a bolt of fire and throws it. Power 6, boosted by INTELLECT. Ignores DEFENSE.",
+					"desc": "Charges a bolt of fire and throws it. 6 BASE POWER, boosted by INTELLECT. Ignores DEFENSE.",
 					"mana": 2,
 					"kind": "magic"
 				},
@@ -117,7 +115,7 @@
 					"power": 2,
 					"all": true,
 					"weaken": true,
-					"desc": "Lightning from his hand hits every enemy for power 2 (boosted by INTELLECT) and rattles them: their next attack does 1 less.",
+					"desc": "Lightning from his hand hits every enemy and rattles them: their next attack does 25% less damage (always at least 1 less). 2 BASE POWER.",
 					"mana": 2,
 					"kind": "magic"
 				},
@@ -126,24 +124,23 @@
 					"name": "PUNCH",
 					"power": 1,
 					"stamina": 1,
-					"desc": "A quick punch. Power 1.",
+					"desc": "A quick punch. 1 BASE POWER.",
 					"kind": "physical"
 				}
 			],
 			"bio": [
 				{
 					"flag": "",
-					"text": "A wizard, and the smartest person in the room. Reads everything, notices everything. Something in him snaps when he gets pushed too far, and then he is a monkey."
+					"text": "The smartest person in the room. Push him too far and he snaps, and then he is a monkey."
 				},
 				{
 					"flag": "gym/fight",
-					"text": "A wizard, and the smartest person in the room. He's sure the teachers in the pile were dead before whatever happened to the school. He wants to know who did it."
+					"text": "Sure the teachers in the pile were dead before the school went wrong. Wants to know who did it."
 				}
 			]
 		},
 		"ben": {
 			"name": "BEN",
-			"class": "Ranger",
 			"skills": {
 				"perception": 2,
 				"investigation": -3
@@ -159,9 +156,8 @@
 					"id": "bow",
 					"name": "LONGBOW",
 					"arrows": true,
-					"dark_bonus": 1,
 					"ranged": true,
-					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the power. From the Closet: +1 in the dark.",
+					"desc": "Pick an arrow and shoot it from where he stands. The arrow sets the base power.",
 					"kind": "physical"
 				},
 				{
@@ -169,9 +165,8 @@
 					"name": "SHADOW BACKSHOT",
 					"anim": "backshot",
 					"power": 3,
-					"dark_only": true,
 					"stamina": 2,
-					"desc": "Darkness only. Slips through the shadows and hits from behind. Power 3.",
+					"desc": "Slips through the shadows and hits from behind. 3 BASE POWER.",
 					"kind": "physical"
 				},
 				{
@@ -179,19 +174,43 @@
 					"name": "PUNCH",
 					"power": 1,
 					"stamina": 1,
-					"desc": "A quick punch. Power 1.",
+					"desc": "A quick punch. 1 BASE POWER.",
 					"kind": "physical"
 				}
 			],
 			"bio": [
 				{
 					"flag": "",
-					"text": "A ranger with a shortbow and a cloak. Quiet, fast, and at home in the dark. Says he's a stupid monkey. He is not the monkey."
+					"text": "Quiet and fast, with a longbow. Says he's a stupid monkey. He is not the monkey."
 				},
 				{
 					"flag": "gym/fight",
-					"text": "A ranger. Fought the whole gym fight in the dark and liked it. Keeps provoking Sanjeev to see what happens."
+					"text": "Came out of the gym fight grinning. Keeps poking Sanjeev to see what happens."
 				}
+			],
+			"locked": [
+				"mana"
+			]
+		}
+	},
+	"joining": {
+		"_about": "Party members who join later in the story. RPG.member() finds them here too, but they get no XP, rests or level-up notices until the story moves them into \"party\".",
+		"martin": {
+			"name": "MARTIN",
+			"skills": {"perception": 1, "investigation": 1},
+			"hp": 2,
+			"atk": 2,
+			"def": 1,
+			"int": 2,
+			"mana": 1,
+			"stamina": 1,
+			"moves": [
+				{"id": "saber", "name": "SABER SLASH", "power": 3, "stamina": 2, "desc": "Winds the saber up over his head and cuts through. 3 BASE POWER.", "kind": "physical"},
+				{"id": "fireball", "name": "FIREBALL", "anim": "fireball", "power": 4, "mana": 2, "desc": "Gathers fire in his palms and pushes it out. 4 BASE POWER, boosted by INTELLECT.", "kind": "magic"},
+				{"id": "punch", "name": "PUNCH", "power": 1, "stamina": 1, "desc": "A quick punch. 1 BASE POWER.", "kind": "physical"}
+			],
+			"bio": [
+				{"flag": "", "text": "Long hair, a saber at his hip and fire in his hands."}
 			]
 		}
 	},
@@ -200,24 +219,97 @@
 			"icon": "banana",
 			"battle": "support",
 			"heal": 5,
+			"revive": true,
 			"desc": "Heals 5 HP. Gets a knocked-out ally back up."
 		},
 		"Power Cell": {
 			"icon": "power_cell",
 			"battle": "damage",
 			"power": 4,
-			"desc": "A robotics battery. Throw it at an enemy: 4 damage, ignores DEFENSE."
+			"desc": "A robotics battery. Throw it at an enemy: 4 damage, ignores DEFENSE.",
+			"desc_kirti": "A robotics battery. Use it on the party to put a POWER cell back in Kirtinator, or throw it at an enemy: 4 damage, ignores DEFENSE."
 		},
-		"Greyson's Note": {
-			"icon": "note",
-			"key": true,
-			"desc": "A note from Greyson's room. [PLACEHOLDER: what it says]"
+		"Gravity Well": {
+			"icon": "gravity_well",
+			"desc": "A spell scroll from Dr. Godwin. Sanjeev learns GRAVITY WELL: a gravity ring slams one enemy into the floor (3 BASE POWER, 4 MANA) and PINS them, so they lose their next turn, and a 2nd one if his INTELLECT beats the higher of their ATTACK or INTELLECT. He can only prepare it after a Long Rest.",
+			"spell": {
+				"id": "gravity_well",
+				"name": "GRAVITY WELL",
+				"icon": "gravity_well",
+				"anim": "gravity_well",
+				"power": 3,
+				"pin": true,
+				"desc": "A gravity ring slams one enemy into the floor and PINS them: they lose their next turn. They lose a 2nd turn too if his INTELLECT beats the higher of their ATTACK or INTELLECT. 3 BASE POWER.",
+				"mana": 4,
+				"kind": "magic"
+			}
+		},
+		"Rise From Bones": {
+			"icon": "rise_from_bones",
+			"desc": "From the Spirit of the Boneyard. Sanjeev learns RISE FROM BONES: brings a fully downed friend back up at full health (6 MANA). He can only prepare it after a Long Rest.",
+			"spell": {
+				"id": "rise_from_bones",
+				"name": "RISE FROM BONES",
+				"icon": "rise_from_bones",
+				"anim": "rise_from_bones",
+				"revive_full": true,
+				"desc": "The Boneyard's healing: restores a fully downed friend to full health. Only works on someone who is fully downed.",
+				"mana": 6,
+				"kind": "magic"
+			}
+		},
+		"Beamer Blood Pact": {
+			"icon": "blood_pact",
+			"desc": "From the Spirit of the Beamer. Sanjeev learns BEAMER BLOOD PACT: cuts both his health and his target's to half of what it is (6 MANA). He can only prepare it after a Long Rest.",
+			"spell": {
+				"id": "blood_pact",
+				"name": "BEAMER BLOOD PACT",
+				"icon": "blood_pact",
+				"anim": "blood_pact",
+				"blood_pact": true,
+				"desc": "The Beamer's destructive power: cuts the health of both Sanjeev and his target to half of what it currently is.",
+				"mana": 6,
+				"kind": "magic"
+			}
+		},
+		"Spring Break": {
+			"icon": "spring_break",
+			"desc": "From the Spirit of the Magna Carta. Sanjeev learns SPRING BREAK: the whole party deals double damage on their next turn (6 MANA). He can only prepare it after a Long Rest.",
+			"spell": {
+				"id": "spring_break",
+				"name": "SPRING BREAK",
+				"icon": "spring_break",
+				"anim": "spring_break",
+				"spring_break": true,
+				"desc": "An army from the steamy bathroom: every member of the party deals double damage on their next turn.",
+				"mana": 6,
+				"kind": "magic"
+			}
+		},
+		"Passive Light": {
+			"icon": "passive_light",
+			"passive": "light",
+			"desc": "A spell scroll from Dr. Godwin. Sanjeev casts PASSIVE LIGHT: a soft glow of light around him in the dark, always on. It's a passive effect, so it doesn't take up a spell slot, and he won't need the torch anymore."
 		},
 		"Arrow": {
 			"icon": "arrow",
 			"arrow": true,
 			"power": 5,
-			"desc": "A plain arrow for Ben's LONGBOW. Power 5. Arrows are rare: after a won fight Ben gets back half of the ones he shot (rounded up)."
+			"desc": "A plain arrow for Ben's LONGBOW. 5 BASE POWER. Arrows are rare: after a won fight, each one he shot has a 50% chance of being found again, but never more than half of them.",
+			"recover": 0.5,
+			"_about": "Arrow items: \"recover\" is the chance (0 to 1) that each arrow shot is found again after a won fight, rolled per arrow; at most half of each kind come back (a single one still can). Plain 0.5; give rarer, stronger or effect arrows less (e.g. 0.35, 0.2)."
+		},
+		"Hennessy": {
+			"icon": "hennessy",
+			"battle": "support",
+			"mana": 2,
+			"desc": "Restores 2 MANA. Dr. Monkey's stash."
+		},
+		"Fried Chicken": {
+			"icon": "fried_chicken",
+			"battle": "support",
+			"heal": 4,
+			"desc": "Heals 4 HP. Still warm, somehow."
 		},
 		"Small Health Potion": {
 			"icon": "potion",
@@ -225,9 +317,76 @@
 			"heal": 2,
 			"desc": "Heals 2 HP."
 		},
+		"Large Health Potion": {
+			"icon": "potion_large",
+			"battle": "support",
+			"heal": 8,
+			"desc": "Heals 8 HP."
+		},
+		"Crown of the Mother Goblin": {
+			"icon": "crown_mother_goblin",
+			"desc": "Her spiked iron crown, out of the treasure she blew up into. The goblins still answer to it. Wear it in an item slot (E in this menu) for a SPECIAL in fights: GOBLIN SHIELD.",
+			"equip": true,
+			"special": {"name": "GOBLIN SHIELD", "kind": "goblin_shield", "hp": 3,
+				"desc": "Once a fight, and it doesn't use your turn: a goblin rushes in and stands in front of you until it's knocked out. It has 3 HP and takes every hit meant for you, whole, however big. The hit that knocks it out doesn't reach you either."}
+		},
+		"Diversity Day Slide Clicker": {
+			"icon": "slide_clicker",
+			"desc": "Dr. Monkey's presentation remote, out of the rubble. Wear it in an item slot (E in this menu) for a SPECIAL in fights: LECTURE.",
+			"equip": true,
+			"special": {
+				"name": "LECTURE",
+				"kind": "lecture",
+				"def_down": 0.3,
+				"turns": 2,
+				"desc": "Once a fight, and it doesn't use your turn: a projector screen rolls down over one enemy and flashes DEI at them. Their DEFENSE drops 30% for 2 turns."
+			}
+		},
+		"Medium Health Potion": {
+			"icon": "potion_medium",
+			"battle": "support",
+			"heal": 4,
+			"desc": "Heals 4 HP."
+		},
+		"Adderall": {
+			"icon": "adderall",
+			"battle": "support",
+			"stamina": 4,
+			"desc": "Aiden Kimrey's Adderall. Gets back 4 STAMINA."
+		},
+		"Nausea Tablets": {
+			"icon": "nausea_tablets",
+			"battle": "support",
+			"cure": "sick",
+			"desc": "Chewable tablets from the nurse's office. Cures SICK."
+		},
 		"Office Key": {
 			"icon": "key",
 			"desc": "Coach O'Connor had it on him. It opens the locked door in Dr. Parshall's office."
+		},
+		"Pistol": {
+			"icon": "pistol",
+			"battle": "damage",
+			"power": 8,
+			"desc": "Greyson's pistol. It's EMPTY, but it's heavy. Throw it at someone for 8 DMG.",
+			"shot_power": 15,
+			"desc_loaded": "Greyson's pistol, with {n} rounds from the security office's gun safe. Shoot someone for 15 DMG, one round a shot. Once it's empty, throw it for 8 DMG."
+		},
+		"Staff Key": {
+			"icon": "key",
+			"desc": "A staff key from Dr. Monkey. It should open the locked box in Greyson's office."
+		},
+		"RA Keycard": {
+			"icon": "key",
+			"desc": "An RA's keycard from Greyson's locked box. It unlocks the door to the boys' dorm."
+		},
+		"Torch": {
+			"icon": "torch",
+			"desc": "An old torch from the nurse's office: a stick with an oil-soaked rag wrapped round the end. Once Sanjeev lights it, he carries it everywhere and it lights up the dark rooms."
+		},
+		"Coach O'Connor's Key Ring": {
+			"icon": "key_ring",
+			"desc": "Coach O'Connor's key ring."
 		}
 	},
 	"enemies": {
@@ -301,9 +460,10 @@
 			"xp": 4
 		},
 		"star": {
+			"smart": true,
 			"name": "STAR PLAYER",
 			"token": "mabel",
-			"hp": 9,
+			"hp": 20,
 			"atk": 0,
 			"def": 0,
 			"stamina": 3,
@@ -320,78 +480,914 @@
 				}
 			],
 			"xp": 12
+		},
+		"goblin": {
+			"name": "GOBLIN",
+			"token": "goblin",
+			"hp": 6,
+			"atk": 0,
+			"def": 0,
+			"stamina": 6,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "STAB",
+					"power": 1
+				}
+			],
+			"xp": 3,
+			"_about": "The dirt tunnel goblins: a little dagger, weak hits (STAB: 1 BASE, ATK 0 = 1 DMG; any ATK above 0 rounds up to 2, and three of them stabbing for 2 each before you move was too much for two people) but very fast (STAMINA 6), so they always go first."
+		},
+		"mother_goblin": {
+			"smart": true,
+			"name": "MOTHER GOBLIN",
+			"token": "goblin",
+			"hp": 34,
+			"atk": 2,
+			"def": 2,
+			"stamina": 3,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "SWIPE",
+					"power": 1
+				},
+				{
+					"name": "SLAM",
+					"power": 3,
+					"cooldown": 1
+				},
+				{
+					"name": "STOMP",
+					"power": 1,
+					"cooldown": 2,
+					"all": true
+				},
+				{
+					"name": "BELLY FLOP",
+					"power": 4,
+					"stun": true,
+					"cooldown": 3
+				},
+				{
+					"name": "ACID PUKE",
+					"power": 1,
+					"birth": 3,
+					"cooldown": 3,
+					"sick": 2
+				}
+			],
+			"xp": 20,
+			"_about": "The tunnel goblins' mother (Martin's reference: assets/enemies/source/mother_goblin/). BELLY FLOP: big hit and Stunned (they lose their next turn). ACID PUKE: pukes up a baby goblin that clings on and stabs 3 times (1 each), runs off, and leaves them SICK for 2 turns (1 HP lost at the end of each of their turns; Nausea Tablets cure it). She picks any move that is ready; cooldown is how many of her turns a move sits out after she uses it (SLAM 1, STOMP 2, BELLY FLOP 3, ACID PUKE 3; SWIPE none)."
+		},
+		"ai_computer": {
+			"name": "AI SYSTEM",
+			"token": "goblin",
+			"hp": 30,
+			"atk": 2,
+			"def": 2,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "CLAW SLAM",
+					"power": 2
+				},
+				{
+					"name": "SYSTEM SHOCK",
+					"power": 2,
+					"all": true,
+					"cooldown": 2
+				}
+			],
+			"xp": 20,
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Ben & Sanjeev's AI master computer (art: battle.gd ENEMY_ART ai_computer, tools/build_master_computer.py). CLAW SLAM: its upper arms wind up and crash down; SYSTEM SHOCK: the screen flares and bolts arc at the party. Beaten: white_room/ai_beaten swaps its room decal for the wreck."
+		},
+		"dera": {
+			"name": "DERA",
+			"token": "goblin",
+			"hp": 26,
+			"atk": 3,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "ANGRY PUNCH",
+					"power": 3
+				},
+				{
+					"name": "PICKLE TOSS",
+					"power": 2,
+					"cooldown": 2
+				}
+			],
+			"xp": 16,
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Joseph's pissed-off roommate, soaked in pickle brine, giant gold L chain (art: battle.gd ENEMY_ART dera, tools/build_dera.py). ANGRY PUNCH: wind-up and a straight punch; PICKLE TOSS: grabs a pickle from his jar and throws it."
+		},
+		"firbot": {
+			"name": "FIRBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "ROBOT PUNCH",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART firbot, tools/build_floor3_bots.py)."
+		},
+		"irtijbot": {
+			"name": "IRTIJBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "WRENCH SMASH",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART irtijbot, tools/build_floor3_bots.py)."
+		},
+		"jakebot": {
+			"name": "JAKEBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "UPPERCUT",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART jakebot, tools/build_floor3_bots.py)."
+		},
+		"jamesbot": {
+			"name": "JAMESBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "ROBO HOOK",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART jamesbot, tools/build_floor3_bots.py)."
+		},
+		"kimreybot": {
+			"name": "KIMREYBOT",
+			"token": "goblin",
+			"hp": 14,
+			"atk": 2,
+			"def": 1,
+			"stamina": 2,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "EYE LASER",
+					"power": 2
+				}
+			],
+			"xp": 8,
+			"_about": "[PLACEHOLDER stats and move, Martin to set] Floor 3 robot person from Martin's token (art: battle.gd ENEMY_ART kimreybot, tools/build_floor3_bots.py)."
+		},
+		"robo_kirti": {
+			"smart": true,
+			"name": "ROBO KIRTI",
+			"token": "goblin",
+			"hp": 60,
+			"atk": 3,
+			"def": 2,
+			"stamina": 3,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "SCYTHE LEGS",
+					"power": 4
+				}
+			],
+			"xp": 40,
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Floor 3 boss from Martin's token (art: battle.gd ENEMY_ART robo_kirti, tools/build_robo_kirti.py). SCYTHE LEGS: skitters up, rears his spider legs back and slashes. Where he's fought isn't built yet."
+		},
+		"mecha_kirti": {
+			"smart": true,
+			"name": "MECHA KIRTI",
+			"token": "goblin",
+			"hp": 60,
+			"atk": 3,
+			"def": 3,
+			"stamina": 3,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "ARM CANNON",
+					"power": 4
+				}
+			],
+			"xp": 40,
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Floor 3 boss from Martin's token (art: battle.gd ENEMY_ART mecha_kirti, tools/build_mecha_kirti.py). ARM CANNON: rolls up on his treads, aims and fires. He's fought in the lounge (bg_lounge3.png, tools/build_boys_dorm.py lounge3)."
+		},
+		"dr_monkey": {
+			"smart": true,
+			"name": "DR. MONKEY",
+			"token": "dr_monkey",
+			"hp": 50,
+			"atk": 3,
+			"def": 2,
+			"stamina": 3,
+			"mana": 0,
+			"attacks": [
+				{
+					"name": "BANANA THROW",
+					"power": 2
+				},
+				{
+					"name": "GROUND POUND",
+					"power": 2,
+					"all": true,
+					"cooldown": 2
+				},
+				{
+					"name": "CHEST BEAT",
+					"power": 1,
+					"stun": true,
+					"cooldown": 3
+				},
+				{
+					"name": "MONKEY DANCE",
+					"power": 1,
+					"all": true,
+					"in_place": true,
+					"def_down": 0.3,
+					"turns": 2,
+					"cooldown": 3
+				},
+				{
+					"name": "GORILLA RUSH",
+					"power": 4,
+					"rush": true,
+					"cooldown": 4
+				}
+			],
+			"xp": 30,
+			"_about": "Dr. Monkey, the jungle boss, a were-monkey (art: battle.gd ENEMY_ART dr_monkey). Martin's moveset: BANANA THROW 2 to one (her filler); GROUND POUND 2 to everyone, cooldown 2; CHEST BEAT: she beats her chest then punches, 1 dmg and Stunned, cooldown 3; MONKEY DANCE: no damage, the whole party gets -30% DEFENSE for 2 turns (\"in_place\": she dances once from her spot), cooldown 3; GORILLA RUSH: charges in for 4 to one, cooldown 4. \"boss\": below half HP she goes into a RAGE once (her show animation; every cooldown is 1 shorter after), and once per fight, below 35% HP, she eats her whole banana pile for +10 HP, right then, where she stands (uses nobody's turn). Knocked to 0 HP she stays on 1: she feasts if she hasn't, and after the feast DIVERSITY DAY, her last move (scripts/battle/diversity_day.gd); battles.dr_monkey finale_lines end her.",
+			"boss": {
+				"rage_at": 0.5,
+				"rage_cooldown_cut": 1,
+				"rage_lines": [["joseph", "SHE'S GOING MONKEY MODE!"]],
+				"feast_at": 0.35,
+				"feast_hp": 10,
+				"feast_share": 0.5,
+				"feast_lines": [["sanjeev", "NOOOOOOOOOOOOOOOOO!"]]
+			}
 		}
 	},
 	"battles": {
+		"martin_test": {"_about": "Test only (scripts/dev/martin_shot.gd): the whole party with Martin against Mabel and Kevius.", "enemies": ["mabel", "kevius"], "party": ["joseph", "sanjeev", "ben", "martin"], "bg": "res://assets/gssm/bg_gym.png", "bg_x": 1100, "intro": [], "win": []},
+		"kirti_tutorial": {
+			"enemies": [],
+			"party": [
+				"joseph"
+			],
+			"watchers": [
+				"ben",
+				"sanjeev"
+			],
+			"bg": "res://assets/gssm/bg_lab3.png",
+			"bg_x": 160,
+			"floor": [
+				0.24,
+				0.26,
+				0.3
+			],
+			"boards": false,
+			"court": false,
+			"lesson": "kirtinator",
+			"intro": [],
+			"win": [],
+			"tutorial": true,
+			"no_intro": true,
+			"no_items": {
+				"_": [
+					[
+						"ghost_coc",
+						"Not now. Eyes on me."
+					]
+				]
+			}
+		},
 		"gym": {
 			"enemies": [
 				"coach",
 				"mabel",
 				"kevius"
 			],
-			"dark": true,
 			"bg": "res://assets/gssm/bg_gym.png",
 			"bg_x": 1100,
-			"intro": [
-				[
-					"DM",
-					"The gym lights are out. Something moves on the bleachers."
-				],
-				[
-					"DM",
-					"Coach O'Connor blows his whistle. The volleyball team turns around."
-				]
-			],
-			"win": [
-				[
-					"DM",
-					"The gym goes quiet."
-				]
-			],
 			"boss": {
 				"enemy": "star",
-				"heal_at": 0.4,
+				"heal_at": 0.5,
 				"whistle": [
 					[
 						"COACH O'CONNOR",
-						"Oh, I didn't want to have to do this..."
-					]
-				],
-				"call": [
-					[
-						"COACH O'CONNOR",
-						"COME OUT, MY STAR PLAYER!"
+						"I didn't want to make her leave her post, but you guys leave me no choice."
 					]
 				],
 				"arrive": [
 					[
-						"DM",
-						"Anne Hacket walks out of the locker room. Number 14. She stops."
+						"{leader}",
+						"Anne-Hacket? Is that supposed to scare us?"
+					],
+					[
+						"COACH O'CONNOR",
+						"That's not just Anne-Hacket..."
 					]
 				],
 				"after": [
 					[
-						"DM",
-						"Anne Hacket is gone. STAR PLAYER is here."
-					],
-					[
-						"DM",
-						"Coach O'Connor runs for the corner to watch."
+						"COACH O'CONNOR",
+						"THAT'S MY STAR PLAYER!"
 					]
 				],
 				"worried": [
 					[
 						"COACH O'CONNOR",
-						"Anne Hacket, are you ok?"
+						"Anne-Hacket, are you ok?"
 					]
 				],
 				"eaten": [
 					[
-						"DM",
-						"STAR PLAYER eats Coach O'Connor. She gets all her HP back!"
+						"ben",
+						"HOLY SHIT THE BITCH ATE HIM!"
+					],
+					[
+						"sanjeev",
+						"Benjamin, you really shouldn't use that word to refer to women."
+					]
+				],
+				"door": {
+					"tex": "res://assets/gssm/gym_door_chain.png",
+					"x": 16,
+					"y": 66,
+					"scale": 2,
+					"open_tex": "res://assets/gssm/gym_door_open.png",
+					"open_x": 22,
+					"open_y": 71,
+					"open_w": 26,
+					"open_h": 41,
+					"lock": {
+						"tex": "res://assets/gssm/lock.png",
+						"x": 31,
+						"y": 91,
+						"scale": 4
+					}
+				},
+				"door_lines": [
+					[
+						"COACH O'CONNOR",
+						"HELP! THERE'S MONSTERS IN HERE!"
+					]
+				],
+				"punch": {
+					"who": "sanjeev",
+					"after": [
+						[
+							"sanjeev",
+							"I changed my mind."
+						]
+					]
+				}
+			},
+			"lesson": "gym",
+			"events": {
+				"first_hit": {
+					"by": [
+						"mabel",
+						"kevius"
+					],
+					"lines": [
+						[
+							"{victim}",
+							"{NAME}! WHAT THE HELL! THAT HURT!"
+						],
+						[
+							"COACH O'CONNOR",
+							"They can't hear you now, boy."
+						],
+						[
+							"COACH O'CONNOR",
+							"I cast a mind binding spell on them through my shiny silver whistle."
+						]
+					]
+				},
+				"down": {
+					"who": [
+						"mabel",
+						"kevius"
+					],
+					"lines": [
+						[
+							"{killer}",
+							"GOD DAMN IT! I'm sorry, {Name}."
+						],
+						[
+							"{killer}",
+							"Coach, are you the reason the school is like this?"
+						],
+						{
+							"if": "office/papers_a",
+							"line": [
+								"{killer}",
+								"Are you [b]The Warden[/b] that did all those horrible things?"
+							]
+						},
+						[
+							"COACH O'CONNOR",
+							"I ain't the god damn [b]warden[/b]! All you monsters can stop playing dumb."
+						],
+						[
+							"COACH O'CONNOR",
+							"I'm keeping what's left of this school intact!"
+						],
+						[
+							"COACH O'CONNOR",
+							"I'm doing these kids a mercy, they get to think they're just normal highschool kids."
+						],
+						[
+							"COACH O'CONNOR",
+							"I'm taking care of them. I'm all they have left."
+						],
+						[
+							"COACH O'CONNOR",
+							"And I won't let you monster bastards hurt them!"
+						]
+					]
+				}
+			},
+			"wipe_black": true,
+			"loot": [
+				[
+					"Small Health Potion",
+					2
+				],
+				[
+					"Silver",
+					4
+				],
+				[
+					"Coach O'Connor's Key Ring",
+					1
+				]
+			],
+			"after_loot": [
+				[
+					"{leader}",
+					"Coach O'Connor's Key Ring!"
+				],
+				[
+					"{leader}",
+					"It's only for stuff around the gym and the SAC..."
+				],
+				{
+					"if": "gym/rubble_dug",
+					"line": [
+						"{leader}",
+						"Wait... the tunnel to the SAC!"
+					]
+				},
+				{
+					"unless": "gym/rubble_dug",
+					"line": [
+						"{leader}",
+						"Maybe we should look around and see if we can open anything with it before we move on."
+					]
+				}
+			]
+		},
+		"gym_spar": {
+			"enemies": [
+				"coach"
+			],
+			"party": [
+				"joseph"
+			],
+			"watchers": [
+				"ben",
+				"sanjeev"
+			],
+			"bg": "res://assets/gssm/bg_gym.png",
+			"bg_x": 1100,
+			"lesson": "spar",
+			"intro": [],
+			"win": [],
+			"tutorial": true,
+			"no_items": {
+				"joseph": [
+					[
+						"COACH O'CONNOR",
+						"You really are a fatass, huh?"
+					],
+					[
+						"COACH O'CONNOR",
+						"Save those for a real fight."
+					]
+				],
+				"_": [
+					[
+						"COACH O'CONNOR",
+						"Save those for a real fight."
 					]
 				]
 			}
+		},
+		"tunnel_goblins": {
+			"enemies": [
+				"goblin",
+				"goblin",
+				"goblin"
+			],
+			"bg": "res://assets/gssm/bg_dirt_tunnel.png",
+			"bg_x": 1600,
+			"_about": "The three guarding the end of the dirt tunnel. Only the two still here fight: the leader ran after the thief (level.present_ids).",
+			"loot": [
+				[
+					"Silver",
+					3
+				],
+				[
+					"Small Health Potion",
+					1
+				]
+			],
+			"floor": [
+				0.33,
+				0.25,
+				0.18
+			],
+			"boards": false,
+			"court": false,
+			"events": {
+				"first_hit": {
+					"by": [
+						"goblin"
+					],
+					"after_enemies": true,
+					"lines": [
+						[
+							"{victim}",
+							"Ummm.. OUCH!"
+						],
+						[
+							"{victim}",
+							"These little goblin fuckers are fast as shit."
+						],
+						[
+							"{victim}",
+							"{Other}, let's curb stomp these green motherfuckers."
+						]
+					]
+				}
+			}
+		},
+		"blue_room_goblins": {
+			"enemies": [
+				"goblin",
+				"goblin",
+				"goblin",
+				"goblin"
+			],
+			"bg": "res://assets/gssm/bg_blue_room.png",
+			"bg_x": 1000,
+			"_about": "The ambush in the blue room: the leader is tied up; the two left fight the three who had him and the one that dropped down behind them.",
+			"floor": [
+				0.6,
+				0.61,
+				0.6
+			],
+			"court": false,
+			"loot": [
+				[
+					"Small Health Potion",
+					3
+				],
+				[
+					"Silver",
+					5
+				]
+			]
+		},
+		"mother_goblin": {
+			"enemies": [
+				"mother_goblin"
+			],
+			"bg": "res://assets/gssm/bg_blue_room.png",
+			"bg_x": 1000,
+			"floor": [
+				0.6,
+				0.61,
+				0.6
+			],
+			"court": false,
+			"events": {
+				"birth": {
+					"by": [
+						"mother_goblin"
+					],
+					"lines": [
+						[
+							"{victim}",
+							"WHAT."
+						],
+						[
+							"{victim}",
+							"THE FUCK."
+						],
+						[
+							"{victim}",
+							"JUST."
+						],
+						[
+							"{victim}",
+							"HAPPENED."
+						],
+						[
+							"{helper}",
+							"I think she just gave birth on you..."
+						],
+						[
+							"{victim}",
+							"I think I'm gonna be sick..."
+						],
+						{
+							"if_item": "Nausea Tablets",
+							"line": [
+								"{helper}",
+								"We have [b]Nausea Tablets[/b]. Maybe those will help."
+							]
+						}
+					]
+				}
+			},
+			"loot": [
+				[
+					"Silver",
+					25
+				],
+				[
+					"Medium Health Potion",
+					2
+				],
+				[
+					"Arrow",
+					2
+				],
+				[
+					"Large Health Potion",
+					1
+				],
+				[
+					"Crown of the Mother Goblin",
+					1
+				]
+			],
+			"explode": true,
+			"_about": "The goblins' mother, out of the rubble in the blue room after the ambush. Beaten, she blows up into a pile of treasure (explode: battle.gd _explode_into_treasure) and that's the loot."
+		},
+		"floor3_bots_test": {
+			"enemies": [
+				"firbot",
+				"irtijbot",
+				"jamesbot"
+			],
+			"bg": "res://assets/gssm/bg_dorm3_hall.png",
+			"bg_x": 0,
+			"_about": "[PLACEHOLDER] A test fight for the robot people's art; nothing starts it."
+		},
+		"floor3_bots_test2": {
+			"enemies": [
+				"jakebot",
+				"kimreybot"
+			],
+			"bg": "res://assets/gssm/bg_dorm3_hall.png",
+			"bg_x": 0,
+			"_about": "[PLACEHOLDER] A test fight for the robot people's art; nothing starts it."
+		},
+		"robo_kirti_test": {
+			"enemies": [
+				"robo_kirti"
+			],
+			"bg": "res://assets/gssm/bg_dorm3_hall.png",
+			"bg_x": 0,
+			"spots": [
+				1
+			],
+			"_about": "[PLACEHOLDER] A test fight for Robo Kirti's art until his room is built; nothing starts it."
+		},
+		"lab_bots": {"enemies": ["firbot", "irtijbot", "kimreybot"], "phase2": {"script": "res://scripts/battle/kirti_bench.gd", "outro": true}, "loot": [["Medium Health Potion", 2], ["Hennessy", 2], ["Arrow", 2], ["Power Cell", 1], ["Silver", 20]], "bg": "res://assets/gssm/bg_lab3.png", "bg_x": 160, "floor": [0.24, 0.26, 0.3], "boards": false, "court": false, "_about": "The 3rd floor lab: Firbot, Irtijbot and Kimreybot, after Joseph hits the button (sac_story.gd _lounge_button). Then Mecha Kirti (Martin)."}, "mecha_kirti_test": {
+			"enemies": [
+				"mecha_kirti"
+			],
+			"bg": "res://assets/gssm/bg_lounge3.png",
+			"bg_x": 448,
+			"floor": [0.42, 0.34, 0.3],
+			"boards": false,
+			"court": false,
+			"spots": [
+				1
+			],
+			"_about": "[PLACEHOLDER] A test fight for Mecha Kirti's art in the lounge, where he's fought; nothing starts it yet."
+		},
+		"dera_ko": {
+			"_about": "Joseph alone against Dera in the pickle room (sac_story.gd _pickle_enter): his pre-fight lines, Dera goes first (enemy_first) and his first hit knocks Joseph out whatever the numbers (one_punch). Joseph goes down on a knee (kneel_down), and losing just ends the fight (scripted_loss): no game over, no HP change, back to the room.",
+			"enemies": ["dera"], "party": ["joseph"],
+			"bg": "res://assets/gssm/bg_pickle_room.png", "bg_x": 0, "floor": [0.39, 0.41, 0.19], "boards": false, "court": false,
+			"wade": {"h": 44, "line": [0.84, 0.86, 0.6]}, "spots": [1],
+			"enemy_first": true, "one_punch": true, "kneel_down": true, "scripted_loss": true,
+			"intro": [
+				["joseph", "ALRIGHT MAN!"],
+				["joseph", "YOU WANNA GO?"],
+				["joseph", "WE CAN GO!"],
+				["joseph", "GLIZZY RABI, GONNA FUCK YOUR SHIT UP MAN."],
+				["joseph", "COME ON MAN!"],
+				["joseph", "LET’S DO THIS."],
+				["joseph", "HIT ME WITH YOUR BEST SHOT!"]
+			]
+		},
+		"pickle_room": {
+			"enemies": [
+				"dera"
+			],
+			"bg": "res://assets/gssm/bg_pickle_room.png",
+			"bg_x": 0,
+			"floor": [0.39, 0.41, 0.19],
+			"boards": false,
+			"court": false,
+			"wade": {"h": 44, "line": [0.84, 0.86, 0.6]},
+			"spots": [
+				1
+			],
+			"_about": "The fight with Dera in Joseph & Dera's flooded room, started by talking to him (sac_story dera_fight); won, pickle_room/dera_beaten is set and he's gone. Shin deep in pickle juice, so every fighter wades (\"wade\": feet and shins hidden, a waterline and a ripple ring)."
+		},
+		"ai_computer": {
+			"enemies": [
+				"ai_computer"
+			],
+			"bg": "res://assets/gssm/bg_white_room.png",
+			"bg_x": 0,
+			"spots": [
+				1
+			],
+			"_about": "Ben & Sanjeev's AI master computer, in their room: accessing it starts this (sac_story ai_ladder); won, white_room/ai_beaten is set, the wreck shows and the ladder comes down."
+		},
+		"dr_monkey": {
+			"feast_patch": {"tex": "res://assets/gssm/jungle_pile_eaten.png", "x": 396, "y": 56},
+			"enemies": [
+				"dr_monkey"
+			],
+			"bg": "res://assets/gssm/bg_monkey_jungle.png",
+			"bg_x": 1800,
+			"_about": "Dr. Monkey's boss fight in the jungle. She stands in the middle enemy spot (\"spots\"). It starts when the third thing is taken up there (scripts/gssm/monkey_ambush.gd). Her end is DIVERSITY DAY (scripts/battle/diversity_day.gd): finale_lines after the DEI slide, ghost_lines when Ghost COC shows up, then the ceiling crushes her and crushed_lines; loot then after_loot (which line depends on whether they found Greyson, side_office/greyson).",
+			"floor": [
+				0.2,
+				0.32,
+				0.12
+			],
+			"boards": false,
+			"court": false,
+			"spots": [
+				1
+			],
+			"finale_lines": [
+				[
+					"ben",
+					"OH GOD!"
+				],
+				[
+					"ben",
+					"SHE'S EDUCATING US ON SYSTEMIC INJUSTICE!"
+				],
+				[
+					"sanjeev",
+					"MAKE IT STOP! AHHHHHH!"
+				],
+				[
+					"joseph",
+					"MY WHITE PRIVILEGE... IT'S BEING DRAINED......"
+				]
+			],
+			"ghost_lines": [
+				[
+					"ghost_coc",
+					"HEY THERE BOYS!"
+				],
+				[
+					"sanjeev",
+					"GHOST COC! HELP! WE CAN'T HANDLE MUCH MORE CRITICAL RACE THEORY!"
+				],
+				[
+					"ghost_coc",
+					"..."
+				],
+				[
+					"ghost_coc",
+					"Huh?"
+				],
+				[
+					"ghost_coc",
+					"That's..."
+				],
+				[
+					"ghost_coc",
+					"[b]Retarded.[/b]"
+				]
+			],
+			"crushed_lines": [
+				[
+					"ben",
+					"Oh yeah."
+				],
+				[
+					"ben",
+					"This shit is all retarded."
+				],
+				[
+					"ben",
+					"I forgot."
+				]
+			],
+			"loot": [
+				[
+					"Staff Key",
+					1
+				],
+				[
+					"Diversity Day Slide Clicker",
+					1
+				],
+				[
+					"Silver",
+					30
+				],
+				[
+					"Banana",
+					3
+				],
+				[
+					"Large Health Potion",
+					1
+				],
+				[
+					"Arrow",
+					1
+				]
+			],
+			"after_loot": [
+				{
+					"if": "side_office/greyson",
+					"line": [
+						"{leader}",
+						"The [b]Staff Key[/b]! This is what we need to open the box in Greyson's office!"
+					]
+				},
+				{
+					"unless": "side_office/greyson",
+					"line": [
+						"{leader}",
+						"A [b]Staff Key[/b]! Maybe we can use this in the center office to get into the boys' dorm."
+					]
+				},
+				[
+					"ghost_coc",
+					"You just got a new [b]EQUIPABLE ITEM[/b]!"
+				],
+				[
+					"ghost_coc",
+					"The [b]Diversity Day Slide Clicker[/b] gives you the once a fight special ability to [b]Lecture[/b] an enemy and drop their Defense by 30% for 2 turns!"
+				],
+				[
+					"ghost_coc",
+					"GHOST COC! OUT!"
+				]
+			]
 		}
 	},
 	"leveling": {
@@ -416,5 +1412,727 @@
 			"stamina": 10
 		},
 		"max_points": 20
+	},
+	"lessons": {
+		"kirtinator": [
+			{
+				"menu": "turn",
+				"line": [
+					"ghost_coc",
+					"ANYWAYS."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:ACTIONS",
+				"line": [
+					"ghost_coc",
+					"Joseph, to use the Kirtinator you’re gonna have to go through your Magic Menu."
+				],
+				"auto": "ACTIONS"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "MAGIC"
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "option:ROCKET PUNCH",
+				"line": [
+					"ghost_coc",
+					"But that’s not ALL you’ll have to keep track of."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "option:VISOR LASER",
+				"line": [
+					"ghost_coc",
+					"Each move with the Kirtinator uses up your MANA, and his ENERGY."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"line": [
+					"ghost_coc",
+					"You can use ONE Kirtinator move a turn, and you still get your own action after it, so that’s 2 attacks!"
+				],
+				"auto": "BACK"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "BACK"
+			},
+			{
+				"menu": "turn",
+				"highlight": "power",
+				"line": [
+					"ghost_coc",
+					"That’s this new bar here."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "power",
+				"line": [
+					"ghost_coc",
+					"This bar isn’t affected by your STATS, but if you find the right components you might be able to upgrade the Kirtinator later."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "power",
+				"line": [
+					"ghost_coc",
+					"If you have any powercells in your inventory, you can use those to recharge the Kirtinator."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "power",
+				"line": [
+					"ghost_coc",
+					"He won’t recharge between battles naturally, you’ll need REST or ITEMS."
+				]
+			},
+			{
+				"menu": "turn",
+				"line": [
+					"ghost_coc",
+					"GHOST COC, OUT!"
+				],
+				"auto": "GUARD"
+			}
+		],
+		"_about": "Tutorial steps played inside a fight (battles[...].lesson). Step keys are explained in scripts/battle/battle.gd, under 'lessons'. Martín's script: add more steps at the end.",
+		"spar": [
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Alright. Let's start with the basics. EVERYONE LISTEN UP! Most of this applies to everyone in the party!"
+				]
+			},
+			{
+				"line": [
+					"ben",
+					"Yeah, we're listening."
+				]
+			},
+			{
+				"show": "charts",
+				"line": [
+					"COACH O'CONNOR",
+					"This is your stats chart."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"There are 6 Stats and 3 Subsections. Each stat maxes out at 20."
+				]
+			},
+			{
+				"highlight": "red",
+				"line": [
+					"COACH O'CONNOR",
+					"The Red Subsection contains HP and DEFENSE."
+				]
+			},
+			{
+				"highlight": "red:hp+hp_bar",
+				"line": [
+					"COACH O'CONNOR",
+					"You have 2 Health at 0 HP points, and every point above that grants you 2 more Health."
+				]
+			},
+			{
+				"highlight": "red:hp+hp_bar",
+				"line": [
+					"COACH O'CONNOR",
+					"At 19 you have 40 Health, and at 20 you get an extra boost, maxing out at 50 Health."
+				]
+			},
+			{
+				"highlight": "red:def",
+				"line": [
+					"COACH O'CONNOR",
+					"DEFENSE gives you resistance to enemy attacks, with 2% at 0 DEF, and 2% extra each point you upgrade."
+				]
+			},
+			{
+				"highlight": "red:def",
+				"line": [
+					"COACH O'CONNOR",
+					"At 19 you're at 40% damage reduction, and at 20 you max out at 50%."
+				]
+			},
+			{
+				"highlight": "green",
+				"line": [
+					"COACH O'CONNOR",
+					"The Green Subsection contains ATTACK and STAMINA."
+				]
+			},
+			{
+				"highlight": "green:atk+physical",
+				"line": [
+					"COACH O'CONNOR",
+					"ATTACK gives you a boost to PHYSICAL attacks."
+				]
+			},
+			{
+				"highlight": "green:atk+physical",
+				"line": [
+					"COACH O'CONNOR",
+					"At 0 ATK there's no boost, and every point you upgrade adds 10% more damage."
+				]
+			},
+			{
+				"highlight": "green:atk+physical",
+				"line": [
+					"COACH O'CONNOR",
+					"At 19 you're at 190% extra physical damage, and at 20 you hit three times as hard."
+				]
+			},
+			{
+				"highlight": "green:stamina",
+				"line": [
+					"COACH O'CONNOR",
+					"STAMINA is what you use to perform physical attacks. Each attack has its own cost and base power."
+				]
+			},
+			{
+				"highlight": "green:stamina",
+				"line": [
+					"COACH O'CONNOR",
+					"Read the descriptions of your attacks to find out what they do."
+				]
+			},
+			{
+				"highlight": "green:stamina",
+				"line": [
+					"COACH O'CONNOR",
+					"STAMINA also sets your speed and the turn order: fighters with higher STAMINA go first."
+				]
+			},
+			{
+				"highlight": "blue",
+				"line": [
+					"COACH O'CONNOR",
+					"Last is the Blue Subsection. It contains INTELLECT and MANA."
+				]
+			},
+			{
+				"highlight": "blue:int+magic",
+				"line": [
+					"COACH O'CONNOR",
+					"INTELLECT gives you a boost to MAGICAL attacks."
+				]
+			},
+			{
+				"highlight": "blue:int+magic",
+				"line": [
+					"COACH O'CONNOR",
+					"At 0 INT there's no boost, and every point you upgrade adds 10% more damage."
+				]
+			},
+			{
+				"highlight": "blue:int+magic",
+				"line": [
+					"COACH O'CONNOR",
+					"At 19 you're at 190% extra magic damage, and at 20 you hit three times as hard."
+				]
+			},
+			{
+				"highlight": "blue:mana",
+				"line": [
+					"COACH O'CONNOR",
+					"MANA is what you use to perform magical attacks. Each attack has its own cost and base power."
+				]
+			},
+			{
+				"highlight": "blue:mana",
+				"line": [
+					"COACH O'CONNOR",
+					"Read the descriptions of your attacks to find out what they do."
+				]
+			},
+			{
+				"show": "no_charts",
+				"highlight": "",
+				"line": [
+					"COACH O'CONNOR",
+					"You get points to upgrade your stats when you level up, and it's up to you how you invest them."
+				]
+			},
+			{
+				"menu": "turn",
+				"press": "ACTIONS",
+				"line": [
+					"COACH O'CONNOR",
+					"Alright Joseph. Open your ACTIONS tab."
+				]
+			},
+			{
+				"menu": "ACTIONS",
+				"press": "PHYSICAL",
+				"line": [
+					"COACH O'CONNOR",
+					"Ok, now select PHYSICAL."
+				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"These are the moves you can use. Each has a stamina cost and a base power."
+				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"The menu shows you the boosts you get from your stats and any other buffs or debuffs."
+				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"auto": "BACK"
+			},
+			{
+				"menu": "ACTIONS",
+				"press": "MAGIC",
+				"line": [
+					"COACH O'CONNOR",
+					"Now press MAGIC."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "option:RIZZ",
+				"line": [
+					"COACH O'CONNOR",
+					"It seems right now you only remember one spell…"
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"Well, the same idea applies. Each spell will have a MANA cost and a base damage, and you can always see your active modifiers."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"auto": "BACK"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "BACK"
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:ITEMS",
+				"line": [
+					"COACH O'CONNOR",
+					"There are also items."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:ITEMS",
+				"line": [
+					"COACH O'CONNOR",
+					"You can always use 1 item without ending your turn, so popping some potion or gadget won't take you out of the fight!"
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:ITEMS",
+				"give": [
+					[
+						"Small Health Potion",
+						1
+					]
+				],
+				"line": [
+					"COACH O'CONNOR",
+					"I actually have an extra potion, take this."
+				]
+			},
+			{
+				"menu": "turn",
+				"shake": true,
+				"line": [
+					"sanjeev",
+					"DON'T GULP THEM ALL DOWN AT ONCE, FAT ASS!"
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:GUARD",
+				"line": [
+					"COACH O'CONNOR",
+					"Oh, and keep in mind you always have the option to GUARD."
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "option:GUARD",
+				"line": [
+					"COACH O'CONNOR",
+					"It cuts the damage you take in half at the cost of your turn, and you get 1 STAMINA back right away!"
+				]
+			},
+			{
+				"menu": "turn",
+				"highlight": "",
+				"line": [
+					"COACH O'CONNOR",
+					"One last thing, Joseph-"
+				]
+			},
+			{
+				"menu": "turn",
+				"line": [
+					"COACH O'CONNOR",
+					"As the [b]Glizzy Rabi[/b], you have the ability to [b]PRAY[/b]."
+				]
+			},
+			{
+				"menu": "turn",
+				"auto": "ACTIONS"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "PHYSICAL"
+			},
+			{
+				"menu": "PHYSICAL",
+				"highlight": "option:PRAY",
+				"line": [
+					"COACH O'CONNOR",
+					"You can look at the different options, but you can spend a turn praying to receive or give blessings to your party members."
+				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"highlight": "option:PRAY",
+				"line": [
+					"COACH O'CONNOR",
+					"Watch out though- judging by your current power level, you can probably only keep one prayer effect active at a time."
+				]
+			},
+			{
+				"menu": "PHYSICAL",
+				"free": true,
+				"line": [
+					"COACH O'CONNOR",
+					"Alright, give me your best shot! I'll heal you up after the fight, so don't worry about wasting MANA or STAMINA."
+				]
+			},
+			{
+				"if_move": "RIZZ",
+				"then": [
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Joseph, are you retarded? That move's description clearly says it won't work if you're the only one on the field."
+						]
+					},
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"God, you are such a fucking retard."
+						]
+					},
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Just… go."
+						]
+					},
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Benjamin, the bar is incredibly low. Get up here!"
+						]
+					}
+				],
+				"else": [
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"It looks like you got the hang of it! Benjamin, you come up next!"
+						]
+					}
+				]
+			},
+			{
+				"swap": "ben"
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Alright Benjamin, I hope you were listening before, because I'm not repeating the basics."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"You don't have magical ability- you're locked out of MANA."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Your power comes from the shadows, as you'll see in your move pool."
+				]
+			},
+			{
+				"menu": "turn",
+				"press": "ACTIONS",
+				"line": [
+					"COACH O'CONNOR",
+					"You also have an eye for archery- open your LONGBOW in PHYSICAL."
+				]
+			},
+			{
+				"menu": "ACTIONS",
+				"press": "PHYSICAL"
+			},
+			{
+				"menu": "PHYSICAL",
+				"press": "LONGBOW"
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"You draw and shoot different types of arrows with varying effects, but it seems right now you only have a few basic ones."
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"These arrows are very powerful, but they're also a limited resource,"
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"and you can't count on consistent recovery of the arrows you use after every fight."
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"You'll be lucky if you get half of the arrows you used back."
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"And the more rare and intricate the arrow, the harder it will be to recover."
+				]
+			},
+			{
+				"menu": "ARROWS",
+				"auto": "BACK"
+			},
+			{
+				"menu": "PHYSICAL",
+				"auto": "BACK"
+			},
+			{
+				"menu": "ACTIONS",
+				"auto": "BACK"
+			},
+			{
+				"menu": "turn",
+				"free": true,
+				"line": [
+					"COACH O'CONNOR",
+					"Go ahead, take your best shot!"
+				]
+			},
+			{
+				"if_move": "SHADOW BACKSHOT",
+				"then": [
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"That's why they call you the [b]Shadow Born[/b]!"
+						]
+					}
+				],
+				"else": [
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Nice job."
+						]
+					}
+				]
+			},
+			{
+				"if_move": "LONGBOW",
+				"then": [
+					{
+						"return_arrows": true,
+						"line": [
+							"COACH O'CONNOR",
+							"And here's that arrow back."
+						]
+					},
+					{
+						"line": [
+							"COACH O'CONNOR",
+							"Enemies won't be so courteous."
+						]
+					}
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Alright Sanjeev, you're up!"
+				]
+			},
+			{
+				"swap": "sanjeev"
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"You have a unique archetype, you're almost a glass cannon."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"Remember that unlike STAMINA, your MANA doesn't replenish naturally after a fight."
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"So you'll have to manage it more carefully and supplement it strategically with potions and long rests."
+				]
+			},
+			{
+				"menu": "turn",
+				"auto": "ACTIONS"
+			},
+			{
+				"menu": "ACTIONS",
+				"highlight": "option:MAGIC",
+				"line": [
+					"COACH O'CONNOR",
+					"If you open your MAGIC menu you can see the spells you have. As a wizard, you collect spells and add them to your spellbook."
+				]
+			},
+			{
+				"menu": "ACTIONS",
+				"press": "MAGIC",
+				"line": [
+					"COACH O'CONNOR",
+					"So, keep an eye out for those!"
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"After a long rest, you can select a few moves from your spellbook to equip."
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"highlight": "move_info",
+				"line": [
+					"COACH O'CONNOR",
+					"Unfortunately, you'll be locked into those until your next long rest. So, choose wisely!"
+				]
+			},
+			{
+				"menu": "MAGIC",
+				"free": true,
+				"line": [
+					"COACH O'CONNOR",
+					"The MANA for this spell is on the house, go ahead and give me your best shot, kid!"
+				]
+			},
+			{
+				"line": [
+					"COACH O'CONNOR",
+					"That's the Duke Wizard for you!"
+				]
+			}
+		],
+		"gym": [
+			{
+				"highlight": "badges",
+				"line": [
+					"COACH O'CONNOR",
+					"Here's one last lesson, boys. See those faces lined up in the top corner?"
+				]
+			},
+			{
+				"show": "charts",
+				"highlight": "green:stamina+badges",
+				"line": [
+					"COACH O'CONNOR",
+					"That's the turn order. It goes left to right, and the ranking is decided by the STAMINA stat of everyone in the fight."
+				]
+			},
+			{
+				"show": "no_charts",
+				"highlight": "",
+				"line": [
+					"COACH O'CONNOR",
+					"Now, we're gonna fuck you up like them cops did to that George Floyd fella."
+				]
+			}
+		]
+	},
+	"kirtinator": {
+		"_about": "Kirtinator (Act I), Joseph's cyborg from the floor 3 lab. Once he's online (flag lounge3/kirtinator) he shares Joseph's card, and his card gets a 3rd row under STAMINA and MANA: POWER, 4 cells to start (rpg_state.gd KIRTI_POWER). Joseph spends MANA to command them and Kirtinator spends their \"charge\" in POWER cells (Joseph's own moves cost what they always did). A Power Cell used on the party puts 1 back, a long rest fills them. His moves show at the end of Joseph's MAGIC. scripts/battle/kirti_moves.gd.",
+		"moves": [
+			{
+				"id": "kirti_punch",
+				"name": "ROCKET PUNCH", "icon": "rocket_punch",
+				"kind": "magic",
+				"kirti": "punch",
+				"power": 2,
+				"mana": 1,
+				"charge": 1,
+				"desc": "Kirtinator dashes in and fires his rocket fist. 2 BASE POWER."
+			},
+			{
+				"id": "kirti_laser",
+				"name": "VISOR LASER", "icon": "visor_laser",
+				"kind": "magic",
+				"kirti": "laser",
+				"power": 3,
+				"mana": 1,
+				"charge": 2,
+				"pierce": true,
+				"desc": "Kirtinator fires a red laser out of his visor. 3 BASE POWER, IGNORES DEFENSE."
+			}
+		]
 	}
 }

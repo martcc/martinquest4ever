@@ -23,6 +23,8 @@ const LINES := {
 		["sanjeev", "Fine, we'll just find another way in. [b]We can go around.[/b]"],
 	],
 	"again": [["sanjeev", "LET'S FIND A WAY INSIDE!"]],
+	# once they've found the way in (through the gym), "find a way inside" doesn't fit any more
+	"again_inside": [["sanjeev", "We already found a way inside. Let's leave them be."]],
 	"yes_joseph": [["joseph", "I agree with Benjamin. They could have something useful on them."]],
 	"yes_sanjeev": [["sanjeev", "Alright, fine. But be quick. These flies keep landing on my robe."]],
 	"digging": [["sanjeev", "This is so gross..."]],
@@ -66,7 +68,7 @@ var _puking := false
 func play() -> void:
 	var flag := "courtyard/pile_scene"
 	if RPG.has_flag(flag):
-		await level.say_lines(LINES["again"])
+		await level.say_lines(LINES["again_inside" if RPG.has_flag("gym/mabel_met") else "again"])
 		return
 	var ben := _member("ben")
 	var san := _member("sanjeev")
@@ -96,6 +98,7 @@ func play() -> void:
 		return
 
 	Game.log_beat("gssm: pile, Ben keeps looking")
+	RPG.set_flag("courtyard/found_sris")
 	await level.say_lines(LINES["yes_sanjeev"] if level.player.id == "sanjeev" else LINES["yes_joseph"])
 	# The other two step out to either side of him, so he's never hidden while he digs.
 	_walk_to(san, pile_x - 150.0)

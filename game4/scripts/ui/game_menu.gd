@@ -1,268 +1,104 @@
 extends CanvasLayer
 ## The game menu, opened with TAB (or M / Esc) while walking around the GSSM (not in a fight or a
-## scene). Two tabs:
-## - PARTY: everyone in the party with their stat shape, level and XP bar, and a LEVEL UP note when
-##   they have points to spend. U opens their page: big portrait, a bio that changes with the story
-##   (RPG.bio), their moves, and the stat shape. With points to spend, W/S picks a stat, D puts a
-##   point in, A takes it back out; the shape shows where it's going. U confirms, I backs out.
-## - ITEMS: what's in the bag, with its icon, what it does and how many you have.
-## A/D switches tabs, W/S moves, U opens, I/Esc/TAB goes back or closes.
+## scene), in the NIGHT SHIFT look (menu option A). There's no XP: levels come from story moments.
+## - PARTY: four rows (an empty one shows where the fourth member goes), each with portrait, level,
+##   HP / STA / MANA and a small stat shape; a pulsing note when they have points to spend.
+##   E opens their page: two panels, STATS (the big stat shape with icons at the tips) and MOVES.
+##   A/D hovers one (gold frame, the other dims), E goes into it, Q or Esc comes back out.
+##   In STATS, A/D (or W/S) walks around the shape and the picked stat is spelled out underneath.
+##   With points to spend, going into STATS opens the LEVEL UP panel: A/D walks the stats, W puts a
+##   point in, S takes it back out; the shape outlines where it's going in gold. E confirms.
+##   In MOVES, W/S walks the list.
+## - ITEMS: what's in the bag; the picked one big, with what it does and how many you have.
+## Down the right: the tabs, silver and arrows, where you are and the keys.
+## A/D switches tabs, W/S moves, E opens, Q/Esc/TAB goes back or closes.
 
 signal closed
+## Coach's walkthrough (sac_story.gd) listens to these.
+signal picked(id: String)
+signal upgrade_opened
+signal leveled(id: String)
+signal equipped(item: String, who: String)
 
-const PORTRAIT_BOX := preload("res://scripts/ui/portrait_box.gd")
-const STAT_CHART := preload("res://scripts/battle/stat_chart.gd")
-const PARTY_COLOR := Color(0.35, 0.6, 1.0)
-const GOLD := Color(1, 0.85, 0.3)
-const TEXT := Color(0.9, 0.88, 0.8)
-const DIM := Color(0.6, 0.58, 0.54)
-const ITEM_ICONS := "res://assets/items/"
+const UI := preload("res://scripts/ui/night_ui.gd")
+## The stat shape: six spokes (RPG.STATS order) in three coloured wedges, each member in their colour.
+const CHART_GROUPS := [Color(1.0, 0.3, 0.3), Color(0.35, 0.95, 0.4), Color(0.35, 0.55, 1.0)]
+const CHART_SHORT := {"hp": "HP", "def": "DEF", "atk": "ATK", "stamina": "STA", "int": "INT", "mana": "MANA"}
+const STAT_ICONS := {"hp": "heart", "def": "helmet", "atk": "sword", "stamina": "sneaker", "int": "brain", "mana": "crystal"}
+const PC := {"joseph": Color(0.93, 0.33, 0.27), "sanjeev": Color(0.36, 0.56, 1.0), "ben": Color(0.5, 0.76, 0.28)}
+## Icons in move lists: only the signature moves and every spell.
+const MOVE_ICONS := {"ROCKET PUNCH": "rocket_punch", "PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle", "GRAVITY WELL": "gravity_well"}
+const SIDE_ROWS := ["PARTY", "ITEMS", "OPTIONS"]
 
 var _tab := 0                  # 0 party, 1 items
 var _page := ""                # "" = the tab's list, else a party member's id
 var _index := 0
 var _stat_index := 0
+## On someone's page A/D hovers the STATS or MOVES panel; E goes into it (_focus), Q or Esc comes out.
+var _on_moves := false
+var _focus := ""               # "" picking a panel, "stats", "moves"
+var _move_index := 0
 var _pending: Dictionary = {}
-var _root: Control
-var _tab_labels: Array[Label] = []
-var _body: Control
-var _font: Font = preload("res://assets/fonts/PressStart2P-Regular.ttf")
+var _cv: Control
+var T: Dictionary = UI.PAL
+
+## Walkthrough mode (Coach after the spar): the story says what the player may do. "move" W/S,
+## "open" a member with points, "upgrade" E on the member page, "spend" the points. Nothing else,
+## no backing out and no closing. Outside it the menu works as always.
+var tutorial := false
+var allow: Array = []
+var _upgrade_on := true        # in the walkthrough the points only open after U
+var _hl := ""                  # "levelup", "moves", "upgrade": a blinking frame around it
+var _hl_rects: Dictionary = {}
 
 
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_root = Control.new()
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.75)
-	dim.size = Vector2(1024, 600)
-	_root.add_child(dim)
-	var frame := Panel.new()
-	frame.position = Vector2(20, 18)
-	frame.size = Vector2(984, 564)
-	frame.add_theme_stylebox_override("panel", _style(Color(0.85, 0.82, 0.72), Color(0.07, 0.05, 0.11, 0.97)))
-	_root.add_child(frame)
-	for i in 2:
-		var l := _label(_root, Vector2(44 + i * 160, 30), Vector2(150, 24), 14)
-		l.text = ["PARTY", "ITEMS"][i]
-		_tab_labels.append(l)
-	var hint := _label(_root, Vector2(380, 34), Vector2(610, 18), 9)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.add_theme_color_override("font_color", DIM)
-	hint.text = "A/D TAB   W/S MOVE   U OPEN   I/TAB CLOSE"
-	hint.name = "Hint"
-	_body = Control.new()
-	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_body)
+	_cv = Control.new()
+	_cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cv.size = Vector2(1024, 600)
+	_cv.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_cv.draw.connect(_paint)
+	add_child(_cv)
+
+
+func _redraw() -> void:
+	_cv.queue_redraw()
+
+
+## The walkthrough's frame around part of the menu ("" for none).
+func highlight(what: String) -> void:
+	_hl = what
 	_redraw()
 
 
-func _style(border: Color, bg := Color(0.1, 0.08, 0.15, 0.95)) -> StyleBoxFlat:
-	var st := StyleBoxFlat.new()
-	st.bg_color = bg
-	st.border_color = border
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(4)
-	return st
+## Walkthrough: the ITEMS tab, with this item picked.
+func show_item(item: String) -> void:
+	_page = ""
+	_tab = 1
+	_index = maxi(0, _item_list().find(item))
+	_desc_t0 = Time.get_ticks_msec()
+	_redraw()
 
 
-func _label(parent: Node, pos: Vector2, size: Vector2, font_size: int) -> Label:
-	var l := Label.new()
-	l.position = pos
-	l.size = size
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", TEXT)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 4)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(l)
-	return l
+## Walkthrough: open or close the who-wears-it list on the picked item.
+func show_picker(on: bool) -> void:
+	if on and not _picking:
+		_equip_next()
+	elif not on:
+		_picking = false
+	_redraw()
 
 
-func _panel(pos: Vector2, size: Vector2, border: Color) -> Panel:
-	var p := Panel.new()
-	p.position = pos
-	p.size = size
-	p.add_theme_stylebox_override("panel", _style(border))
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_body.add_child(p)
-	return p
-
-
-func _xp_bar(parent: Control, pos: Vector2, w: float, id: String) -> void:
-	var lo := RPG.xp_floor(id)
-	var hi := RPG.xp_next(id)
-	var xp := RPG.xp_of(id)
-	var back := ColorRect.new()
-	back.color = Color(0, 0, 0, 0.85)
-	back.position = pos
-	back.size = Vector2(w, 10)
-	parent.add_child(back)
-	var fill := ColorRect.new()
-	fill.color = Color(0.75, 0.55, 1.0)
-	fill.position = pos + Vector2(1, 1)
-	fill.size = Vector2((w - 2) * (clampf(float(xp - lo) / float(hi - lo), 0.0, 1.0) if hi > lo else 1.0), 8)
-	parent.add_child(fill)
-	var t := _label(parent, pos + Vector2(0, 14), Vector2(w, 12), 8)
-	t.text = "XP %d / %d" % [xp, hi] if hi > 0 else "XP %d  (MAX LEVEL)" % xp
-	t.add_theme_color_override("font_color", DIM)
-
-
-func _stats_of(id: String, pending := {}) -> Dictionary:
-	var out := {}
-	for k: String in RPG.STATS:
-		out[k] = RPG.stat(id, k, int(pending.get(k, 0)))
-	return out
-
-
-func _chart(parent: Node, at: Vector2, r: float, id: String, fs: int, preview := false) -> void:
-	var ch: Node2D = STAT_CHART.new()
-	ch.radius = r
-	ch.font_size = fs
-	ch.position = at
-	parent.add_child(ch)
-	var now := _stats_of(id)
-	ch.show_for(now, PARTY_COLOR, _stats_of(id, _pending) if preview and not _pending.is_empty() else {})
-
-
-# ------------------------------------------------------------------ drawing
-
-func _redraw() -> void:
-	for c in _body.get_children():
-		c.queue_free()
-	for i in _tab_labels.size():
-		_tab_labels[i].add_theme_color_override("font_color", GOLD if i == _tab else DIM)
-		_tab_labels[i].text = ("> " if i == _tab else "  ") + ["PARTY", "ITEMS"][i]
-	if _page != "":
-		_draw_member(_page)
-	elif _tab == 0:
-		_draw_party()
-	else:
-		_draw_items()
+## Walkthrough: the points screen opens only when the story lets it (after U).
+func lock_upgrade() -> void:
+	_upgrade_on = false
+	_redraw()
 
 
 func _party_ids() -> Array:
 	return Game.PARTY.duplicate()
-
-
-func _draw_party() -> void:
-	var ids := _party_ids()
-	for i in 4:
-		var y := 64.0 + i * 126.0
-		var selected := i == _index
-		var p := _panel(Vector2(36, y), Vector2(952, 118), GOLD if selected else Color(0.35, 0.35, 0.42))
-		var pb: Control = PORTRAIT_BOX.new()
-		pb.position = Vector2(8, 8)
-		pb.size = Vector2(102, 102)
-		p.add_child(pb)
-		if i >= ids.size():
-			pb.set_who("")
-			var e := _label(p, Vector2(126, 46), Vector2(300, 20), 12)
-			e.text = "EMPTY"
-			e.add_theme_color_override("font_color", DIM)
-			continue
-		var id: String = ids[i]
-		pb.set_who(id)
-		var m: Dictionary = RPG.member(id)
-		var nm := _label(p, Vector2(126, 12), Vector2(400, 20), 14)
-		nm.text = "%s    LV %d" % [m["name"], RPG.level_of(id)]
-		nm.add_theme_color_override("font_color", GOLD if selected else TEXT)
-		var cl := _label(p, Vector2(126, 36), Vector2(400, 14), 9)
-		cl.text = m.get("class", "").to_upper()
-		cl.add_theme_color_override("font_color", DIM)
-		_xp_bar(p, Vector2(126, 60), 320, id)
-		if RPG.points_of(id) > 0:
-			var lu := _label(p, Vector2(126, 92), Vector2(420, 16), 10)
-			lu.text = "LEVEL UP!  %d POINTS TO SPEND  (U)" % RPG.points_of(id)
-			lu.add_theme_color_override("font_color", Color(0.4, 1, 0.5))
-			lu.name = "Blink"
-		_chart(p, Vector2(800, 59), 38.0, id, 7)
-
-
-func _draw_member(id: String) -> void:
-	var m: Dictionary = RPG.member(id)
-	var left := _panel(Vector2(36, 64), Vector2(300, 504), PARTY_COLOR)
-	var pb: Control = PORTRAIT_BOX.new()
-	pb.position = Vector2(20, 14)
-	pb.size = Vector2(260, 260)
-	pb.set_who(id)
-	left.add_child(pb)
-	var nm := _label(left, Vector2(20, 282), Vector2(260, 20), 15)
-	nm.text = m["name"]
-	nm.add_theme_color_override("font_color", GOLD)
-	var cl := _label(left, Vector2(20, 306), Vector2(260, 14), 9)
-	cl.text = "%s    LV %d" % [m.get("class", "").to_upper(), RPG.level_of(id)]
-	cl.add_theme_color_override("font_color", DIM)
-	_xp_bar(left, Vector2(20, 326), 260, id)
-	var bio := _label(left, Vector2(20, 362), Vector2(260, 136), 9)
-	bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bio.add_theme_constant_override("line_spacing", 4)
-	bio.text = RPG.bio(id)
-
-	var mid := _panel(Vector2(344, 64), Vector2(300, 504), Color(0.85, 0.82, 0.72))
-	var y := 14.0
-	for kind in ["physical", "magic"]:
-		var h := _label(mid, Vector2(16, y), Vector2(270, 16), 11)
-		h.text = kind.to_upper()
-		h.add_theme_color_override("font_color", GOLD)
-		y += 22.0
-		for mv: Dictionary in m["moves"]:
-			if mv.get("kind", "physical") != kind:
-				continue
-			var cost := ""
-			if int(mv.get("mana", 0)) > 0:
-				cost = "%d MP" % int(mv["mana"])
-			elif int(mv.get("stamina", 0)) > 0:
-				cost = "%d STA" % int(mv["stamina"])
-			elif mv.get("arrows", false):
-				cost = "1 ARROW"
-			# Each move gets its own outlined box.
-			var lines := ceilf(float(mv.get("desc", "").length()) / 36.0)
-			var bh := 26.0 + 11.0 * lines
-			var box := Panel.new()
-			box.position = Vector2(10, y)
-			box.size = Vector2(280, bh)
-			box.add_theme_stylebox_override("panel", _style(Color(0.55, 0.52, 0.45), Color(0.15, 0.13, 0.21, 1.0)))
-			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mid.add_child(box)
-			var n := _label(box, Vector2(8, 5), Vector2(264, 14), 9)
-			n.text = mv["name"] + ("   " + cost if cost != "" else "")
-			var d := _label(box, Vector2(10, 20), Vector2(262, bh - 22), 7)
-			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			d.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-			d.text = mv.get("desc", "")
-			d.add_theme_color_override("font_color", DIM)
-			y += bh + 6.0
-		y += 10.0
-
-	var right := _panel(Vector2(652, 64), Vector2(336, 504), PARTY_COLOR)
-	_chart(right, Vector2(168, 150), 92.0, id, 9, true)
-	var pts := RPG.points_of(id)
-	var used := 0
-	for k in _pending:
-		used += int(_pending[k])
-	for i in RPG.STATS.size():
-		var k: String = RPG.STATS[i]
-		var row := _label(right, Vector2(14, 284 + i * 22), Vector2(316, 16), 9)
-		var add := int(_pending.get(k, 0))
-		var now := RPG.stat(id, k)
-		# points, then what they come to (8 HP, x1.3, 8%)
-		row.text = ("> " if pts > 0 and i == _stat_index else "  ") + "%-9s%3d %-6s" % [RPG.STAT_NAMES[k], now, RPG.stat_text(k, now)]
-		if add > 0:
-			row.text += " >%d %s" % [RPG.stat(id, k, add), RPG.stat_text(k, RPG.stat(id, k, add))]
-		elif now >= RPG.MAX_POINTS:
-			row.text += " MAX"
-		row.add_theme_color_override("font_color", GOLD if (pts > 0 and i == _stat_index) else (Color(0.4, 1, 0.5) if add > 0 else TEXT))
-	var foot := _label(right, Vector2(20, 422), Vector2(300, 70), 9)
-	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if pts > 0:
-		foot.text = "POINTS LEFT: %d\nW/S STAT   D ADD   A REMOVE\nU CONFIRM   I BACK OUT" % (pts - used)
-		foot.add_theme_color_override("font_color", Color(0.4, 1, 0.5))
-	else:
-		foot.text = "No points to spend.\nLevel up to get more.\nI: BACK"
-		foot.add_theme_color_override("font_color", DIM)
 
 
 func _item_list() -> Array:
@@ -272,119 +108,672 @@ func _item_list() -> Array:
 	return out
 
 
-func _draw_items() -> void:
-	var items := _item_list()
-	var left := _panel(Vector2(36, 64), Vector2(420, 504), Color(0.85, 0.82, 0.72))
-	if items.is_empty():
-		var e := _label(left, Vector2(20, 20), Vector2(380, 20), 11)
-		e.text = "THE BAG IS EMPTY."
-		e.add_theme_color_override("font_color", DIM)
-	for i in items.size():
-		var item: String = items[i]
-		var info: Dictionary = RPG.stats["items"].get(item, {})
-		var y := 14.0 + i * 44.0
-		var ic := TextureRect.new()
-		ic.texture = _icon(info)
-		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ic.position = Vector2(16, y)
-		ic.size = Vector2(32, 32)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		left.add_child(ic)
-		var n := _label(left, Vector2(60, y + 8), Vector2(340, 18), 11)
-		n.text = ("> " if i == _index else "") + "%s   x%d" % [item.to_upper(), int(RPG.items[item])]
-		n.add_theme_color_override("font_color", GOLD if i == _index else TEXT)
-	var right := _panel(Vector2(464, 64), Vector2(524, 504), Color(0.85, 0.82, 0.72))
-	if items.is_empty():
+func _pulse() -> float:
+	return 0.55 + 0.45 * sin(Time.get_ticks_msec() / 150.0)
+
+
+# ------------------------------------------------------------------ drawing
+
+func _paint() -> void:
+	_hl_rects.clear()
+	_cv.draw_rect(Rect2(0, 0, 1024, 600), Color(0.01, 0.01, 0.03, 0.88))
+	if _page != "":
+		_draw_member(_page)
+	elif _tab == 0:
+		_draw_party()
+	else:
+		_draw_items()
+		if _picking:
+			_draw_picker()
+	_draw_side()
+	if _page != "" and (_hl == "" or _hl == "upgrade"):
+		_draw_panel_focus()      # (not while Coach points at the moves: that would dim them)
+	if _hl != "" and _hl_rects.has(_hl):
+		UI.ring(_cv, _hl_rects[_hl], Color(T["accent"], _pulse()), 3.0)
+	if _page != "" and _focus == "" and _hl != "moves":
+		_draw_panel_tag()
+
+
+## On someone's page: the hovered panel gets a thick gold frame (pulsing while you're picking, steady
+## once you're in it) and the other panel goes dark, so it's plain where the cursor is.
+## A tab on the hovered panel's top edge: what E does there. Drawn last, over every frame.
+func _draw_panel_tag() -> void:
+	var on := "moves" if _on_moves else "upgrade"
+	if not _hl_rects.has(on):
 		return
-	var item: String = items[clampi(_index, 0, items.size() - 1)]
+	var r: Rect2 = _hl_rects[on]
+	var tag := "E  SPEND POINTS" if (not _on_moves and RPG.points_of(_page) > 0) else "E  OPEN"
+	var w := UI.width(T, tag, T["small_fs"]) + 20
+	var tr := Rect2(r.end.x - w - 18, r.position.y - 10, w, 22)
+	_cv.draw_rect(tr, T["accent"])
+	UI.text(_cv, T, tr.position.x, tr.position.y + 2, tag, T["small_fs"], Color(0.08, 0.06, 0.04), HORIZONTAL_ALIGNMENT_CENTER, w)
+
+
+func _draw_panel_focus() -> void:
+	var on := "moves" if _on_moves else "upgrade"
+	var off := "upgrade" if _on_moves else "moves"
+	if not _hl_rects.has(on):
+		return
+	if _hl_rects.has(off) and not (_focus == "stats" and _hl_rects.has("levelup_panel")):
+		var dr: Rect2 = _hl_rects[off].grow(-4)
+		_cv.draw_rect(dr, Color(0, 0, 0, 0.55))
+	var r: Rect2 = _hl_rects[on]
+	if _focus == "":
+		UI.ring(_cv, r, Color(T["accent"], 0.45 + 0.55 * _pulse()), 4.0)
+	else:
+		UI.ring(_cv, r, T["accent"], 4.0)
+		if _focus == "stats" and _hl_rects.has("levelup_panel"):
+			UI.ring(_cv, _hl_rects["levelup_panel"], T["accent"], 4.0)
+
+
+## Down the right: the tabs, silver and arrows, where you are, the keys.
+func _draw_side() -> void:
+	var ci := _cv
+	var r := Rect2(774, 16, 236, 154)
+	UI.panel(ci, T, r)
+	var on := 0 if _page != "" else _tab
+	for i in SIDE_ROWS.size():
+		var rr := Rect2(r.position.x + 12, r.position.y + 14 + i * 42, r.size.x - 24, 38)
+		var selected := i == on
+		if selected:
+			UI.select(ci, T, rr)
+		var col: Color = T["sel_text"] if selected else (T["text"] if i < 2 else T["dim"])
+		UI.head(ci, T, rr.position.x + 16, rr.position.y + 3, SIDE_ROWS[i], col)
+	var b := Rect2(774, 180, 236, 108)
+	UI.panel(ci, T, b)
+	var y := b.position.y + 16
+	for row: Array in [["silver", "SILVER", RPG.silver], ["arrow", "ARROWS", int(RPG.items.get("Arrow", 0))]]:
+		UI.icon(ci, row[0], b.position.x + 16, y, 16, 2.0)
+		UI.text(ci, T, b.position.x + 58, y + 4, row[1], 0, T["label"])
+		UI.text(ci, T, b.position.x, y + 4, str(row[2]), 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 18)
+		y += 40
+	var p := Rect2(774, 298, 236, 286)
+	UI.panel(ci, T, p)
+	var x := p.position.x + 16
+	UI.text(ci, T, x, p.position.y + 16, "LOCATION", T["small_fs"], T["dim"])
+	var place := _place()
+	var fs := 0
+	if UI.width(T, place, 0, "head_font") > p.size.x - 32:
+		fs = int(T["fs"])
+	if fs == 0:
+		UI.head(ci, T, x, p.position.y + 38, place)
+	else:
+		UI.text(ci, T, x, p.position.y + 40, place, fs)
+	UI.text(ci, T, x, p.position.y + 80, "CHAPTER", T["small_fs"], T["dim"])
+	UI.text(ci, T, x, p.position.y + 100, "1  -  GSSM", 0, T["text"])
+	var keys := _keys()
+	var ky := p.end.y - 16 - keys.size() * 24
+	for k: String in keys:
+		UI.text(ci, T, x, ky, k, T["small_fs"], T["dim"])
+		ky += 24
+
+
+func _place() -> String:
+	var a: Dictionary = RPG.level.get("areas", {}).get(RPG.area, {})
+	return String(a.get("name", "GSSM")).to_upper()
+
+
+func _keys() -> Array:
+	if _page != "":
+		var q := [] if tutorial else ["Q  BACK"]
+		if _focus == "stats" and RPG.points_of(_page) > 0 and _upgrade_on:
+			return ["A/D  STAT", "W  ADD   S  REMOVE", "E  LEVEL UP"] + ([] if tutorial else ["Q  BACK OUT"])
+		if _focus == "stats":
+			return ["A/D  STAT"] + q
+		if _focus == "moves":
+			return ["W/S  MOVE"] + q
+		return ["A/D  STATS / MOVES", "E  SELECT"] + q
+	if _tab == 0:
+		return ["W/S  MOVE", "E  OPEN", "A/D  TAB", "Q / TAB  CLOSE"]
+	var items := _item_list()
+	if not items.is_empty() and RPG.stats["items"].get(items[clampi(_index, 0, items.size() - 1)], {}).get("equip", false):
+		if _picking:
+			return ["W/S  WHO", "E  PUT IT ON", "Q  BACK"]
+		return ["W/S  MOVE", "E  WHO WEARS IT", "A/D  TAB", "Q / TAB  CLOSE"]
+	return ["W/S  MOVE", "A/D  TAB", "Q / TAB  CLOSE"]
+
+
+## A gauge that turns its labels white on the selection bar.
+func _gauge(x: float, y: float, w: float, tag: String, v: float, m: float, pair: Array, locked := false) -> void:
+	if locked:
+		UI.text(_cv, T, x, y - 4, tag, T["small_fs"], T["label"])
+		UI.text(_cv, T, x, y - 4, "LOCKED", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_RIGHT, w)
+		return
+	UI.gauge(_cv, T, x, y, w, tag, v, maxf(1.0, m), pair)
+
+
+## HP, STAMINA and MANA as they are now (a rest or an item brings them back; after a won fight
+## STAMINA gets back half of what's missing).
+func _pools(x: float, y: float, w: float, id: String, lh := 22.0) -> void:
+	_gauge(x, y, w, "HP", RPG.hp_now(id), RPG.pool_of(id, "hp"), T["hp"], RPG.locked(id, "hp"))
+	_gauge(x, y + lh, w, "STA", RPG.sta_now(id), RPG.pool_of(id, "stamina"), T["sta"], RPG.locked(id, "stamina"))
+	_gauge(x, y + 2 * lh, w, "MANA", RPG.mana_now(id), RPG.pool_of(id, "mana"), T["mana"], RPG.locked(id, "mana"))
+	if RPG.on_power(id):
+		# Kirtinator's POWER cells, a 3rd row under them (Martin)
+		UI.cells(_cv, T, x, y + 3 * lh, w, "PWR", RPG.kirti_power(), RPG.KIRTI_POWER)
+
+
+func _stats_of(id: String, pending := {}) -> Dictionary:
+	var out := {}
+	for k: String in RPG.STATS:
+		out[k] = RPG.stat(id, k, int(pending.get(k, 0)))
+	return out
+
+
+func _draw_party() -> void:
+	var ci := _cv
+	var ids := _party_ids()
+	var r := Rect2(14, 16, 752, 568)
+	UI.panel(ci, T, r)
+	var rh := 132.0
+	for i in 4:
+		var rr := Rect2(r.position.x + 12, r.position.y + 12 + i * (rh + 6), r.size.x - 24, rh)
+		if i >= ids.size():
+			UI.inset(ci, T, rr)
+			UI.text(ci, T, rr.position.x, rr.position.y + rh / 2 - 8, "- EMPTY -", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
+			continue
+		var id: String = ids[i]
+		var m: Dictionary = RPG.member(id)
+		var sel := i == _index
+		if sel:
+			UI.select(ci, T, rr)
+		UI.portrait(ci, T, id, Rect2(rr.position.x + 10, rr.position.y + 10, rh - 20, rh - 20))
+		var x := rr.position.x + rh + 8
+		var y := rr.position.y + 10
+		var nc: Color = T["accent"] if sel else T["text"]
+		UI.head(ci, T, x, y, String(m["name"]).to_upper(), nc)
+		UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
+		UI.head(ci, T, x + 276, y, str(RPG.level_of(id)), nc)
+		if RPG.on_power(id):
+			_pools(x, y + 38, 300, id, 21.0)   # 4 rows (the POWER cells): a little higher and tighter
+		else:
+			_pools(x, y + 52, 300, id)
+		var pts := RPG.points_of(id)
+		if pts > 0:
+			NightUI.alert_badge(ci, Vector2(rr.position.x + rh - 14, rr.position.y + 16), 12.0)
+			var lr := Rect2(x + 244, y + 24, UI.width(T, "+%d POINTS" % pts, T["small_fs"]) + 12, 26)
+			UI.text(ci, T, lr.position.x + 6, lr.position.y + 4, "+%d POINTS" % pts, T["small_fs"], Color(T["good"], _pulse()))
+			if not _hl_rects.has("levelup"):
+				_hl_rects["levelup"] = lr.grow(4)
+		_mini_chart(Vector2(rr.end.x - 96, rr.position.y + rh / 2 + 2), 46.0, id)
+
+
+## The stat shape, small: wedges, guide rings, the member's shape and the spoke names.
+func _mini_chart(o: Vector2, rad: float, id: String) -> void:
+	var ci := _cv
+	var edge: Dictionary = RPG.stats["leveling"]["chart_max"]
+	var n := RPG.STATS.size()
+	var pt := func(i: int, rr: float) -> Vector2:
+		var a := -PI / 2.0 + TAU * i / n
+		return o + Vector2(cos(a), sin(a)) * rr
+	_wedges(o, rad)
+	var guide := Color(0.85, 0.82, 0.72, 0.18)
+	for g in [2, 4]:
+		StatChart.ring(ci, o, rad * g / 4.0, Color(guide, guide.a * (2.2 if g == 4 else 1.0)), 1.0)
+	for i in n:
+		ci.draw_line(o, pt.call(i, rad), guide, 1.0)
+	var shape := PackedVector2Array()
+	for i in n:
+		var k: String = RPG.STATS[i]
+		shape.append(pt.call(i, rad * clampf(float(RPG.stat(id, k)) / maxf(1.0, float(edge.get(k, 10))), 0.06, 1.0)))
+	_shape(shape, id, o)
+	var f := UI.font("press")
+	for i in n:
+		var txt: String = CHART_SHORT[RPG.STATS[i]]
+		var p: Vector2 = pt.call(i, rad + 9.0)
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		var at := Vector2(p.x - w / 2.0, p.y + 4)
+		if absf(p.x - o.x) > 4.0:
+			at.x = p.x - (w + 1.0 if p.x < o.x else -1.0)
+		ci.draw_string(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, T["label"])
+
+
+func _wedges(o: Vector2, rad: float) -> void:
+	var step := TAU / RPG.STATS.size()
+	for g in 3:
+		var a0 := -PI / 2.0 + step * (2 * g) - step / 2.0
+		var wedge := PackedVector2Array([o])
+		for j in 17:
+			var a := a0 + 2.0 * step * j / 16.0
+			wedge.append(o + Vector2(cos(a), sin(a)) * rad)
+		_cv.draw_colored_polygon(wedge, Color(CHART_GROUPS[g], 0.12))
+
+
+## Curved or straight as StatChart.CURVE says, like every stat shape in the game.
+func _shape(shape: PackedVector2Array, id: String, o: Vector2) -> void:
+	var col: Color = PC.get(id, Color(0.35, 0.6, 1.0))
+	var sm := StatChart.soften(shape, o)
+	StatChart.fill(_cv, sm, o, Color(col, 0.5))
+	StatChart.outline(_cv, sm, col.lightened(0.35), 2.0)
+
+
+## The stat shape, big: icons at the spoke tips, the picked spoke lit, points going in outlined in gold.
+func _big_chart(o: Vector2, rad: float, id: String, sel_key: String) -> void:
+	var ci := _cv
+	var edge: Dictionary = RPG.stats["leveling"]["chart_max"]
+	var n := RPG.STATS.size()
+	var pt := func(i: int, rr: float) -> Vector2:
+		var ang := -PI / 2.0 + TAU * i / n
+		return o + Vector2(cos(ang), sin(ang)) * rr
+	_wedges(o, rad)
+	for g in range(1, 5):
+		StatChart.ring(ci, o, rad * g / 4.0, Color(0.85, 0.82, 0.72, 0.45 if g == 4 else 0.14), 1.0)
+	for i in n:
+		var lit: bool = RPG.STATS[i] == sel_key
+		ci.draw_line(o, pt.call(i, rad), Color(T["accent"], 0.9) if lit else Color(0.85, 0.82, 0.72, 0.25), 3.0 if lit else 1.0)
+	var shape := PackedVector2Array()
+	var after := PackedVector2Array()
+	for i in n:
+		var k: String = RPG.STATS[i]
+		var m := maxf(1.0, float(edge.get(k, 10)))
+		shape.append(pt.call(i, rad * clampf(float(RPG.stat(id, k)) / m, 0.05, 1.0)))
+		after.append(pt.call(i, rad * clampf(float(RPG.stat(id, k, int(_pending.get(k, 0)))) / m, 0.05, 1.0)))
+	_shape(shape, id, o)
+	if not _pending.is_empty():
+		StatChart.outline(ci, StatChart.soften(after, o), Color(1, 0.9, 0.4), 2.0)
+	for i in n:
+		var k: String = RPG.STATS[i]
+		var tip: Vector2 = pt.call(i, rad + 30.0)
+		var lit: bool = k == sel_key
+		if lit:
+			var box := Rect2(tip.x - 24, tip.y - 24, 48, 48)
+			ci.draw_rect(box, Color(T["accent"], 0.18 + 0.22 * _pulse()))
+			UI.ring(ci, box, T["accent"], 3.0)
+		UI.icon(ci, STAT_ICONS[k], tip.x - 16, tip.y - 16, 16, 2.0, Color(1, 1, 1, 0.4) if RPG.locked(id, k) else Color.WHITE)
+		var add := int(_pending.get(k, 0))
+		var v := RPG.stat(id, k) + add
+		var txt := "%s %s" % [CHART_SHORT[k], "-" if RPG.locked(id, k) else str(v)]
+		var w := UI.width(T, txt, T["small_fs"])
+		var tx := tip.x - w / 2.0
+		var ty := tip.y + 22
+		if i == 0:
+			ty = tip.y - 6
+			tx = tip.x + 26
+		elif i == 3:
+			tx = tip.x + 26
+			ty = tip.y - 8
+		UI.text(ci, T, tx, ty, txt, T["small_fs"], T["good"] if add > 0 else (T["accent"] if lit else T["label"]))
+
+
+## The MOVES list: the fighting moves and prepared (active) spells, then the spells he knows but hasn't
+## prepared yet (a new one from a spirit or Dr. Godwin, shown as NOT PREPARED until a Long Rest; Martin
+## couldn't find the spirit spell in his book), then the passive spells at the bottom (always on, for the
+## story, never prepared or used in battle).
+func _menu_moves(id: String) -> Array:
+	var out := RPG.moves_of(id)
+	var have := {}
+	for m: Dictionary in out:
+		have[String(m["name"])] = true
+	for m: Dictionary in RPG.known_spells(id):
+		if not have.has(String(m["name"])):
+			var u := m.duplicate()
+			u["unprepared"] = true
+			out.append(u)
+	return out + RPG.passive_spells(id)
+
+
+func _move_cost(mv: Dictionary) -> Array:
+	if mv.get("passive", false):
+		return ["PASSIVE", Color(1.0, 0.84, 0.4)]
+	if mv.get("unprepared", false):
+		return ["NOT READY", T["label"]]
+	if mv.has("kirti"):
+		return ["%d MANA %d PWR" % [int(mv.get("mana", 0)), RPG.power_cost(mv)], T["power"][1]]
+	if int(mv.get("mana", 0)) > 0:
+		return ["%d MANA" % int(mv["mana"]), T["mana"][1]]
+	if int(mv.get("stamina", 0)) > 0:
+		return ["%d STA" % int(mv["stamina"]), T["label"]]
+	if mv.get("arrows", false):
+		return ["1 ARROW", Color(1, 0.8, 0.5)]
+	return ["FREE", T["good"]]
+
+
+func _draw_member(id: String) -> void:
+	var ci := _cv
+	var m: Dictionary = RPG.member(id)
+	var inner: float = T["inner"]
+	# the header card: who they are
+	var hr := Rect2(14, 16, 752, 150)
+	UI.panel(ci, T, hr)
+	UI.portrait(ci, T, id, Rect2(hr.position.x + 16, hr.position.y + 16, hr.size.y - 32, hr.size.y - 32))
+	var x := hr.position.x + hr.size.y
+	var y := hr.position.y + 16
+	UI.head(ci, T, x, y, String(m["name"]).to_upper(), T["accent"])
+	UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
+	UI.head(ci, T, x + 276, y, str(RPG.level_of(id)))
+	_pools(x + 330, y + 6, 260, id, 24.0)
+	UI.scroll_text(ci, T, Rect2(x, y + 56, 316, 76), Array(UI.lines(T, RPG.bio(id), 316, T["small_fs"])),
+		T["small_fs"], T["text"], 19.0, (Time.get_ticks_msec() - _page_t0) / 1000.0)
+	# the stats
+	var pts := RPG.points_of(id)
+	var used := 0
+	for k in _pending:
+		used += int(_pending[k])
+	var can := pts > 0 and _upgrade_on and _focus == "stats"
+	var sr := Rect2(14, 174, 432, 410)
+	UI.panel(ci, T, sr)
+	_hl_rects["upgrade"] = sr.grow(4)
+	UI.head(ci, T, sr.position.x + inner + 10, sr.position.y + inner + 6, "STATS", T["accent"] if not _on_moves else T["label"])
+	if pts > 0:
+		var note := ("%d POINTS LEFT" % (pts - used)) if can else ("LEVEL UP!  %d POINTS" % pts)
+		UI.text(ci, T, sr.position.x, sr.position.y + inner + 8, note, T["small_fs"], Color(T["good"], 1.0 if can else _pulse()), HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - inner - 12)
+	var sel_key: String = RPG.STATS[_stat_index]
+	var in_stats := _focus == "stats"
+	_big_chart(Vector2(sr.position.x + sr.size.x / 2, sr.position.y + 196), 92.0, id, sel_key if in_stats else "")
+	# the picked stat, spelled out (only once you're in the stats)
+	var info := Rect2(sr.position.x + 12, sr.end.y - 74, sr.size.x - 24, 62)
+	if not in_stats:
+		UI.inset(ci, T, info)
+		var msg := "SPEND YOUR POINTS HERE" if pts > 0 else "LOOK AT EACH STAT HERE"
+		UI.text(ci, T, info.position.x, info.position.y + 18, msg, T["small_fs"], T["label"], HORIZONTAL_ALIGNMENT_CENTER, info.size.x)
+		_draw_moves(m)
+		return
+	UI.select(ci, T, info)
+	var tc: Color = T["sel_text"]
+	UI.icon(ci, STAT_ICONS[sel_key], info.position.x + 10, info.position.y + 14, 16, 2.0)
+	UI.text(ci, T, info.position.x + 54, info.position.y + 8, RPG.STAT_NAMES[sel_key], 0, tc)
+	if RPG.locked(id, sel_key):
+		UI.text(ci, T, info.position.x + 54, info.position.y + 34, "LOCKED", T["small_fs"], T["dim"])
+	else:
+		var p := RPG.stat(id, sel_key)
+		var a := int(_pending.get(sel_key, 0))
+		UI.text(ci, T, info.position.x + 54, info.position.y + 34, ("%d POINTS" % p) if a == 0 else ("%d  >  %d POINTS" % [p, p + a]), T["small_fs"], T["good"] if a > 0 else T["label"])
+		var eff := ("MAX  " if p >= RPG.MAX_POINTS else "") + _effect(sel_key, p)
+		if a > 0:
+			eff = "%s  >  %s" % [_effect(sel_key, p), _effect(sel_key, p + a)]
+		UI.text(ci, T, info.position.x, info.position.y + 20, eff, 0, T["good"] if a > 0 else tc, HORIZONTAL_ALIGNMENT_RIGHT, info.size.x - 14)
+	if can:
+		_draw_levelup(id, pts - used)
+	else:
+		_draw_moves(m)
+
+
+## What a stat's points do, in words a player reads at a glance.
+func _effect(k: String, pts: int) -> String:
+	var s := String(RPG.stat_text(k, pts))
+	match k:
+		"hp":
+			return s + " MAX"
+		"stamina", "mana":
+			return s + " MAX"
+		"atk", "int":
+			return s + " DMG"
+		"def":
+			return "-" + s + " DMG"
+	return s
+
+
+## The moves: name and cost, what it does underneath.
+func _draw_moves(m: Dictionary) -> void:
+	var ci := _cv
+	var inner: float = T["inner"]
+	var mr := Rect2(454, 174, 312, 410)
+	UI.panel(ci, T, mr)
+	_hl_rects["moves"] = mr.grow(4)
+	UI.head(ci, T, mr.position.x + inner + 10, mr.position.y + inner + 6, "MOVES", T["label"] if not _on_moves else T["accent"])
+	var moves: Array = _menu_moves(_page)
+	if moves.is_empty():
+		return
+	var cur := clampi(_move_index, 0, moves.size() - 1)
+	# the list scrolls: MOVE_ROWS at a time, the picked one always in view
+	var first := clampi(cur - (MOVE_ROWS - 1), 0, maxi(0, moves.size() - MOVE_ROWS))
+	first = mini(first, cur)
+	var y0 := mr.position.y + 48
+	for row in mini(MOVE_ROWS, moves.size() - first):
+		var i := first + row
+		var mv: Dictionary = moves[i]
+		var rr := Rect2(mr.position.x + 12, y0 + row * 38, mr.size.x - 24, 34)
+		var sel := i == cur
+		if sel and _focus == "moves":
+			UI.select(ci, T, rr)
+			UI.ring(ci, rr.grow(2), Color(T["accent"], 0.5 + 0.5 * _pulse()), 2.0)
+		elif sel:
+			UI.ring(ci, rr, T["inset_line"])
+		var name := String(mv["name"])
+		var ic := String(MOVE_ICONS.get(name, ""))
+		if ic == "" and name != "PUNCH":   # plain PUNCH stays blank (Martin)
+			ic = String(mv.get("icon", mv.get("id", "")))
+		if ic != "" and UI.tex("res://assets/icons/%s_16.png" % ic) != null:
+			UI.icon(ci, ic, rr.position.x + 6, rr.position.y + 1, 16, 2.0)
+		var ncol: Color = T["sel_text"] if sel and _focus == "moves" else (T["label"] if mv.get("unprepared", false) else T["text"])
+		UI.text(ci, T, rr.position.x + 46, rr.position.y + 5, name, 0, ncol)
+		var cost := _move_cost(mv)
+		UI.text(ci, T, rr.position.x, rr.position.y + 7, cost[0], T["small_fs"], T["sel_text"] if sel and _focus == "moves" else cost[1], HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+	if first > 0:
+		UI.tri(ci, mr.end.x - 24, mr.position.y + 28, 6, T["accent"], false)
+	if first + MOVE_ROWS < moves.size():
+		UI.tri(ci, mr.end.x - 24, y0 + MOVE_ROWS * 38 + 2, 6, T["accent"])
+	# what the picked move does; a long one scrolls with it (W/S past the last line)
+	var dr := Rect2(mr.position.x + 12, mr.end.y - 150, mr.size.x - 24, 138)
+	UI.inset(ci, T, dr)
+	var mv: Dictionary = moves[cur]
+	var pw := int(mv.get("power", 0))
+	var ds := String(mv.get("desc", "")).replace(" Power %d." % pw, "").replace(" %d BASE POWER." % pw, "")
+	# spells say which kind they are: active (prepared, cast in battle) or passive (always on, story only)
+	var kind := ""
+	var kcol: Color = T["text"]
+	if mv.get("passive", false):
+		kind = "PASSIVE SPELL: ALWAYS ON. USED IN THE STORY, NOT IN BATTLE. NO PREPARING."
+		kcol = Color(1.0, 0.84, 0.4)
+	elif mv.get("unprepared", false):
+		kind = "IN HIS BOOK, NOT PREPARED YET: TAKE A LONG REST AND PREPARE IT TO CAST IT IN BATTLE (%d MANA)." % int(mv.get("mana", 0))
+		kcol = T["label"]
+	elif mv.has("kirti"):
+		kind = "KIRTINATOR'S MOVE: JOSEPH'S MANA COMMANDS IT, KIRTINATOR'S POWER DOES IT."
+		kcol = T["power"][1]
+	elif mv.get("kind", "") == "magic":
+		kind = "ACTIVE SPELL: PREPARED AFTER A LONG REST, CAST IN BATTLE."
+		kcol = T["mana"][1]
+	# the kind, the base power, the description: at the biggest size where it all fits (GRAVITY WELL's
+	# long one goes a size down instead of scrolling)
+	var tr := Rect2(dr.position.x + 14, dr.position.y + 10, dr.size.x - 28, dr.size.y - 20)
+	var lines := []
+	var cols := []
+	var fs := 0
+	var lh := 0.0
+	for sz: Array in [[T["small_fs"], 19.0], [16, 17.0], [15, 15.0]]:
+		fs = int(sz[0])
+		lh = float(sz[1])
+		lines = []
+		cols = []
+		if kind != "":
+			for l in UI.lines(T, kind, tr.size.x, fs):
+				lines.append(l)
+				cols.append(kcol)
+		if mv.has("power"):
+			lines.append("%d BASE POWER" % pw)
+			cols.append(T["label"])
+		for l in UI.lines(T, ds, tr.size.x, fs):
+			lines.append(l)
+			cols.append(T["text"])
+		if lines.size() <= int(tr.size.y / lh):   # as scroll_text counts the rows it has
+			break
+	UI.scroll_text(ci, T, tr, lines, fs, T["text"], lh, (Time.get_ticks_msec() - _desc_t0) / 1000.0, cols)
+
+
+## Spending points: what changes, the keys.
+func _draw_levelup(id: String, left: int) -> void:
+	var ci := _cv
+	var inner: float = T["inner"]
+	var r := Rect2(454, 174, 312, 410)
+	UI.panel(ci, T, r)
+	_hl_rects["levelup_panel"] = r.grow(4)
+	UI.head(ci, T, r.position.x + inner + 10, r.position.y + inner + 6, "LEVEL UP!", T["accent"])
+	UI.text(ci, T, r.position.x + inner + 10, r.position.y + 48, "%d POINT%s TO SPEND" % [left, "" if left == 1 else "S"], 0, T["good"] if left > 0 else T["dim"])
+	var y := r.position.y + 90
+	UI.text(ci, T, r.position.x + 20, y, "WHAT CHANGES", T["small_fs"], T["dim"])
+	y += 28
+	if _pending.is_empty():
+		UI.para(ci, T, r.position.x + 20, y, "Nothing yet. Pick a stat with A/D and press W to put a point in.", r.size.x - 40, T["small_fs"], T["text"], 22)
+	for k: String in RPG.STATS:
+		var a := int(_pending.get(k, 0))
+		if a <= 0:
+			continue
+		var p := RPG.stat(id, k)
+		UI.text(ci, T, r.position.x + 20, y, RPG.STAT_NAMES[k], 0, T["label"])
+		UI.text(ci, T, r.position.x, y, "%s  >  %s" % [RPG.stat_text(k, p), RPG.stat_text(k, p + a)], 0, T["good"], HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 22)
+		y += 30
+	if not _pending.is_empty():
+		var ir := Rect2(r.position.x + 14, r.end.y - 58, r.size.x - 28, 44)
+		UI.select(ci, T, ir)
+		UI.text(ci, T, ir.position.x, ir.position.y + 10, "E  LEVEL UP", 0, T["sel_text"], HORIZONTAL_ALIGNMENT_CENTER, ir.size.x)
+
+
+const ITEM_ROWS := 12
+const MOVE_ROWS := 5
+var _desc_t0 := 0
+var _page_t0 := 0
+
+func _draw_items() -> void:
+	var ci := _cv
+	var items := _item_list()
+	var inner: float = T["inner"]
+	var r := Rect2(14, 16, 360, 568)
+	UI.panel(ci, T, r)
+	UI.head(ci, T, r.position.x + inner + 10, r.position.y + inner + 6, "ITEMS", T["label"])
+	var d := Rect2(382, 16, 384, 568)
+	UI.panel(ci, T, d)
+	_hl_rects["item_info"] = d.grow(4)
+	if items.is_empty():
+		UI.text(ci, T, r.position.x + 22, r.position.y + 60, "THE BAG IS EMPTY.", 0, T["dim"])
+		return
+	var cur := clampi(_index, 0, items.size() - 1)
+	var first := clampi(cur - ITEM_ROWS / 2, 0, maxi(0, items.size() - ITEM_ROWS))
+	for row in mini(ITEM_ROWS, items.size() - first):
+		var i := first + row
+		var it: String = items[i]
+		var info: Dictionary = RPG.stats["items"].get(it, {})
+		var rr := Rect2(r.position.x + 12, r.position.y + 50 + row * 42, r.size.x - 24, 40)
+		var sel := i == cur
+		if sel:
+			UI.select(ci, T, rr)
+			_hl_rects["item_row"] = rr.grow(4)
+		UI.icon(ci, String(info.get("icon", "")), rr.position.x + 8, rr.position.y + 4, 16, 2.0)
+		var col: Color = T["sel_text"] if sel else (T["label"] if info.get("key", false) else T["text"])
+		var nm := RPG.item_label(it)
+		while UI.width(T, nm) > rr.size.x - 110 and nm.length() > 4:
+			nm = nm.left(nm.length() - 2) + "."
+		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, nm, 0, col)
+		var wearer := RPG.worn_by(it)
+		var right := ("ON " + String(RPG.member(wearer)["name"]).to_upper()) if wearer != "" else "x%d" % int(RPG.items[it])
+		UI.text(ci, T, rr.position.x, rr.position.y + 10, right, T["small_fs"], T["good"] if wearer != "" and not sel else col, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+	if first > 0:
+		UI.tri(ci, r.get_center().x, r.position.y + 44, 6, T["dim"], false)
+	if first + ITEM_ROWS < items.size():
+		UI.tri(ci, r.get_center().x, r.end.y - 12, 6, T["dim"])
+	# the picked item, big
+	var item: String = items[cur]
 	var info: Dictionary = RPG.stats["items"].get(item, {})
-	var big := TextureRect.new()
-	big.texture = _icon(info)
-	big.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	big.position = Vector2(24, 24)
-	big.size = Vector2(128, 128)
-	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	right.add_child(big)
-	var n := _label(right, Vector2(172, 30), Vector2(330, 22), 15)
-	n.text = item.to_upper()
-	n.add_theme_color_override("font_color", GOLD)
-	var tag := _label(right, Vector2(172, 64), Vector2(330, 16), 10)
+	var ir := Rect2(d.position.x + 16, d.position.y + 16, d.size.x - 32, 220)
+	# (the WHO WEARS IT? box sits over the picture and the name: they're left out under it, so a
+	# long name doesn't show through below the box)
+	if not _picking:
+		UI.inset(ci, T, ir)
+		UI.icon(ci, String(info.get("icon", "")), ir.get_center().x - 64, ir.get_center().y - 64, 64, 2.0)
+	var x := d.position.x + 22
+	var y := ir.end.y + 16
+	var lines := UI.lines(T, RPG.item_label(item), d.size.x - 44, int(T["head_fs"]))
+	for ln in lines:
+		if not _picking:
+			UI.head(ci, T, x, y, ln)
+		y += 28
+	var tag := "NOT FOR FIGHTS"
+	var tc: Color = T["dim"]
 	match info.get("battle", ""):
 		"support":
-			tag.text = "BATTLE ITEM: SUPPORT"
-			tag.add_theme_color_override("font_color", Color(0.4, 1, 0.5))
+			tag = "BATTLE ITEM: SUPPORT"
+			tc = T["good"]
 		"damage":
-			tag.text = "BATTLE ITEM: DAMAGE"
-			tag.add_theme_color_override("font_color", Color(1, 0.45, 0.4))
+			tag = "BATTLE ITEM: DAMAGE"
+			tc = T["bad"]
 		_:
-			tag.text = "KEY ITEM" if info.get("key", false) else ("AMMO: BEN'S LONGBOW" if info.get("arrow", false) else "NOT FOR FIGHTS")
-			tag.add_theme_color_override("font_color", DIM)
-	var have := _label(right, Vector2(172, 92), Vector2(330, 16), 10)
-	have.text = "YOU HAVE %d" % int(RPG.items[item])
-	var d := _label(right, Vector2(24, 176), Vector2(476, 300), 11)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.add_theme_constant_override("line_spacing", 6)
-	d.text = info.get("desc", "")
-
-
-func _icon(info: Dictionary) -> Texture2D:
-	var p := ITEM_ICONS + str(info.get("icon", "")) + ".png"
-	return load(p) if ResourceLoader.exists(p) else null
+			if info.get("equip", false):
+				var w := RPG.worn_by(item)
+				tag = ("WORN BY " + String(RPG.member(w)["name"]).to_upper()) if w != "" else "EQUIP: NOBODY WEARS IT"
+				tc = T["good"] if w != "" else T["accent"]
+			elif info.get("key", false):
+				tag = "KEY ITEM"
+				tc = T["accent"]
+			elif info.get("arrow", false):
+				tag = "AMMO: BEN'S LONGBOW"
+				tc = Color(1, 0.8, 0.5)
+	UI.text(ci, T, x, y + 4, "%s  -  x%d" % [tag, int(RPG.items[item])], T["small_fs"], tc)
+	UI.scroll_text(ci, T, Rect2(x, y + 36, d.size.x - 44, d.end.y - y - 52), Array(UI.lines(T, RPG.item_desc(item), d.size.x - 44)),
+		0, T["text"], 24.0, (Time.get_ticks_msec() - _desc_t0) / 1000.0)
 
 
 # ------------------------------------------------------------------ input
 
 func _process(_delta: float) -> void:
-	var blink := _body.find_child("Blink", true, false)
-	if blink:
-		(blink as Label).modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 150.0)
+	_cv.queue_redraw()
+	if tutorial and allow.is_empty():
+		return
+	# spending points: W/S add and remove, A/D walk the stats
+	var spending := _page != "" and _focus == "stats" and _upgrade_on and RPG.points_of(_page) > 0
 	if _just(&"move_up") or _just(&"ui_up"):
-		_move(-1)
+		if spending: _spend(1)
+		else: _move(-1)
 	elif _just(&"crouch") or _just(&"ui_down"):
-		_move(1)
+		if spending: _spend(-1)
+		else: _move(1)
 	elif _just(&"move_left") or _just(&"ui_left"):
-		_side(-1)
+		if spending: _move(-1)
+		else: _side(-1)
 	elif _just(&"move_right") or _just(&"ui_right"):
-		_side(1)
+		if spending: _move(1)
+		else: _side(1)
 	elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
 		_ok()
-	elif _just(&"special") or _just(&"ui_cancel"):
+	elif _just(&"back") or _just(&"ui_cancel"):
 		_back()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_TAB, KEY_M]:
 		get_viewport().set_input_as_handled()
-		_back(true)
+		if not tutorial:
+			_back(true)
 
 
 func _move(d: int) -> void:
-	Game.play_select()
-	if _page != "":
+	if _picking and (not tutorial or "equip" in allow):
+		_pick_index = wrapi(_pick_index + d, 0, _party_ids().size() + 1)
+		_redraw()
+		return
+	if tutorial and not ("move" in allow or ("spend" in allow and _page != "")):
+		return
+	# scrolling is silent: the sound is for picking something (E, Q, a tab)
+	if _picking:
+		_pick_index = wrapi(_pick_index + d, 0, _party_ids().size() + 1)
+		_redraw()
+		return
+	if _page != "" and _focus == "moves":
+		_move_index = wrapi(_move_index + d, 0, maxi(1, _menu_moves(_page).size()))
+		_desc_t0 = Time.get_ticks_msec()
+	elif _page != "" and _focus == "stats":
 		_stat_index = wrapi(_stat_index + d, 0, RPG.STATS.size())
+	elif _page != "":
+		return
 	elif _tab == 0:
 		_index = wrapi(_index + d, 0, _party_ids().size())
 	else:
 		_index = wrapi(_index + d, 0, maxi(1, _item_list().size()))
+		_desc_t0 = Time.get_ticks_msec()
 	_redraw()
 
 
 func _side(d: int) -> void:
+	if _picking:
+		return
 	if _page != "":
-		if RPG.points_of(_page) <= 0:
-			return
-		var k: String = RPG.STATS[_stat_index]
-		var used := 0
-		for s in _pending:
-			used += int(_pending[s])
-		if d > 0 and used < RPG.points_of(_page) and RPG.stat(_page, k) + int(_pending.get(k, 0)) < RPG.MAX_POINTS:
-			_pending[k] = int(_pending.get(k, 0)) + 1
-		elif d < 0 and int(_pending.get(k, 0)) > 0:
-			_pending[k] = int(_pending[k]) - 1
-			if _pending[k] == 0:
-				_pending.erase(k)
-		Game.play_select()
-		_redraw()
+		if _focus == "stats":
+			_move(d)
+		elif _focus == "" and (not tutorial or "upgrade" in allow):
+			_on_moves = not _on_moves
+			# hovering is silent
+			_redraw()
+		return
+	if tutorial:
 		return
 	_tab = wrapi(_tab + d, 0, 2)
 	_index = 0
@@ -392,28 +781,142 @@ func _side(d: int) -> void:
 	_redraw()
 
 
+## W puts a point in the picked stat, S takes one back out.
+func _spend(d: int) -> void:
+	if tutorial and not ("spend" in allow):
+		return
+	var k: String = RPG.STATS[_stat_index]
+	var used := 0
+	for s in _pending:
+		used += int(_pending[s])
+	if d > 0 and used < RPG.points_of(_page) and RPG.stat(_page, k) + int(_pending.get(k, 0)) < RPG.MAX_POINTS and not RPG.locked(_page, k):
+		_pending[k] = int(_pending.get(k, 0)) + 1
+	elif d < 0 and int(_pending.get(k, 0)) > 0:
+		_pending[k] = int(_pending[k]) - 1
+		if _pending[k] == 0:
+			_pending.erase(k)
+	# no sound while moving points around: only picking makes one
+	_redraw()
+
+
 func _ok() -> void:
 	if _page != "":
-		if not _pending.is_empty():
+		if _focus == "":
+			# go into the hovered panel
+			if tutorial and not ("upgrade" in allow and not _on_moves):
+				return
+			_focus = "moves" if _on_moves else "stats"
+			_stat_index = 0
+			_desc_t0 = Time.get_ticks_msec()
+			Game.play_select()
+			if not _upgrade_on and not _on_moves:
+				_upgrade_on = true
+				_redraw()
+				upgrade_opened.emit()
+			_redraw()
+			return
+		if _focus == "stats" and not _pending.is_empty():
 			RPG.spend(_page, _pending)
 			Game.log_beat("menu: %s spent %s" % [_page, _pending])
 			_pending = {}
 			Game.play_select()
 			_redraw()
+			leveled.emit(_page)
+		return
+	if _tab == 1 and _page == "" and (not tutorial or "equip" in allow):
+		_equip_next()
+		return
+	if tutorial and not ("open" in allow and _index < _party_ids().size() and RPG.points_of(_party_ids()[_index]) > 0):
 		return
 	if _tab == 0 and _index < _party_ids().size():
 		_page = _party_ids()[_index]
 		_pending = {}
 		_stat_index = 0
+		_on_moves = false
+		_focus = ""
+		_move_index = 0
+		_page_t0 = Time.get_ticks_msec()
+		_desc_t0 = Time.get_ticks_msec()
 		Game.play_select()
 		_redraw()
+		picked.emit(_page)
+
+
+## Items tab, E on something you can wear: a list of who wears it (each with what they wear now, to
+## see if it's worth switching), and NOBODY. E puts it on them; whatever they wore comes off.
+var _picking := false
+var _pick_index := 0
+
+func _equip_item() -> String:
+	var items := _item_list()
+	if items.is_empty():
+		return ""
+	var item: String = items[clampi(_index, 0, items.size() - 1)]
+	return item if RPG.stats["items"].get(item, {}).get("equip", false) else ""
+
+
+func _equip_next() -> void:
+	var item := _equip_item()
+	if item == "":
+		return
+	if not _picking:
+		_picking = true
+		var order: Array = _party_ids() + [""]
+		# on whoever wears it now, or the first one in the party if nobody does
+		_pick_index = maxi(0, order.find(RPG.worn_by(item))) if RPG.worn_by(item) != "" else 0
+		Game.play_select()
+		_redraw()
+		return
+	var who: String = (_party_ids() + [""])[_pick_index]
+	RPG.equip(item, who)
+	_picking = false
+	equipped.emit(item, who)
+	Game.log_beat("menu: %s on %s" % [item, who if who != "" else "nobody"])
+	Game.play_select()
+	_redraw()
+
+
+func _draw_picker() -> void:
+	var ci := _cv
+	var item := _equip_item()
+	var order: Array = _party_ids() + [""]
+	var r := Rect2(398, 40, 352, 60 + order.size() * 50)   # up top: Coach talks at the bottom in the walkthrough
+	UI.panel(ci, T, r)
+	_hl_rects["picker"] = r.grow(4)
+	UI.head(ci, T, r.position.x + 18, r.position.y + 14, "WHO WEARS IT?", T["label"])
+	for i in order.size():
+		var id: String = order[i]
+		var rr := Rect2(r.position.x + 12, r.position.y + 50 + i * 50, r.size.x - 24, 46)
+		var sel := i == _pick_index
+		if sel:
+			UI.select(ci, T, rr)
+		var col: Color = T["sel_text"] if sel else T["text"]
+		var nm := "NOBODY" if id == "" else String(RPG.member(id)["name"]).to_upper()
+		UI.text(ci, T, rr.position.x + 10, rr.position.y + 2, nm, 0, col)
+		if id != "":
+			var w := RPG.worn(id)
+			var now := "WEARS: " + (RPG.item_label(w) if w != "" else "NOTHING")
+			if w == item:
+				now = "WEARS IT NOW"
+			UI.text(ci, T, rr.position.x + 10, rr.position.y + 24, now, T["small_fs"], col if sel else T["dim"])
 
 
 func _back(close_all := false) -> void:
+	if tutorial:
+		return
 	Game.play_select()
+	if _picking and not close_all:
+		_picking = false
+		_redraw()
+		return
+	if _page != "" and _focus != "" and not close_all:
+		_focus = ""              # out of the panel, back to picking STATS or MOVES
+		_pending = {}            # backing out drops points that weren't confirmed
+		_redraw()
+		return
 	if _page != "" and not close_all:
 		_page = ""
-		_pending = {}            # backing out drops points that weren't confirmed
+		_pending = {}
 		_redraw()
 		return
 	closed.emit()

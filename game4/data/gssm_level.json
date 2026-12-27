@@ -1,13 +1,15 @@
 {
-	"_about": "Chapter 1 level: the ruined GSSM, laid out after Martin's D&D map (session 0-1). The school is a U around the courtyard: gym and west hall on the left, the rotunda (main office) at the top, the east and south halls on the right, stairs up to Dr. Monkey at the end. x positions are screen pixels (backgrounds are drawn at 1/4 size). Things: door (E to go through, to = 'area:door_id'), blocked, inspect (lines, optional check), loot (items once), hidden (passive perception reveals it, crouch to search), body (inspect), battle (walk past x to start), stairs. Speakers: DM, player, joseph, sanjeev, ben.",
+	"_about": "Chapter 1 level: the ruined GSSM, laid out after Martin's D&D map (session 0-1). The school is a U around the courtyard: gym and west hall on the left, the rotunda (main office) at the top, the east and south halls on the right, stairs up to Dr. Monkey at the end. x positions are screen pixels (backgrounds are drawn at 1/4 size). Things: door (E to go through, to = 'area:door_id'), blocked, inspect (lines, optional check), loot (items once), hidden (passive perception reveals it, crouch to search), body (inspect), battle (walk past x to start), stairs. Speakers: player, joseph, sanjeev, ben (or an npc id). No narrator: every line is said by a character.",
 	"start": {"area": "courtyard", "x": 992},
 	"areas": {
 		"courtyard": {
 			"name": "THE COURTYARD", "width": 1668, "map": [0.5, 0.62], "outdoor": true,
 			"things": [
 				{"id": "pile", "kind": "inspect", "x": 1412, "label": "PILE OF BODIES", "flies": true, "scene": "pile"},
-				{"id": "front_doors", "kind": "blocked", "x": 1578, "label": "FRONT DOORS",
+				{"id": "front_doors", "kind": "blocked", "x": 1578, "label": "FRONT DOORS", "unless": "gym/mabel_met",
 					"lines": [["player", "The bodies are piled up on this door. I'll have to find another way in..."]]},
+				{"id": "front_doors_inside", "kind": "blocked", "x": 1578, "label": "FRONT DOORS", "if": "gym/mabel_met",
+					"lines": [["player", "The bodies are still piled up on this door. Good thing we found another way in."]]},
 				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:courtyard_door"},
 				{"id": "ash", "kind": "hidden", "x": 1101, "label": "SOMETHING IN THE RUBBLE", "item": "Silver",
 					"tiers": [[5, 0, [["player", "Let me dig around in here..."], ["player", "Nothing. Just dirt and rocks..."]]],
@@ -19,16 +21,53 @@
 		"gym": {
 			"name": "THE GYM", "width": 2560, "map": [0.18, 0.78], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -18.0,
 			"enter_scene": "gym_enter",
-			"decals": [{"tex": "res://assets/gssm/gym_rubble_hole.png", "x": 580, "y": 92, "if": "gym/rubble_dug"}],
+			"decals": [{"tex": "res://assets/gssm/gym_rubble_hole.png", "x": 580, "y": 92, "if": "gym/rubble_dug"}, {"tex": "res://assets/gssm/ball_cart.png", "x": 173.25, "y": 80, "scale": 2}, {"tex": "res://assets/gssm/gym_door_chain.png", "x": 16, "y": 66, "scale": 2, "unless": "gym/fight"}, {"tex": "res://assets/gssm/lock.png", "x": 31, "y": 91, "unless": "gym/fight"}, {"tex": "res://assets/gssm/gym_door_open.png", "x": 22, "y": 71, "if": "gym/fight"}, {"tex": "res://assets/gssm/star_dead.png", "x": 408, "y": 109, "scale": 2.36, "if": "gym/fight"}],
 			"things": [
-				{"id": "courtyard_door", "kind": "door", "x": 1880, "edge": "right", "at_door": true, "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
-				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym", "reward": [["Office Key", 1]]},
+				{"id": "courtyard_door", "kind": "door", "x": 1880, "title": "THE COURTYARD", "label": "COURTYARD", "to": "courtyard:gym_door"},
+				{"id": "mabel", "kind": "npc", "x": 1130, "actor": "mabel", "face": 1, "anim": "stand", "unless": "gym/mabel_met"},
+				{"id": "coach_gym", "kind": "npc", "x": 1340, "actor": "coach", "face": 1, "if": "gym/spar", "unless": "gym/fight"},
+				{"id": "post_spar", "kind": "trigger", "x": 99999, "dir": "left", "story": "post_spar", "if": "gym/spar", "unless": "gym/levelup_tut"},
+				{"id": "mabel_bin", "kind": "npc", "x": 520, "actor": "mabel", "face": 1, "anim": "warmup", "if": "gym/mabel_met", "unless": "gym/fight"},
+				{"id": "kevius_bin", "kind": "npc", "x": 660, "actor": "kevius", "face": 1, "anim": "warmup", "if": "gym/mabel_met", "unless": "gym/fight"},
+				{"id": "bin_ball", "kind": "pass_ball", "x": 590, "a": "mabel_bin", "b": "kevius_bin", "if": "gym/mabel_met", "unless": "gym/fight"},
+				{"id": "bin_talk", "kind": "inspect", "x": 520, "label": "MABEL", "verb": "TALK TO", "story": "mabel_talk", "if": "gym/mabel_met", "unless": "gym/fight"},
+				{"id": "kevius_talk", "kind": "inspect", "x": 660, "label": "KEVIUS", "verb": "TALK TO", "story": "kevius_talk", "if": "gym/mabel_met", "unless": "gym/fight"},
+				{"id": "group_talk", "kind": "trigger", "x": 0, "far_from": 1340, "away": 460, "_note": "out of Coach's earshot: 460 px from his spot", "story": "group_talk", "if": "gym/levelup_tut", "unless": "gym/group_talk"},
+				{"id": "mabel_spots", "kind": "trigger", "x": 1570, "dir": "left", "story": "mabel", "unless": "gym/mabel_met"},
+				{"id": "fight", "kind": "battle", "x": 1350, "battle": "gym", "reward": [["Office Key", 1]], "unless": "gym/mabel_met"},
+				{"id": "fight", "kind": "battle", "x": -100000, "battle": "gym", "if": "gym/spar", "_note": "started by Coach (coach.json AAA) or Kevius (kevius.json BCBB), never by walking"},
+				{"id": "mabel_bin2", "kind": "npc", "x": 520, "actor": "mabel", "face": 1, "anim": "warmup", "if": "gym/freed", "unless": "gym/warden"},
+				{"id": "kevius_bin2", "kind": "npc", "x": 660, "actor": "kevius", "face": 1, "anim": "warmup", "if": "gym/freed", "unless": "gym/warden"},
+				{"id": "bin_ball2", "kind": "pass_ball", "x": 590, "a": "mabel_bin2", "b": "kevius_bin2", "if": "gym/freed", "unless": "gym/warden"},
+				{"id": "mabel_after", "kind": "inspect", "x": 520, "label": "MABEL", "verb": "TALK TO", "story": "mabel_after", "if": "gym/freed", "unless": ["gym/warden", "lounge3/kirti_ride"]},
+				{"id": "kevius_after", "kind": "inspect", "x": 660, "label": "KEVIUS", "verb": "TALK TO", "story": "kevius_after", "if": "gym/freed", "unless": ["gym/warden", "lounge3/kirti_ride"]},
+				{"id": "mabel_spell", "kind": "inspect", "x": 520, "label": "MABEL", "verb": "TALK TO", "story": "warden", "if": "lounge3/kirti_ride", "unless": "gym/warden", "_note": "back from the lab with the Memory Unlock spell: talking to either starts Martin's talk, then the Warden (sac_story _warden)"},
+				{"id": "kevius_spell", "kind": "inspect", "x": 660, "label": "KEVIUS", "verb": "TALK TO", "story": "warden", "if": "lounge3/kirti_ride", "unless": "gym/warden"},
+				{"id": "mabel_dead", "kind": "npc", "x": 470, "actor": "mabel", "anim": "dead", "if": "gym/warden"},
+				{"id": "kevius_dead", "kind": "npc", "x": 685, "actor": "kevius", "anim": "dead", "if": "gym/warden"},
+				{"id": "freed", "kind": "trigger", "x": 0, "away": 1, "story": "freed", "if": "gym/fight", "unless": "gym/freed"},
+				{"id": "exit_locked", "kind": "inspect", "x": 140, "label": "EXIT DOORS", "story": "gym_door", "unless": "gym/fight"},
+				{"id": "coach_talk", "kind": "inspect", "x": 1340, "label": "COACH O'CONNOR", "verb": "TALK TO", "story": "coach_talk", "if": "gym/group_talk", "unless": "gym/fight"},
 				{"id": "rubble", "kind": "inspect", "x": 2368, "label": "RUBBLE", "story": "rubble"},
 				{"id": "volley_bin", "kind": "loot", "x": 760, "label": "VOLLEYBALL BIN", "items": [["Banana", 1]],
 					"lines": [["player", "Somebody stashed [b]1 Banana[/b] under the deflated volleyballs."]]},
+				{"id": "banners", "kind": "inspect", "x": 440, "label": "BANNERS",
+					"lines": [["player", "These banners cut off at 2022…"]]},
 				{"id": "racks", "kind": "inspect", "x": 360, "label": "WEIGHT RACKS",
 					"lines": [["player", "The squat rack is bent in half..."]]},
-				{"id": "hall_door", "kind": "door", "x": 140, "edge": "left", "at_door": true, "after": "gym/fight", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door"}
+				{"id": "hall_door", "kind": "door", "x": 140, "if": "gym/freed", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:gym_door",
+					"holds": [
+						{"until": "office/door_open", "lines": [["player", "We should see if this key ring can open anything around here before we move on..."],
+							["player", "Coach O'Connor's key ring only opens stuff around the Gym and [b]the SAC[/b]..."]]},
+						{"until": ["office/papers_a", "office/papers_b"], "lines": [["player", "I don't know what's out there..."],
+							["player", "Maybe there's some useful information in the sheets around Dr. Parshall's office."],
+							["player", "I should read those before I continue."]]},
+						{"until": "office/papers_b", "lines": [["player", "There was a second set of sheets on the other side of the door of Dr. Parshall's office..."],
+							["player", "I don't even know who wrote the first set."],
+							["player", "I should read those before I continue."],
+							["player", "They could provide some much needed context."]]},
+						{"until": "office/papers_a", "lines": [["player", "There were more sheets scattered around Dr. Parshall's desk..."],
+							["player", "I should read those before I continue."]]}]}
 			]
 		},
 		"tunnel": {
@@ -38,7 +77,7 @@
 				{"id": "gym_exit", "kind": "door", "x": 90, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:rubble", "glow": [0.62, 0.62, 0.64]},
 				{"id": "rumble", "kind": "trigger", "x": 400, "x_range": [260, 620], "story": "rumble"},
 				{"id": "rumble2", "kind": "trigger", "x": 900, "x_range": [780, 1000], "chance": 0.5, "story": "rumble"},
-				{"id": "office_door", "kind": "door", "x": 1096, "edge": "right", "at_door": true, "glow": [0.62, 0.62, 0.64], "title": "DR. PARSHALL'S OFFICE", "label": "DR. PARSHALL'S OFFICE", "to": "parshall_office:tunnel_door"}
+				{"id": "office_door", "kind": "door", "x": 1096, "title": "DR. PARSHALL'S OFFICE", "label": "DR. PARSHALL'S OFFICE", "to": "parshall_office:tunnel_door"}
 			]
 		},
 		"parshall_office": {
@@ -51,7 +90,7 @@
 				{"tex": "res://assets/gssm/office_door_open.png", "if": "office/door_open"}
 			],
 			"things": [
-				{"id": "tunnel_door", "kind": "door", "x": 104, "edge": "left", "at_door": true, "glow": [0.62, 0.62, 0.64], "title": "THE TUNNEL", "label": "TUNNEL", "to": "tunnel:office_door"},
+				{"id": "tunnel_door", "kind": "door", "x": 104, "title": "THE TUNNEL", "label": "TUNNEL", "to": "tunnel:office_door"},
 				{"id": "workstation", "kind": "loot", "x": 370, "label": "WORKSTATION", "item": "Power Cell",
 					"tiers": [[9, 0, [["player", "I can’t identify anything of use here..."]]],
 						[20, 1, [["player", "I found [b]1 Power Cell[/b] wedged behind the old computer."]]]]},
@@ -67,59 +106,101 @@
 			]
 		},
 		"west_hall": {
-			"name": "VISHNU HALLWAY", "width": 2816, "map": [0.22, 0.38],
+			"name": "VISHNU HALLWAY", "width": 5328, "dark": true, "map": [0.22, 0.38],
+			"_about": "The Vishnu hallway and the main office are one continuous room (tools/join_hall_office.py): the office starts past the brick pillar at x 2512 and is pitch black there; without the torch the party stops at the pillar.",
+			"lit_bg": "res://assets/gssm/bg_west_hall_lit.png",
+			"block": {"x": 2470, "unless": "nurse_office/torch", "lines": [["player", "It's too dark in there. I need a way to light it up..."]]},
+			"decals": [{"tex": "res://assets/gssm/vishnu_corpse.png", "lit": "res://assets/gssm/source/vishnu_corpse_unlit.png", "x": 514.2, "y": 94.3, "scale": 2.75},
+				{"tex": "res://assets/gssm/rotunda_cavein.png", "x": 628}, {"tex": "res://assets/gssm/rotunda_cavein_front.png", "x": 628, "front": true},
+				{"tex": "res://assets/gssm/security_door_open.png", "x": 1112, "y": 60, "if": "west_hall/security_open", "_note": "the security office's steel door standing open, keypad light green"},
+				{"tex": "res://assets/gssm/boys_door_open.png", "x": 860, "y": 60, "if": "west_hall/boys_open", "_note": "the boys' dorm door (the wood one beside the glass cage) standing open for good, card reader light green (tools/build_boys_door_open.py)"},
+				{"tex": "res://assets/gssm/rotunda_dark.png", "x": 636, "front": true, "dark_mask": true, "_note": "the main office end, pitch black past the pillar (tools/build_rotunda_dark.py); Sanjeev's torch lights a ring through it"}],
 			"things": [
-				{"id": "gym_door", "kind": "door", "x": 150, "label": "GYM", "to": "gym:hall_door"},
-				{"id": "locker_door", "kind": "door", "x": 520, "label": "LOCKER ROOM", "to": "locker_room:door"},
-				{"id": "tobin", "kind": "body", "x": 780, "label": "TOBIN", "lines": [["player", "Tobin. He's dead."]]},
-				{"id": "lab_door", "kind": "door", "x": 1040, "label": "COMPUTER LAB", "to": "computer_lab:door"},
-				{"id": "varun", "kind": "body", "x": 1330, "label": "VARUN", "lines": [["player", "Varun. Dead too."]]},
-				{"id": "robotics_door", "kind": "door", "x": 1620, "label": "ROBOTICS", "to": "robotics:door"},
-				{"id": "vishnu", "kind": "body", "x": 1930, "label": "VISHNU", "lines": [["player", "Vishnu is in here. Dead too."]]},
-				{"id": "caf_door", "kind": "door", "x": 2260, "label": "CAF", "to": "caf:door"},
-				{"id": "ceiling", "kind": "hidden", "x": 2480, "dc": 14, "label": "LOOSE CEILING TILE", "items": [["Power Cell", 1]],
-					"lines": [["player", "There's a [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]},
-				{"id": "rotunda_door", "kind": "door", "x": 2680, "label": "ROTUNDA", "to": "rotunda:west_door"}
+				{"id": "gym_door", "kind": "door", "x": 70, "edge": "left", "title": "THE GYM", "label": "GYM", "to": "gym:hall_door"},
+				{"id": "dark_talk", "kind": "trigger", "x": 380, "story": "hall_dark", "unless": "west_hall/dark_talk"},
+				{"id": "ceiling", "kind": "hidden", "x": 1000, "label": "LOOSE CEILING TILE", "verb": "SEARCH", "item": "Power Cell",
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[20, 1, [["player", "There's [b]1 Power Cell[/b] wedged above this loose ceiling tile."]]]]},
+				{"id": "nurse_door", "kind": "door", "x": 1600, "title": "NURSE'S OFFICE", "label": "NURSE'S OFFICE", "to": "nurse_office:door"},
+				{"id": "vishnu_find", "kind": "trigger", "x": 2020, "story": "vishnu_find", "unless": "west_hall/vishnu_seen", "_note": "100 px before Vishnu, before his E prompt shows (USE_DISTANCE 80): the finding talk and sad music (sac_story.gd)"},
+				{"id": "vishnu", "kind": "inspect", "x": 2120, "label": "VISHNU", "flies": true, "flies_quiet_until": "west_hall/vishnu_done", "story": "vishnu_body"},
+				{"id": "caf_door", "kind": "door", "x": 2344, "label": "CAF", "to": "caf:door"},
+				{"id": "pile_talk", "kind": "trigger", "x": 2950, "story": "office_pile", "unless": "west_hall/pile_talk", "_note": "a little before the office door, with the first body just in the torchlight: Sanjeev sees it, they walk up to the pile and talk (sac_story.gd)"},
+				{"id": "office_door", "kind": "door", "x": 2968, "label": "OFFICE", "to": "side_office:door"},
+				{"id": "boys_window", "kind": "inspect", "x": 3476, "verb": "OPEN THE", "label": "DOOR", "story": "boys_window", "unless": "west_hall/boys_open", "_note": "with the RA Keycard in the bag E uses it up (a beep) and the glass door stays open for good (sac_story.gd _boys_door_unlock)"},
+				{"id": "boys_door", "kind": "door", "x": 3476, "title": "BOYS' DORM", "label": "BOYS' DORM", "to": "boys_lobby:glass", "if": "west_hall/boys_open"},
+				{"id": "pile", "kind": "inspect", "x": 3688, "label": "PILE OF BODIES", "story": "office_pile_look"},
+				{"id": "girls_window", "kind": "inspect", "x": 4240, "label": "WINDOW",
+					"lines": [["player", "Yeah, no one is getting in THERE."]]},
+				{"id": "kirti_hack", "kind": "trigger", "x": 0, "away": 1, "story": "kirti_hack", "if": "lounge3/kirti_ride", "unless": ["west_hall/security_open", "west_hall/kirti_hack"], "_note": "coming out of the boys' dorm with Kirtinator while the security door is still shut: he offers to hack the keypad (sac_story.gd _kirti_hack)"},
+				{"id": "security_keypad", "kind": "inspect", "x": 4490, "verb": "USE THE", "label": "KEYPAD", "story": "security_keypad", "pin": "0001", "unless": "west_hall/security_open"},
+				{"id": "security_door", "kind": "door", "x": 4480, "label": "SECURITY OFFICE", "to": "security_office:door", "if": "west_hall/security_open"},
+				{"id": "east_door", "kind": "door", "x": 5172, "edge": "right", "seamless": true, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:office_end"}
 			]
 		},
-		"rotunda": {
-			"name": "MAIN OFFICE", "width": 1792, "map": [0.5, 0.2],
+		"dirt_tunnel": {
+			"name": "THE DIRT TUNNEL", "width": 3200, "map": [0.66, 0.24], "ambience": "res://assets/sfx/gym_drip.wav", "ambience_db": -22.0,
 			"things": [
-				{"id": "west_door", "kind": "door", "x": 140, "label": "VISHNU HALLWAY", "to": "west_hall:rotunda_door"},
-				{"id": "pile", "kind": "inspect", "x": 1060, "label": "ANOTHER PILE",
-					"lines": [["player", "Another pile of bodies, right in the middle of the main office."]],
-					"check": {"skill": "investigation", "dc": 13,
-						"pass": [["player", "Something white is caught in the pile. A torn piece of a lab coat."], ["player", "[PLACEHOLDER hint that Martin did this. Still open in the story outline.]"]],
-						"fail": [["player", "Just bodies. I don't want to dig through that."]]}},
-				{"id": "front_doors", "kind": "blocked", "x": 1184, "label": "FRONT DOORS",
-					"lines": [["player", "The courtyard doors. The pile outside is holding them shut."]]},
-				{"id": "east_door", "kind": "door", "x": 1660, "label": "EAST HALL", "to": "east_hall:rotunda_door"}
+				{"id": "office_end", "kind": "door", "x": 90, "edge": "left", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:east_door"},
+				{"id": "dug_talk", "kind": "trigger", "x": 320, "story": "dug_tunnel", "unless": "dirt_tunnel/dug_talk"},
+				{"id": "rumble", "kind": "trigger", "x": 1400, "x_range": [900, 2300], "chance": 0.6, "story": "rumble"},
+				{"id": "thief", "kind": "npc", "x": 1760, "actor": "goblin", "face": 1, "anim": "dance", "unless": "dirt_tunnel/thief", "_note": "the goblin from the nurse's office, dancing with the stolen sack (faces away from the party coming in)"},
+				{"id": "thief_seen", "kind": "trigger", "x": 1450, "story": "goblin_thief", "unless": "dirt_tunnel/thief"},
+				{"id": "guard_1", "kind": "npc", "x": 2700, "actor": "goblin", "face": -1, "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
+				{"id": "guard_2", "kind": "npc", "x": 2790, "actor": "goblin", "face": -1, "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
+				{"id": "guard_3", "kind": "npc", "x": 2880, "actor": "goblin", "face": -1, "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
+				{"id": "guards_seen", "kind": "trigger", "x": 2440, "story": "goblin_guards", "if": "dirt_tunnel/thief", "unless": "dirt_tunnel/guards"},
+				{"id": "hall_end", "kind": "door", "x": 3100, "edge": "right", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:tunnel_end"}
+			]
+		},
+		"main_hall": {
+			"name": "MAIN HALL", "width": 2048, "pitch_black": true, "map": [0.76, 0.36],
+			"things": [
+				{"id": "tunnel_end", "kind": "door", "x": 120, "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
+				{"id": "blue_door", "kind": "door", "x": 1944, "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"}
+			]
+		},
+		"blue_room": {
+			"name": "THE BLUE ROOM", "width": 1984, "bounds": [500, 1984], "map": [0.72, 0.5],
+			"things": [
+				{"id": "hall_door", "kind": "door", "x": 688, "title": "THE HALLWAY", "label": "HALLWAY", "to": "teacher_hall:blue_doors"},
+				{"id": "offices", "kind": "blocked", "x": 555, "verb": "OPEN THE", "label": "DOORS",
+					"lines": [["player", "Fuck. I was hoping we could find a staff key in the offices. But the offices are completely caved in."], ["player", "Guess we’ll have to keep looking..."]]},
+				{"id": "stairs_up", "kind": "blocked", "x": 600, "label": "STAIRS",
+					"lines": [["player", "These stairs are a no-go..."], ["player", "But I think there was another set at the end of the classrooms hallway?"]]},
+				{"id": "tunnel_end", "kind": "door", "x": 1950, "edge": "right", "title": "THE DIRT TUNNEL", "label": "TUNNEL", "to": "dirt_tunnel:hall_end"},
+				{"id": "glass_doors", "kind": "blocked", "x": 1844, "label": "GLASS DOORS",
+					"lines": [["player", "This is the door the teachers’ bodies were blocking in the courtyard."]]},
+				{"id": "tied_up", "kind": "trigger", "x": 1975, "dir": "left", "story": "blue_room_tied", "if": "dirt_tunnel/thief", "unless": "goblins/rescued", "_note": "the leader who chased the thief sits tied up at sac_story TIED_X (put back every visit)"},
+				{"id": "captor_1", "kind": "npc", "x": 880, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
+				{"id": "captor_2", "kind": "npc", "x": 1110, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
+				{"id": "captor_3", "kind": "npc", "x": 1190, "actor": "goblin", "face": 1, "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"},
+				{"id": "ambush", "kind": "trigger", "x": 1975, "dir": "left", "story": "goblin_ambush", "if": "dirt_tunnel/thief", "unless": "blue_room/ambush"}
 			]
 		},
 		"east_hall": {
-			"name": "EAST HALL", "width": 2816, "map": [0.8, 0.38],
+			"name": "EAST HALL", "width": 2816, "pitch_black": true, "map": [0.8, 0.38],
 			"things": [
-				{"id": "rotunda_door", "kind": "door", "x": 150, "label": "ROTUNDA", "to": "rotunda:east_door"},
+				{"id": "rotunda_door", "kind": "door", "x": 150, "label": "ROTUNDA", "to": "west_hall:east_door"},
 				{"id": "volley_door", "kind": "door", "x": 620, "label": "VOLLEY SHOP", "to": "volley_shop:door"},
 				{"id": "godwin_door", "kind": "door", "x": 1300, "label": "GODWIN", "to": "godwin_class:door"},
 				{"id": "floor_crack", "kind": "hidden", "x": 1650, "dc": 11, "label": "CRACK IN THE FLOOR", "items": [["Silver", 8]],
 					"lines": [["player", "Something's glinting in a crack in the floor. [b]8 Silver Coins[/b]!"]]},
-				{"id": "greyson_door", "kind": "door", "x": 1960, "label": "GREYSON", "to": "greyson_room:door"},
 				{"id": "south_door", "kind": "door", "x": 2680, "label": "SOUTH HALL", "to": "south_hall:east_door"}
 			]
 		},
 		"south_hall": {
-			"name": "SOUTH HALL", "width": 2048, "map": [0.82, 0.8],
+			"name": "SOUTH HALL", "width": 2048, "pitch_black": true, "map": [0.82, 0.8],
 			"things": [
 				{"id": "east_door", "kind": "door", "x": 150, "label": "EAST HALL", "to": "east_hall:south_door"},
 				{"id": "ra_door", "kind": "door", "x": 600, "label": "RA OFFICE", "to": "ra_office:door"},
 				{"id": "music_door", "kind": "door", "x": 1150, "label": "MUSIC ROOM", "to": "music_room:door"},
 				{"id": "stairs", "kind": "stairs", "x": 1820, "label": "STAIRS UP",
-					"lines": [["player", "The stairs go up into the dark. Something up there smells like bananas."], ["DM", "DR. MONKEY'S FLOOR. [Boss fight coming next]"]]}
+					"lines": [["player", "The stairs go up into the dark. Something up there smells like bananas."], ["player", "[PLACEHOLDER: Dr. Monkey's floor. Boss fight coming next.]"]]}
 			]
 		},
 		"locker_room": {
-			"name": "LOCKER ROOM", "width": 1024, "room": "lockers", "map": [0.1, 0.92],
+			"name": "LOCKER ROOM", "width": 1024, "pitch_black": true, "room": "lockers", "map": [0.1, 0.92],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:locker_door"},
 				{"id": "locker", "kind": "loot", "x": 620, "label": "OPEN LOCKER", "items": [["Silver", 15]],
@@ -129,7 +210,7 @@
 			]
 		},
 		"computer_lab": {
-			"name": "COMPUTER LAB", "width": 1024, "room": "computers", "map": [0.3, 0.6],
+			"name": "COMPUTER LAB", "width": 1024, "pitch_black": true, "room": "computers", "map": [0.3, 0.6],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:lab_door"},
 				{"id": "pc", "kind": "inspect", "x": 600, "label": "COMPUTER",
@@ -137,7 +218,7 @@
 			]
 		},
 		"robotics": {
-			"name": "ROBOTICS ROOM", "width": 1024, "room": "robotics", "map": [0.2, 0.5],
+			"name": "ROBOTICS ROOM", "width": 1024, "pitch_black": true, "room": "robotics", "map": [0.2, 0.5],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:robotics_door"},
 				{"id": "chest", "kind": "loot", "x": 640, "label": "ROBOTICS CHEST", "items": [["Power Cell", 1], ["Silver", 10]],
@@ -147,54 +228,320 @@
 			]
 		},
 		"caf": {
-			"name": "THE CAF", "width": 1024, "room": "caf", "map": [0.22, 0.22],
+			"name": "THE CAF", "width": 1536, "room": "caf", "map": [0.22, 0.22],
+			"decals": [{"tex": "res://assets/gssm/caf_bananas.png", "x": 64, "y": 79.75, "scale": 0.5, "unless": "caf/tray", "_note": "the 2 bananas lying on the tray on the serving counter (the 64 px banana icon, darkened to the caf light), gone once picked up; the tray stays (painted into bg_caf.png)"}],
 			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "west_hall:caf_door"},
-				{"id": "bennett", "kind": "body", "x": 560, "label": "BENNETT", "lines": [["player", "Bennett, slumped across a table. Dead."]]},
-				{"id": "tray", "kind": "loot", "x": 820, "label": "LUNCH TRAY", "items": [["Banana", 2]],
-					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]}
+				{"id": "door", "kind": "door", "x": 1396, "edge": "right", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:caf_door"},
+				{"id": "tray", "kind": "loot", "x": 296, "label": "LUNCH TRAY", "items": [["Banana", 2]],
+					"lines": [["player", "[b]2 Bananas[/b] on an abandoned tray."]]},
+				{"id": "tables_1", "kind": "hidden", "x": 600, "label": "TABLES", "verb": "SEARCH", "item": "Silver", "glint_y": 388,
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "tables_2", "kind": "hidden", "x": 880, "label": "TABLES", "verb": "SEARCH", "item": "Silver", "glint_y": 388,
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "tables_3", "kind": "hidden", "x": 1300, "label": "TABLES", "verb": "SEARCH", "item": "Silver", "glint_y": 388,
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[16, 1, [["player", "There's some loose change here! I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "There's some loose change here! I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "back_doors", "kind": "blocked", "x": 1080, "label": "BACK DOORS", "story": "caf_back_doors"}
+			]
+		},
+		"nurse_office": {
+			"name": "NURSE'S OFFICE", "width": 1024, "dark": true, "enter_scene": "nurse_enter", "bounds": [112, 912], "map": [0.24, 0.32],
+			"decals": [
+				{"tex": "res://assets/gssm/nurse_dark.png", "front": true, "dark_mask": true, "_note": "stays dark; Sanjeev's torch (and any fire) lights a ring through it (shaders/dark_mask.gdshader)"},
+				{"tex": "res://assets/gssm/nurse_office/torch.png", "x": 124, "y": 127, "front": true, "unless": "nurse_office/torch", "_note": "in front of the dark, so it shows in the slit's light"},
+				{"tex": "res://assets/gssm/nurse_office/torch_glow.png", "x": 121.5, "y": 124.5, "scale": 1, "front": true, "add": true, "pulse": true, "unless": "nurse_office/torch"}
+			],
+			"floor_torch": {"x": 512, "y": 532, "if": "nurse/floor_lit", "unless": "nurse_office/torch", "_note": "the torch on the floor, set alight by the fireball"},
+			"_about": "A small school nurse's room off the Vishnu hallway (tools/build_nurse_office.py). Pitch black (nurse_dark.png in front of the party, holes cut for firelight) but for the hallway light through the door's window slit, which falls on the torch on the floor (with a pulsing glow round it). Coming in, the party stands a step in, clear of the torch (arrive_x), until the torch has been picked up; after that, at the door as usual. Out is the shut door in the right wall (E at it, no glow).",
+			"things": [
+				{"id": "door", "kind": "door", "x": 860, "arrive_x": 700, "arrive_until": "nurse_office/torch", "title": "VISHNU HALLWAY", "label": "HALLWAY", "to": "west_hall:nurse_door"},
+				{"id": "torch", "kind": "loot", "x": 552, "label": "TORCH", "verb": "PICK UP", "items": [["Torch", 1]], "story": "nurse_torch"},
+				{"id": "desk", "kind": "loot", "x": 724, "label": "DESK", "items": [["Adderall", 2]],
+					"lines": [["player", "Aiden Kimrey's Adderall!"], ["player", "There's a few pills left in here."]]},
+				{"id": "peppermints", "kind": "inspect", "x": 640, "label": "PEPPERMINT JAR",
+					"lines": [["player", "Nurse Patty always had the round peppermints that were sweet."], ["player", "Not those nasty ass cylindrical ones."]]},
+				{"id": "drawers", "kind": "loot", "x": 376, "label": "METAL DRAWERS",
+					"items": [["Small Health Potion", 1], ["Medium Health Potion", 1], ["Nausea Tablets", 1]]},
+				{"id": "bed", "kind": "inspect", "x": 276, "label": "BED", "verb": "REST", "story": "nurse_bed"}
+			]
+		},
+		"side_office": {
+			"name": "OFFICE", "width": 1024, "pitch_black": true, "bounds": [172, 852], "map": [0.45, 0.2],
+			"decals": [
+				{"tex": "res://assets/gssm/side_office_fallen_door.png", "x": 112, "y": 117, "_note": "the office door, bashed in by the Warden, lying on the floor by the way out (tools/build_side_office_extras.py)"},
+				{"tex": "res://assets/gssm/side_office_gun_gone.png", "x": 58, "y": 128, "if": "side_office/gun", "_note": "plain floor over the pistol once it's picked up"}
+			],
+			"things": [
+				{"id": "gun", "kind": "loot", "x": 250, "label": "PISTOL", "verb": "PICK UP", "items": [["Pistol", 1]],
+					"lines": [["player", "His pistol... it's [b]EMPTY[/b]."]]},
+				{"id": "body", "kind": "inspect", "x": 360, "label": "BODY", "story": "greyson_body"},
+				{"id": "lockbox", "kind": "inspect", "x": 504, "label": "LOCKED BOX", "story": "greyson_lockbox"},
+				{"id": "note", "kind": "inspect", "x": 616, "label": "NOTE", "verb": "READ", "story": "greyson_note"},
+				{"id": "cabinet", "kind": "hidden", "x": 730, "label": "FILE CABINET", "verb": "SEARCH", "item": "Silver", "no_glint": true,
+					"tiers": [[10, 0, [["player", "Nothing here."]]],
+						[16, 1, [["player", "There's some loose change in one of the drawers! I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "There's some loose change in one of the drawers! I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "door", "kind": "door", "x": 800, "edge": "right", "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:office_door"}
+			]
+		},
+		"security_office": {
+			"name": "SECURITY OFFICE", "width": 1024, "pitch_black": true, "bounds": [172, 852], "map": [0.55, 0.2],
+			"_about": "The campus security office (tools/build_security_office.py): the glass box on the girls' side of the main office, seen from inside and matching the lobby's view through the glass (dead CCTV monitors, the badge, the gun safe, the steel desk, the guard's chair). Small like the side office. Out is the steel door drawn in the left wall (E at it, no glow), back to security_door in west_hall.",
+			"decals": [
+				{"tex": "res://assets/gssm/security_safe_open.png", "if": "security_office/safe", "_note": "the gun safe standing open and empty once it's been opened (tools/build_security_office.py)"}
+			],
+			"things": [
+				{"id": "door", "kind": "door", "x": 236, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:security_door"},
+				{"id": "monitors", "kind": "loot", "x": 372, "label": "MONITORS", "item": "Power Cell",
+					"tiers": [[9, 0, [["player", "Just dead screens and a tangle of cables."]]],
+						[20, 1, [["player", "There's [b]1 Power Cell[/b] tucked behind the recorder box under the monitors."]]]]},
+				{"id": "drawers", "kind": "loot", "x": 460, "label": "DESK DRAWERS", "item": "Silver",
+					"tiers": [[10, 0, [["player", "Pens, forms, a stapler... nothing useful."]]],
+						[16, 1, [["player", "Some loose change rolling around in the drawer. I found [b]1 Silver Coin[/b]!"]]],
+						[20, 2, [["player", "Some loose change rolling around in the drawer. I found [b]2 Silver Coins[/b]!"]]]]},
+				{"id": "safe", "kind": "loot", "x": 664, "label": "GUN SAFE", "verb": "OPEN", "items": [["Pistol Ammo", 2]], "story": "security_safe",
+					"_note": "it swings open (the security_safe_open.png decal), 2x Pistol Ammo, then the bullets talk (sac_story.gd)"}
 			]
 		},
 		"volley_shop": {
-			"name": "VOLLEY SHOP", "width": 1024, "room": "shop", "map": [0.88, 0.5],
+			"name": "VOLLEY SHOP", "width": 1024, "pitch_black": true, "room": "shop", "map": [0.88, 0.5],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:volley_door"},
 				{"id": "bags", "kind": "loot", "x": 640, "label": "BAGS", "items": [["Silver", 12]],
 					"lines": [["player", "Bags everywhere. I dug out [b]12 Silver Coins[/b]!"]]}
 			]
 		},
-		"godwin_class": {
-			"name": "GODWIN'S CLASSROOM", "width": 1024, "room": "classroom", "map": [0.68, 0.6],
+		"teacher_hall": {
+			"name": "THE HALLWAY", "width": 2560, "pitch_black": true, "map": [0.66, 0.44],
 			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:godwin_door"},
-				{"id": "chalk", "kind": "inspect", "x": 600, "label": "CHALKBOARD",
-					"lines": [["player", "Godwin's chalkboard. Half the board is burnt away."]]},
-				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "GODWIN'S DESK", "items": [["Silver", 6]],
-					"lines": [["player", "A drawer in Godwin's desk is still locked... Got it open. [b]6 Silver Coins[/b]!"]]}
+				{"id": "blue_doors", "kind": "door", "x": 70, "edge": "left", "title": "THE BLUE ROOM", "label": "BLUE ROOM", "to": "blue_room:hall_door"},
+				{"id": "godwin_door", "kind": "door", "x": 864, "label": "GODWIN", "to": "godwin_class:door"},
+				{"id": "door_3", "kind": "blocked", "x": 1280, "verb": "OPEN THE", "label": "DOOR", "once": "teacher_hall/em_class", "unless": "teacher_hall/em_class",
+					"lines": [["joseph", "I think this is the classroom where I got that 7 on my Electromagnetism exam."], ["ben", "It’s completely caved in..."], ["joseph", "Good."]]},
+				{"id": "bunn_door", "kind": "door", "x": 1696, "label": "MRS. BUNN", "to": "bunn_room:door"},
+				{"id": "stairs", "kind": "door", "x": 2128, "label": "STAIRS UP", "verb": "GO UP THE", "to": "monkey_jungle:stairs"}
 			]
 		},
-		"greyson_room": {
-			"name": "GREYSON'S ROOM", "width": 1024, "room": "classroom", "map": [0.88, 0.66],
+		"monkey_jungle": {
+			"name": "THE JUNGLE", "width": 2688, "map": [0.66, 0.3], "enter_scene": "jungle_enter",
+			"block": {"x": 2130, "_note": "the river: the Hellcat side past it is only scenery"},
+			"decals": [
+				{"tex": "res://assets/gssm/jungle_hennessy.png", "x": 178, "y": 99, "unless": ["monkey_jungle/hennessy_1", "monkey_jungle/dr_monkey"]},
+				{"tex": "res://assets/gssm/jungle_hennessy.png", "x": 184, "y": 99, "unless": ["monkey_jungle/hennessy_2", "monkey_jungle/dr_monkey"]},
+				{"tex": "res://assets/gssm/jungle_hennessy.png", "x": 190, "y": 99, "unless": ["monkey_jungle/hennessy_3", "monkey_jungle/dr_monkey"]},
+				{"tex": "res://assets/gssm/jungle_chicken.png", "x": 303, "y": 127, "unless": ["monkey_jungle/chicken_1", "monkey_jungle/dr_monkey"]},
+				{"tex": "res://assets/gssm/jungle_chicken.png", "x": 313, "y": 127, "unless": ["monkey_jungle/chicken_2", "monkey_jungle/dr_monkey"]},
+				{"tex": "res://assets/gssm/jungle_chicken.png", "x": 332, "y": 127, "unless": ["monkey_jungle/chicken_3", "monkey_jungle/dr_monkey"]},
+				{"tex": "res://assets/gssm/jungle_hennessy_broken.png", "x": 177, "y": 102, "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/hennessy_out"},
+				{"tex": "res://assets/gssm/jungle_bucket_broken.png", "x": 306, "y": 122, "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/chicken_out"},
+				{"tex": "res://assets/gssm/jungle_pile_eaten.png", "x": 396, "y": 56, "if": "monkey_jungle/dr_monkey", "_note": "her banana pile, gone: she ate it in the fight (tools/build_jungle_eaten.py)"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 58, "y": 123, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 96, "y": 96, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_0.png", "x": 258, "y": 97, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 260, "y": 124, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 330, "y": 112, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 404, "y": 128, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 140, "y": 114, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 520, "y": 126, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 210, "y": 102, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_1.png", "x": 282, "y": 112, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_rubble_2.png", "x": 440, "y": 99, "if": "monkey_jungle/dr_monkey"},
+				{"tex": "res://assets/gssm/jungle_crushed.png", "x": 398, "y": 86, "if": "monkey_jungle/dr_monkey", "_note": "Dr. Monkey under the ceiling she brought down in DIVERSITY DAY; rubble everywhere (tools/build_dr_monkey_rocks.py)"}
+			],
+			"_about": "Dr. Monkey's floor, up the teacher hallway's stairs (tools/build_monkey_jungle.py), from Martin's D&D map (assets/gssm/source/monkey_refs/monkey_dungeon_map.png) turned on its side: jungle walled in by brambles. Left to right: the top of the stairs (back down), the rock, a tree, the liquor crate, a tree, the KFC sign and buckets in a bush, a tree, the banana pile, the river, the crashed Hellcat in the bushes at the far end (a Diffus render, pixelated). The lines are drafts for Martin to rewrite.",
 			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:greyson_door"},
-				{"id": "note", "kind": "loot", "x": 640, "label": "GREYSON'S NOTE", "items": [["Greyson's Note", 1]],
-					"lines": [["player", "A note, left on the desk. It's Greyson's."], ["player", "[PLACEHOLDER: what the note says]"]]}
+				{"id": "stairs", "kind": "door", "x": 136, "label": "STAIRS", "verb": "GO DOWN THE", "to": "teacher_hall:stairs"},
+				{"id": "rock", "kind": "inspect", "x": 304, "label": "ROCK",
+					"lines": [["player", "A boulder. On the second floor. Of a school."]]},
+				{"id": "crate", "kind": "inspect", "x": 724, "label": "HENNESSY", "verb": "TAKE A", "scene": "monkey_bananas", "unless": ["monkey_jungle/hennessy_out", "monkey_jungle/dr_monkey"],
+					"take": "Hennessy", "take_key": "hennessy", "take_says": "This [b]Hennessy[/b] restores 2 MANA.",
+					"_note": "3 bottles on the crate (decals hennessy_1..3, gone as taken). Every take up here wakes Dr. Monkey a bit more (scripts/gssm/monkey_ambush.gd)."},
+				{"id": "crate_broken", "kind": "inspect", "x": 724, "label": "HENNESSY", "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/hennessy_out",
+					"lines": [["player", "She must have shattered the rest of the Hennessy during her rampage."]]},
+				{"id": "kfc", "kind": "inspect", "x": 1224, "label": "FRIED CHICKEN", "verb": "TAKE A PIECE OF", "scene": "monkey_bananas", "unless": ["monkey_jungle/chicken_out", "monkey_jungle/dr_monkey"],
+					"take": "Fried Chicken", "take_key": "chicken", "take_says": "This [b]Fried Chicken[/b] heals 4 HP.",
+					"_note": "3 pieces by the KFC bush (decals chicken_1..3, gone as taken)."},
+				{"id": "kfc_broken", "kind": "inspect", "x": 1224, "label": "FRIED CHICKEN", "if": "monkey_jungle/dr_monkey", "unless": "monkey_jungle/chicken_out",
+					"lines": [["player", "She must have eaten the rest of this Fried Chicken some time during her rampage."]]},
+				{"id": "bananas", "kind": "inspect", "x": 1784, "label": "BANANA", "verb": "TAKE A", "scene": "monkey_bananas", "unless": ["monkey_jungle/banana_out", "monkey_jungle/dr_monkey"],
+					"take": "Banana", "take_key": "banana", "take_says": "This [b]Banana[/b] heals 5 HP and gets a knocked-out ally back up.",
+					"_note": "Dr. Monkey hides in the pile (scripts/gssm/monkey_ambush.gd). take_lines: Sanjeev, as each banana is picked up (Martin's lines).",
+					"take_lines": [[["sanjeev", "OH MY GOD THIS IS THE BEST DAY OF MY LIFE"]], [["sanjeev", "DON’T STOP, DON’T STOP, DON’T STOP!"], ["sanjeev", "I’M ALMOST THERE!"]]]},
+				{"id": "bananas_after", "kind": "inspect", "x": 1784, "label": "BANANA PEELS", "if": "monkey_jungle/dr_monkey",
+					"lines": [["sanjeev", "I thought I had hit the jackpot..."]]},
+				{"id": "dr_monkey_crushed", "kind": "inspect", "x": 1880, "label": "DR. MONKEY", "if": "monkey_jungle/dr_monkey", "lines": [["ben", "Yep. Still under there."]], "_note": "Dr. Monkey after her fight, crushed under the rocks (decal jungle_crushed.png). Before it she hides in the banana pile (bananas)."},
+				{"id": "river", "kind": "inspect", "x": 2096, "label": "RIVER",
+					"lines": [["player", "There's a river running through the classroom."]]}
+			]
+		},
+		"bunn_room": {
+			"name": "BUNN'S INN", "width": 1024, "enter_scene": "bunn_enter", "room": "classroom", "map": [0.7, 0.4], "bounds": [112, 912],
+			"_about": "Mrs. Bunn's classroom, turned into a little inn (tools/build_bunn_inn.py). Her teacher's desk is the front desk (cookies, guest book, bell, oil lamp), the whiteboard says BUNN'S INN, 10 SILVER A NIGHT, two cots with patchwork quilts on the right, a person-sized dog crate by the door, a braided rug, fairy lights. Talking to her offers a rest for 10 silver (two beds and a cage: Sanjeev gets the cage). Out is the door in the left wall.",
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:bunn_door"},
+				{"id": "bunn_npc", "kind": "npc", "x": 452, "y": 470, "actor": "bunn", "over": "res://assets/gssm/bunn_desk_over.png"},
+				{"id": "bunn", "kind": "inspect", "x": 372, "label": "MRS. BUNN", "verb": "TALK TO",
+					"story": "bunn_talk",
+					"lines": [["bunn", "Long Rest for 10 Silver?"]],
+					"inn_ask": "LONG REST?", "inn_title": "LONG REST", "inn_story": "bunn_bed", "inn_spells": true,
+					"inn_sleep": [
+						{"who": "ben", "tex": "res://assets/gssm/bunn_sleep_ben.png", "frames": 4, "x": 596, "y": 402},
+						{"who": "joseph", "tex": "res://assets/gssm/bunn_sleep_joseph.png", "frames": 4, "x": 704, "y": 388},
+						{"who": "sanjeev", "anim": "crouch_idle", "x": 272, "y": 488, "over": "res://assets/gssm/bunn_cage_over.png"},
+						{"who": "martin", "anim": "down", "frame": 3, "x": 600, "y": 548, "head": 40, "head_x": 90, "_note": "Martin sleeps on the floor (no bed left)"}
+					],
+					"inn": 10,
+					"inn_poor": [["bunn", "Oh, honey, you don't even have 10 silver? Come back when you do."]],
+					"inn_no": [["bunn", "Suit yourself, sweetie. The bed's not going anywhere."]]},
+				{"id": "whiteboard", "kind": "inspect", "x": 520, "label": "WHITEBOARD", "lines": [["player", "BUNN'S INN. 10 silver a night."]]},
+				{"id": "cage", "kind": "inspect", "x": 272, "label": "CAGE", "lines": [["player", "That's a dog crate. A big one. With a pillow in it."]]},
+				{"id": "beds", "kind": "inspect", "x": 760, "label": "BEDS", "lines": [["player", "Real pillows. Real quilts. I almost forgot what those were."]]}
+			]
+		},
+		"godwin_class": {
+			"name": "DR. GODWIN'S SHOP", "width": 1024, "enter_scene": "godwin_enter", "room": "classroom", "map": [0.68, 0.6], "bounds": [112, 912],
+			"_about": "Dr. Godwin's physics classroom, turned into his shop (tools/build_godwin_shop.py). A black lab bench is the counter, steel shelves of goods either side, the whiteboards behind with a giant I <3 Physics! sticker over them (Martin's photo), the desks heaped in the front-right corner. Lit by a camping lantern on the counter. Out is the door in the left wall.",
+			"things": [
+				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "teacher_hall:godwin_door"},
+				{"id": "godwin_npc", "kind": "npc", "x": 512, "y": 470, "actor": "godwin", "over": "res://assets/gssm/godwin_counter_over.png", "over_frames": 8, "over_fps": 7},
+				{"id": "godwin", "kind": "inspect", "x": 420, "label": "DR. GODWIN", "verb": "TALK TO", "shop_title": "DR. GODWIN'S SHOP",
+					"lines": [["player", "What ya got?"]],
+					"shop": [["Banana", 3], ["Small Health Potion", 4], ["Medium Health Potion", 8], ["Hennessy", 7], ["Nausea Tablets", 5], ["Arrow", 6], ["Power Cell", 10], ["Gravity Well", 35], ["Passive Light", 25]],
+					"buys": [["Banana", 1], ["Small Health Potion", 2], ["Medium Health Potion", 4], ["Nausea Tablets", 2], ["Arrow", 3], ["Power Cell", 5], ["Adderall", 3], ["Large Health Potion", 8], ["Crown of the Mother Goblin", 25], ["Diversity Day Slide Clicker", 25]],
+					"keeper_lines": {
+						"hello": ["Welcome in! Take your time, look around."],
+						"thanks": ["Thank you! Come again.", "Pleasure doing business with you.", "Good choice. Use it wisely."],
+						"poor": ["Sorry, you don't have enough silver."],
+						"sell": ["What have you got for me?"],
+						"sold": ["I can use this. Here's your silver.", "Deal. Thank you!"],
+						"nobuy": ["Hang on to that one. I don't need it."]
+					}},
+				{"id": "whiteboard", "kind": "inspect", "x": 600, "label": "WHITEBOARD",
+					"lines": [["sanjeev", "I remember when Godwin taught us all these equations."], ["sanjeev", "Good times."]]},
+				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "STUDENT DESKS", "items": [["Silver", 6]],
+					"lines": [["player", "Something's wedged in one of these desks... Got it out. [b]6 Silver Coins[/b]!"]]}
 			]
 		},
 		"ra_office": {
-			"name": "RA OFFICE", "width": 1024, "room": "dorm", "map": [0.7, 0.9],
+			"name": "RA OFFICE", "width": 1024, "pitch_black": true, "room": "dorm", "map": [0.7, 0.9],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:ra_door"},
-				{"id": "beds", "kind": "hidden", "x": 700, "dc": 13, "label": "UNDER THE BED", "items": [["Power Cell", 1]],
+				{"id": "beds", "kind": "hidden", "no_glint": true, "x": 700, "dc": 13, "label": "UNDER THE BED", "items": [["Power Cell", 1]],
 					"lines": [["player", "There's [b]1 Power Cell[/b] under one of the beds."]]}
 			]
 		},
 		"music_room": {
-			"name": "MUSIC ROOM", "width": 1024, "room": "music", "map": [0.92, 0.92],
+			"name": "MUSIC ROOM", "width": 1024, "pitch_black": true, "room": "music", "map": [0.92, 0.92],
 			"things": [
 				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "south_hall:music_door"},
 				{"id": "piano", "kind": "inspect", "x": 640, "label": "PIANO",
 					"lines": [["player", "I pressed a key. The piano plays a note, slightly out of tune."]]}
+			]
+		},
+		"boys_lobby": {
+			"name": "BOYS' DORM", "width": 1280, "pitch_black": true, "map": [0.3, 0.3],
+			"_about": "The elevator room behind the glass in the main office (tools/build_boys_dorm.py): the stairwell on the left is buried, the rubble goes up through the ceiling to the 2nd floor; the elevator on the right is dead.",
+			"things": [
+				{"id": "rubble", "kind": "door", "x": 208, "verb": "CLIMB", "label": "UP THE RUBBLE", "title": "2ND FLOOR", "to": "dorm2_hall:rubble", "climb": {"path": [[62, 134], [57, 118], [51, 96], [45, 72], [39, 48], [34, 24]], "fade_at": 0.7}, "climb_in": [[34, 24], [40, 48], [46, 72], [52, 96], [58, 118], [64, 134], [80, 134]], "_note": "climb / climb_in (level.gd climb_party): the party climbs the heap up out of the lobby, and comes back down it (Martin)"},
+				{"id": "glass", "kind": "door", "x": 1248, "edge": "right", "seamless": true, "title": "MAIN OFFICE", "label": "MAIN OFFICE", "to": "west_hall:boys_door"},
+				{"id": "elevator", "kind": "inspect", "x": 1048, "label": "ELEVATOR", "story": "lobby_elevator", "unless": "dorm/floor3_clear", "_note": "Joseph calls it, it's jammed upstairs (Martin's lines); again: Ben, the elevator is NOT coming"},
+				{"id": "elevator_ride", "kind": "inspect", "x": 1048, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 1, "if": "dorm/floor3_clear", "_note": "Martin: the elevator runs once the 3rd floor is cleared; no dialogue, just the floor box (sac_story.gd _elevator_ride)"}
+			]
+		},
+		"dorm2_hall": {
+			"name": "2ND FLOOR", "width": 1792, "walk_max": 1540, "pitch_black": true, "enter_scene": "floor2_enter", "map": [0.3, 0.26],
+			"walk_min": 470,
+			"decals": [{"tex": "res://assets/gssm/dorm2_hole_front.png", "x": 0, "y": 143, "front": true}],
+			"_about": "The boys' dorm, 2nd floor (Martin's photo of the 3rd floor, but blue; his D&D session 2 map): the cave-in on the left, Dera's and Sanjeev's rooms (no elevator on this floor: Martin), then rubble wall to wall right past Sanjeev's (Martin: no empty space). Room doors are placeholders until Martin says what's in them. Door x = bg DOORS2 * 4 (tools/build_boys_dorm.py).",
+			"things": [
+				{"id": "rubble", "kind": "door", "x": 520, "verb": "CLIMB", "label": "DOWN THE RUBBLE", "title": "BOYS' DORM", "to": "boys_lobby:rubble", "climb": {"path": [[122, 134], [104, 132], [84, 139], [66, 152], [50, 172]], "fade_at": 0.6}, "climb_in": [[48, 178], [64, 154], [82, 139], [102, 131], [122, 134], [140, 134]], "_note": "the hole in the floor where the heap comes up (Martin): the party climbs up out of it, and back down into it (level.gd climb_party); the front lip (decal) hides their legs in the hole"},
+				{"id": "pickle_door", "kind": "door", "x": 944, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "pickle_room:door", "unless": "pickle_room/locked"},
+				{"id": "pickle_locked", "kind": "blocked", "x": 944, "verb": "OPEN THE", "label": "DOOR", "if": "pickle_room/locked", "lines": [["player", "Let’s not fuck with Dera again."]], "_note": "after Dera knocked Joseph out and threw them out (sac_story.gd _pickle_enter)"},
+				{"id": "white_door", "kind": "door", "x": 1488, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "white_room:door"}
+			]
+		},
+		"pickle_room": {
+			"name": "DERA'S ROOM", "enter_scene": "pickle_enter", "light_reach": 720, "_note": "Joseph's old room (he roomed with Dera); he spilled pickles everywhere one day (Martin, 2026-12-25). Flooded shin deep in pickle juice: the front decal (the juice from the party's feet down) hides feet and shins.", "width": 1216, "pitch_black": true, "map": [0.28, 0.2],
+			"wade": {"y": 124},
+			"decals": [{"tex": "res://assets/gssm/pickle_room_juice_front.png", "x": 0, "y": 124, "front": true}],
+			"things": [
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:pickle_door"},
+				{"id": "dera_npc", "kind": "npc", "x": 170, "actor": "dera", "anim": "arms", "face": 1, "if": "pickle_room/dera_here", "unless": "pickle_room/dera_beaten", "_note": "Dera blocking the way out, after he shows up in pickle_enter (sac_story.gd _pickle_enter)"},
+				{"id": "dera", "kind": "inspect", "x": 300, "verb": "FIGHT", "label": "DERA", "story": "dera_fight", "if": "pickle_room/dera_here", "unless": ["pickle_room/dera_beaten", "pickle_room/locked"], "_note": "only if the fight was lost or left: the scene starts it the first time"}
+			]
+		},
+		"white_room": {
+			"name": "SANJEEV'S ROOM", "width": 1216, "pitch_black": true, "enter_scene": "white_enter", "light_reach": 640, "map": [0.3, 0.32],
+			"_note": "Ben and Sanjeev's room (Martin, 2026-12-25). Their AI master computer stands beside the bunk bed. Accessing it brings the hidden ladder down from the ceiling hatch in the corner (story ai_ladder sets white_room/ladder_down): then it shows (decal) and you can climb it to the 3rd floor.",
+			"decals": [{"tex": "res://assets/gssm/white_room_ladder.png", "x": 256, "y": 0, "if": "white_room/ladder_down"},
+				{"tex": "res://assets/gssm/white_room_master_take1.png", "x": 130, "y": 74, "unless": "white_room/ai_beaten"},
+				{"tex": "res://assets/gssm/white_room_master_destroyed.png", "x": 136, "y": 80, "if": "white_room/ai_beaten"}],
+			"things": [
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:white_door"},
+				{"id": "rent_bed", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "if": "white_room/beds_for_rent", "inn": 10, "inn_ask": "WOULD YOU LIKE TO RENT A ROOM?", "inn_price": "DEPOSIT %d SILVER  (YOU HAVE %d)", "inn_title": "LONG REST", "inn_spells": true, "inn_story": "scis_bed", "inn_no": [["computer", "ALRIGHT FUCK YOUR BROKE ASS."]], "inn_poor": [["computer", "INSUFFICIENT FUNDS!"], ["computer", "ALRIGHT FUCK YOUR BROKE ASS."]], "inn_sleep": [{"who": "ben", "anim": "wake", "frame": 0, "x": 905, "y": 246, "walk_x": 860}, {"who": "sanjeev", "anim": "wake", "frame": 0, "x": 905, "y": 362, "walk_x": 930}, {"who": "joseph", "anim": "wake", "frame": 0, "x": 700, "y": 540, "walk_x": 720}, {"who": "martin", "anim": "down", "frame": 3, "x": 900, "y": 540, "walk_x": 880, "head": 40, "head_x": 90}], "_note": "after Ghost COC: the computer rents out the beds (Martin): Ben top bunk, Sanjeev bottom, Joseph on the floor, then a Long Rest"},
+				{"id": "assistant", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "story": "scis", "unless": "white_room/beds_for_rent", "_note": "the Sanjeev Central Intelligence System and its security questions (sac_story.gd _scis). The old fight and ladder (story ai_ladder) wait for the rest of Martin's script"},
+				{"id": "ladder", "kind": "door", "x": 1072, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_down", "to": "dorm3_hall:ladder"},
+				{"id": "spirit_imaan_npc", "kind": "npc", "actor": "spirit_imaan", "x": 810, "y": 366, "scale": 1.0, "face": -1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
+				{"id": "spirit_magna_carta_npc", "kind": "npc", "actor": "spirit_magna_carta", "x": 920, "y": 366, "scale": 1.0, "face": -1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
+				{"id": "spirit_katherine_npc", "kind": "npc", "actor": "spirit_katherine", "x": 1030, "y": 366, "scale": 1.0, "face": -1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},
+				{"id": "bed_silver", "kind": "loot", "x": 880, "label": "FLOOR", "item": "Silver", "_note": "Martin: a perception roll, the silver found goes by the roll", "tiers": [[5, 0, [["player", "Let me look around the floor by the beds..."], ["player", "Nothing. Just dust bunnies."]]], [10, 2, [["player", "Let me look around the floor by the beds..."], ["player", "Something’s glinting under the bunk bed. I found [b]2 Silver Coins[/b]!"]]], [15, 4, [["player", "Let me look around the floor by the beds..."], ["player", "Something’s glinting under the bunk bed. I found [b]4 Silver Coins[/b]!"]]], [19, 6, [["player", "Let me look around the floor by the beds..."], ["player", "Something’s glinting under the bunk bed. I found [b]6 Silver Coins[/b]!"]]], [20, 8, [["player", "Let me look around the floor by the beds..."], ["player", "Something’s glinting under the bunk bed. I found [b]8 Silver Coins[/b]!"]]]]}
+			]
+		},
+		"martin_room": {
+			"name": "MARTIN'S ROOM", "width": 1216, "walk_max": 1060, "map": [0.33, 0.44], "ambience": "res://assets/sfx/wind.wav", "ambience_db": -10.0,
+			"_note": "Martin's room (Martin, 2026-12-25): the dorm room layout with a bunk bed, dressed from his photos (gaming PC, red chair, posters and drawings, the sombrero, sticky notes, grey rug).",
+			"decals": [{"tex": "res://assets/gssm/martin_wall.png", "x": 20, "y": 16, "scale": 2.0, "_note": "the wall over Martin's desk from his photos: his posters and drawings in pixel art and his McMaster's Pastors T-shirt over the computer (drawn at 2 world px per texture px so they read; tools/build_martin_wall.py)"}],
+			"things": [
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_hall:martin_door"}, {"id": "hole", "kind": "inspect", "x": 1040, "label": "GIANT HOLE", "lines": [["player", "Why is this giant hole here?"]]}
+			]
+		},
+		"dorm3_hall": {
+			"name": "3RD FLOOR", "width": 5152, "walk_min": 300, "pitch_black": true, "enter_scene": "floor3_enter", "map": [0.3, 0.14],
+			"decals": [{"tex": "res://assets/gssm/dorm3_hatch_front.png", "x": 1114, "y": 136, "front": true, "_note": "the hatch's near lip: hides the party's legs in the hole (tools/build_boys_dorm.py hall3)"}],
+			"_about": "The boys' dorm, 3rd floor, as Martin laid it out (2026-12-26): the ladder from Sanjeev's room comes up through a hole in the hall floor. All the way left, past a rubble cave-in, one door: Martin's room (an easter egg). Between it and the lounge's double doors, twelve dorm doors caved in with rubble, the run of four three times over (no way in). Then the hatch, then the elevator on the right, the same as the ground floor's. x = bg * 4 (tools/build_boys_dorm.py hall3).",
+			"things": [
+				{"id": "martin_door", "kind": "door", "x": 520, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "martin_room:door"},
+				{"id": "lounge", "kind": "door", "x": 4152, "title": "LOUNGE", "verb": "OPEN THE", "label": "DOORS", "to": "lounge3:door"},
+				{"id": "ladder", "kind": "door", "x": 4568, "verb": "CLIMB", "label": "DOWN THE LADDER", "title": "BEN & SANJEEV'S ROOM", "to": "white_room:ladder", "holds": [{"if": "dorm/floor3_clear", "until": "dorm3_hall/ladder_asked", "set": "dorm3_hall/ladder_asked", "lines": [["joseph", "Can we take the elevator instead, I think it’s unlocked..."]], "_note": "Martin: once, after the lab; the next try just goes down"}],
+					"climb": {"path": [[1142, 136], [1142, 146], [1142, 162], [1142, 180]], "fade_at": 0.6},
+					"climb_in": [[1142, 180], [1142, 162], [1142, 146], [1144, 136], [1156, 134], [1170, 134]],
+					"_note": "the ladder up from Sanjeev's room comes out of a hole in the hall floor (Martin): the party climbs up out of it, and back down into it (level.gd climb_party)"},
+				{"id": "elevator", "kind": "blocked", "x": 4848, "label": "ELEVATOR", "unless": "dorm/floor3_clear", "lines": [["player", "It looks like the elevator is operational on this floor, but we need a key to unlock it."]]},
+				{"id": "elevator_ride", "kind": "inspect", "x": 4848, "verb": "USE THE", "label": "ELEVATOR", "story": "elevator_ride", "floor": 2, "if": "dorm/floor3_clear"},
+				{"id": "girls_edge", "kind": "door", "x": 5120, "edge": "right", "seamless": true, "title": "3RD FLOOR", "label": "HALLWAY", "to": "dorm3_girls:hall_edge", "_note": "the hall runs off the right edge past the elevator: walk into it and you're on the girls' side (Martin)"}
+			]
+		},
+		"dorm3_girls": {
+			"name": "3RD FLOOR", "width": 1280, "walk_max": 820, "pitch_black": true, "map": [0.36, 0.14],
+			"_about": "The girls' side of the 3rd floor, off the right edge of the boys' hall (Martin, 2026-12-26): the same hall, red carpet, one door (the empty room, the easter egg), then rubble wall to wall. x = bg * 4 (tools/build_boys_dorm.py girls_hall3).",
+			"things": [
+				{"id": "hall_edge", "kind": "door", "x": 32, "edge": "left", "seamless": true, "title": "3RD FLOOR", "label": "HALLWAY", "to": "dorm3_hall:girls_edge"},
+				{"id": "girls_door", "kind": "door", "x": 600, "title": "DOOR", "verb": "OPEN THE", "label": "DOOR", "to": "empty_room:door"}
+			]
+		},
+		"lounge3": {
+			"name": "LOUNGE",
+			"width": 1920,
+			"enter_scene": "lounge_enter",
+			"map": [0.33, 0.12],
+			"_note": "The 3rd floor lounge behind the hall's double doors (Martin, 2026-12-26), from his lounge photo: cream walls, maroon frames on oak doors, brown carpet, the dark grey curved tables buried in snacks. No banner (Martin). The printer holds the Memory Unlock spell; this is where the mecha fights happen (tools/build_boys_dorm.py lounge3).",
+			"things": [
+				{"id": "door", "kind": "door", "x": 960, "title": "3RD FLOOR", "verb": "OPEN THE", "label": "DOORS", "to": "dorm3_hall:lounge", "_note": "the double doors in the middle of the back wall (Martin): you come in and go out through them", "holds": [{"if": "lounge3/lab", "until": "lounge3/lab_fixed", "lines": [["player", "The shutter’s down. We’re locked in."]]}]},
+				{"id": "paper", "kind": "inspect", "x": 1652, "verb": "TAKE THE", "label": "PAPER", "story": "lounge_printer", "unless": "lounge3/paper", "_note": "Sanjeev takes the spell (sets lounge3/paper, which swaps in the printer with no paper, decal); sac_story.gd _lounge_printer"}, {"id": "floor_silver", "kind": "hidden", "x": 880, "label": "THE CARPET", "verb": "SEARCH", "item": "Silver", "tiers": [[8, 0, [["player", "Let me look around the floor..."], ["player", "Just crumbs and wrappers."]]], [14, 2, [["player", "Let me look around the floor..."], ["player", "There\u2019s something under the snack wrappers. I found [b]2 Silver Coins[/b]!"]]], [19, 4, [["player", "Let me look around the floor..."], ["player", "Coins all over under the table. I found [b]4 Silver Coins[/b]!"]]], [20, 6, [["player", "Let me look around the floor..."], ["player", "Somebody dropped a whole stack. I found [b]6 Silver Coins[/b]!"]]]]}, {"id": "chair_silver", "kind": "hidden", "x": 640, "label": "UNDER THE CHAIR", "verb": "SEARCH", "item": "Silver", "tiers": [[10, 0, [["player", "Let me check around this chair..."], ["player", "Nothing."]]], [16, 2, [["player", "Let me check around this chair..."], ["player", "Something rolled under here. I found [b]2 Silver Coins[/b]!"]]], [20, 3, [["player", "Let me check around this chair..."], ["player", "Wedged in the carpet. I found [b]3 Silver Coins[/b]!"]]]]}, {"id": "table_cell", "kind": "hidden", "x": 1400, "label": "THE TABLE", "verb": "SEARCH", "item": "Power Cell", "tiers": [[11, 0, [["player", "Let me look through the junk on this table..."], ["player", "Just empty cans."]]], [20, 1, [["player", "Let me look through the junk on this table..."], ["player", "There\u2019s [b]1 Power Cell[/b] buried under the snacks on this table."]]]]}, {"id": "console_cell", "kind": "loot", "x": 240, "label": "COMPUTER", "verb": "SEARCH THE", "if": "lounge3/kirti_ride", "items": [["Power Cell", 1]], "lines": [["joseph", "There’s a charging dock on the console. [b]1 Power Cell[/b], fully charged!"]], "_note": "Martin: one Power Cell guaranteed by the computer"}, {"id": "rack_cell", "kind": "hidden", "x": 1180, "label": "SERVER RACKS", "verb": "SEARCH THE", "if": "lounge3/kirti_ride", "item": "Power Cell", "tiers": [[12, 0, [["player", "Let me look through these server racks..."], ["player", "Just blinking lights and hot air."]]], [20, 1, [["player", "Let me look through these server racks..."], ["player", "A spare in the backup bay. I found [b]1 Power Cell[/b]!"]]]], "_note": "Martin: one more Power Cell on a perception roll"}
+			],
+			"decals": [{"tex": "res://assets/gssm/bg_lab3.png", "if": "lounge3/lab", "_note": "the lounge after Joseph hits the button: the lab (tools/build_lab3.py, scripts/gssm/lab_transform.gd)"}, {"tex": "res://assets/gssm/lab3/shutter_door.png", "x": 209, "y": 38, "if": "lounge3/lab", "unless": "lounge3/lab_fixed"}, {"tex": "res://assets/gssm/lab3/vat_firbot.png", "x": 110, "y": 37, "if": "lounge3/bots", "_note": "the broken bots, in the vats (the drones took the pieces, kirti_bench.gd)"}, {"tex": "res://assets/gssm/lab3/vat_irtijbot.png", "x": 139, "y": 37, "if": "lounge3/bots"}, {"tex": "res://assets/gssm/lab3/vat_kimreybot.png", "x": 168, "y": 37, "if": "lounge3/bots"}, {"tex": "res://assets/gssm/lounge3_printer_empty.png", "x": 404, "y": 64, "if": "lounge3/paper", "_note": "the printer once the paper's been taken (tools/build_boys_dorm.py lounge3, PRINTER_CROP3)"}]
+		},
+		"empty_room": {
+			"name": "EMPTY ROOM", "width": 1216, "pitch_black": true, "map": [0.36, 0.12],
+			"_note": "The one room on the girls' side of the 3rd floor (Martin, 2026-12-26): completely empty, unfurnished, and at the end just a desk with a single sheet of paper (tools/build_boys_dorm.py empty_room, the close-up tools/build_never_paper.py).",
+			"things": [
+				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm3_girls:girls_door"},
+				{"id": "paper", "kind": "inspect", "x": 1000, "verb": "LOOK AT THE", "label": "PAPER", "story": "never_paper"}
 			]
 		}
 	}

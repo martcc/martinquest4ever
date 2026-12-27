@@ -1,0 +1,37 @@
+{
+	"_about": "Coach O'Connor in the gym, after his tutorial. Martín's tree, same rules as kevius.json. A shows up only once you've seen the chained exit doors or asked Mabel how to get out (her B). AAA ends in the ambush and the gym fight.",
+	"speaker": "coach",
+	"nodes": {
+		"root": {
+			"lines": [["coach", "Hey there!"]],
+			"options": [
+				{"id": "A", "text": "“Why is the door locked?”", "if": ["gym/door_seen", "talk/mabel/seen/B"]},
+				{"id": "X", "text": "“Nevermind.”", "to": "_exit"}
+			]
+		},
+		"_exit": {},
+		"A": {
+			"lines": [["coach", "…"], ["coach", "You don’t remember?"]],
+			"options": [
+				{"id": "AA", "text": "“Of course I do! I need you to open it and let us through.”"},
+				{"id": "AB", "text": "“Jog my memory.”", "to": "AA"}
+			]
+		},
+		"AA": {
+			"lines": [
+				["coach", "…"],
+				["coach", "You know, I thought you boys just hit your heads too hard out there."],
+				["coach", "But now that I’m getting a good look at you…"],
+				["coach", "You don’t look quite right. You look… older."]
+			],
+			"options": [
+				{"id": "AAA", "text": "“That’s weird… anyways, about the door…”"},
+				{"id": "AAB", "text": "“You’re trippin, dawg.”", "to": "AAA"}
+			]
+		},
+		"AAA": {
+			"lines": [["coach", "…"], ["coach", "You almost had me."]],
+			"event": "coach_confront"
+		}
+	}
+}

@@ -1,0 +1,408 @@
+"""Draws assets/gssm/bg_bunn_room.png: Mrs. Bunn's inn, the third door in the teacher hallway.
+256 x 150 pixel art (shown 4x, 1024 wide), the same one-point-perspective box as Dr. Godwin's shop.
+
+Martin (2026-12-24): "a classroom converted into a little inn and Mrs. Bunn is the inn keeper ... like a
+grandma with cookies." Freestyled: she's papered the walls in a soft yellow floral, put up a wood chair rail,
+laid a big braided rug over the tile and strung fairy lights across the drop ceiling. Her teacher's desk is the
+front desk, with a lace runner, a plate of cookies, the cookie jar, a guest book, a brass bell and an oil lamp,
+and a sampler and a clock on the wall behind it. The whiteboard is her sign: BUNN'S INN, 10 SILVER A NIGHT. One room (Martin): two beds in a row on the right, and in the corner by the door a dog crate big
+enough for a person (the third guest sleeps in it: Martin's joke is that it's Sanjeev). A window with gingham
+curtains on the right wall.
+Warm and lived in: the cosiest room in the school, but still the school (cracks, a stain, dust).
+The way out is the door in the left wall, the same wooden door with the navy frame as in Godwin's.
+Also writes assets/gssm/bunn_desk_over.png: the desk alone, drawn over Mrs. Bunn (she stands behind it),
+and bunn_cage_over.png: the crate's bars and door, drawn over Sanjeev when he sleeps in it.
+Run from game4/:  python tools/build_bunn_inn.py
+"""
+from pathlib import Path
+import random
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+W, H = 256, 150
+VX, VY = 128, 70                       # vanishing point
+BX0, BX1, BY0, BY1 = 60, 196, 44, 112  # the back wall
+RX0, RX1 = 28, 228                     # the room is only this wide: black bars either side
+rnd = random.Random(52)
+img = np.zeros((H, W, 3), np.int16)
+WALL = (236, 214, 150)                 # her soft yellow wallpaper
+WAIN = (204, 198, 178)
+NAVY = (34, 46, 98)
+NAVY_D = (22, 30, 66)
+CEIL = (214, 214, 206)
+TILE_A = np.array([214, 214, 208])     # the hallway's white tile
+TILE_B = np.array([176, 180, 186])
+WOOD = (166, 104, 52)
+WOOD_D = (120, 72, 34)
+STEEL = (140, 146, 152)
+
+
+def rect(x0, y0, x1, y1, col):
+    x0, x1 = max(0, int(x0)), min(W, int(x1))
+    y0, y1 = max(0, int(y0)), min(H, int(y1))
+    if x0 < x1 and y0 < y1:
+        img[y0:y1, x0:x1] = col
+
+
+def px(x, y, col):
+    x, y = int(x), int(y)
+    if 0 <= x < W and 0 <= y < H:
+        img[y, x] = col
+
+
+def line(x0, y0, x1, y1, col):
+    n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+    for i in range(n):
+        t = i / max(1, n - 1)
+        px(round(x0 + (x1 - x0) * t), round(y0 + (y1 - y0) * t), col)
+
+
+def depth(x):
+    return abs(x - VX) / (VX - BX0)
+
+
+def wy(x, y):
+    """A height on the back wall (y), carried along the side wall to column x."""
+    return VY + (y - VY) * max(1.0, depth(x))
+
+
+def side(x):
+    return x < BX0 or x >= BX1
+
+
+# ------------------------------------------------------------------ ceiling: drop-ceiling panels
+for y in range(0, BY0):
+    rect(0, y, W, y + 1, CEIL)
+for i in range(-14, 26):
+    bx = BX0 + i * 12
+    line(VX + (bx - VX) * (VY - 0) / (VY - BY0), 0, bx, BY0, (192, 192, 184))
+for yb in (BY0 - 1, 22, 9):
+    rect(0, yb, W, yb + 1, (192, 192, 184))
+for x0_ in (88, 150):                                                  # panel lights, dead
+    rect(x0_, 27, x0_ + 18, 31, (184, 188, 190))
+    rect(x0_, 31, x0_ + 18, 32, (156, 160, 162))
+rect(BX0, BY0 - 2, BX1, BY0, (176, 176, 168))
+
+# ------------------------------------------------------------------ floor: the hallway's white tile
+for y in range(BY1, H):
+    rect(0, y, W, y + 1, TILE_A * (0.9 + 0.1 * (y - BY1) / (H - BY1)))
+rows = [BY1, BY1 + 4, BY1 + 9, BY1 + 15, BY1 + 23, BY1 + 33, BY1 + 46, H + 1]
+cols = [BX0 + i * 11 for i in range(-22, 34)]
+
+
+def floor_x(bx, y):
+    return VX + (bx - VX) * (y - VY) / (BY1 - VY)
+
+
+for _ in range(900):
+    x, y = rnd.randrange(W), rnd.randrange(BY1, H)
+    img[y, x] = np.clip(img[y, x] * rnd.uniform(0.88, 1.05), 0, 255)
+for bx in cols:
+    line(bx, BY1, floor_x(bx, H), H, (176, 176, 170))
+for yb in rows[1:-1]:
+    rect(0, yb, W, yb + 1, (176, 176, 170))
+
+# ------------------------------------------------------------------ walls: cream, a navy baseboard
+for x in range(W):
+    if side(x):
+        top, bot = wy(x, BY0), wy(x, BY1)
+        k = 0.84 if x < BX0 else 0.8
+    else:
+        top, bot, k = BY0, BY1, 1.0
+    for y in range(max(0, int(top)), min(H, int(bot))):
+        img[y, x] = [int(c * k) for c in WALL]
+    sk0 = wy(x, BY1 - 3) if side(x) else BY1 - 3
+    for y in range(max(0, int(sk0)), min(H, int(bot))):
+        img[y, x] = [int(c * k) for c in NAVY]
+rect(BX1 - 1, BY0, BX1, BY1, (176, 170, 150))
+rect(BX0, BY0, BX0 + 1, BY1, (190, 184, 164))
+for _ in range(700):
+    x, y = rnd.randrange(W), rnd.randrange(0, H)
+    if img[y, x, 0] > 180 and y < BY1:
+        img[y, x] = np.clip(img[y, x] * rnd.uniform(0.95, 1.03), 0, 255)
+
+
+def side_quad(xa, xb, ya, yb, col):
+    for x in range(xa, xb):
+        rect(x, wy(x, ya), x + 1, wy(x, yb), col)
+
+
+# ------------------------------------------------------------------ the door: the way back to the hallway, in the left wall, ajar
+DA, DB_, DTOP = 30, 47, 50
+for x in range(DA - 2, DB_ + 2):                                       # the navy steel frame
+    rect(x, int(wy(x, DTOP - 3)), x + 1, int(wy(x, BY1)), NAVY)
+for x in range(DA, DB_):                                               # the doorway: the hallway's light beyond
+    rect(x, int(wy(x, DTOP)), x + 1, int(wy(x, BY1)), (150, 170, 186))
+    rect(x, int(wy(x, BY1 - 10)), x + 1, int(wy(x, BY1)), (196, 198, 196))
+for x in range(DB_ - 6, DB_):                                          # the door leaf, swung in against the wall
+    rect(x, int(wy(x, DTOP)), x + 1, int(wy(x, BY1)), WOOD if x % 3 else WOOD_D)
+rect(DB_ - 6, int(wy(DB_ - 6, DTOP)), DB_ - 5, int(wy(DB_ - 6, BY1)), WOOD_D)
+
+
+# ------------------------------------------------------------------ her wallpaper: little pink flowers and leaves on the yellow,
+# a wood wainscot below a chair rail (on the back wall and carried along both side walls)
+RAIL = 90
+for x in range(RX0, RX1):
+    top = wy(x, BY0) if side(x) else BY0
+    rail = wy(x, RAIL) if side(x) else RAIL
+    k = (0.84 if x < BX0 else 0.8) if side(x) else 1.0
+    for y in range(max(0, int(top)), min(H, int(rail))):
+        if (x % 6 == 0 and y % 7 == 3) or (x % 6 == 3 and y % 7 == 0):
+            img[y, x] = [int(c * k) for c in (214, 140, 130)]
+        elif (x % 6 == 1 and y % 7 == 3) or (x % 6 == 4 and y % 7 == 0):
+            img[y, x] = [int(c * k) for c in (150, 170, 110)]
+    bot = wy(x, BY1 - 3) if side(x) else BY1 - 3
+    for y in range(int(rail), min(H, int(bot))):
+        c = (150, 100, 60) if x % 5 else (118, 76, 44)
+        img[y, x] = [int(v * k) for v in c]
+    for y in range(int(rail) - 1, int(rail) + 1):
+        if 0 <= y < H:
+            img[y, x] = [int(v * k) for v in (100, 64, 36)]
+
+# ------------------------------------------------------------------ the chalkboard: her sign
+CX0, CX1, CY0, CY1 = 94, 150, 50, 80
+CM = (CX0 + CX1) // 2
+rect(CX0 - 1, CY0 - 1, CX1 + 1, CY1 + 1, (176, 178, 180))                  # a whiteboard (Martin): aluminium frame
+rect(CX0, CY0, CX1, CY1, (240, 240, 236))
+for _ in range(60):                                                   # ghosts of old lessons not quite wiped off
+    x, y = rnd.randrange(CX0, CX1), rnd.randrange(CY0, CY1)
+    px(x, y, (220, 222, 224))
+F3 = {"B": ["110", "101", "110", "101", "110"], "U": ["101", "101", "101", "101", "111"], "N": ["1001", "1101", "1011", "1001", "1001"],
+      "S": ["011", "100", "010", "001", "110"], "I": ["111", "010", "010", "010", "111"], "'": ["010", "010", "000", "000", "000"],
+      "R": ["110", "101", "110", "101", "101"], "O": ["010", "101", "101", "101", "010"], "M": ["10001", "11011", "10101", "10001", "10001"],
+      "C": ["011", "100", "100", "100", "011"], "K": ["101", "101", "110", "101", "101"], "E": ["111", "100", "110", "100", "111"],
+      "F": ["111", "100", "110", "100", "100"], "1": ["01", "11", "01", "01", "01"], "L": ["100", "100", "100", "100", "111"],
+      "V": ["101", "101", "101", "101", "010"], "A": ["010", "101", "111", "101", "101"], "G": ["011", "100", "101", "101", "011"],
+      "H": ["101", "101", "111", "101", "101"], "T": ["111", "010", "010", "010", "010"], "5": ["111", "100", "110", "001", "110"], "0": ["111", "101", "101", "101", "111"], " ": ["000"] * 5, "!": ["010", "010", "010", "000", "010"]}
+CHALK = (40, 60, 170)                  # marker: blue, black and red
+
+
+def chalk_text(s, x, y, col=CHALK):
+    for ch in s:
+        g = F3[ch]
+        for r_, row in enumerate(g):
+            for c_, v in enumerate(row):
+                if v == "1":
+                    px(x + c_, y + r_, col)
+        x += (2 if ch in "' " else len(g[0]) + 1)
+    return x
+
+
+def text_w(s):
+    return sum(2 if ch in "' " else len(F3[ch][0]) + 1 for ch in s) - 1
+
+
+title = "BUNN'S INN"
+chalk_text(title, CM - text_w(title) // 2, CY0 + 3)
+line(CM - text_w(title) // 2, CY0 + 9, CM + text_w(title) // 2, CY0 + 9, (200, 50, 60))
+# under it, in black: what a night costs (Martin: "1 silver a night"; 2026-12-26: "update mrs. bunn to 10 silver a night")
+for ln_, yy_ in (("10 SILVER", 63), ("A NIGHT", 70)):
+    chalk_text(ln_, CM - text_w(ln_) // 2, yy_, (36, 36, 40))
+rect(CX0 + 2, CY1 + 1, CX1 - 2, CY1 + 3, (168, 170, 172))              # the marker tray: markers and an eraser
+for mx_, mc in ((CX0 + 8, (40, 60, 170)), (CX0 + 13, (200, 50, 60)), (CX0 + 18, (36, 36, 40))):
+    rect(mx_, CY1, mx_ + 4, CY1 + 1, (236, 236, 236)); px(mx_, CY1, mc)
+rect(CX1 - 14, CY1, CX1 - 8, CY1 + 2, (44, 44, 46))
+
+# ------------------------------------------------------------------ right of the sign: a cross-stitch heart sampler and a clock
+rect(166, 54, 184, 70, (140, 92, 54)); rect(167, 55, 183, 69, (240, 232, 214))
+for y in range(58, 66):
+    for x in range(169, 182):
+        hx, hy = (x - 175) / 4.5, (y - 61) / 4.0
+        if (hx * hx + hy * hy - 1) ** 3 - hx * hx * hy ** 3 * 2.2 < 0 and (x + y) % 2 == 0:
+            px(x, y, (200, 50, 60))
+for x in range(169, 182, 2):
+    px(x, 67, (90, 130, 90))                                          # a stitched border
+for y in range(48, 57):
+    for x in range(186, 195):
+        d2 = (x - 190) ** 2 + (y - 52) ** 2
+        if d2 <= 17:
+            px(x, y, (90, 60, 34) if d2 > 9 else (246, 240, 226))
+line(190, 52, 190, 49, (30, 30, 30)); line(190, 52, 192, 53, (30, 30, 30))
+
+# ------------------------------------------------------------------ the window on the right wall, gingham curtains, night outside
+WX0, WX1 = 204, 222
+for x in range(WX0, WX1):
+    y0w, y1w = int(wy(x, 54)), int(wy(x, 82))
+    rect(x, y0w, x + 1, y1w, (26, 34, 60))
+    if (x - WX0) % 6 == 3:
+        rect(x, y0w, x + 1, y1w, (60, 50, 40))                        # boards nailed over it outside
+    if rnd.random() < 0.3:
+        px(x, rnd.randint(y0w + 1, y1w - 2), (200, 210, 240))
+    px(x, y0w - 1, (230, 224, 210)); px(x, y1w, (230, 224, 210)); px(x, y1w + 1, (200, 194, 180))
+for x in list(range(WX0 - 3, WX0 + 3)) + list(range(WX1 - 3, WX1 + 3)):
+    for y in range(int(wy(x, 52)), int(wy(x, 86))):
+        px(x, y, (210, 60, 60) if ((x // 2) + (y // 2)) % 2 else (246, 240, 232))
+for x in range(WX0 - 4, WX1 + 4):
+    px(x, int(wy(x, 52)) - 1, (120, 80, 44))                           # the rod
+
+# ------------------------------------------------------------------ the fairy lights strung across the ceiling (redrawn bright after the light)
+BULBS = []
+for (xa, ya, xb, yb, sag) in ((30, 12, 128, 6, 9), (128, 6, 226, 12, 9), (40, 30, 216, 30, 8)):
+    n = int(abs(xb - xa))
+    for i in range(n + 1):
+        t = i / n
+        x = xa + (xb - xa) * t
+        y = ya + (yb - ya) * t + sag * 4 * t * (1 - t)
+        px(x, y, (70, 60, 50))
+        if i % 5 == 2:
+            BULBS.append((int(x), int(y) + 1, [(255, 214, 120), (255, 150, 100), (250, 240, 170), (170, 220, 255)][(i // 5) % 4]))
+
+# ------------------------------------------------------------------ the rooms: cots with patchwork quilts behind bedsheet curtains
+QUILT = [(200, 80, 80), (236, 200, 120), (110, 150, 200), (240, 236, 220), (130, 170, 110), (220, 150, 170)]
+
+
+def cot(x0, x1, top, h, seed):
+    qr = random.Random(seed)
+    rect(x0 + 1, top + h, x0 + 2, top + h + 5, (90, 90, 96)); rect(x1 - 2, top + h, x1 - 1, top + h + 5, (90, 90, 96))
+    rect(x0, top, x1, top + 2, (240, 240, 236))                        # the sheet
+    rect(x0 + 1, top - 2, x0 + 7, top + 1, (250, 250, 246)); rect(x0 + 1, top + 1, x0 + 7, top + 2, (210, 210, 206))   # pillow
+    for qx in range(x0 + 8, x1, 4):
+        for qy in range(top + 1, top + h, 3):
+            rect(qx, qy, min(x1, qx + 4), min(top + h, qy + 3), QUILT[qr.randrange(len(QUILT))])
+    rect(x0 + 8, top + h - 1, x1, top + h, (150, 110, 90))
+
+
+
+
+def bed(x0, x1, seed):
+    """A bed in the row, head against the back wall, seen from its foot: wood headboard, pillow, patchwork
+    quilt over the top and hanging down the front, feet on the floor (the floor meets the wall at BY1)."""
+    qr = random.Random(seed)
+    rect(x0 + 2, 90, x1 - 2, 105, (226, 214, 186))                      # a painted headboard, cream, with its posts
+    rect(x0 + 4, 92, x1 - 4, 103, (206, 192, 160))
+    for bx in range(x0 + 6, x1 - 5, 3):
+        rect(bx, 92, bx + 1, 103, (232, 222, 196))
+    rect(x0, 87, x0 + 2, 105, (196, 182, 150)); rect(x1 - 2, 87, x1, 105, (196, 182, 150))
+    px(x0, 86, (226, 214, 186)); px(x0 + 1, 86, (226, 214, 186)); px(x1 - 2, 86, (226, 214, 186)); px(x1 - 1, 86, (226, 214, 186))
+    rect(x0 + 1, 105, x1 - 1, 110, (246, 246, 240))                     # the top of the mattress, going back
+    rect(x0 + 3, 103, x1 - 3, 107, (252, 252, 248)); rect(x0 + 3, 107, x1 - 3, 108, (214, 214, 210))   # pillow
+    for qx in range(x0, x1, 4):                                         # the quilt: over the top, down the front
+        for qy in range(108, 118, 3):
+            rect(qx, qy, min(x1, qx + 4), min(118, qy + 3), QUILT[qr.randrange(len(QUILT))])
+    rect(x0, 117, x1, 118, (150, 110, 90))
+    rect(x0, 118, x0 + 2, 121, (110, 72, 40)); rect(x1 - 2, 118, x1, 121, (110, 72, 40))   # feet on the floor
+    rect(x0 + 1, 121, x1 - 1, 122, (120, 116, 108))                     # a shadow under it
+
+
+bed(147, 170, 3)                                                       # the two beds, in a row (Martin)
+bed(174, 197, 8)
+
+# ------------------------------------------------------------------ the braided rag rug over the tile, in the middle of the room
+for y in range(BY1 + 6, H):
+    for x in range(RX0, RX1):
+        e = ((x - 118) / 74.0) ** 2 + ((y - 128) / 13.0) ** 2
+        if e <= 1:
+            ring = min(6, int(e * 7))
+            col = [(170, 70, 60), (196, 150, 90), (90, 110, 150), (200, 176, 120), (150, 70, 60), (110, 130, 100), (196, 150, 90)][ring]
+            if (x + 2 * y) % 4 == 0:
+                col = tuple(int(v * 0.85) for v in col)
+            img[y, x] = col
+
+# ------------------------------------------------------------------ the cage: a dog crate big enough for a person, in the corner by the
+# door (Martin: "it should be human sized. the joke will be that sanjeev has to sleep in the cage"), a pillow,
+# a blanket and a dog bowl in it, its door hanging open
+GX0, GX1, GY0, GY1 = 52, 84, 80, 124
+rect(GX0, GY1 - 2, GX1, GY1, (60, 60, 66))                             # the tray it stands in
+rect(GX0 + 1, GY0 + 1, GX1, GY1 - 2, (64, 52, 42))                     # dark inside
+rect(GX0 + 3, GY1 - 8, GX0 + 12, GY1 - 4, (246, 246, 240)); rect(GX0 + 3, GY1 - 4, GX0 + 12, GY1 - 3, (200, 200, 196))   # pillow
+rect(GX0 + 10, GY1 - 6, GX1 - 2, GY1 - 2, (110, 140, 190))              # a rumpled blanket
+for bx in range(GX0 + 12, GX1 - 2, 4):
+    px(bx, GY1 - 5, (80, 104, 150))
+rect(GX1 - 9, GY1 - 4, GX1 - 4, GY1 - 2, (200, 60, 60)); rect(GX1 - 8, GY1 - 4, GX1 - 5, GY1 - 3, (130, 40, 40))   # the dog bowl
+_pre_bars = img.copy()
+for x in range(GX0, GX1 + 1, 3):
+    line(x, GY0, x, GY1 - 2, (200, 204, 210))                          # the bars
+for y in (GY0 + 14, GY0 + 28):
+    line(GX0, y, GX1, y, (200, 204, 210))
+line(GX0, GY0, GX1, GY0, (196, 200, 206)); line(GX0, GY1 - 2, GX1, GY1 - 2, (196, 200, 206))
+line(GX0, GY0, GX0, GY1 - 2, (196, 200, 206)); line(GX1, GY0, GX1, GY1 - 2, (196, 200, 206))
+DX0, DX1 = GX0 + 8, GX1 - 8                                             # its door, in the front: a heavier frame and a latch
+for x in (DX0, DX0 + 1, DX1 - 1, DX1):
+    line(x, GY0 + 4, x, GY1 - 4, (236, 238, 242))
+line(DX0, GY0 + 4, DX1, GY0 + 4, (236, 238, 242)); line(DX0, GY1 - 4, DX1, GY1 - 4, (236, 238, 242))
+rect(DX1 - 3, GY0 + 18, DX1 + 2, GY0 + 22, (214, 176, 80))
+_cage_mask = (img != _pre_bars).any(-1)                                # the front: drawn over whoever sleeps in it
+line(GX0 + 14, GY0 - 2, GX0 + 18, GY0 - 4, (150, 154, 160)); line(GX0 + 18, GY0 - 4, GX0 + 22, GY0 - 2, (150, 154, 160))   # carry handle
+
+# ------------------------------------------------------------------ the front desk: her teacher's desk, a lace runner, everything on it
+_pre_desk = img.copy()
+KX0, KX1, KT, KF, KB = 86, 140, 100, 103, 124
+rect(KX0 - 1, KT, KX1 + 1, KF, (120, 76, 40)); rect(KX0 - 1, KT, KX1 + 1, KT + 1, (160, 108, 62))
+rect(KX0, KF, KX1, KB, (150, 98, 54))
+for cx in (KX0 + 3, KX1 - 15):                                         # drawers, both sides, brass pulls
+    for dy in (KF + 3, KF + 10):
+        rect(cx, dy, cx + 12, dy + 6, (166, 112, 66)); rect(cx + 5, dy + 2, cx + 7, dy + 3, (214, 176, 80))
+rect(KX0 + 18, KF + 3, KX1 - 18, KB - 1, (110, 70, 38))                 # the kneehole, dark
+rect(KX0 - 1, KB - 1, KX1 + 1, KB, (90, 58, 30))
+for x in range(KX0 + 4, KX1 - 4):                                      # the lace runner hanging over the front
+    drop = 3 if (x - KX0) % 4 in (1, 2) else 2
+    rect(x, KT, x + 1, KF + drop, (246, 242, 232) if x % 2 else (226, 220, 206))
+# on top: the cookie jar, a plate of cookies, the guest book, the bell, the oil lamp
+# (all of it clear of where she stands, x 105..121, so nothing hides her hands)
+rect(87, 88, 94, 100, (200, 220, 226)); rect(88, 89, 93, 99, (220, 236, 240)); rect(87, 86, 94, 88, (200, 90, 90)); px(90, 85, (200, 90, 90))
+for (cx, cy) in ((89, 97), (91, 95), (90, 92), (92, 98)):
+    rect(cx, cy, cx + 2, cy + 1, (170, 120, 70))
+rect(95, 98, 104, 100, (246, 246, 246)); rect(96, 100, 103, 101, (200, 200, 204))   # plate
+for (cx, cy) in ((95, 96), (98, 96), (101, 96), (97, 94), (100, 94)):
+    rect(cx, cy, cx + 3, cy + 2, (120, 76, 44)); px(cx + 1, cy, (236, 220, 200))   # chocolate cookies, a drizzle on each
+rect(122, 98, 130, 100, (246, 240, 224)); rect(126, 98, 127, 100, (180, 170, 150))   # the guest book, open
+for gx in (123, 125, 128, 129):
+    px(gx, 98, (90, 90, 110))
+line(129, 97, 131, 95, (40, 40, 60))                                   # its pen
+rect(131, 98, 134, 100, (214, 176, 80)); px(132, 97, (240, 210, 120))   # the bell
+LX, LY = 137, 86                                                       # the oil lamp: the room's light
+rect(LX - 2, 97, LX + 3, 100, (176, 140, 60)); rect(LX - 1, 95, LX + 2, 97, (196, 160, 70))
+for y in range(86, 95):
+    w_ = 2 if y in (86, 87, 94) else 3
+    rect(LX - w_ + 1, y, LX + w_, y + 1, (250, 236, 200))
+rect(LX, 89, LX + 1, 92, (255, 190, 80)); px(LX, 88, (255, 240, 170))
+_desk_mask = (img != _pre_desk).any(-1)
+
+# ------------------------------------------------------------------ the light: the oil lamp and the fairy lights, warm; dim at the edges
+yy, xx = np.mgrid[0:H, 0:W]
+d = np.hypot((xx - LX) / 110.0, (yy - (LY + 10)) / 80.0)
+glow = np.clip(1 - d, 0, 1)
+lk = 0.55 + 0.6 * glow ** 1.2
+warm = glow[..., None] * np.array([1.1, 1.0, 0.8]) + (1 - glow)[..., None] * np.array([0.98, 0.95, 1.0])
+img[:] = np.clip(img * lk[..., None] * warm, 0, 255).astype(np.int16)
+for (x, y, c) in BULBS:                                                # each bulb a little warm halo
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            if 0 <= x + dx < W and 0 <= y + dy < H and dx * dx + dy * dy <= 5:
+                img[y + dy, x + dx] = np.clip(img[y + dy, x + dx] * 1.18 + 6, 0, 255)
+for (x, y, c) in BULBS:
+    px(x, y, c)
+rect(LX, 89, LX + 1, 92, (255, 200, 90)); px(LX, 88, (255, 246, 190))
+
+# ------------------------------------------------------------------ still the school: a stain, cracks in the tile, dust
+for _ in range(120):
+    x, y = rnd.randrange(W), rnd.randrange(BY1 + 2, H)
+    img[y, x] = np.clip(img[y, x] * rnd.uniform(0.82, 0.94), 0, 255)
+for y in range(0, 8):
+    for x in range(176 - 7 + y // 2, 176 + 7 - y // 2):
+        if rnd.random() < 0.7:
+            img[y, x] = (img[y, x] * np.array([0.93, 0.91, 0.84])).astype(np.int16)
+line(60, 140, 70, 134, (150, 150, 146)); line(70, 134, 74, 136, (150, 150, 146))
+
+out = np.clip(img, 0, 255).astype(np.uint8)
+q = np.array(Image.fromarray(out, "RGB").quantize(colors=112, method=Image.Quantize.MEDIANCUT,
+                                                  dither=Image.Dither.NONE).convert("RGB"))
+for x0_, y0_, x1_, y1_ in ((84, 82, 142, 126), (CX0 - 2, CY0 - 2, CX1 + 3, CY1 + 3), (50, 76, 92, 126)):   # keep their own colours
+    q[y0_:y1_, x0_:x1_] = out[y0_:y1_, x0_:x1_]
+for (x, y, c) in BULBS:
+    q[y, x] = c
+q[:, :RX0] = 0
+q[:, RX1:] = 0
+dest = ROOT / "assets" / "gssm" / "bg_bunn_room.png"
+Image.fromarray(q, "RGB").save(dest)
+src = ROOT / "assets" / "gssm" / "source"
+src.mkdir(exist_ok=True)
+Image.fromarray(out, "RGB").save(src / "bunn_inn_src.png")
+over = np.zeros((H, W, 4), np.uint8)
+over[..., :3] = q
+over[..., 3] = np.where(_desk_mask, 255, 0)
+Image.fromarray(over, "RGBA").save(ROOT / "assets" / "gssm" / "bunn_desk_over.png")
+over[..., 3] = np.where(_cage_mask, 255, 0)
+Image.fromarray(over, "RGBA").save(ROOT / "assets" / "gssm" / "bunn_cage_over.png")
+print("wrote", dest, "bunn_desk_over.png and bunn_cage_over.png")

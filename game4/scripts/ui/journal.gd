@@ -19,11 +19,16 @@ var _at := 0
 var _count: Label
 var _body: Label
 var _hint: Label
+var _tex: Texture2D = PAGE_TEX
+var _ink := INK
 signal closed
 
 
-static func read(parent: Node, entries: Array) -> void:
+## page/ink: another sheet and pen for another writer (Greyson's clean note).
+static func read(parent: Node, entries: Array, page: Texture2D = null, ink := INK) -> void:
 	var j: CanvasLayer = load("res://scripts/ui/journal.gd").new()
+	j._tex = page if page else PAGE_TEX
+	j._ink = ink
 	parent.add_child(j)
 	j._open(entries)
 	await j.closed
@@ -37,7 +42,7 @@ func _open(entries: Array) -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var paper := TextureRect.new()
-	paper.texture = PAGE_TEX
+	paper.texture = _tex
 	paper.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	paper.stretch_mode = TextureRect.STRETCH_SCALE
 	paper.position = PAPER_POS
@@ -68,7 +73,7 @@ func _label(parent: Control, pos: Vector2, size: Vector2, font_size: int) -> Lab
 	var l := Label.new()
 	l.add_theme_font_override("font", FONT)
 	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", INK)
+	l.add_theme_color_override("font_color", _ink)
 	l.position = pos
 	l.size = size
 	parent.add_child(l)
@@ -115,7 +120,7 @@ func _show() -> void:
 	_body.text = _pages[_at]
 	_count.text = "PAGE %d/%d" % [_at + 1, _pages.size()]
 	var last := _at == _pages.size() - 1
-	_hint.text = ("[I] BACK    " if _at > 0 else "") + ("[E] CLOSE" if last else "[E] NEXT PAGE")
+	_hint.text = ("[Q] BACK    " if _at > 0 else "") + ("[E] CLOSE" if last else "[E] NEXT PAGE")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -130,7 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_at += 1
 			_show()
-	elif event.is_action(&"special") or event.is_action(&"move_left") or event.is_action(&"ui_left"):
+	elif event.is_action(&"back") or event.is_action(&"move_left") or event.is_action(&"ui_left"):
 		get_viewport().set_input_as_handled()
 		if _at > 0:
 			Game.play_select()

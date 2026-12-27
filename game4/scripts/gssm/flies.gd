@@ -9,7 +9,14 @@ extends Node2D
 ## Beyond this distance you hear nothing; it gets louder towards the middle.
 @export var hearing_radius := 700.0
 
+## How loud the buzz is (Martin: soft).
+const VOLUME_DB := -10.0
+## Very soft while "quiet_until" (a flag) isn't set yet: Vishnu's flies, until the party has found him.
+const QUIET_DB := -26.0
+var quiet_until := ""
+
 const BUZZ := preload("res://assets/sfx/flies.wav")
+var _snd: AudioStreamPlayer2D
 
 var _t := 0.0
 var _flies: Array[Dictionary] = []
@@ -29,17 +36,25 @@ func _ready() -> void:
 	var loop: AudioStreamWAV = BUZZ.duplicate()
 	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	loop.loop_begin = 0
-	loop.loop_end = loop.data.size() / 2  # 16-bit mono: frames = bytes / 2
+	loop.loop_end = roundi(loop.get_length() * loop.mix_rate)  # whole file (data is compressed, so not bytes / 2)
 	snd.stream = loop
 	snd.max_distance = hearing_radius
 	snd.attenuation = 1.6
-	snd.volume_db = -2.0
+	snd.volume_db = QUIET_DB if _quiet() else VOLUME_DB
 	add_child(snd)
 	snd.play()
+	_snd = snd
+
+
+func _quiet() -> bool:
+	return quiet_until != "" and not RPG.has_flag(quiet_until)
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _snd:
+		# eases up to full once the flag is set (after the scene, the buzz comes in slowly)
+		_snd.volume_db = move_toward(_snd.volume_db, QUIET_DB if _quiet() else VOLUME_DB, delta * 3.0)
 	queue_redraw()
 
 

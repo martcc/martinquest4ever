@@ -11,13 +11,12 @@ Open `game4/project.godot` in Godot 4.8 (or newer 4.x) and press Play.
 |---|---|---|
 | Move | A / D or arrows | Left stick or d-pad |
 | Crouch | S or Down | Stick down |
-| Punch (the "red button") | U | A / bottom button |
-| Dash | L | X / left button |
-| Advance dialogue | U, Enter or Space (or click) | A |
-| Talk (chapter 1) | E | Y / Triangle |
+| Punch (the "red button", prologue only; U does nothing after it) | U | A / bottom button |
+| OK, advance dialogue, use, talk | E, Enter or Space (or click) | A or Y |
+| Back | Q or Esc | B / right button |
 | Fullscreen | F11 | |
 
-Same keys as the old game. The magic button (I / B) does nothing yet, on purpose.
+There is no dash. On phones: a floating joystick (touch anywhere in the lower left), E, Q and MENU (plus U to punch in the prologue).
 
 ## What happens
 
@@ -34,15 +33,15 @@ The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `m
 
 4. **After the intro.** The intro only ever plays once. Every ending (including the skinwalker one) crashes to black, the screen stays black for a few seconds, then three quotes are typed out in the game font, they fade, it's all black again, and then the **main menu**. Every launch after that opens straight on the main menu. The quote text and timings are at the top of `scripts/quotes.gd`.
 5. **Main menu (placeholder).** One option: **NEW GAME** if no game has been started, **CONTINUE** if one has. NEW GAME leads to the character select; CONTINUE goes straight back into chapter 1 as whoever you picked.
-6. **Character select (NEW GAME only).** Three floppy disks slide down into the screen one after another, each with a tiny pixel avatar on its label: Ben "The Shadow Born", Joseph "The Glizzy Rabi" and Sanjeev "The Duke Wizard" (Martin isn't in chapter 1). W/S (or A/D) to choose: the chosen disk sticks out and their starting stat chart shows on the right, with every spoke on one scale whose edge is the highest starting stat in the party. U or Enter picks (the disk gets "inserted"). Any confirm press during the slide-in finishes it. Disk art: `tools/build_floppies.py`.
+6. **Character select (NEW GAME only).** Three floppy disks slide down into the screen one after another, each with a tiny pixel avatar on its label: Ben "The Shadow Born", Joseph "The Glizzy Rabi" and Sanjeev "The Duke Wizard" (Martin isn't in chapter 1). W/S (or A/D) to choose: the chosen disk sticks out and their starting stat chart shows on the right, with every spoke on one scale whose edge is the highest starting stat in the party. E or Enter picks (the disk gets "inserted"). Any confirm press during the slide-in finishes it. Disk art: `tools/build_floppies.py`.
 7. **Chapter 1: the ruined GSSM.** It opens on the real campus from above, burning, and sinks down onto the courtyard lawn (any confirm key skips it). You wake up in the courtyard as whoever you picked; the other two follow you around. The school is a U around the courtyard, laid out after the D&D map: **courtyard** (pile of teachers blocking the front doors) → **gym** (first fight) → **Vishnu hallway** (Tobin, Varun, Vishnu; locker room, computer lab, robotics, the caf) → **main office** (another pile) → **east hall** (volley shop, Godwin, Greyson) → **south hall** (RA office, music room) → **stairs up to Dr. Monkey** (boss fight comes next). The little map in the top right shows where you are.
    - **E** does everything: go through a door, look at something, loot it, or talk to whoever is next to you. The black bar along the bottom says what E will do right now, and shows your bag.
    - **Skill checks on a d20.** Some things (the body piles) have an Investigation check: whoever you play rolls d20 + their Investigation from the D&D sheet vs a DC. Hidden things (marked with a twinkle once found) are spotted by the party's passive Perception (10 + the best Perception) when you walk by; if nobody notices, crouch (**S**) right on the spot to roll your own Perception.
    - **The gym fight** is a turn-based battle on a 2.5D stage (party on the left, enemies on the right), with no dice and no timing presses: pick a move and it does exactly what it says. Damage is move power + ATK - DEF (at least 1). Melee attackers walk over to their target, attack and walk back; Ben's bow and magic go off from where they stand (each uses the character's own "attack", "bow" or "cast" animation once those exist, and a quick lunge until then). Whoever gets hit flashes red and shakes. Turn order is by SPEED, ranked once when the fight starts (ties are random), with a numbered triangle over each fighter: blue for the party, red for enemies, green for whoever's turn it is.
    - **The battle box.** When it isn't a party member's turn, the bottom box shows four party slots (portrait, HP, MANA and STAMINA bars; empty slots stay empty). On your turn it shows your portrait on the left, the menu in the middle (ACTIONS > PHYSICAL or MAGIC > the move, ITEMS, GUARD) and a box on the right describing what's picked. An arrow over the stage picks the target: support items start on the leftmost party member, damage items on the rightmost enemy, and you can move to either side. MAGIC costs MANA, PHYSICAL specials cost STAMINA. GUARD braces until your next turn: half damage, and more DEFENSE blocks more (down to 20%), plus 2 STAMINA and 1 MANA back. I/Esc backs out of a menu.
-   - The gym is dark, so everyone but Ben hits for 1 less (and his bow hits harder) until Sanjeev casts Light. The moves are being redone: for now Joseph has PUNCH, Sanjeev STAFF POKE, FIREBOLT and CRACKLE, Ben SHORTBOW and SHADOW BACKSHOT (Monkey Mode is off until Sanjeev gets a "monkey" block again). Bananas heal and get a knocked-out friend back up. If everyone goes down, you retry the fight. Winning gives XP.
-   - **The game menu (TAB or M while walking around).** PARTY tab: each member's JoJo-style stat chart (point-based, no letter grades), an XP bar and a LEVEL UP notice. U on a member opens their page: big portrait, a bio that changes as the story goes on, their moves, and the stat chart where you spend level-up points (W/S pick a stat, D add, A remove, U confirm, I back out without spending). Each level gives 3 points. ITEMS tab: every item's icon, what it does and how many you have.
-   - Battle controls: **W/S** pick a move, **A/D** pick a target, **U/E/Enter** confirm, **I/Esc** back.
+   - The gym is dark, so everyone but Ben hits for 1 less (and his bow hits harder) until Sanjeev casts Light. The moves are being redone: for now Joseph has PUNCH, Sanjeev STAFF POKE, FIREBOLT and CRACKLE (every enemy it hits does 25% less on its next attack, always at least 1 less), plus GRAVITY WELL once he buys it from Dr. Godwin (18 silver) and prepares it at a Long Rest (power 3, 4 MANA: PINS one enemy, they lose their next turn, and a 2nd one if his INTELLECT beats the higher of their ATTACK or INTELLECT), Ben SHORTBOW and SHADOW BACKSHOT (Monkey Mode is off until Sanjeev gets a "monkey" block again). Bananas heal and get a knocked-out friend back up. If everyone goes down, you retry the fight. Winning gives XP.
+   - **The game menu (TAB or M while walking around).** PARTY tab: each member's JoJo-style stat chart (point-based, no letter grades), an XP bar and a LEVEL UP notice. E on a member opens their page: big portrait, a bio that changes as the story goes on, their moves, and the stat chart where you spend level-up points (W/S pick a stat, D add, A remove, E confirm, Q back out without spending). Each level gives 3 points. ITEMS tab: every item's icon, what it does and how many you have.
+   - Battle controls: **W/S** pick a move, **A/D** pick a target, **E/Enter** confirm, **Q/Esc** back.
    - Everything is data: the level in `data/gssm_level.json`, the fight stats, enemies and the Perception/Investigation skills (from the D&D sheets) in `data/rpg_stats.json`. Backgrounds are pixel stand-ins from `tools/build_gssm_art.py` (the courtyard is drawn after the real front of the main building and the Center Lobby); the opening shot is the real overhead photo restyled by `tools/build_gssm_intro.py <photo>`; enemy tokens are pixelated from the D&D tokens.
 
 ## Save file
@@ -58,6 +57,15 @@ The ending is saved to `user://save.cfg` as `prologue_outcome` (`skinwalker`, `m
 Chapter 1's bag (items, silver), what's been found or looted, and where the party is are in `user://rpg.cfg`. NEW GAME empties it.
 
 Delete the file (or use the test menu) to play the intro again.
+
+### Chapter saves (carrying a save into the next chapter)
+
+When a chapter ends, its last scene calls `Game.export_chapter_save(1)`. That marks the chapter finished and writes the whole save (prologue ending, who you play, party levels and stats, bag, flags) to a plain text file the player can keep:
+
+- `Documents\MartinQuest4Ever Saves\MartinQuest4Ever - Chapter 1 save.txt` (a notice at the bottom of the screen says where it went)
+- plus a backup copy, `chapter1_save.cfg`, in the game's data folder next to `save.cfg`
+
+To load it into the next chapter, the player can do nothing (the new build finds it in Documents, next to the `.exe`, or in the data folder) or drag the file onto the game window. A save only loads into a build that has the next chapter: raise `LATEST_CHAPTER` in `scripts/game.gd` when Chapter 2 ships, add `"chapter2"` to `CHAPTER_SCENES`, and have the Chapter 2 start call `Game.import_chapter_save(1)` (returns false if there's no save). `Game.chapters_done` lists the finished chapters. Headless check: `godot --headless --path game4 -s res://scripts/dev/chapter_save_check.gd`.
 
 ## Test start (jump anywhere)
 
@@ -155,3 +163,5 @@ It is only loaded when that argument is given.
 `assets/fonts/PressStart2P-Regular.ttf` is "Press Start 2P" by CodeMan38, SIL Open Font License (see `assets/fonts/OFL.txt`).
 
 `assets/audio/infinite_darkness.ogg` (the battle theme) is "8-bit - Infinite Darkness" by HydroGene, CC0 (no credit required), from https://opengameart.org/content/8-bit-infinite-darkness, trimmed to loop cleanly. Its volume is `BATTLE_MUSIC_DB` in `scripts/gssm/level.gd`.
+
+`assets/audio/what_is_left.ogg` (the music when the party finds Vishnu) is "Sad Scene Music (What is Left)" by Seka, CC0 (no credit required), from https://opengameart.org/content/sad-scene-music-what-is-left, converted to ogg. Its volume is `SAD_MUSIC_DB` in `scripts/gssm/sac_story.gd`.

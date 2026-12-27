@@ -43,7 +43,7 @@ const LINES := {
 		["ben", "I don't know. But it's clear a lot of things have changed since graduation."],
 		["joseph", "Does anyone remember how we got here?"],
 		["joseph", "Or how we got into these clothes?"],
-		["sanjeev", "Joseph, why do you have a yamaca on? I thought you got arrested at Columbia protesting for Palestine?"],
+		["sanjeev", "Joseph, why do you have a yarmulke on? I thought you got arrested at Columbia protesting for Palestine?"],
 		["joseph", "Dude, I don't know."],
 		["joseph", "I also have this Glizzy Staff?"],
 		["ben", "You must be some sort of [b]Glizzy Rabi[/b]."],
@@ -209,7 +209,7 @@ func play() -> void:
 	var loop: AudioStreamWAV = AMBIENCE.duplicate()
 	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	loop.loop_begin = 0
-	loop.loop_end = loop.data.size() / 2  # 16-bit mono: frames = bytes / 2
+	loop.loop_end = roundi(loop.get_length() * loop.mix_rate)  # whole file (data is compressed, so not bytes / 2)
 	_ambience.stream = loop
 	_ambience.volume_db = -40.0
 	add_child(_ambience)

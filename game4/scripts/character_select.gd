@@ -2,7 +2,7 @@ extends Node2D
 ## Chapter 1 character select, shown on NEW GAME only. Three floppy disks slide down into the
 ## screen one after another, each with a tiny pixel avatar on its label and the character's title
 ## beside it. The picked disk sticks out to the right and their starting stat chart shows on the
-## right. W/S (or A/D) to choose, confirm (U, Enter, Space, E or A) to pick. Any confirm press
+## right. W/S (or A/D) to choose, confirm (E, Enter, Space or A) to pick. Any confirm press
 ## during the slide-in just finishes it. Whoever you pick is who wakes up in the courtyard.
 ## The disk art is made by tools/build_floppies.py.
 

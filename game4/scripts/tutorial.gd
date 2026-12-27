@@ -67,7 +67,6 @@ func _ready() -> void:
 	jake.talking.connect(_on_jake_talking)
 	martin.attack_started.connect(_on_martin_attack)
 	martin.health_changed.connect(hud.set_health)
-	martin.stamina_changed.connect(hud.set_stamina)
 	dialogue.line_started.connect(_on_line_started)
 	music.finished.connect(music.play)
 	drone.finished.connect(drone.play)

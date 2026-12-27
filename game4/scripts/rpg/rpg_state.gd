@@ -15,6 +15,21 @@ var level: Dictionary = {}
 ## Item name -> count. Silver is kept separately.
 var items: Dictionary = {}
 var silver := 0
+## Rounds loaded in Greyson's pistol (the security office's gun safe gives 2). Not a bag item of its own:
+## the pistol just reads PISTOL (n), or PISTOL (EMPTY) with none.
+var pistol_rounds := 0
+## What the goblin took off the party while they slept in the nurse's office (item -> count, and
+## "Silver"), to get back from him later.
+var stolen: Dictionary = {}
+## Each party member has one item slot: member id -> the item they wear ("equip": true items, like the
+## Crown of the Mother Goblin). An item's "special" (in rpg_stats.json) is the SPECIAL its wearer gets
+## in fights.
+var equipped: Dictionary = {}
+## Sanjeev's spells: the ones learned past his starting ones (bought from Dr. Godwin: an item with a
+## "spell" move in rpg_stats.json), and the ones he's prepared (at most spell_slots, picked after a
+## long rest). Only prepared spells show in fights. Empty prepared = his first spell_slots spells.
+var spells_learned: Array = []
+var spells_prepared: Array = []
 ## Party member id -> {"level", "xp", "points" (not spent yet), "spent": {stat: points}}.
 var progress: Dictionary = {}
 ## Six stats, in points (0 to 20 each), in the order the stat shape draws them: red HP and DEFENSE,
@@ -24,6 +39,13 @@ const STAT_NAMES := {"hp": "HP", "atk": "ATTACK", "def": "DEFENSE", "int": "INTE
 const MAX_POINTS := 20
 ## Ben's starting arrows (given once, on a new game or the first load of an older save).
 const START_ARROWS := 3
+## Kirtinator (Joseph's cyborg, from the floor 3 lab). Once he's online, he shares Joseph's card (Martin,
+## 2026-12-26), which gets a 3rd bar under STAMINA and MANA: POWER, what Kirtinator's moves spend. It never
+## comes back by itself: a Power Cell used on the party puts KIRTI_CELL back, a long rest fills it. {"charge"}
+var kirti_state: Dictionary = {}
+const KIRTI_FLAG := "lounge3/kirtinator"
+const KIRTI_POWER := 4     # POWER cells (chunks) to start
+const KIRTI_CELL := 1
 ## "area/thing" ids that are done: looted, found, battles won, checks passed.
 var flags: Dictionary = {}
 ## Where the party is ("" = not started: the level opens at its start).
@@ -47,12 +69,15 @@ func _read_json(path: String) -> Dictionary:
 
 
 func member(id: String) -> Dictionary:
+	if not stats["party"].has(id) and stats.get("joining", {}).has(id):
+		return stats["joining"][id]   # joins later in the story (Martin)
 	return stats["party"][id]
 
 
 func _prog(id: String) -> Dictionary:
 	if not progress.has(id):
-		progress[id] = {"level": 1, "xp": 0, "points": 0, "spent": {}}
+		# everyone starts at level 0: levels come from story moments (Coach's level up makes it 1)
+		progress[id] = {"level": 0, "xp": 0, "points": 0, "spent": {}}
 	return progress[id]
 
 
@@ -76,6 +101,17 @@ func spent_of(id: String, stat: String) -> int:
 ## extra = points not confirmed yet (the level-up page preview).
 func stat(id: String, key: String, extra := 0) -> int:
 	return mini(MAX_POINTS, int(member(id).get(key, 0)) + spent_of(id, key) + extra)
+
+
+## A stat this character is locked out of (the sheet's "locked" list, like Ben's MANA): its bar
+## is 0 and no points can go in.
+func locked(id: String, key: String) -> bool:
+	return (stats["party"].get(id, {}).get("locked", []) as Array).has(key)
+
+
+## A character's HP / MANA / STAMINA bar: pool() of their points, or 0 if they're locked out.
+func pool_of(id: String, key: String, extra := 0) -> int:
+	return 0 if locked(id, key) else pool(stat(id, key, extra))
 
 
 ## HP, MANA and STAMINA bars from points: 2 + 2 per point (40 at 19), and 50 at 20.
@@ -110,19 +146,48 @@ static func stat_text(key: String, points: int) -> String:
 ## MANA left: it carries over between fights and only a long rest or a potion brings it back
 ## (progress[id]["mana_used"] is what's been spent since).
 func mana_now(id: String) -> int:
-	var full := pool(stat(id, "mana"))
+	var full := pool_of(id, "mana")
 	return clampi(full - int(_prog(id).get("mana_used", 0)), 0, full)
 
 
 func set_mana(id: String, value: int) -> void:
-	_prog(id)["mana_used"] = maxi(0, pool(stat(id, "mana")) - value)
+	_prog(id)["mana_used"] = maxi(0, pool_of(id, "mana") - value)
 	save()
 
 
-## Long rest: everyone's MANA back to full.
+## STAMINA left: carries over between fights too (progress[id]["sta_used"]). After a fight you get back
+## half of what's missing (rounded up, battle.gd); a long rest fills it.
+func sta_now(id: String) -> int:
+	var full := pool(stat(id, "stamina"))
+	return clampi(full - int(_prog(id).get("sta_used", 0)), 0, full)
+
+
+func set_stamina(id: String, value: int) -> void:
+	var full := pool(stat(id, "stamina"))
+	_prog(id)["sta_used"] = clampi(full - value, 0, full)
+	save()
+
+
+## HP left: carries over between fights and outside them (progress[id]["hp_lost"]), with no
+## recovery after a fight; only potions and a long rest fill it. Never below 1 out of a fight.
+func hp_now(id: String) -> int:
+	var full := pool(stat(id, "hp"))
+	return clampi(full - int(_prog(id).get("hp_lost", 0)), 1, full)
+
+
+func set_hp(id: String, value: int) -> void:
+	var full := pool(stat(id, "hp"))
+	_prog(id)["hp_lost"] = clampi(full - value, 0, full - 1)
+	save()
+
+
+## Long rest: everyone's HP, MANA and STAMINA back to full (and Joseph + Kirtinator's POWER).
 func rest() -> void:
 	for id: String in stats["party"]:
 		_prog(id)["mana_used"] = 0
+		_prog(id)["hp_lost"] = 0
+		_prog(id)["sta_used"] = 0
+	kirti_state["charge"] = KIRTI_POWER
 	save()
 
 
@@ -130,6 +195,8 @@ func rest() -> void:
 func xp_next(id: String) -> int:
 	var table: Array = stats["leveling"]["xp_for_level"]
 	var lv := level_of(id)
+	if lv < 1:
+		return 0
 	return int(table[lv - 1]) if lv - 1 < table.size() else -1
 
 
@@ -138,6 +205,15 @@ func xp_floor(id: String) -> int:
 	var table: Array = stats["leveling"]["xp_for_level"]
 	var lv := level_of(id)
 	return 0 if lv <= 1 else int(table[lv - 2])
+
+
+## A story moment: everyone in the party goes up one level and gets points to spend.
+func level_up_all() -> void:
+	for id: String in stats["party"]:
+		var p := _prog(id)
+		p["level"] = int(p["level"]) + 1
+		p["points"] = int(p["points"]) + int(stats["leveling"]["points_per_level"])
+	save()
 
 
 ## Gives every party member xp; returns the ids that levelled up.
@@ -161,7 +237,7 @@ func spend(id: String, plan: Dictionary) -> bool:
 	var total := 0
 	for k in plan:
 		total += int(plan[k])
-		if stat(id, k) + int(plan[k]) > MAX_POINTS:
+		if stat(id, k) + int(plan[k]) > MAX_POINTS or (locked(id, k) and int(plan[k]) > 0):
 			return false
 	if total > int(p["points"]) or total <= 0:
 		return false
@@ -202,12 +278,187 @@ func set_flag(id: String) -> void:
 	save()
 
 
+func clear_flag(id: String) -> void:
+	flags.erase(id)
+	save()
+
+
 func add_item(item_name: String, count := 1) -> void:
 	if item_name == "Silver":
 		silver += count
+	elif item_name == "Pistol Ammo":
+		pistol_rounds += count
 	else:
 		items[item_name] = int(items.get(item_name, 0)) + count
 	save()
+
+
+## How an item is named in the bag and battle menus: the pistol carries its rounds, PISTOL (2) or PISTOL (EMPTY).
+func item_label(item_name: String) -> String:
+	if item_name == "Pistol":
+		return "PISTOL (%s)" % (str(pistol_rounds) if pistol_rounds > 0 else "EMPTY")
+	return item_name.to_upper()
+
+
+## How many spells Sanjeev can hold in his head at once.
+func spell_slots() -> int:
+	return int(stats.get("spell_slots", 3))
+
+
+## Every spell a member knows (their own magic moves, then the learned ones), as move dictionaries.
+func known_spells(id: String) -> Array:
+	var out: Array = []
+	for m: Dictionary in member(id)["moves"]:
+		if m.get("kind", "physical") == "magic":
+			out.append(m)
+	if id == "sanjeev":
+		for n: String in spells_learned:
+			var sp: Variant = stats["items"].get(n, {}).get("spell")
+			if sp is Dictionary:
+				out.append(sp)
+	return out
+
+
+## The spells they'll have in a fight: the ones prepared at the last Long Rest. Before he has ever
+## prepared, his own starting spells. A spell bought from Dr. Godwin is only known until then: it
+## can't be cast until a Long Rest (spell_prep.gd) prepares it.
+func prepared_spells(id: String) -> Array:
+	var known := known_spells(id)
+	if id != "sanjeev":
+		return known
+	if spells_prepared.is_empty():
+		var own: Array = []
+		for m: Dictionary in member(id)["moves"]:
+			if m.get("kind", "physical") == "magic":
+				own.append(m)
+		return own.slice(0, spell_slots())
+	return known.filter(func(m: Dictionary) -> bool: return spells_prepared.has(String(m["name"])))
+
+
+## A member's moves as fights and the menu see them: the physical ones and the prepared spells (and for
+## Joseph, once Kirtinator is online, Kirtinator's moves at the end of his MAGIC).
+func moves_of(id: String) -> Array:
+	var out: Array = []
+	for m: Dictionary in member(id)["moves"]:
+		if m.get("kind", "physical") != "magic":
+			out.append(m)
+	out += prepared_spells(id)
+	if id == "joseph" and kirti_on():
+		out += stats.get("kirtinator", {}).get("moves", [])
+	return out
+
+
+func kirti_on() -> bool:
+	return has_flag(KIRTI_FLAG)
+
+
+## POWER left (Joseph + Kirtinator's one bar).
+func kirti_power() -> int:
+	return clampi(int(kirti_state.get("charge", KIRTI_POWER)), 0, KIRTI_POWER)
+
+
+func set_kirti_power(value: int) -> void:
+	kirti_state["charge"] = clampi(value, 0, KIRTI_POWER)
+	save()
+
+
+## What a Kirtinator move costs in POWER (its "charge").
+static func power_cost(m: Dictionary) -> int:
+	return int(m.get("charge", 0))
+
+
+## Joseph has the POWER bar (Kirtinator is online).
+func on_power(id: String) -> bool:
+	return id == "joseph" and kirti_on()
+
+
+## A Power Cell into Joseph + Kirtinator: KIRTI_CELL POWER back. Returns how much went in (0 = full).
+func kirti_charge() -> int:
+	var before := kirti_power()
+	set_kirti_power(before + KIRTI_CELL)
+	return kirti_power() - before
+
+
+## Sanjeev learns a spell (an item with "spell" in rpg_stats.json). False if he already knows it.
+func learn_spell(item_name: String) -> bool:
+	if spells_learned.has(item_name):
+		return false
+	spells_learned.append(item_name)
+	flags.erase("sanjeev/new_spell_told")
+	set_flag("sanjeev/new_spell")
+	save()
+	return true
+
+
+## A passive spell (an item with "passive" in rpg_stats.json, like PASSIVE LIGHT): bought once, kept in
+## spells_learned so the shop shows it OWNED, but it's always on: no spell slot, nothing to prepare.
+func learn_passive(item_name: String) -> bool:
+	if spells_learned.has(item_name):
+		return false
+	spells_learned.append(item_name)
+	save()
+	return true
+
+
+## The passive spells a member knows, as menu rows ({"name", "passive": true, "desc", "id" = icon}).
+## Story spells: always on, never prepared, not used in battle (Martin: kept apart from the active ones).
+func passive_spells(id: String) -> Array:
+	var out: Array = []
+	if id != "sanjeev":
+		return out
+	for n: String in spells_learned:
+		var info: Dictionary = stats["items"].get(n, {})
+		if info.has("passive"):
+			out.append({"name": n.to_upper(), "passive": true, "id": String(info.get("icon", "")),
+				"desc": String(info.get("menu_desc", info.get("desc", "")))})
+	return out
+
+
+## PASSIVE LIGHT: Sanjeev glows in the dark himself, so he doesn't carry the torch any more.
+func has_light_aura() -> bool:
+	return spells_learned.has("Passive Light")
+
+
+## Who wears an item in their item slot ("" for nobody).
+func worn_by(item_name: String) -> String:
+	for id: String in equipped:
+		if equipped[id] == item_name and int(items.get(item_name, 0)) > 0:
+			return id
+	return ""
+
+
+## The item a party member wears ("" for none, or if it's left the bag).
+func worn(id: String) -> String:
+	var it := String(equipped.get(id, ""))
+	return it if int(items.get(it, 0)) > 0 else ""
+
+
+## Puts an item in someone's slot (whatever they wore comes off), or takes it off with id "".
+func equip(item_name: String, id: String) -> void:
+	for k: String in equipped.keys():
+		if equipped[k] == item_name:
+			equipped.erase(k)
+	if id != "":
+		equipped[id] = item_name
+	save()
+
+
+## The SPECIAL a party member's worn item gives them, or {}.
+func special_of(id: String) -> Dictionary:
+	var it := worn(id)
+	if it == "":
+		return {}
+	return stats["items"].get(it, {}).get("special", {})
+
+
+## An item's description; the pistol's says how many rounds it has.
+func item_desc(item_name: String) -> String:
+	var info: Dictionary = stats["items"].get(item_name, {})
+	if info.has("desc_kirti") and kirti_on():
+		return String(info["desc_kirti"])
+	if item_name == "Pistol" and pistol_rounds > 0:
+		return String(info.get("desc_loaded", info.get("desc", ""))).replace("{n} rounds", "1 round" if pistol_rounds == 1 else "%d rounds" % pistol_rounds).replace("{n}", str(pistol_rounds))
+	return String(info.get("desc", ""))
 
 
 func use_item(item_name: String) -> bool:
@@ -222,10 +473,32 @@ func use_item(item_name: String) -> bool:
 	return true
 
 
+## Everything in the bag goes to the goblin (and into `stolen`), except the torch Sanjeev is holding.
+func steal_bag() -> void:
+	for item: String in items.keys():
+		if item == "Torch":
+			continue
+		stolen[item] = int(stolen.get(item, 0)) + int(items[item])
+		items.erase(item)
+	if silver > 0:
+		stolen["Silver"] = int(stolen.get("Silver", 0)) + silver
+		silver = 0
+	save()
+
+
+## Getting it all back off the goblin.
+func return_stolen() -> void:
+	for item: String in stolen:
+		add_item(item, int(stolen[item]))
+	stolen = {}
+	save()
+
+
 func set_place(area_id: String, x: float) -> void:
 	area = area_id
 	area_x = x
 	save()
+	Game.write_checkpoint()   # entering a room is where CONTINUE puts you after a game over
 
 
 ## Fresh chapter: empty bag, nothing found, back at the start.
@@ -238,7 +511,13 @@ func reset() -> void:
 func clear() -> void:
 	items = {"Arrow": START_ARROWS}
 	silver = 0
+	pistol_rounds = 0
+	stolen = {}
+	equipped = {}
+	spells_learned = []
+	spells_prepared = []
 	progress = {}
+	kirti_state = {}
 	flags = {"ben/arrows": true}
 	area = ""
 	area_x = 0.0
@@ -251,7 +530,13 @@ func save() -> void:
 func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("bag", "items", items)
 	cfg.set_value("bag", "silver", silver)
+	cfg.set_value("bag", "pistol_rounds", pistol_rounds)
+	cfg.set_value("bag", "stolen", stolen)
 	cfg.set_value("party", "progress", progress)
+	cfg.set_value("party", "equipped", equipped)
+	cfg.set_value("party", "spells_learned", spells_learned)
+	cfg.set_value("party", "spells_prepared", spells_prepared)
+	cfg.set_value("party", "kirtinator", kirti_state)
 	cfg.set_value("world", "flags", flags)
 	cfg.set_value("world", "area", area)
 	cfg.set_value("world", "x", area_x)
@@ -259,11 +544,18 @@ func write_to(cfg: ConfigFile) -> void:
 
 func read_from(cfg: ConfigFile) -> void:
 	items = cfg.get_value("bag", "items", {})
+	items.erase("Shiny Silver Whistle")   # cut from the game (Martin, 2026-12-26): it did nothing
 	silver = cfg.get_value("bag", "silver", 0)
+	pistol_rounds = cfg.get_value("bag", "pistol_rounds", 0)
+	stolen = cfg.get_value("bag", "stolen", {})
 	progress = cfg.get_value("party", "progress", {})
+	equipped = cfg.get_value("party", "equipped", {})
+	spells_learned = cfg.get_value("party", "spells_learned", [])
+	spells_prepared = cfg.get_value("party", "spells_prepared", [])
 	flags = cfg.get_value("world", "flags", {})
 	area = cfg.get_value("world", "area", "")
 	area_x = cfg.get_value("world", "x", 0.0)
+	kirti_state = cfg.get_value("party", "kirtinator", {})
 	_upgrade()
 
 
@@ -275,6 +567,20 @@ func _upgrade() -> void:
 		if spent.has("spd"):
 			spent["stamina"] = int(spent.get("stamina", 0)) + int(spent["spd"])
 			spent.erase("spd")
+		# points put into a stat the character is now locked out of come back to spend again
+		for k: String in spent.keys():
+			if locked(id, k) and int(spent[k]) > 0:
+				progress[id]["points"] = int(progress[id].get("points", 0)) + int(spent[k])
+				spent.erase(k)
+	# saves from before levels started at 0: nobody has had Coach's level up yet, so they're level 0
+	if not flags.has("gym/spar_xp"):
+		for id in progress:
+			if int(progress[id].get("level", 0)) == 1 and int(progress[id].get("points", 0)) == 0 and progress[id].get("spent", {}).is_empty():
+				progress[id]["level"] = 0
+	# saves from when the safe's rounds were a bag item of their own: they go into the pistol
+	if items.has("Pistol Ammo"):
+		pistol_rounds += int(items["Pistol Ammo"])
+		items.erase("Pistol Ammo")
 	if not flags.has("ben/arrows"):
 		flags["ben/arrows"] = true
 		items["Arrow"] = int(items.get("Arrow", 0)) + START_ARROWS

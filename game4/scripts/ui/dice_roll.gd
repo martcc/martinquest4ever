@@ -3,7 +3,6 @@ extends CanvasLayer
 ##   await dice.ask("ROLL PERCEPTION?", "SANJEEV  +2")                  -> true for YES
 ##   await dice.check("PERCEPTION (BEN)", Dice.d20(), 2, 12, "DC")      -> true on a pass
 ##   await dice.raw("PERCEPTION")                                       -> the face rolled, 1-20
-##   await dice.damage("RIZZ BOLT", Dice.roll("1d12"))
 ## check() throws a real d20: a 3D die tumbles across a tray with physics, slowed down, and the
 ## face that ends up on top is the roll (the d passed in only matters for advantage/disadvantage,
 ## whose second die is rolled the plain way). The pixelated tray matches the game's look.
@@ -43,8 +42,9 @@ var _rolling := false
 var _knock: AudioStreamPlayer
 
 # --- yes / no
+const NIGHT_UI := preload("res://scripts/ui/night_ui.gd")
 var _ask_root: Control
-var _ask_box: ColorRect
+var _ask_box: Control
 var _ask_names: Array = []
 var _ask_cancel := -1
 var _ask_q: Label
@@ -79,11 +79,11 @@ func _ready() -> void:
 	_math = _label(Vector2(312, 326), Vector2(400, 24), 15)
 	_verdict = _label(Vector2(312, 356), Vector2(400, 40), 26)
 	_sfx = AudioStreamPlayer.new()
-	_sfx.stream = load("res://assets/audio/selecting.mp3")
+	_sfx.stream = load("res://assets/sfx/die_tick.wav")
 	_sfx.volume_db = -18.0
 	add_child(_sfx)
 	_knock = AudioStreamPlayer.new()
-	_knock.stream = _sfx.stream
+	_knock.stream = load("res://assets/sfx/die_knock.wav")
 	_knock.volume_db = -10.0
 	add_child(_knock)
 	_root.visible = false
@@ -98,8 +98,14 @@ func _build_ask() -> void:
 	_ask_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ask_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ask_root)
-	_ask_box = ColorRect.new()
-	_ask_box.color = Color(0, 0, 0, 0.72)
+	# The talk box's own window (violet glass, framed, solid), so whatever is behind the box (a
+	# whiteboard, a sign) never reads through the question.
+	_ask_box = Control.new()
+	_ask_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ask_box.draw.connect(func() -> void:
+		var T: Dictionary = NIGHT_UI.PAL
+		NIGHT_UI.panel(_ask_box, T, Rect2(Vector2.ZERO, _ask_box.size)))
+	_ask_box.resized.connect(_ask_box.queue_redraw)
 	_ask_box.position = Vector2(332, 190)
 	_ask_box.size = Vector2(360, 150)
 	_ask_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -137,9 +143,16 @@ func choose(question: String, options: Array, detail := "", cancel_index := -1) 
 	_ask_q.size.x = w
 	_ask_detail.position.x = x0
 	_ask_detail.size.x = w
+	# With no detail line the box is shorter and the question sits as far from the top as the
+	# options sit from the bottom, so the text is centred in the box instead of hugging the top.
+	var has_detail := detail != ""
+	_ask_box.size.y = 150.0 if has_detail else 124.0
+	_ask_q.position.y = 204.0 if has_detail else 210.0
+	_ask_detail.visible = has_detail
+	var opt_y := 284.0 if has_detail else 266.0
 	for i in options.size():
 		var cx := 512.0 + (i - (options.size() - 1) / 2.0) * slot
-		var o := _label(Vector2(cx - slot / 2.0, 284), Vector2(slot, 34), 20, _ask_root)
+		var o := _label(Vector2(cx - slot / 2.0, opt_y), Vector2(slot, 34), 20, _ask_root)
 		_ask_opts.append(o)
 	_ask_q.text = question
 	_ask_detail.text = detail
@@ -172,7 +185,7 @@ func _ask_input(event: InputEvent) -> void:
 		Game.play_select()
 		_asked.emit(_ask_pick)
 		return
-	elif event.is_action(&"special") or event.is_action(&"ui_cancel"):
+	elif event.is_action(&"back") or event.is_action(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _ask_cancel >= 0:
 			_asked.emit(_ask_cancel)
@@ -389,7 +402,7 @@ func _throw() -> int:
 		var v := _d20.linear_velocity.length()
 		# clack when it hits the floor or a wall hard
 		if last_v - v > 1.2:
-			_knock.pitch_scale = randf_range(0.7, 1.0)
+			_knock.pitch_scale = randf_range(0.85, 1.1)
 			_knock.play()
 		last_v = v
 		if v < 0.06 and _d20.angular_velocity.length() < 0.06:
@@ -619,7 +632,7 @@ func _show(title: String, sides: int, final: int, second: String, math: String, 
 			step = 0.0
 			_num.text = str(randi_range(1, maxi(2, sides)))
 			_die.rotation = randf_range(-0.4, 0.4)
-			_sfx.pitch_scale = randf_range(1.6, 2.2)
+			_sfx.pitch_scale = randf_range(0.9, 1.15)
 			_sfx.play()
 		await get_tree().process_frame
 	_die.rotation = 0.0
