@@ -1738,10 +1738,10 @@ func _moves_menu(c: Dictionary, kind: String) -> Variant:
 		elif sta > c["stamina"]:
 			o["blocked"] = "Not enough STAMINA for that."
 		if m.has("kirti"):
-			# Kirtinator's moves spend the POWER bar (Joseph's 3rd bar), nothing else
+			# Kirtinator's moves: Joseph's MANA to command him, Kirtinator's POWER cells to do it
 			var pc := RPG.power_cost(m)
 			o["pw_cost"] = pc
-			o["cost"] = "COST %d POWER" % pc
+			o["cost"] = "COST %d MANA %d POWER" % [mana, pc]
 			if not o.has("blocked") and pc > int(c.get("pow_now", 0)):
 				o["blocked"] = "Not enough POWER. A Power Cell or a long rest charges it."
 		opts.append(o)
@@ -5322,7 +5322,7 @@ func _short_cost(o: Dictionary) -> String:
 	if o.get("arrows", false):
 		return "ARROW"
 	if o.has("pw_cost"):
-		return ("%d POWER" % int(o["pw_cost"])) if int(o["pw_cost"]) > 0 else "FREE"
+		return "%d MANA %d PWR" % [int(o.get("mana", 0)), int(o["pw_cost"])]
 	if int(o.get("mana", 0)) > 0:
 		return "%d MANA" % int(o["mana"])
 	if int(o.get("stamina", 0)) > 0:

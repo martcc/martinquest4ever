@@ -426,7 +426,7 @@ func _move_cost(mv: Dictionary) -> Array:
 	if mv.get("unprepared", false):
 		return ["NOT READY", T["label"]]
 	if mv.has("kirti"):
-		return ["%d POWER" % RPG.power_cost(mv), T["power"][1]]
+		return ["%d MANA %d PWR" % [int(mv.get("mana", 0)), RPG.power_cost(mv)], T["power"][1]]
 	if int(mv.get("mana", 0)) > 0:
 		return ["%d MANA" % int(mv["mana"]), T["mana"][1]]
 	if int(mv.get("stamina", 0)) > 0:
@@ -567,7 +567,7 @@ func _draw_moves(m: Dictionary) -> void:
 		kind = "IN HIS BOOK, NOT PREPARED YET: TAKE A LONG REST AND PREPARE IT TO CAST IT IN BATTLE (%d MANA)." % int(mv.get("mana", 0))
 		kcol = T["label"]
 	elif mv.has("kirti"):
-		kind = "KIRTINATOR'S MOVE: SPENDS POWER. POWER CELLS REFILL IT."
+		kind = "KIRTINATOR'S MOVE: JOSEPH'S MANA COMMANDS IT, KIRTINATOR'S POWER DOES IT."
 		kcol = T["power"][1]
 	elif mv.get("kind", "") == "magic":
 		kind = "ACTIVE SPELL: PREPARED AFTER A LONG REST, CAST IN BATTLE."

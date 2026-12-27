@@ -2090,7 +2090,7 @@
 		]
 	},
 	"kirtinator": {
-		"_about": "Kirtinator (Act I), Joseph's cyborg from the floor 3 lab. Once he's online (flag lounge3/kirtinator) he shares Joseph's card, and his card gets a 3rd row under STAMINA and MANA: POWER, 4 cells to start (rpg_state.gd KIRTI_POWER). These moves spend their \"charge\" in cells (Joseph's own moves cost what they always did). A Power Cell used on the party puts 1 back, a long rest fills them. His moves show at the end of Joseph's MAGIC. scripts/battle/kirti_moves.gd.",
+		"_about": "Kirtinator (Act I), Joseph's cyborg from the floor 3 lab. Once he's online (flag lounge3/kirtinator) he shares Joseph's card, and his card gets a 3rd row under STAMINA and MANA: POWER, 4 cells to start (rpg_state.gd KIRTI_POWER). Joseph spends MANA to command them and Kirtinator spends their \"charge\" in POWER cells (Joseph's own moves cost what they always did). A Power Cell used on the party puts 1 back, a long rest fills them. His moves show at the end of Joseph's MAGIC. scripts/battle/kirti_moves.gd.",
 		"moves": [
 			{
 				"id": "kirti_punch",
@@ -2098,6 +2098,7 @@
 				"kind": "magic",
 				"kirti": "punch",
 				"power": 4,
+				"mana": 1,
 				"charge": 1,
 				"desc": "Kirtinator dashes in and fires his rocket fist. 4 BASE POWER."
 			},
@@ -2107,6 +2108,7 @@
 				"kind": "magic",
 				"kirti": "laser",
 				"power": 7,
+				"mana": 2,
 				"charge": 2,
 				"pierce": true,
 				"desc": "Kirtinator fires a red laser out of his visor. 7 BASE POWER, IGNORES DEFENSE."
