@@ -142,7 +142,7 @@ const ENEMY_ART := {
 		"anims": {
 			"idle": ["res://assets/enemies/warden_idle.png", 176, [0, 1, 2, 1], 1000.0 / 320.0, true],
 			# one full stride of a normal walk from the video, legs alternating
-			"walk": ["res://assets/enemies/warden_walk.png", 176, [0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 110.0, true],
+			"walk": ["res://assets/enemies/warden_walk.png", 176, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 1000.0 / 100.0, true],
 			# one-handed, one motion: sword low, point forward, up, overhead, the cut, held out
 			"slash": ["res://assets/enemies/warden_slash.png", 176, [0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 7, 7, 7], 1000.0 / 80.0, false],
 		},

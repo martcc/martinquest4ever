@@ -4506,7 +4506,7 @@ func _warden() -> void:
 	w.position.x = cam.position.x + 700.0
 	level._party.add_child(w)
 	w.frame_changed.connect(func() -> void:
-		if w.animation == &"walk" and w.frame in [0, 4]:
+		if w.animation == &"walk" and w.frame in [3, 9]:
 			_sfx(ARMOR_STEP, -7.0))
 	await _actor_walk(w, kev.position.x + WARDEN_REACH, 95.0)
 	w.flip_h = true
