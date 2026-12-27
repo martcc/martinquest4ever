@@ -251,7 +251,7 @@ def peel(st):
 
 
 for n in strips:
-    st = peel(strips[n])
+    st = strips[n]   # no peel: it deleted his white shirt along the outline (birefnet cuts need none)
     # the peel can cut a hair-thin piece loose: drop specks under 6 px
     lab, k = ndimage.label(st[..., 3] > 0)
     if k > 1:
