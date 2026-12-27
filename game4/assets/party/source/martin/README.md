@@ -6,7 +6,9 @@ reference Martín sent, Dec 27 2026), image 2 `martin_ref_face.png` (its face en
 Every render is kept here untouched, full-res and unpixelated, before any background removal:
 
 - `portrait_take1.png`, `portrait_take2.png` (take 2 is the one in the game)
-- `walk_sheet.png` (used) / `walk_take2.png`: 8-frame walk, side view
+- `walk_sheet.png` (used): 8 frames from a Diffus video (Seedance 2.5, image to video, start frame
+  `video_start_frame.png`, camera tracking him walking right), at 0.94 s + 0.22 s steps: one full cycle,
+  both legs taking a step. `walk_take1/2/3.png`: Diffus sheets that kept stepping with the same foot (not used)
 - `idle_sheet.png` (used) / `idle_take1.png`: 4-frame front idle
 - `crouch_sheet.png` (used) / `crouch_take2.png`: 4 frames going down, 4 crouch-walk
 - `attack_sheet.png` (used) / `attack_take1.png`: SABER SLASH

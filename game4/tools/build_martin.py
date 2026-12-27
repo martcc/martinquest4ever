@@ -226,6 +226,29 @@ for name in order:
     strips[name] = np.concatenate(frames, 1)
     print(name, "K=%.4f" % K, len(frames), "frames")
 
+# pale fringe: light outline pixels sitting against dark ones (hair, boots) are left-over white backdrop
+def peel(st):
+    for _ in range(2):
+        a = st[..., 3] > 0
+        lum = st[..., :3].astype(np.int32).mean(2)
+        edge = a & ~ndimage.binary_erosion(a)
+        dark = (lum < 90) & a
+        nd = ndimage.uniform_filter(dark.astype(np.float32), 3) * 9
+        na = ndimage.uniform_filter(a.astype(np.float32), 3) * 9
+        bad = edge & (lum > 140) & (nd >= 0.5 * (na - 1))
+        st[bad] = 0
+    return st
+
+
+for n in strips:
+    st = peel(strips[n])
+    # the peel can cut a hair-thin piece loose: drop specks under 6 px
+    lab, k = ndimage.label(st[..., 3] > 0)
+    if k > 1:
+        sz = ndimage.sum(st[..., 3] > 0, lab, range(1, k + 1))
+        st[np.isin(lab, [j + 1 for j in range(k) if sz[j] < 6])] = 0
+    strips[n] = st
+
 # one palette for every strip, so colours match between animations
 names = [n for n in SHEETS if n in strips]
 big = np.concatenate([strips[n].reshape(-1, 4) for n in names], 0)
