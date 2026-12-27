@@ -186,7 +186,6 @@
 				{"id": "godwin_door", "kind": "door", "x": 1300, "label": "GODWIN", "to": "godwin_class:door"},
 				{"id": "floor_crack", "kind": "hidden", "x": 1650, "dc": 11, "label": "CRACK IN THE FLOOR", "items": [["Silver", 8]],
 					"lines": [["player", "Something's glinting in a crack in the floor. [b]8 Silver Coins[/b]!"]]},
-				{"id": "greyson_door", "kind": "door", "x": 1960, "label": "GREYSON", "to": "greyson_room:door"},
 				{"id": "south_door", "kind": "door", "x": 2680, "label": "SOUTH HALL", "to": "south_hall:east_door"}
 			]
 		},
@@ -426,14 +425,6 @@
 					"lines": [["sanjeev", "I remember when Godwin taught us all these equations."], ["sanjeev", "Good times."]]},
 				{"id": "desk", "kind": "hidden", "x": 840, "dc": 12, "label": "STUDENT DESKS", "items": [["Silver", 6]],
 					"lines": [["player", "Something's wedged in one of these desks... Got it out. [b]6 Silver Coins[/b]!"]]}
-			]
-		},
-		"greyson_room": {
-			"name": "GREYSON'S ROOM", "width": 1024, "pitch_black": true, "room": "classroom", "map": [0.88, 0.66],
-			"things": [
-				{"id": "door", "kind": "door", "x": 170, "label": "HALLWAY", "to": "east_hall:greyson_door"},
-				{"id": "note", "kind": "loot", "x": 640, "label": "GREYSON'S NOTE", "items": [["Greyson's Note", 1]],
-					"lines": [["player", "A note, left on the desk. It's Greyson's."], ["player", "[PLACEHOLDER: what the note says]"]]}
 			]
 		},
 		"ra_office": {

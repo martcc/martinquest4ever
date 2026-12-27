@@ -457,7 +457,7 @@ func item_desc(item_name: String) -> String:
 	if info.has("desc_kirti") and kirti_on():
 		return String(info["desc_kirti"])
 	if item_name == "Pistol" and pistol_rounds > 0:
-		return String(info.get("desc_loaded", info.get("desc", ""))).replace("{n}", str(pistol_rounds))
+		return String(info.get("desc_loaded", info.get("desc", ""))).replace("{n} rounds", "1 round" if pistol_rounds == 1 else "%d rounds" % pistol_rounds).replace("{n}", str(pistol_rounds))
 	return String(info.get("desc", ""))
 
 

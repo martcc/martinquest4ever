@@ -19,7 +19,7 @@ func _go() -> void:
 	root.add_child(bt)
 	var found := [["Small Health Potion", 2, ""], ["Silver", 4, ""], ["Shiny Silver Whistle", 1, ""],
 		["Coach O'Connor's Key Ring", 1, ""], ["Arrow", 3, "(recovered)"], ["Banana", 2, ""],
-		["Power Cell", 1, ""], ["Greyson's Note", 1, ""]]
+		["Power Cell", 1, ""]]
 	bt._loot_screen(found)
 	for i in 2:
 		await create_timer(0.8).timeout

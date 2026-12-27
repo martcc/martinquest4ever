@@ -291,11 +291,6 @@
 			"passive": "light",
 			"desc": "A spell scroll from Dr. Godwin. Sanjeev casts PASSIVE LIGHT: a soft glow of light around him in the dark, always on. It's a passive effect, so it doesn't take up a spell slot, and he won't need the torch anymore."
 		},
-		"Greyson's Note": {
-			"icon": "note",
-			"key": true,
-			"desc": "A note from Greyson's room. [PLACEHOLDER: what it says]"
-		},
 		"Arrow": {
 			"icon": "arrow",
 			"arrow": true,
@@ -374,7 +369,8 @@
 			"battle": "damage",
 			"power": 8,
 			"desc": "Greyson's pistol. It's EMPTY, but it's heavy. Throw it at someone for 8 DMG.",
-			"desc_loaded": "Greyson's pistol, with {n} rounds from the security office's gun safe. Nobody here knows how to shoot it, but it's heavy: throw it at someone for 8 DMG."
+			"shot_power": 15,
+			"desc_loaded": "Greyson's pistol, with {n} rounds from the security office's gun safe. Shoot someone for 15 DMG, one round a shot. Once it's empty, throw it for 8 DMG."
 		},
 		"Staff Key": {
 			"icon": "key",

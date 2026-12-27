@@ -30,7 +30,7 @@ func _go() -> void:
 	rpg.area = "gym"
 	rpg.level_up_all()
 	rpg.silver = 4
-	for it in [["Banana", 2], ["Small Health Potion", 3], ["Power Cell", 1], ["Arrow", 3], ["Shiny Silver Whistle", 1], ["Office Key", 1], ["Greyson's Note", 1]]:
+	for it in [["Banana", 2], ["Small Health Potion", 3], ["Power Cell", 1], ["Arrow", 3], ["Shiny Silver Whistle", 1], ["Office Key", 1]]:
 		rpg.add_item(it[0], it[1])
 	var menu = load("res://scripts/ui/game_menu.gd").new()
 	root.add_child(menu)

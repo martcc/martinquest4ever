@@ -1955,6 +1955,12 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	if kind == "item":
 		var item: String = act["item"]
 		var info: Dictionary = RPG.stats["items"][item]
+		# Greyson's pistol with rounds in it: shoot, one round gone, and the pistol stays in the bag.
+		# Empty, it gets thrown (and is gone) like any other damage item.
+		if item == "Pistol" and RPG.pistol_rounds > 0:
+			await _pistol_shot(c, target, int(info.get("shot_power", 15)))
+			_refresh()
+			return
 		RPG.use_item(item)
 		if item == "Power Cell" and RPG.kirti_on() and String(target.get("side", "")) == "party":
 			await KIRTI.recharge(self, c)
@@ -2831,6 +2837,181 @@ func _shadow_home(pm: PartyMember, c: Dictionary) -> void:
 ## Ben's arrow flies from the bow to the target with a faint trail of afterimages. The arrow is a
 ## pixelated realistic render, made once per flight angle (assets/fx/fx_arrow_angles.png: -24 to +24
 ## degrees in 3 degree steps, 40x24 cells), so it is never rotated in game and stays crisp.
+const PISTOL_TEX := preload("res://assets/icons/pistol_16.png")
+const PISTOL_FLASH := "res://assets/fx/pistol_flash.png"
+const SHELL_TEX := preload("res://assets/fx/shell_casing.png")
+const PISTOL_MUZZLE := Vector2(7.0, -2.5)   # from the middle of pistol_16.png to the end of the barrel
+const PISTOL_GRIP := Vector2(-5.0, 3.0)     # ...and to the grip, where the hand holds it
+
+
+## Greyson's pistol, loaded: the shooter faces the enemy, brings the pistol up from the hip and aims
+## it, fires (muzzle flash, a bullet streak to the target, the gun kicks up), the spent casing flies
+## out back and bounces on the floor, the target takes the hit, and the rounds left float up.
+## The last round leaves it PISTOL (EMPTY), and after that it can only be thrown.
+func _pistol_shot(c: Dictionary, target: Dictionary, power: int) -> void:
+	RPG.pistol_rounds = maxi(0, RPG.pistol_rounds - 1)
+	var node: Node2D = c["node"]
+	var pm := node as PartyMember
+	var px := 2.75 * absf(node.scale.x)
+	if pm != null:
+		pm.face(1)
+		px = PartyMember.pixel_scale(pm.id) * absf(pm.scale.x)
+	_say("%s fires Greyson's pistol at %s!" % [c["name"], target["name"]])
+	# the hand: at the front edge of their body at chest height at full aim, down at the hip before that
+	var aim_at: Vector2 = _front_of(pm, 0.42) + Vector2(1.0 * px, 0.0) if pm != null else node.position + Vector2(40.0, -120.0) * absf(node.scale.x)
+	var hip: Vector2 = _front_of(pm, 0.62) + Vector2(-3.0 * px, 0.0) if pm != null else aim_at + Vector2(-20.0, 40.0)
+	var tn: Node2D = target.get("node") as Node2D
+	var end := Vector2(float(target["x"]) - 10.0, float(target["top"]) + 80.0)
+	if tn != null:   # the middle of their body
+		end = Vector2(tn.position.x - 10.0, lerpf(float(target["top"]) + 40.0, tn.position.y, 0.45))
+	var aim := clampf((end - aim_at).angle(), -0.35, 0.35)
+	var gun := Sprite2D.new()
+	gun.texture = PISTOL_TEX
+	gun.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	gun.scale = Vector2.ONE * px
+	gun.offset = -PISTOL_GRIP   # turns and kicks around the grip
+	gun.z_index = node.z_index + 1
+	gun.position = hip
+	gun.rotation = 1.1
+	gun.modulate.a = 0.0
+	_stage.add_child(gun)
+	var up := create_tween().set_parallel()
+	up.tween_property(gun, "modulate:a", 1.0, 0.08)
+	up.tween_property(gun, "position", aim_at, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	up.tween_property(gun, "rotation", aim, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await up.finished
+	# the rounds in it, standing in a row over the gun: the last one goes when it fires
+	var pips: Array[Sprite2D] = []
+	for i in RPG.pistol_rounds + 1:
+		var r := Sprite2D.new()
+		r.texture = SHELL_TEX
+		r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		r.scale = Vector2.ONE * px
+		r.rotation = -PI / 2.0
+		r.position = aim_at + Vector2((i * 4.0 + 2.0) * px, -12.0 * px)
+		r.z_index = 900
+		r.modulate.a = 0.0
+		_stage.add_child(r)
+		create_tween().tween_property(r, "modulate:a", 1.0, 0.12).set_delay(0.04 * i)
+		pips.append(r)
+	await _wait(0.35)   # a beat on target
+	# BANG
+	_sfx_play("res://assets/sfx/pistol_shot.wav", 0.0)
+	var muzzle := gun.position + ((PISTOL_MUZZLE - PISTOL_GRIP) * px).rotated(gun.rotation)
+	var flash := _fx_sprite(PISTOL_FLASH, 12, 30.0, false, 1.0)
+	flash.reparent(gun, false)   # rides the kick with the barrel
+	flash.centered = false
+	flash.offset = Vector2(0.0, -4.5)
+	flash.position = PISTOL_MUZZLE - PISTOL_GRIP + Vector2(0.5, 0.0)
+	flash.z_index = 1
+	flash.z_as_relative = true
+	flash.animation_finished.connect(flash.queue_free)
+	var streak := Line2D.new()
+	streak.width = maxf(2.0, px)
+	streak.default_color = Color(1.0, 0.93, 0.6, 0.95)
+	streak.points = PackedVector2Array([muzzle + Vector2(4.0 * px, 0.0).rotated(gun.rotation), end])
+	streak.z_index = 799
+	_stage.add_child(streak)
+	var fade := create_tween()
+	fade.tween_property(streak, "modulate:a", 0.0, 0.12)
+	fade.tween_callback(streak.queue_free)
+	_stage_flash(Color(1.0, 0.95, 0.8), 0.18, 0.02, 0.12)
+	# the kick: the muzzle jumps up and the gun comes back a little, then settles
+	var kick := create_tween()
+	kick.tween_property(gun, "rotation", aim - 0.55, 0.05)
+	kick.parallel().tween_property(gun, "position", aim_at + Vector2(-3.0 * px, -1.0 * px), 0.05)
+	kick.tween_property(gun, "rotation", aim, 0.2).set_trans(Tween.TRANS_SINE)
+	kick.parallel().tween_property(gun, "position", aim_at, 0.2).set_trans(Tween.TRANS_SINE)
+	if not pips.is_empty():
+		var spent: Sprite2D = pips.pop_back()
+		var pop := create_tween().set_parallel()
+		pop.tween_property(spent, "position:y", spent.position.y - 10.0 * px, 0.25)
+		pop.tween_property(spent, "modulate", Color(1, 1, 1, 0), 0.25)
+		pop.chain().tween_callback(spent.queue_free)
+	_eject_casing(gun.position + Vector2(1.0 * px, -4.0 * px).rotated(gun.rotation), node.position.y, px, gun.z_index)
+	await _wait(0.05)
+	await _hurt(target, power, c)
+	var left := RPG.pistol_rounds
+	_say("The pistol is EMPTY." if left == 0 else ("1 round left." if left == 1 else "%d rounds left." % left))
+	await _wait(0.35)
+	# gun down and away
+	var down := create_tween().set_parallel()
+	down.tween_property(gun, "position", hip, 0.2).set_trans(Tween.TRANS_SINE)
+	down.tween_property(gun, "rotation", 1.1, 0.2)
+	down.tween_property(gun, "modulate:a", 0.0, 0.2).set_delay(0.08)
+	for r in pips:
+		down.tween_property(r, "modulate:a", 0.0, 0.2)
+	await down.finished
+	gun.queue_free()
+	for r in pips:
+		r.queue_free()
+	if pm != null:
+		pm.sprite.play(&"idle")
+
+
+## Where the front (right) edge of a party member's body is, a fraction of the way down from the top
+## of their figure, on the stage: read off the frame they're showing now.
+func _front_of(pm: PartyMember, frac: float) -> Vector2:
+	var tex: Texture2D = pm.sprite.sprite_frames.get_frame_texture(pm.sprite.animation, pm.sprite.frame)
+	if tex == null:
+		return pm.position
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var w := img.get_width()
+	var h := img.get_height()
+	var top := -1
+	var bot := -1
+	for y in h:
+		for x in range(0, w, 2):
+			if img.get_pixel(x, y).a > 0.5:
+				if top < 0:
+					top = y
+				bot = y
+				break
+	if top < 0:
+		return pm.position
+	var row := int(lerpf(top, bot, frac))
+	var front := w / 2
+	for x in w:
+		var sx := (w - 1 - x) if pm.sprite.flip_h else x
+		if img.get_pixel(sx, row).a > 0.5:
+			front = x
+	# frame px -> stage (the sprite is centred, offset by sprite.offset)
+	var local := Vector2(front - w / 2.0, row - h / 2.0) + pm.sprite.offset
+	return pm.position + (pm.sprite.position + local * pm.sprite.scale) * pm.scale   # party members live on _stage
+
+
+## The spent casing: out of the top of the slide, up and back over the shooter's shoulder, spinning,
+## then it bounces twice on the floor (with a tink each time) and fades out.
+func _eject_casing(from: Vector2, floor_y: float, px: float, z: int) -> void:
+	var shell := Sprite2D.new()
+	shell.texture = SHELL_TEX
+	shell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shell.scale = Vector2.ONE * px
+	shell.position = from
+	shell.z_index = z
+	_stage.add_child(shell)
+	var land_x := from.x - randf_range(70.0, 110.0)
+	var peak := from.y - randf_range(60.0, 90.0)
+	var tw := create_tween()
+	tw.tween_property(shell, "position:y", peak, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(shell, "position:y", floor_y - px, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void: _sfx_play("res://assets/sfx/shell_casing.wav", -6.0))   # its bounces are in the sound
+	tw.tween_property(shell, "position:y", floor_y - px - 18.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(shell, "position:y", floor_y - px, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(shell, "position:y", floor_y - px - 6.0, 0.05)
+	tw.tween_property(shell, "position:y", floor_y - px, 0.05)
+	tw.tween_interval(0.6)
+	tw.tween_property(shell, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(shell.queue_free)
+	var side := create_tween().set_parallel()
+	side.tween_property(shell, "position:x", land_x, 0.4)
+	side.tween_property(shell, "rotation", -TAU * 2.5, 0.4)
+	side.chain().tween_property(shell, "position:x", land_x - 14.0, 0.28)
+	side.chain().tween_property(shell, "rotation", -TAU * 2.5 - PI, 0.28)
+
+
 func _arrow_shot(from: Node2D, focus: Dictionary) -> void:
 	var tex: Texture2D = load("res://assets/fx/fx_arrow_angles.png")
 	# the middle of the arrow on the string at full draw (frame 4 of ben_bow.png: x 48-77, row 44;

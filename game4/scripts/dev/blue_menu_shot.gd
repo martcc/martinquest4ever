@@ -15,7 +15,7 @@ func _go() -> void:
 	rpg.clear()
 	rpg.give_xp(14)
 	for it in [["Banana", 2], ["Arrow", 3], ["Silver", 4], ["Small Health Potion", 1], ["Power Cell", 1],
-			["Office Key", 1], ["Coach O'Connor's Key Ring", 1], ["Greyson's Note", 1]]:
+			["Office Key", 1], ["Coach O'Connor's Key Ring", 1]]:
 		rpg.add_item(it[0], it[1])
 	var bg := ColorRect.new()
 	bg.color = Color(0.25, 0.2, 0.18)
