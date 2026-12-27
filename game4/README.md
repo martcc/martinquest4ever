@@ -58,6 +58,15 @@ Chapter 1's bag (items, silver), what's been found or looted, and where the part
 
 Delete the file (or use the test menu) to play the intro again.
 
+### Chapter saves (carrying a save into the next chapter)
+
+When a chapter ends, its last scene calls `Game.export_chapter_save(1)`. That marks the chapter finished and writes the whole save (prologue ending, who you play, party levels and stats, bag, flags) to a plain text file the player can keep:
+
+- `Documents\MartinQuest4Ever Saves\MartinQuest4Ever - Chapter 1 save.txt` (a notice at the bottom of the screen says where it went)
+- plus a backup copy, `chapter1_save.cfg`, in the game's data folder next to `save.cfg`
+
+To load it into the next chapter, the player can do nothing (the new build finds it in Documents, next to the `.exe`, or in the data folder) or drag the file onto the game window. A save only loads into a build that has the next chapter: raise `LATEST_CHAPTER` in `scripts/game.gd` when Chapter 2 ships, add `"chapter2"` to `CHAPTER_SCENES`, and have the Chapter 2 start call `Game.import_chapter_save(1)` (returns false if there's no save). `Game.chapters_done` lists the finished chapters. Headless check: `godot --headless --path game4 -s res://scripts/dev/chapter_save_check.gd`.
+
 ## Test start (jump anywhere)
 
 When you play from the Godot editor, press **F9** (or Select/Share on a pad) at any moment to open the **test menu**:
