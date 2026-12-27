@@ -388,7 +388,7 @@ const LINES := {
 		["joseph", "SO WHAT I GOT A LITTLE CUM ON YOUR SHOES?"],
 		["joseph", "SO WHAT I SPILLED PICKLES ALL OVER THE FLOOR?"],
 		["joseph", "GO FUCK YOURSELF!"],
-		["joseph", "GUYS, LET’S KICK HIS ASS!"],
+		["joseph", "GUYS, LET’S KICK THEIR ASS!"],
 	],
 	# ...and Ben and Sanjeev have backed away.
 	"pickle_alone": [
@@ -2360,7 +2360,7 @@ func _pickle_enter() -> void:
 	if jo != null:
 		await _pop(jo, "!", 300.0, CLOTH_TURN)
 	await level.say_lines(LINES["pickle_leave"])
-	# Dera is in front of the door now, out of sight; they head back and stop when they see him
+	# Dera is in front of the door now, out of sight; they head back and stop when they see Dera
 	RPG.set_flag("pickle_room/dera_here")
 	level.build_npcs()
 	await _walk_to(level.player, PICKLE_STOP_X)
