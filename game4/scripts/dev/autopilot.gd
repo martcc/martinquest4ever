@@ -16,8 +16,17 @@ func _ready() -> void:
 	if plan == "boot":
 		await _report(3.0)
 		return
+	if plan == "ch1" and OS.get_cmdline_user_args().has("--resume"):
+		var resume: Node = load("res://scripts/dev/chapter1_pilot.gd").new()
+		resume.plan = plan
+		add_child(resume)
+		return
 	Game.wipe_save()  # always start like a fresh install (own save file)
-	if plan.begins_with("gssm"):
+	if plan == "ch1":
+		var ch1: Node = load("res://scripts/dev/chapter1_pilot.gd").new()
+		ch1.plan = plan
+		add_child(ch1)
+	elif plan.begins_with("gssm"):
 		var pilot: Node = load("res://scripts/dev/gssm_pilot.gd").new()
 		pilot.plan = plan
 		add_child(pilot)

@@ -3945,7 +3945,7 @@ func _after_mother() -> void:
 	for m in [level.player] + Array(level.followers):
 		(m as PartyMember).face_towards(gx)
 	await level.say_lines([
-		["ghost_coach", "Hey boys, it’s me, [b]Ghost Coach O’ Connor[/b]!"],
+		["ghost_coach", "Hey boys, it’s me, [b]Ghost Coach O’Connor[/b]!"],
 		["ben", "YOU CAN SUMMON COACH O’CONNOR’S GHOST??"],
 		["sanjeev", "I just asked the mana to manifest and explain stuff to us in a form we would understand. This isn’t really him."],
 		["ghost_coc", "You can call me Ghost COC for short!"],
@@ -4801,7 +4801,7 @@ func _warden() -> void:
 		["kevius", "The imprisonment..."],
 		["kevius", "The torture..."],
 		["kevius", "The rebellion..."],
-		["mabel", "That night Coach O' Connor and Anne-Hacket brought us to the gym... we survived..."],
+		["mabel", "That night Coach O’Connor and Anne-Hacket brought us to the gym... we survived..."],
 		["mabel", "And he-"],
 		["mabel", "[b]The Warden...[/b]"],
 		["mabel", "THE WARDEN!"],

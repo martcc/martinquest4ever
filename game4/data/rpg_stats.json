@@ -374,7 +374,7 @@
 			"battle": "damage",
 			"power": 8,
 			"desc": "Greyson's pistol. It's EMPTY, but it's heavy. Throw it at someone for 8 DMG.",
-			"desc_loaded": "Greyson's pistol, with {n} rounds from the security office's gun safe. [PLACEHOLDER: shooting it.] For now it's still thrown for 8 DMG."
+			"desc_loaded": "Greyson's pistol, with {n} rounds from the security office's gun safe. Nobody here knows how to shoot it, but it's heavy: throw it at someone for 8 DMG."
 		},
 		"Staff Key": {
 			"icon": "key",
@@ -386,7 +386,7 @@
 		},
 		"Torch": {
 			"icon": "torch",
-			"desc": "An old torch from the nurse's office: a stick with an oil-soaked rag wrapped round the end. [PLACEHOLDER: Martin to write.]"
+			"desc": "An old torch from the nurse's office: a stick with an oil-soaked rag wrapped round the end. Once Sanjeev lights it, he carries it everywhere and it lights up the dark rooms."
 		},
 		"Coach O'Connor's Key Ring": {
 			"icon": "key_ring",
@@ -835,7 +835,7 @@
 				"worried": [
 					[
 						"COACH O'CONNOR",
-						"Anne Hacket, are you ok?"
+						"Anne-Hacket, are you ok?"
 					]
 				],
 				"eaten": [
@@ -1800,7 +1800,7 @@
 				"menu": "turn",
 				"line": [
 					"COACH O'CONNOR",
-					"As the [b]Glizzy Rabbi[/b], you have the ability to [b]PRAY[/b]."
+					"As the [b]Glizzy Rabi[/b], you have the ability to [b]PRAY[/b]."
 				]
 			},
 			{

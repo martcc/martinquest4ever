@@ -43,7 +43,7 @@ const LINES := {
 		["ben", "I don't know. But it's clear a lot of things have changed since graduation."],
 		["joseph", "Does anyone remember how we got here?"],
 		["joseph", "Or how we got into these clothes?"],
-		["sanjeev", "Joseph, why do you have a yamaca on? I thought you got arrested at Columbia protesting for Palestine?"],
+		["sanjeev", "Joseph, why do you have a yarmulke on? I thought you got arrested at Columbia protesting for Palestine?"],
 		["joseph", "Dude, I don't know."],
 		["joseph", "I also have this Glizzy Staff?"],
 		["ben", "You must be some sort of [b]Glizzy Rabi[/b]."],
