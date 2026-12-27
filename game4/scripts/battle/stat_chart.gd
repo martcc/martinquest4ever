@@ -16,6 +16,11 @@ const GROUP_ALPHA := 0.13
 ## Optional: what each spoke's edge stands for, instead of leveling.chart_max (the character
 ## select uses the best starting value in the party, so strengths are easy to compare).
 var maxes: Dictionary = {}
+## How every stat shape in the game is drawn (this chart and the game menu's): 0 = the old
+## straight-edged hexagon, 1 = ROUND (a blob, the radius flows around the circle), 2 = SOFT (the
+## hexagon with its corners rounded). Both curves pass through every stat point.
+const CURVE := 2
+const SEG := 12                                   # curve points between two spokes
 ## Lit-up third (0 red, 1 green, 2 blue) for the tutorial, pulsing; -1 = none.
 var highlight := -1:
 	set(v):
@@ -68,6 +73,89 @@ func _shape(values: Dictionary) -> PackedVector2Array:
 	return pts
 
 
+## The six stat points (around centre o) smoothed into a closed curve, as CURVE says.
+static func soften(pts: PackedVector2Array, o := Vector2.ZERO) -> PackedVector2Array:
+	if CURVE == 0:
+		return pts
+	var n := pts.size()
+	var out := PackedVector2Array()
+	for i in n:
+		var p0 := pts[(i - 1 + n) % n] - o
+		var p1 := pts[i] - o
+		var p2 := pts[(i + 1) % n] - o
+		var p3 := pts[(i + 2) % n] - o
+		var a1 := -PI / 2.0 + TAU * i / n
+		for k in SEG:
+			var t := float(k) / SEG
+			if CURVE == 1:
+				# The radius eases from stat to stat while the angle turns evenly.
+				var r := _ease(p0.length(), p1.length(), p2.length(), p3.length(), t)
+				out.append(o + Vector2.from_angle(a1 + TAU / n * t) * maxf(r, 1.0))
+			else:
+				out.append(o + _cr2(p0, p1, p2, p3, t))
+	return out
+
+
+## Fills a (possibly curved) stat shape as a fan from the centre, so a curve that pinches near
+## the middle can't break the fill the way draw_colored_polygon's triangulation can.
+static func fill(ci: CanvasItem, pts: PackedVector2Array, o: Vector2, col: Color) -> void:
+	if CURVE == 0:
+		ci.draw_colored_polygon(pts, col)
+		return
+	var fan := PackedVector2Array([o])
+	fan.append_array(pts)
+	var idx := PackedInt32Array()
+	for i in pts.size():
+		idx.append_array([0, i + 1, (i + 1) % pts.size() + 1])
+	var cols := PackedColorArray()
+	cols.resize(fan.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, fan, cols)
+
+
+## The closing outline of a stat shape (smooth joins when curved).
+static func outline(ci: CanvasItem, pts: PackedVector2Array, col: Color, w: float) -> void:
+	var ol := pts.duplicate()
+	ol.append(pts[0])
+	ci.draw_polyline(ol, col, w, CURVE != 0)
+
+
+## A guide ring at radius r around o: a hexagon, or a circle when the shapes are curved.
+static func ring(ci: CanvasItem, o: Vector2, r: float, col: Color, w: float) -> void:
+	var corners := 6 if CURVE == 0 else 48
+	var pts := PackedVector2Array()
+	for i in corners + 1:
+		pts.append(o + Vector2.from_angle(-PI / 2.0 + TAU * i / corners) * r)
+	ci.draw_polyline(pts, col, w, CURVE != 0)
+
+
+## Monotone cubic from b to c (a and d are the neighbours): never bulges past a stat.
+static func _ease(a: float, b: float, c: float, d: float, t: float) -> float:
+	var m1 := _slope(b - a, c - b)
+	var m2 := _slope(c - b, d - c)
+	var t2 := t * t
+	var t3 := t2 * t
+	return (2 * t3 - 3 * t2 + 1) * b + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * c + (t3 - t2) * m2
+
+
+static func _slope(l: float, r: float) -> float:
+	return 0.0 if l * r <= 0.0 else 2.0 * l * r / (l + r)
+
+
+## Centripetal Catmull-Rom between p1 and p2 (no loops or overshoot on uneven stats).
+static func _cr2(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
+	var t1 := pow(maxf(p0.distance_to(p1), 0.01), 0.5)
+	var t2 := t1 + pow(maxf(p1.distance_to(p2), 0.01), 0.5)
+	var t3 := t2 + pow(maxf(p2.distance_to(p3), 0.01), 0.5)
+	var u := lerpf(t1, t2, t)
+	var a1 := p0 * (t1 - u) / t1 + p1 * u / t1
+	var a2 := p1 * (t2 - u) / (t2 - t1) + p2 * (u - t1) / (t2 - t1)
+	var a3 := p2 * (t3 - u) / (t3 - t2) + p3 * (u - t2) / (t3 - t2)
+	var b1 := a1 * (t2 - u) / t2 + a2 * u / t2
+	var b2 := a2 * (t3 - u) / (t3 - t1) + a3 * (u - t1) / (t3 - t1)
+	return b1 * (t2 - u) / (t2 - t1) + b2 * (u - t1) / (t2 - t1)
+
+
 func _draw() -> void:
 	if _stats.is_empty():
 		return
@@ -87,25 +175,18 @@ func _draw() -> void:
 			alpha = 0.05 if g != highlight else 0.3 + 0.2 * sin(Time.get_ticks_msec() / 180.0)
 		draw_colored_polygon(wedge, Color(GROUP_COLORS[g], alpha))
 	for g in range(1, 5):                         # guide rings at 25 / 50 / 75 / 100%
-		var ring := PackedVector2Array()
-		for i in AXES.size() + 1:
-			ring.append(_point(i % AXES.size(), radius * g / 4.0))
-		draw_polyline(ring, Color(0.85, 0.82, 0.72, 0.5 if g == 4 else 0.16), 1.0)
+		ring(self, Vector2.ZERO, radius * g / 4.0, Color(0.85, 0.82, 0.72, 0.5 if g == 4 else 0.16), 1.0)
 	var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)
 	for i in AXES.size():
 		if AXES[i][0] == stat_highlight:
 			draw_line(Vector2.ZERO, _point(i, radius), Color(GROUP_COLORS[i / 2], pulse), 3.0)
 		else:
 			draw_line(Vector2.ZERO, _point(i, radius), Color(0.85, 0.82, 0.72, 0.28), 1.0)
-	var shape := _shape(_stats)
-	draw_colored_polygon(shape, Color(_color, 0.45))
-	var outline := shape.duplicate()
-	outline.append(shape[0])
-	draw_polyline(outline, _color.lightened(0.3), 2.0)
+	var shape := soften(_shape(_stats))
+	fill(self, shape, Vector2.ZERO, Color(_color, 0.45))
+	outline(self, shape, _color.lightened(0.3), 2.0)
 	if not _preview.is_empty():
-		var pv := _shape(_preview)
-		pv.append(pv[0])
-		draw_polyline(pv, Color(1, 0.9, 0.4), 2.0)
+		outline(self, soften(_shape(_preview)), Color(1, 0.9, 0.4), 2.0)
 	for i in AXES.size():
 		var k: String = AXES[i][0]
 		var txt: String = AXES[i][1]
@@ -152,15 +233,11 @@ func _draw_blue() -> void:
 			draw_line(Vector2.ZERO, _point(i, r), Color(GROUP_COLORS[i / 2], pulse), 3.0)
 		else:
 			draw_line(Vector2.ZERO, _point(i, r), Color(line, 0.35), 1)
-	var sh := _shape(_stats)
-	draw_colored_polygon(sh, Color(_color, 0.65))
-	var ol := sh.duplicate()
-	ol.append(sh[0])
-	draw_polyline(ol, _color.lightened(0.5), 2)
+	var sh := soften(_shape(_stats))
+	fill(self, sh, Vector2.ZERO, Color(_color, 0.65))
+	outline(self, sh, _color.lightened(0.5), 2)
 	if not _preview.is_empty():
-		var pv := _shape(_preview)
-		pv.append(pv[0])
-		draw_polyline(pv, Blue.GOLD, 2)
+		outline(self, soften(_shape(_preview)), Blue.GOLD, 2)
 	if not show_numbers and font_size <= 0:
 		return
 	var fs := 20
