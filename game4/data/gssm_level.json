@@ -386,7 +386,8 @@
 					"inn_sleep": [
 						{"who": "ben", "tex": "res://assets/gssm/bunn_sleep_ben.png", "frames": 4, "x": 596, "y": 402},
 						{"who": "joseph", "tex": "res://assets/gssm/bunn_sleep_joseph.png", "frames": 4, "x": 704, "y": 388},
-						{"who": "sanjeev", "anim": "crouch_idle", "x": 272, "y": 488, "over": "res://assets/gssm/bunn_cage_over.png"}
+						{"who": "sanjeev", "anim": "crouch_idle", "x": 272, "y": 488, "over": "res://assets/gssm/bunn_cage_over.png"},
+						{"who": "martin", "anim": "down", "frame": 3, "x": 600, "y": 548, "head": 40, "head_x": 90, "_note": "Martin sleeps on the floor (no bed left)"}
 					],
 					"inn": 10,
 					"inn_poor": [["bunn", "Oh, honey, you don't even have 10 silver? Come back when you do."]],
@@ -484,7 +485,7 @@
 				{"tex": "res://assets/gssm/white_room_master_destroyed.png", "x": 136, "y": 80, "if": "white_room/ai_beaten"}],
 			"things": [
 				{"id": "door", "kind": "door", "x": 70, "edge": "left", "label": "HALLWAY", "to": "dorm2_hall:white_door"},
-				{"id": "rent_bed", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "if": "white_room/beds_for_rent", "inn": 10, "inn_ask": "WOULD YOU LIKE TO RENT A ROOM?", "inn_price": "DEPOSIT %d SILVER  (YOU HAVE %d)", "inn_title": "LONG REST", "inn_spells": true, "inn_story": "scis_bed", "inn_no": [["computer", "ALRIGHT FUCK YOUR BROKE ASS."]], "inn_poor": [["computer", "INSUFFICIENT FUNDS!"], ["computer", "ALRIGHT FUCK YOUR BROKE ASS."]], "inn_sleep": [{"who": "ben", "anim": "wake", "frame": 0, "x": 905, "y": 246, "walk_x": 860}, {"who": "sanjeev", "anim": "wake", "frame": 0, "x": 905, "y": 362, "walk_x": 930}, {"who": "joseph", "anim": "wake", "frame": 0, "x": 700, "y": 540, "walk_x": 720}], "_note": "after Ghost COC: the computer rents out the beds (Martin): Ben top bunk, Sanjeev bottom, Joseph on the floor, then a Long Rest"},
+				{"id": "rent_bed", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "if": "white_room/beds_for_rent", "inn": 10, "inn_ask": "WOULD YOU LIKE TO RENT A ROOM?", "inn_price": "DEPOSIT %d SILVER  (YOU HAVE %d)", "inn_title": "LONG REST", "inn_spells": true, "inn_story": "scis_bed", "inn_no": [["computer", "ALRIGHT FUCK YOUR BROKE ASS."]], "inn_poor": [["computer", "INSUFFICIENT FUNDS!"], ["computer", "ALRIGHT FUCK YOUR BROKE ASS."]], "inn_sleep": [{"who": "ben", "anim": "wake", "frame": 0, "x": 905, "y": 246, "walk_x": 860}, {"who": "sanjeev", "anim": "wake", "frame": 0, "x": 905, "y": 362, "walk_x": 930}, {"who": "joseph", "anim": "wake", "frame": 0, "x": 700, "y": 540, "walk_x": 720}, {"who": "martin", "anim": "down", "frame": 3, "x": 900, "y": 540, "walk_x": 880, "head": 40, "head_x": 90}], "_note": "after Ghost COC: the computer rents out the beds (Martin): Ben top bunk, Sanjeev bottom, Joseph on the floor, then a Long Rest"},
 				{"id": "assistant", "kind": "inspect", "x": 610, "verb": "USE THE", "label": "COMPUTER", "story": "scis", "unless": "white_room/beds_for_rent", "_note": "the Sanjeev Central Intelligence System and its security questions (sac_story.gd _scis). The old fight and ladder (story ai_ladder) wait for the rest of Martin's script"},
 				{"id": "ladder", "kind": "door", "x": 1072, "verb": "CLIMB", "label": "THE LADDER", "title": "3RD FLOOR", "if": "white_room/ladder_down", "to": "dorm3_hall:ladder"},
 				{"id": "spirit_imaan_npc", "kind": "npc", "actor": "spirit_imaan", "x": 810, "y": 366, "scale": 1.0, "face": -1, "if": "white_room/spirits_here", "unless": "white_room/spirit_picked", "_note": "Sanjeev's guardian spirits, here since the computer scene (sac_story.gd _spirits_arrive); y is their feet, off the floor so they float"},

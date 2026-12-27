@@ -1531,7 +1531,7 @@ func _inn(t: Dictionary) -> void:
 ## The inn at night with the party asleep where "inn_sleep" puts them (Martin: in the beds, seen from
 ## the foot, not lying sideways). Each entry: {"who", "x", "y"} (screen px, top-left; y the bottom
 ## edge for a party sprite) and either "tex" (a breathing strip of "frames" at the party scale) or
-## "anim" (one of their own party animations, feet at y), plus an optional "over" drawn on top (the
+## "anim" (one of their own party animations, feet at y; "head"/"head_x" put the Z's at the head), plus an optional "over" drawn on top (the
 ## cage's bars). Hides the party; returns the nodes to free in the morning.
 func _tuck_in(spots: Array, order: Array, dark := true) -> Array:
 	var made: Array = []
@@ -1575,7 +1575,7 @@ func _tuck_in(spots: Array, order: Array, dark := true) -> Array:
 				a.frame = int(s["frame"])
 			_party.add_child(a)
 			made.append(a)
-			head.y -= float(s.get("head", 140.0))
+			head += Vector2(float(s.get("head_x", 0.0)), -float(s.get("head", 140.0)))   # where the Z's start
 		if s.has("over"):
 			var ov := Sprite2D.new()
 			ov.texture = load(String(s["over"]))
