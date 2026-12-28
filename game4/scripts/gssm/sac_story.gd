@@ -5563,6 +5563,18 @@ func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
 		["joseph", "DUDE STOP BEING AN ASSHOLE JUMANJI IS A GOOD MOVIE!"],
 		["sanjeev", "OK??? SO WAS RATATOUILLE!"],
 		["sanjeev", "BUT I'M NOT COMPARING OUR CURRENT SITUATION TO IT!"],
+		["joseph", "..."],
+		["joseph", "So you think Isaac is being controlled by a rat?"],
+		["sanjeev", "NO I DON'T BELIEVE EITHER OF THOSE RETARDED ASS THEORIES!!!"],
+		["joseph", "AHA!"],
+		["joseph", "SO YOU ADMIT IT'S A THEORY!"],
+		["martin", "ALRIGHT ALRIGHT ALRIGHT."],
+		["martin", "EVERYONE JUST STOP."],
+		["sanjeev", "..."],
+		["sanjeev", "You're right, I'm sorry."],
+		["martin", "Ok, good."],
+		["martin", "Now, did you get a look at the [b]warden[/b]? Was he a fat ass with facial hair that looks like pubes?"],
+		["sanjeev", "THE [b]WARDEN[/b] ISN'T ISAAC!!!"],
 	])
 
 
