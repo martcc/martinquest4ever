@@ -5504,6 +5504,7 @@ func _courtyard_crater() -> void:
 ## catch him up. (Every mention of the Warden in dialogue is in [b]bold[/b].)
 func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
 	var layer: CanvasLayer = get_meta("chapter_title")
+	level._map.visible = false   # no little map over the cutscene
 	# cut to black: the card goes, only the black stays
 	for c in layer.get_children():
 		if not c is ColorRect:
@@ -5624,6 +5625,12 @@ func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
 		["sanjeev", "They're at Goodwill."],
 		["martin", "Oh. Ok."],
 		["martin", "That's easy enough."],
+	])
+	# he walks over and joins them, at the front of the line (Martin, 2026-12-28)
+	await _walk_to(martin, REGROUP_X - 30.0, 120.0)
+	martin.face(-1)
+	await get_tree().create_timer(0.3).timeout
+	await level.say_lines([
 		["martin", "Umm... ok let's start walking?"],
 		["joseph", "Sounds like a plan."],
 	])
@@ -5816,8 +5823,9 @@ func _trace_pin(san: PartyMember, home: float) -> void:
 
 
 ## "Then just have everyone walk towards the screen and then fade out" (Martin, 2026-12-28): they set
-## off, walking at the camera (growing and coming down the screen as they get closer), and it fades to
-## black. The Goodwill arrival picks up from that black.
+## off together, all facing right, walking towards the camera and off to the right some (growing and
+## coming down the screen as they get closer), and it fades to black. The Goodwill arrival picks up from
+## that black.
 func _walk_to_camera(people: Array) -> void:
 	var mid := 0.0
 	for m: PartyMember in people:
@@ -5833,11 +5841,11 @@ func _walk_to_camera(people: Array) -> void:
 	var t := 3.6
 	for m: PartyMember in people:
 		m.scripted = true
-		m.face(1 if mid > m.position.x else -1)
+		m.face(1)
 		m.sprite.play(&"walk")
 		var tw := m.create_tween().set_parallel()
 		tw.tween_property(m, "scale", Vector2.ONE * 1.9, t)
-		tw.tween_property(m, "position", Vector2(mid + (m.position.x - mid) * 1.3, m.position.y + 110.0), t)
+		tw.tween_property(m, "position", Vector2(mid + (m.position.x - mid) * 1.6 + 320.0, m.position.y + 110.0), t)
 	create_tween().tween_property(black, "color:a", 1.0, 1.6).set_delay(t - 1.6)
 	var amb: AudioStreamPlayer = level._amb
 	if amb != null:
