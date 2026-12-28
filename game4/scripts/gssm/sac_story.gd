@@ -5845,10 +5845,10 @@ func _walk_to_camera(people: Array) -> void:
 
 
 ## The mind lock (Martin, 2026-12-28; docs/STORY.md): straight after the talk, a hard cut to the campus
-## from above. Far off to the north, at his base (off the top of the shot), the Warden casts it: a flash
+## from above. Far off, at his base (off the bottom of the shot), the Warden casts it: a flash
 ## on the horizon, then a ring of his magic (the same turned-inside-out colours as his time stop: the
 ## same MANA signature) rolls out across the whole campus, the ground rumbling as it goes. Cut back to
-## the courtyard as it reaches them: the wall of it sweeps through the four of them, the screen shaking.
+## the courtyard as it reaches them: it sweeps up the screen through the four of them, the screen shaking.
 ## Then it's gone, and quiet.
 const OVERHEAD_REGROUP := preload("res://assets/gssm/intro/overhead_regroup.png")
 const WHOOSH_SFX := preload("res://assets/sfx/whoosh.wav")
@@ -5912,8 +5912,9 @@ func _mind_lock_cast(people: Array) -> void:
 	layer.add_child(bg)
 	if amb != null:
 		amb.volume_db = level._amb_db - 10.0
-	# the base is far off to the north, past the top of the shot
-	var mat := _ring_rect(layer, Vector2(0.62, -0.55), 0.16)
+	# the base is far off in front, past the bottom of the shot (Martin, 2026-12-28: it comes from the
+	# bottom, not the back)
+	var mat := _ring_rect(layer, Vector2(0.5, 1.55), 0.16)
 	await get_tree().create_timer(1.4).timeout
 	# he casts it: a low swell and a flare on the horizon
 	var hum := _sfx(TIME_FREEZE, -6.0)
@@ -5934,19 +5935,19 @@ func _mind_lock_cast(people: Array) -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	layer.offset = Vector2.ZERO
-	# cut back to the courtyard as it reaches them: it comes from the right, a wall of it
+	# cut back to the courtyard as it reaches them: it comes up from the front (the bottom of the screen)
 	layer.queue_free()
 	var near := CanvasLayer.new()
 	near.layer = 110
 	add_child(near)
-	# far off to the right: its front edge comes in at the right of the screen (radius 3.6) and its back
-	# edge leaves past the left (5.9), the curve so wide it's nearly a straight wall
-	var mat2 := _ring_rect(near, Vector2(3.2, 0.5), 0.3)
-	mat2.set_shader_parameter("radius", 3.6)
+	# far off below: its front edge comes in at the bottom of the screen (radius 2.15) and its back edge
+	# leaves past the top (3.55), the curve so wide it's nearly a straight line
+	var mat2 := _ring_rect(near, Vector2(0.5, 3.2), 0.3)
+	mat2.set_shader_parameter("radius", 2.15)
 	_sfx(WHOOSH_SFX, 0.0)
 	_sfx(RUMBLE_SFX, -2.0)
 	var sweep := create_tween()
-	sweep.tween_property(mat2, "shader_parameter/radius", 5.9, 1.6)
+	sweep.tween_property(mat2, "shader_parameter/radius", 3.55, 1.6)
 	level.shake(2.4, 14.0)
 	await get_tree().create_timer(0.45).timeout
 	for m: PartyMember in people:
