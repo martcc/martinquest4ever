@@ -38,5 +38,6 @@ Not touched in this pass: Martín's recorded voices, the whistles, sniff.wav, fl
 | `computer_work.wav` | Synthesized computer hum, drive chatter and beeps (no recording), built by `tools/sfx_recorded/build_scis_sfx.py` |
 | `fairy_giggle.wav` | Synthesized fairy giggles and sparkle (no recording), built by `tools/sfx_recorded/build_scis_sfx.py` |
 | `text_ding.wav` | Synthesized two-note message ding (no recording), built by `tools/build_spring_text.py` |
+| `spell_cast.wav` | Synthesised drone, staff thump and rising air (no recording), built by `tools/sfx_recorded/build_spell_cast.py` |
 | `spirit_chosen.wav` | Synthesized bell arpeggio and sparkles (no recording), built by `tools/sfx_recorded/build_spirit_chosen.py` |
 | `pistol_shot.wav, shell_casing.wav` | Synthesised, no recordings (`tools/sfx_recorded/build_pistol.py`) |

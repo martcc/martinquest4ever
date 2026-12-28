@@ -5145,7 +5145,9 @@ func _blood_drop(at: Vector2, v: Vector2, size: float, floor_y: float, bits: Arr
 ## MEMORY UNLOCK (Martin): Sanjeev raises his wand and the spell streams out of it into Mabel's and
 ## Kevius' heads. They drop to their knees and convulse while the magic flows through them, a flash,
 ## they collapse onto the floor, lie still a moment, and get back up, themselves again.
-const SPELL_SFX := preload("res://assets/sfx/spirit_chosen.wav")
+const SPELL_SFX := preload("res://assets/sfx/spirit_chosen.wav")   # the happy jingle: picking a spirit
+## Sanjeev gathering a serious spell (Memory Unlock, tracing the mind lock): tools/sfx_recorded/build_spell_cast.py
+const SPELL_CAST_SFX := preload("res://assets/sfx/spell_cast.wav")
 const REVEAL_SFX := preload("res://assets/sfx/reveal.wav")
 const RUMBLE_SFX := preload("res://assets/sfx/rumble.wav")
 const FALL_SFX := preload("res://assets/sfx/body_fall.wav")
@@ -5162,7 +5164,7 @@ func _memory_unlock(san: PartyMember, mabel: AnimatedSprite2D, kev: AnimatedSpri
 		if san.sprite.sprite_frames.has_animation(&"cast"):
 			san.sprite.play(&"cast")
 		tip = san.position + Vector2(WAND_TIP.x * san.facing, WAND_TIP.y)
-	_sfx(SPELL_SFX, -2.0)
+	_sfx(SPELL_CAST_SFX, -2.0)
 	await get_tree().create_timer(0.6).timeout
 	# the orb swells
 	var orb := _glow_dot(tip, 10.0, SPELL_COLS[0])
@@ -5642,7 +5644,7 @@ func _trace_attempt(san: PartyMember) -> void:
 	await get_tree().create_timer(0.4).timeout
 	if san.sprite.sprite_frames.has_animation(&"cast"):
 		san.sprite.play(&"cast")
-	_sfx(SPELL_SFX, -6.0)
+	_sfx(SPELL_CAST_SFX, -6.0)
 	await get_tree().create_timer(0.6).timeout
 	var tip := san.position + Vector2(WAND_TIP.x * san.facing, WAND_TIP.y)
 	var col := Color(0.7, 0.8, 1.25)   # the Warden's signature (RING_SHADER's tint)
@@ -5710,7 +5712,7 @@ func _trace_pin(san: PartyMember, home: float) -> void:
 	dim.z_index = 55
 	level._party.add_child(dim)
 	create_tween().tween_property(dim, "color:a", 0.62, 1.0)
-	_sfx(SPELL_SFX, -2.0)
+	_sfx(SPELL_CAST_SFX, -2.0)
 	var orb := _glow_dot(tip, 10.0, SPELL_COLS[2])
 	orb.scale = Vector2.ONE * 0.2
 	var grow := create_tween()
