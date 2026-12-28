@@ -10,6 +10,8 @@ extends CanvasLayer
 ##   point in, S takes it back out; the shape outlines where it's going in gold. E confirms.
 ##   In MOVES, W/S walks the list.
 ## - ITEMS: what's in the bag; the picked one big, with what it does and how many you have.
+##   E on a healing item (HP, MANA or STAMINA back) opens USE ON WHO?: E uses one on them, right
+##   there between fights. Someone already full gets nothing and the item isn't used up.
 ## Down the right: the tabs, silver and arrows, where you are and the keys.
 ## A/D switches tabs, W/S moves, E opens, Q/Esc/TAB goes back or closes.
 
@@ -125,6 +127,8 @@ func _paint() -> void:
 		_draw_items()
 		if _picking:
 			_draw_picker()
+		elif _using:
+			_draw_use_picker()
 	_draw_side()
 	if _page != "" and (_hl == "" or _hl == "upgrade"):
 		_draw_panel_focus()      # (not while Coach points at the moves: that would dim them)
@@ -230,6 +234,10 @@ func _keys() -> Array:
 		if _picking:
 			return ["W/S  WHO", "E  PUT IT ON", "Q  BACK"]
 		return ["W/S  MOVE", "E  WHO WEARS IT", "A/D  TAB", "Q / TAB  CLOSE"]
+	if _use_item() != "":
+		if _using:
+			return ["W/S  WHO", "E  USE IT", "Q  BACK"]
+		return ["W/S  MOVE", "E  USE", "A/D  TAB", "Q / TAB  CLOSE"]
 	return ["W/S  MOVE", "A/D  TAB", "Q / TAB  CLOSE"]
 
 
@@ -667,21 +675,21 @@ func _draw_items() -> void:
 	var ir := Rect2(d.position.x + 16, d.position.y + 16, d.size.x - 32, 220)
 	# (the WHO WEARS IT? box sits over the picture and the name: they're left out under it, so a
 	# long name doesn't show through below the box)
-	if not _picking:
+	if not _picking and not _using:
 		UI.inset(ci, T, ir)
 		UI.icon(ci, String(info.get("icon", "")), ir.get_center().x - 64, ir.get_center().y - 64, 64, 2.0)
 	var x := d.position.x + 22
 	var y := ir.end.y + 16
 	var lines := UI.lines(T, RPG.item_label(item), d.size.x - 44, int(T["head_fs"]))
 	for ln in lines:
-		if not _picking:
+		if not _picking and not _using:
 			UI.head(ci, T, x, y, ln)
 		y += 28
 	var tag := "NOT FOR FIGHTS"
 	var tc: Color = T["dim"]
 	match info.get("battle", ""):
 		"support":
-			tag = "BATTLE ITEM: SUPPORT"
+			tag = "SUPPORT: USE ANY TIME" if _heals(info) else "BATTLE ITEM: SUPPORT"
 			tc = T["good"]
 		"damage":
 			tag = "BATTLE ITEM: DAMAGE"
@@ -736,6 +744,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _move(d: int) -> void:
+	if _using:
+		_pick_index = wrapi(_pick_index + d, 0, _party_ids().size())
+		_redraw()
+		return
 	if _picking and (not tutorial or "equip" in allow):
 		_pick_index = wrapi(_pick_index + d, 0, _party_ids().size() + 1)
 		_redraw()
@@ -763,7 +775,7 @@ func _move(d: int) -> void:
 
 
 func _side(d: int) -> void:
-	if _picking:
+	if _picking or _using:
 		return
 	if _page != "":
 		if _focus == "stats":
@@ -822,6 +834,9 @@ func _ok() -> void:
 			Game.play_select()
 			_redraw()
 			leveled.emit(_page)
+		return
+	if _tab == 1 and _page == "" and not tutorial and _use_item() != "":
+		_use_next()
 		return
 	if _tab == 1 and _page == "" and (not tutorial or "equip" in allow):
 		_equip_next()
@@ -901,12 +916,135 @@ func _draw_picker() -> void:
 			UI.text(ci, T, rr.position.x + 10, rr.position.y + 24, now, T["small_fs"], col if sel else T["dim"])
 
 
+## Items tab, E on a healing item (Banana, potions, Fried Chicken, Hennessy, Adderall...): USE ON WHO?
+## lists the party with their bars. E uses one on the picked member: it adds the item's "heal",
+## "mana" and "stamina" (the same numbers as in a fight) up to their full bar. If none of it would
+## do anything, nothing is used. The list stays open while there are more of the item left.
+## Cures (Nausea Tablets) and the revive part of the Banana only matter in a fight: outside one
+## nobody is SICK or knocked out.
+var _using := false
+var _use_flash := ""           # "+5 HP" or "ALREADY FULL" on the picked row, fading out
+var _use_flash_row := -1
+var _use_flash_t0 := 0
+
+static func _heals(info: Dictionary) -> bool:
+	return String(info.get("battle", "")) == "support" and (int(info.get("heal", 0)) > 0 or int(info.get("mana", 0)) > 0 or int(info.get("stamina", 0)) > 0)
+
+
+func _use_item() -> String:
+	if _tab != 1 or _page != "":
+		return ""
+	var items := _item_list()
+	if items.is_empty():
+		return ""
+	var item: String = items[clampi(_index, 0, items.size() - 1)]
+	return item if _heals(RPG.stats["items"].get(item, {})) else ""
+
+
+## What the item would give this member now: [hp, mana, stamina], each cut to what's missing.
+func _use_gain(item: String, id: String) -> Array:
+	var info: Dictionary = RPG.stats["items"].get(item, {})
+	return [
+		mini(int(info.get("heal", 0)), RPG.pool_of(id, "hp") - RPG.hp_now(id)),
+		mini(int(info.get("mana", 0)), RPG.pool_of(id, "mana") - RPG.mana_now(id)),
+		mini(int(info.get("stamina", 0)), RPG.pool_of(id, "stamina") - RPG.sta_now(id)),
+	]
+
+
+func _use_next() -> void:
+	var item := _use_item()
+	if item == "":
+		return
+	if not _using:
+		_using = true
+		_use_flash = ""
+		# start on whoever is missing the most of what it gives
+		_pick_index = 0
+		var best := 0
+		for i in _party_ids().size():
+			var g := _use_gain(item, _party_ids()[i])
+			var tot: int = g[0] + g[1] + g[2]
+			if tot > best:
+				best = tot
+				_pick_index = i
+		Game.play_select()
+		_redraw()
+		return
+	var id: String = _party_ids()[_pick_index]
+	var g := _use_gain(item, id)
+	_use_flash_row = _pick_index
+	_use_flash_t0 = Time.get_ticks_msec()
+	if g[0] <= 0 and g[1] <= 0 and g[2] <= 0:
+		_use_flash = "ALREADY FULL"
+		Game.play_select()
+		_redraw()
+		return
+	RPG.use_item(item)
+	var parts: Array = []
+	if g[0] > 0:
+		RPG.set_hp(id, RPG.hp_now(id) + g[0])
+		parts.append("+%d HP" % g[0])
+	if g[1] > 0:
+		RPG.set_mana(id, RPG.mana_now(id) + g[1])
+		parts.append("+%d MANA" % g[1])
+	if g[2] > 0:
+		RPG.set_stamina(id, RPG.sta_now(id) + g[2])
+		parts.append("+%d STA" % g[2])
+	_use_flash = "  ".join(parts)
+	Game.log_beat("menu: %s on %s (%s)" % [item, id, _use_flash])
+	Game.play_select()
+	if not RPG.items.has(item):
+		# used the last one: the list closes and the cursor stays where the item was
+		_using = false
+		_index = clampi(_index, 0, maxi(0, _item_list().size() - 1))
+		_desc_t0 = Time.get_ticks_msec()
+	_redraw()
+
+
+func _draw_use_picker() -> void:
+	var ci := _cv
+	var item := _use_item()
+	var ids := _party_ids()
+	var rh := 104.0
+	var r := Rect2(398, 40, 352, 60 + ids.size() * rh)
+	UI.panel(ci, T, r)
+	_hl_rects["picker"] = r.grow(4)
+	UI.head(ci, T, r.position.x + 18, r.position.y + 14, "USE ON WHO?", T["label"])
+	for i in ids.size():
+		var id: String = ids[i]
+		var rr := Rect2(r.position.x + 12, r.position.y + 50 + i * rh, r.size.x - 24, rh - 4)
+		var sel := i == _pick_index
+		if sel:
+			UI.select(ci, T, rr)
+		var col: Color = T["sel_text"] if sel else T["text"]
+		UI.portrait(ci, T, id, Rect2(rr.position.x + 8, rr.position.y + 8, 56, 56))
+		var x := rr.position.x + 74
+		UI.text(ci, T, x, rr.position.y + 4, String(RPG.member(id)["name"]).to_upper(), 0, col)
+		var g := _use_gain(item, id)
+		var t := (Time.get_ticks_msec() - _use_flash_t0) / 1000.0
+		var flashing := _use_flash != "" and i == _use_flash_row and t < 1.4
+		if g[0] <= 0 and g[1] <= 0 and g[2] <= 0 and not flashing:
+			UI.text(ci, T, rr.position.x, rr.position.y + 6, "FULL", T["small_fs"], col if sel else T["dim"], HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+		var lh := 18.0 if RPG.on_power(id) else 22.0
+		_pools(x, rr.position.y + 40, rr.size.x - 86, id, lh)
+		# what the last E did, floating up and fading over the row
+		# (on the name line, where FULL goes, so it never covers the numbers)
+		if flashing:
+			var a := clampf(1.6 - t * 1.2, 0.0, 1.0)
+			var fc: Color = T["accent"] if _use_flash == "ALREADY FULL" else T["good"]
+			UI.text(ci, T, rr.position.x, rr.position.y + 6 - t * 6.0, _use_flash, T["small_fs"], Color(fc, a), HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+
+
 func _back(close_all := false) -> void:
 	if tutorial:
 		return
 	Game.play_select()
 	if _picking and not close_all:
 		_picking = false
+		_redraw()
+		return
+	if _using and not close_all:
+		_using = false
 		_redraw()
 		return
 	if _page != "" and _focus != "" and not close_all:
