@@ -1,9 +1,11 @@
 """Dr. Lightbulb in his office chair, from the Diffus renders (Seedream 5.0 Pro) in assets/goodwill/source:
 
   lightbulb_back_take1.png    the chair's back to us, only his bulb showing over it
-  lightbulb_side_take1.png    side on, facing right
-  lightbulb_front_take1.png   facing us (the text-to-image render the other two were edited from)
+  lightbulb_front_take3.png   facing us, with his face (Martin's photo reference, kept off the repo) and the
+                              lightbulb emblem on his chest: Edit Image of front_take1 (the first render)
+  lightbulb_side_take3.png    side on, facing right: Edit Image of side_take1 with the same face and emblem
   *_cut.png                   the same, background removed (rembg birefnet-general)
+  (take1/2 of front and side are the first look, before his face was set; take2/4 the other takes)
 
 Builds, all at one scale and standing on the same bottom row so the swivel doesn't jump:
 
@@ -15,8 +17,6 @@ Builds, all at one scale and standing on the same bottom row so the swivel doesn
 Prints where the bulb sits in the front frame, for GLOW_AT in goodwill_story.gd and the
 bulb_glow decal in data/gssm_level.json.
 """
-import subprocess
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -27,11 +27,14 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets" / "goodwill" / "source"
 GW = ROOT / "assets" / "goodwill"
 FW, FH = 64, 56
-COLOURS = 48
+COLOURS = 64
+
+
+TAKES = {"back": "take1", "side": "take3", "front": "take3"}
 
 
 def load(name):
-    a = np.array(Image.open(SRC / f"lightbulb_{name}_take1_cut.png").convert("RGBA"))
+    a = np.array(Image.open(SRC / f"lightbulb_{name}_{TAKES[name]}_cut.png").convert("RGBA"))
     solid = a[..., 3] > 128
     # keep the biggest piece only (stray specks from the cut go)
     lab, n = ndimage.label(solid, np.ones((3, 3)))
@@ -53,12 +56,41 @@ def shrink(rgb, solid, k, squeeze=1.0):
     h = max(1, round((y1 - y0) * k))
     c = Image.fromarray(rgb[y0:y1, x0:x1]).resize((w, h), Image.BOX)
     al = np.array(Image.fromarray(np.where(solid[y0:y1, x0:x1], 255, 0).astype(np.uint8)).resize((w, h), Image.BOX)) > 110
+    # his chest emblem is only a couple of pixels at this size: BOX shrinking would drown it in the black
+    # suit, so it's put back as a solid 2 x 2 of its yellow where it sits
+    r = rgb[y0:y1, x0:x1].astype(int)
+    hh = r.shape[0]
+    yel = (r[..., 0] > 170) & (r[..., 1] > 140) & (r[..., 2] < 130) & (r[..., 0] - r[..., 2] > 90) & solid[y0:y1, x0:x1]
+    yel[: int(hh * 0.33)] = False   # under his chin, not the bulb
+    yel[int(hh * 0.65):] = False
+    if yel.sum() > 30:
+        ey, ex = np.where(yel)
+        cy, cx = int(ey.mean() * h / hh), int(ex.mean() * w / (x1 - x0))
+        c = np.array(c)
+        c[cy:cy + 2, cx:cx + 2] = EMBLEM
+        al[cy:cy + 2, cx:cx + 2] = True
+        c = Image.fromarray(c)
     # no loose specks at this size: drop any piece under 12 pixels
     lab, n = ndimage.label(al, np.ones((3, 3)))
     for i in range(1, n + 1):
         if (lab == i).sum() < 12:
             al[lab == i] = False
     return np.array(c), al
+
+
+EMBLEM = (234, 206, 72)   # the yellow lightbulb on his chest: small, so it gets a palette slot of its own
+
+
+def palette(px):
+    """A shared median-cut palette over these pixels, with the emblem's yellow sure to be in it."""
+    px = px.reshape(-1, 3)
+    swatch = np.tile(np.array(EMBLEM, np.uint8), (max(64, len(px) // 20), 1))
+    allpx = np.concatenate([px, swatch])
+    side = int(np.ceil(np.sqrt(len(allpx))))
+    sheet = np.zeros((side * side, 3), np.uint8)
+    sheet[:len(allpx)] = allpx
+    sheet[len(allpx):] = allpx[0]
+    return Image.fromarray(sheet.reshape(side, side, 3)).quantize(COLOURS, method=Image.MEDIANCUT, dither=0)
 
 
 def frame(rgb, al, cx):
@@ -96,7 +128,7 @@ def main():
     frames = [frame(r, a, post_x(a)) for r, a in seq]
     # one shared palette over all five, so the colours don't flicker as he turns
     strip = np.concatenate(frames, axis=1)
-    pal = Image.fromarray(strip[..., :3]).quantize(COLOURS, method=Image.MEDIANCUT, dither=0)
+    pal = palette(strip[..., :3][strip[..., 3] > 0])
     q = np.array(Image.fromarray(strip[..., :3]).quantize(palette=pal, dither=0).convert("RGB"))
     q[strip[..., 3] == 0] = 0
     strip = np.dstack([q, strip[..., 3]])
@@ -106,7 +138,7 @@ def main():
     # where's the bulb in the front frame: the bright yellow-white pixels near the top
     f = strip[:, 4 * FW:].astype(int)
     bright = (f[..., 3] > 0) & (f[..., 0] > 170) & (f[..., 1] > 140)
-    bright[FH // 2:] = False
+    bright[int(FH * 0.36):] = False   # the bulb only, not the emblem on his chest
     by, bx = np.where(bright)
     bcx, bcy = (bx.min() + bx.max() + 1) / 2, (by.min() + by.max() + 1) / 2
     r = max(bx.max() + 1 - bx.min(), by.max() + 1 - by.min()) / 2
@@ -124,15 +156,38 @@ def main():
     rgb, solid = views["front"]
     ys, xs = np.where(solid)
     top = ys.min()
-    crop = Image.open(SRC / "lightbulb_front_take1_cut.png").convert("RGBA")
+    crop = Image.open(SRC / f"lightbulb_front_{TAKES['front']}_cut.png").convert("RGBA")
     a = np.array(crop)
-    cut_top, cut_bot = top + int(0.07 * (ys.max() - top)), top + int(0.47 * (ys.max() - top))
+    cut_top, cut_bot = top + int(0.07 * (ys.max() - top)), top + int(0.53 * (ys.max() - top))
     a[:cut_top, ..., 3] = 0
     a[cut_bot:, ..., 3] = 0
     tmp = SRC / "lightbulb_portrait_crop_cut.png"
     Image.fromarray(a).save(tmp)
-    tool = ROOT / "tools" / "handoff_builders" / "handoff_tools" / "portrait.py"
-    subprocess.run([sys.executable, str(tool), str(tmp), str(ROOT / "assets" / "party" / "portraits" / "lightbulb.png"), "0.0"], check=True)
+    portrait(tmp, ROOT / "assets" / "party" / "portraits" / "lightbulb.png")
+
+
+def portrait(src, out, N=80):
+    """handoff_tools/portrait.py with head room 0, but the palette keeps his emblem yellow."""
+    from PIL import ImageEnhance
+    a = np.array(Image.open(src).convert("RGBA"))
+    solid = a[..., 3] > 200
+    core = ndimage.binary_erosion(solid, np.ones((3, 3)), iterations=2)
+    idx = ndimage.distance_transform_edt(~core, return_distances=False, return_indices=True)
+    rgb = Image.fromarray(a[..., :3][idx[0], idx[1]])
+    rgb = ImageEnhance.Contrast(ImageEnhance.Color(rgb).enhance(1.15)).enhance(1.08)
+    ys, xs = np.where(solid)
+    top, bot = ys.min(), ys.max() + 1
+    cx = (xs.min() + xs.max() + 1) / 2
+    side = bot - top
+    box = tuple(int(round(v)) for v in (cx - side / 2, top, cx + side / 2, bot))
+    small = np.array(rgb.crop(box).resize((N, N), Image.BOX))
+    al = np.array(Image.fromarray(np.where(solid, 255, 0).astype(np.uint8)).crop(box).resize((N, N), Image.BOX)) > 128
+    lab, n = ndimage.label(al, np.ones((3, 3)))
+    if n > 1:
+        al = lab == 1 + int(np.argmax(ndimage.sum(al, lab, range(1, n + 1))))
+    q = np.array(Image.fromarray(small).quantize(palette=palette(small[al]), dither=0).convert("RGB"))
+    q[~al] = 0
+    Image.fromarray(np.dstack([q, np.where(al, 255, 0).astype(np.uint8)])).resize((N * 4, N * 4), Image.NEAREST).save(out)
 
 
 if __name__ == "__main__":
