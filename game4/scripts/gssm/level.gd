@@ -21,6 +21,8 @@ const FLIES := preload("res://scripts/gssm/flies.gd")
 const PILE_SCENE := preload("res://scripts/gssm/pile_scene.gd")
 const MONKEY_AMBUSH := preload("res://scripts/gssm/monkey_ambush.gd")
 const SAC_STORY := preload("res://scripts/gssm/sac_story.gd")
+## The Goodwill (after Chapter 1): its own story file, built on sac_story.gd's helpers.
+const GOODWILL_STORY := preload("res://scripts/goodwill/goodwill_story.gd")
 ## Where the other two wake up in the courtyard, scattered away from you (x, from where you lie).
 const WAKE_SPOTS := [-390.0, 260.0]
 ## How close you have to be to use something.
@@ -61,6 +63,10 @@ const NPC_INFO := {
 	"martin": {"name": "MARTIN", "color": Color(0.9, 0.3, 0.34), "pitch": 0.85},
 	# the Warden, before anyone says his name (the gym): portrait from tools/build_warden_portrait.py
 	"???": {"name": "???", "color": Color(0.62, 0.1, 0.13), "pitch": 0.5, "face": "warden"},
+	# the villain of Martin's old comic, The Masked Minion, on his pile of clothes in the Goodwill
+	"lightbulb": {"name": "DR. LIGHTBULB", "color": Color(1.0, 0.82, 0.22), "pitch": 0.7},
+	# Evie, in Dr. Lightbulb's bird cage (talk portrait: tools/build_goodwill.py, from her front idle)
+	"evie": {"name": "EVIE", "color": Color(0.93, 0.86, 0.72), "pitch": 1.2},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.
 const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius",
@@ -244,6 +250,12 @@ func _ready() -> void:
 		wake = WAKE_SCENE.new()
 		wake.level = self
 		add_child(wake)
+	if where == "goodwill_outside" and not RPG.has_flag("goodwill/arrived"):
+		# just walked over from the courtyard (start_goodwill): the picture, the title, the arrival
+		await _run_story("goodwill_arrive", {})
+		busy = false
+		player.controllable = true
+		return
 	Game.fade_to(0.0, 3.5 if fresh else 0.6)
 	Game.log_beat("gssm: %s in %s as %s" % ["woke up" if fresh else "continued", where, player.id])
 	if fresh:
@@ -419,6 +431,7 @@ func _enter_area(id: String, x: float) -> void:
 	refresh_decals()
 	_build_marks()
 	build_npcs()
+	_map.visible = String(area.get("region", "gssm")) == "gssm"   # the little map is the school's
 	_map.queue_redraw()
 	RPG.set_place(id, player.position.x)
 	if is_instance_valid(spirit):
@@ -546,7 +559,26 @@ func _enter_scene() -> void:
 	_end()
 
 
+## After Chapter 1's regroup (sac_story.gd, once the screen has gone black): Martin leads from here
+## on, and the party is at the Goodwill. A fresh level is loaded there (nothing of the courtyard
+## scene left over) and plays its arrival: the picture, the GOODWILL title, Martin's line.
+func start_goodwill() -> void:
+	RPG.join(RPG.LEADER)
+	RPG.set_place("goodwill_outside", GOODWILL_START_X)
+	Game.change_scene(Game.chapter_scene(), 0.0, -1.0)
+
+
+const GOODWILL_START_X := 240.0
+
+
 func _run_story(scene: String, t: Dictionary) -> void:
+	if scene.begins_with("goodwill"):
+		var gw := GOODWILL_STORY.new()
+		gw.level = self
+		add_child(gw)
+		await gw.run(scene, t)
+		gw.queue_free()
+		return
 	if _story == null:
 		_story = SAC_STORY.new()
 		_story.level = self
@@ -1152,6 +1184,8 @@ func _draw_map() -> void:
 	_map.draw_rect(Rect2(Vector2(0.32, 0.32) * s, Vector2(0.36, 0.63) * s), Color(0.25, 0.3, 0.18, 0.8))
 	for id: String in RPG.level["areas"]:
 		var a: Dictionary = RPG.level["areas"][id]
+		if String(a.get("region", "gssm")) != "gssm":
+			continue   # somewhere off campus (the Goodwill)
 		var p := Vector2(a["map"][0], a["map"][1]) * s
 		var here := id == area_id
 		var r := 5.0 if here else 2.5

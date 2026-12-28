@@ -39,3 +39,18 @@ decisions behind them.
 - This is the in-game reason, for a good while, that characters going forward don't
   know (or can't say) who the Warden is.
 - Evie is the first person whose story is built around it.
+
+## Goodwill: arrival and Dr. Lightbulb (Martín, 2026-12-28)
+
+- After the regroup fades out, `level.start_goodwill()` makes Martin the leader (`RPG.join("martin")`) and
+  loads the Goodwill car park: a picture of the broken-down Goodwill, the GOODWILL title, then Martin's
+  "Alright, we're here."
+- Inside, a pile of clothes with a chair on top, turned away, a giant lightbulb sticking out. Walking under
+  it, the chair turns: **Dr. Lightbulb** (black bodysuit, giant lightbulb hat), the villain of Martin's old
+  comic *The Masked Minion*. He thinks Martin is his nemesis, the Masked Minion (Martin was, in the comic).
+- They give up on him and head for the door; he shouts after them, and a human-sized bird cage comes down
+  with **Evie** crouched in it (her wings are the joke: "the little birdie in her cage", "our spy").
+  Joseph's big rescue speech; Evie says Dr. Lightbulb is actually really chill, take your time. He flies off
+  in his chair with her cage. No fight yet: back to free roam.
+- Code: `game4/scripts/goodwill/goodwill_story.gd`, areas `goodwill_outside` / `goodwill_inside` in
+  `gssm_level.json`, art from `tools/build_goodwill.py` (stand-ins until the Diffus renders).

@@ -17,7 +17,7 @@ const POINTS := [
 	"prologue_lose", "quotes", "main_menu", "main_menu_continue", "character_select",
 	"courtyard", "courtyard_sanjeev", "courtyard_ben", "gssm_battle", "gssm_free_roam",
 	"gssm_key", "gssm_tunnel", "gssm_tunnel_ben", "gssm_tunnel_sanjeev", "gssm_west_hall",
-	"gssm_rotunda", "gssm_east_hall", "gssm_south_hall", "martin_leads",
+	"gssm_rotunda", "gssm_east_hall", "gssm_south_hall", "martin_leads", "goodwill", "goodwill_inside",
 ]
 
 const PRESET_DIR := "res://data/test_saves/"
@@ -381,7 +381,7 @@ func jump(point: String) -> void:
 		"character_select":
 			Game.change_scene(Game.CHARACTER_SELECT, 0.2, 0.4)
 		_:
-			if point.begins_with("courtyard") or point.begins_with("gssm") or point == "martin_leads":
+			if point.begins_with("courtyard") or point.begins_with("gssm") or point == "martin_leads" or point.begins_with("goodwill"):
 				Game.change_scene(Game.chapter_scene(), 0.2, -1.0)
 			else:
 				push_warning("Unknown test start point: " + point)
