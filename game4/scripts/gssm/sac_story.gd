@@ -5585,7 +5585,7 @@ func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
 		["sanjeev", "You're right, I'm sorry."],
 		["martin", "Ok, good."],
 		["martin", "Now, did you get a look at the [b]Warden[/b]? Was he a fat ass with facial hair that looks like pubes?"],
-		["sanjeev", "THE [b]WARDEN[/b] ISN'T ISAAC!!!"],
+		["sanjeev", "[font_size=64]THE [b]WARDEN[/b] ISN'T ISAAC!!![/font_size]"],
 	])
 	await _mind_lock_cast(party + [martin])
 	await level.say_lines([
