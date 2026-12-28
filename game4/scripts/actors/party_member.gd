@@ -435,9 +435,10 @@ var _still_time := 0.0
 
 ## A story scene that takes the party over (scripted / held) mid-step used to leave them walking
 ## on the spot. Anyone in a walk animation who hasn't moved for a moment drops to their idle.
-## Scripted walks (tweens) move every frame, so they're left alone.
+## Scripted walks (tweens) move every frame, so they're left alone. So is a walk frame held on
+## purpose (paused): Ben's and Joseph's side-on stance is one of their walk frames.
 func _settle_if_still(delta: float) -> void:
-	if not sprite or not (sprite.animation in [&"walk", &"crouch_walk"]):
+	if not sprite or not (sprite.animation in [&"walk", &"crouch_walk"]) or not sprite.is_playing():
 		_still_time = 0.0
 		_still_x = position.x
 		return
