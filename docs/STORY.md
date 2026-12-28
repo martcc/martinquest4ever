@@ -11,8 +11,10 @@ decisions behind them.
 - It all builds to the final fight at **the Warden's lair**.
 - The ruined GSSM is the first location (the Warden kills Mabel and Kevius there,
   then Martin crashes into the courtyard and joins the party).
-- **Next location: wherever the party finds Evie** (place not decided yet). Evie is the
-  first companion you can equip/swap into the party.
+- **Next location: Goodwill**, where the party finds Evie, the first companion you can
+  equip/swap into the party. Goodwill is a revamp of Martín's old comic book **The
+  Masked Minion**, which opened in a Goodwill: its old characters come back as a
+  reference to it, and Evie is there too.
 
 ## Party (Martín, 2026-12-28)
 
