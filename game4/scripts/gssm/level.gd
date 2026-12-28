@@ -431,7 +431,6 @@ func _enter_area(id: String, x: float) -> void:
 	refresh_decals()
 	_build_marks()
 	build_npcs()
-	_map.visible = String(area.get("region", "gssm")) == "gssm"   # the little map is the school's
 	_map.queue_redraw()
 	RPG.set_place(id, player.position.x)
 	if is_instance_valid(spirit):
