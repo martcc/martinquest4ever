@@ -51,7 +51,7 @@ func _go() -> void:
 	st._courtyard_crater()
 	var talking := 0.0
 	var only_after := OS.get_cmdline_user_args().has("--after-title")
-	# --after-title: no frames are drawn or saved until the CHAPTER 1 card (much faster without a GPU)
+	# --after-title: no frames are drawn or saved until the cut to black after "Guys?" (much faster without a GPU)
 	RenderingServer.render_loop_enabled = not only_after
 	for i in 6000:
 		await create_timer(0.1).timeout
@@ -71,5 +71,5 @@ func _go() -> void:
 			talking = 0.0
 		if current_scene != lvl:
 			break
-	print("crater done, now in: ", current_scene.scene_file_path)
+	print("crater done, now in: ", current_scene.scene_file_path if current_scene else "(changing)")
 	quit()

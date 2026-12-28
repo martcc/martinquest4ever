@@ -5397,8 +5397,8 @@ const CRATER_STOMACH := 6.0   # from the crater's middle to his stomach as he li
 
 ## Out in the courtyard (Martin, 2026-12-26): a giant cloud of dust where they woke up. It clears: a
 ## crater, Martin lying in it on his back, the crow standing on his stomach. He gets up slowly, holding his
-## head, looks round (dazed, serious), and stops facing them. "Guys?" Cut to black, the title, and
-## CHAPTER 1 under it. Then the chapter's save goes out to Documents (Game.export_chapter_save).
+## head, looks round (dazed, serious), and stops facing them. "Guys?" Cut to black (no title card: Martin,
+## 2026-12-28), the chapter's save goes out to Documents (Game.export_chapter_save), then the regroup.
 func _courtyard_crater() -> void:
 	var stage := {}
 	level.pre_fade_in = func() -> void: stage.merge(_crater_stage())
@@ -5481,8 +5481,8 @@ func _courtyard_crater() -> void:
 		["martin", "..."],
 		["martin", "Guys?"],
 	])
-	# cut to black
-	await _chapter_title(1)
+	# cut to black (Martin, 2026-12-28: no title card here, just black, then it fades back in)
+	await _cut_to_black()
 	if Game.has_method("export_chapter_save"):
 		Game.export_chapter_save(1)
 	await _regroup(martin, party, focus)
@@ -5497,7 +5497,7 @@ func _courtyard_crater() -> void:
 		Game.change_scene(Game.MAIN_MENU, 1.2)
 
 
-## After the CHAPTER 1 card (Martin, 2026-12-28): a cut to black, then a cut back to the courtyard.
+## After "Guys?" (Martin, 2026-12-28): a cut to black, then it fades back in on the courtyard.
 ## Martin has walked over and stands close to the other three, facing them across the gap, and they
 ## catch him up. (Every mention of the Warden in dialogue is in [b]bold[/b].)
 func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
@@ -5521,7 +5521,10 @@ func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
 	level._camera.position.x = focus.position.x
 	level._camera.reset_smoothing()
 	await get_tree().create_timer(0.3).timeout
-	# and cut back
+	# and fade back in
+	var back := create_tween()
+	back.tween_property(layer.get_child(0), "color:a", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
+	await back.finished
 	layer.queue_free()
 	var amb: AudioStreamPlayer = level._amb
 	if amb != null:
@@ -5825,15 +5828,15 @@ func _walk_to_camera(people: Array) -> void:
 	black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(black)
-	var t := 3.4
+	var t := 3.6
 	for m: PartyMember in people:
 		m.scripted = true
 		m.face(1 if mid > m.position.x else -1)
 		m.sprite.play(&"walk")
 		var tw := m.create_tween().set_parallel()
-		tw.tween_property(m, "scale", Vector2.ONE * 1.6, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_property(m, "position", Vector2(mid + (m.position.x - mid) * 1.35, m.position.y + 70.0), t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	create_tween().tween_property(black, "color:a", 1.0, 2.4).set_delay(t - 2.4)
+		tw.tween_property(m, "scale", Vector2.ONE * 1.9, t)
+		tw.tween_property(m, "position", Vector2(mid + (m.position.x - mid) * 1.3, m.position.y + 110.0), t)
+	create_tween().tween_property(black, "color:a", 1.0, 1.6).set_delay(t - 1.6)
 	var amb: AudioStreamPlayer = level._amb
 	if amb != null:
 		create_tween().tween_property(amb, "volume_db", -60.0, t)
@@ -5953,6 +5956,24 @@ func _mind_lock_cast(people: Array) -> void:
 	if amb != null:
 		create_tween().tween_property(amb, "volume_db", level._amb_db, 2.5)
 	await get_tree().create_timer(2.6).timeout
+
+
+## The end of Chapter 1: a hard cut to black that holds (no title card). The ambience stops; the
+## layer is left in get_meta("chapter_title") for _regroup to fade back in from.
+func _cut_to_black() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(black)
+	var amb: AudioStreamPlayer = level._amb
+	if amb != null:
+		amb.stream_paused = true
+	await get_tree().create_timer(1.5).timeout
+	set_meta("chapter_title", layer)
 
 
 ## A blinking PRESS ANY KEY at the bottom of the title card; returns on the next key, button or click.
