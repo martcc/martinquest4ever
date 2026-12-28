@@ -114,7 +114,8 @@ const ART := {
 	},
 	"martin": {
 		# Martín (5'4"): his sheets are Diffus renders from his reference, built by tools/build_martin.py.
-		"tex": "res://assets/party/martin_anims.png", "w": 96, "h": 100, "scale": 2.75,  # 66 px hair to soles -> 5'4"
+		"tex": "res://assets/party/martin_anims.png", "w": 96, "h": 100, "scale": 2.83,  # 66 px hair to soles x 2.83 = 187 px -> 5'4"
+		# (the party is ~2.93 screen px an inch: Sanjeev 77 px to the brim x 2.75 at 6'0", Joseph 74 at 5'10")
 		# 0-7 walk, 8-11 front idle, 12-15 crouch down (15 = full squat, unused), 16-23 crouch-walk
 		"idle": [[8, 9, 10, 11, 10, 9], 4.0, true],
 		"walk": [[0, 1, 2, 3, 4, 5, 6, 7], 1000.0 / 150.0, true],
