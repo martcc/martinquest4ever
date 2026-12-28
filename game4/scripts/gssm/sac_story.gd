@@ -683,7 +683,7 @@ const LINES := {
 	"papers_b": [["player", "The rest of the journal entry is in here!"]],
 	"papers_b_after": [
 		["player", "This was Vishnu’s journal! But when did he come back to this school? We all graduated years ago…"],
-		["player", "He talks about some [b]warden[/b] keeping everyone here, but this school is empty. It definitely has been for a while."],
+		["player", "He talks about some [b]Warden[/b] keeping everyone here, but this school is empty. It definitely has been for a while."],
 		["player", "Did their escape plan work?"],
 		["player", "If they did, we have to figure out where they went."],
 		["player", "They could be the key to figuring out what’s going on here."],
@@ -693,11 +693,11 @@ const LINES := {
 
 ## The diary: PAGES_A on the desk, PAGES_B (the rest, signed by Vishnu) in the back room.
 const PAGES_A := [
-	"Everyone in the camp is starving. The warden’s rations are just large enough to live, but small enough to constantly feel the effects of starvation. The forced labor he puts the men through is torture but compared to what he’s doing to the women, we’re getting off easy. He cuts them over and over, waiting for the cuts to begin healing only to open them up again. Layers and layers of scabs begging to close and begin scarring encompass the parts of their bodies that wouldn’t be lethal. That sick bastard wants them to feel every bit of the pain he causes them.",
-	"Greyson is talking to a couple of us in his labor unit about making an escape. The warden made him a house slave when this all began. If the warden knew he was plotting like this behind his back, his punishment would probably leave him envying the women. We don’t even know what he does to the people who he thinks “wronged” him. After that initial round up, that group just… disappeared. And the few who were caught going against him disappeared in the same way. I’m scared. Most of us are. We don’t even know what our punishment will be if we get caught, but that almost makes it worse… am I even still alive?",
+	"Everyone in the camp is starving. The Warden’s rations are just large enough to live, but small enough to constantly feel the effects of starvation. The forced labor he puts the men through is torture but compared to what he’s doing to the women, we’re getting off easy. He cuts them over and over, waiting for the cuts to begin healing only to open them up again. Layers and layers of scabs begging to close and begin scarring encompass the parts of their bodies that wouldn’t be lethal. That sick bastard wants them to feel every bit of the pain he causes them.",
+	"Greyson is talking to a couple of us in his labor unit about making an escape. The Warden made him a house slave when this all began. If the Warden knew he was plotting like this behind his back, his punishment would probably leave him envying the women. We don’t even know what he does to the people who he thinks “wronged” him. After that initial round up, that group just… disappeared. And the few who were caught going against him disappeared in the same way. I’m scared. Most of us are. We don’t even know what our punishment will be if we get caught, but that almost makes it worse… am I even still alive?",
 ]
 const PAGES_B := [
-	"All the men met today, and we decided we’re going to attempt an escape tonight. We’re getting together all the supplies we can beforehand, but it’s not much. Between all of us all we were able to gather was a few arrows, some silver pieces, and a small vial of healing potion. We’re not looking to take the warden down, we’ve all seen what he’s capable of. Our plan is to make our way out under the cover of night carrying the women. I’m not sure what’s become of the outside world since the day the warden arrived, but hopefully we can find a safe place to lay low while everyone recovers. If you’re reading this it means that we’ve succeeded in our escape, and regardless of why you’ve come to this godforsaken prison, I implore you to leave while you still can.\n\n- Vishnu",
+	"All the men met today, and we decided we’re going to attempt an escape tonight. We’re getting together all the supplies we can beforehand, but it’s not much. Between all of us all we were able to gather was a few arrows, some silver pieces, and a small vial of healing potion. We’re not looking to take the Warden down, we’ve all seen what he’s capable of. Our plan is to make our way out under the cover of night carrying the women. I’m not sure what’s become of the outside world since the day the Warden arrived, but hopefully we can find a safe place to lay low while everyone recovers. If you’re reading this it means that we’ve succeeded in our escape, and regardless of why you’ve come to this godforsaken prison, I implore you to leave while you still can.\n\n- Vishnu",
 ]
 
 const WHITEBOARD := preload("res://assets/gssm/closeup_whiteboard.png")
@@ -5584,7 +5584,7 @@ func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
 		["sanjeev", "..."],
 		["sanjeev", "You're right, I'm sorry."],
 		["martin", "Ok, good."],
-		["martin", "Now, did you get a look at the [b]warden[/b]? Was he a fat ass with facial hair that looks like pubes?"],
+		["martin", "Now, did you get a look at the [b]Warden[/b]? Was he a fat ass with facial hair that looks like pubes?"],
 		["sanjeev", "THE [b]WARDEN[/b] ISN'T ISAAC!!!"],
 	])
 	await _mind_lock_cast(party + [martin])
