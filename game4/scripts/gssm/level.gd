@@ -513,7 +513,7 @@ func fire_light(size: float) -> PointLight2D:
 func _update_dark() -> void:
 	var ls: Array = []
 	# "light_reach" in an area: firelight (the torch, PASSIVE LIGHT) reaches further there (Dera's room,
-	# so he stays lit while Sanjeev backs away)
+	# so they stay lit while Sanjeev backs away)
 	var reach := float(area.get("light_reach", TORCH_REACH))
 	for m in [player] + followers:
 		if is_instance_valid(m) and m._flame and m._flame.visible:

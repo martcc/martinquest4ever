@@ -388,7 +388,7 @@ const LINES := {
 		["joseph", "SO WHAT I GOT A LITTLE CUM ON YOUR SHOES?"],
 		["joseph", "SO WHAT I SPILLED PICKLES ALL OVER THE FLOOR?"],
 		["joseph", "GO FUCK YOURSELF!"],
-		["joseph", "GUYS, LET’S KICK HIS ASS!"],
+		["joseph", "GUYS, LET’S KICK THEIR ASS!"],
 	],
 	# ...and Ben and Sanjeev have backed away.
 	"pickle_alone": [
@@ -2340,7 +2340,7 @@ func _ai_ladder_down() -> void:
 ## Dera's room, the first time in (Martin, 2026-12-25): they wade up to the sink and wonder what the
 ## green stuff is, walk on to the far end (the door all but off screen) and Sanjeev works out it's
 ## pickles; "!" over Joseph, he wants out NOW. They turn back and Dera is standing in front of the
-## door, arms crossed (idle until his crossed-arms art exists). Joseph steps up to him for the rant,
+## door, arms crossed (idle until their crossed-arms art exists). Joseph steps up to them for the rant,
 ## Ben and Sanjeev behind him; it lingers, they back away from Joseph, and the fight starts.
 const PICKLE_SINK_X := 360.0
 const PICKLE_FAR_X := 1060.0
@@ -2360,7 +2360,7 @@ func _pickle_enter() -> void:
 	if jo != null:
 		await _pop(jo, "!", 300.0, CLOTH_TURN)
 	await level.say_lines(LINES["pickle_leave"])
-	# Dera is in front of the door now, out of sight; they head back and stop when they see him
+	# Dera is in front of the door now, out of sight; they head back and stop when they see them
 	RPG.set_flag("pickle_room/dera_here")
 	level.build_npcs()
 	await _walk_to(level.player, PICKLE_STOP_X)
@@ -2368,7 +2368,7 @@ func _pickle_enter() -> void:
 	_hold(true)
 	for m in [level.player] + level.followers:
 		m.face(-1)
-	await get_tree().create_timer(1.0).timeout   # they see him: a beat
+	await get_tree().create_timer(1.0).timeout   # they see Dera: a beat
 	await level.say_lines(LINES["pickle_dera"])
 	# Joseph steps up, the other two stay behind him
 	if jo != null:
@@ -2384,7 +2384,7 @@ func _pickle_enter() -> void:
 		_back_away(m, 90.0)
 	await get_tree().create_timer(3.2).timeout   # linger on them, backed off
 	await level.say_lines(LINES["pickle_alone"])
-	# Dera walks up to him, slowly, and stops right in front of him
+	# Dera walks up to Joseph, slowly, and stops right in front of him
 	var dera: AnimatedSprite2D = level.npcs.get("dera_npc")
 	if dera != null and jo != null:
 		dera.speed_scale = 0.6

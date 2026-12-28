@@ -583,7 +583,7 @@
 				}
 			],
 			"xp": 16,
-			"_about": "[PLACEHOLDER stats and moves, Martin to set] Joseph's pissed-off roommate, soaked in pickle brine, giant gold L chain (art: battle.gd ENEMY_ART dera, tools/build_dera.py). ANGRY PUNCH: wind-up and a straight punch; PICKLE TOSS: grabs a pickle from his jar and throws it."
+			"_about": "[PLACEHOLDER stats and moves, Martin to set] Joseph's pissed-off roommate, soaked in pickle brine, giant gold L chain (art: battle.gd ENEMY_ART dera, tools/build_dera.py). ANGRY PUNCH: wind-up and a straight punch; PICKLE TOSS: grabs a pickle from their jar and throws it."
 		},
 		"firbot": {
 			"name": "FIRBOT",
@@ -1217,7 +1217,7 @@
 			"_about": "[PLACEHOLDER] A test fight for Mecha Kirti's art in the lounge, where he's fought; nothing starts it yet."
 		},
 		"dera_ko": {
-			"_about": "Joseph alone against Dera in the pickle room (sac_story.gd _pickle_enter): his pre-fight lines, Dera goes first (enemy_first) and his first hit knocks Joseph out whatever the numbers (one_punch). Joseph goes down on a knee (kneel_down), and losing just ends the fight (scripted_loss): no game over, no HP change, back to the room.",
+			"_about": "Joseph alone against Dera in the pickle room (sac_story.gd _pickle_enter): his pre-fight lines, Dera goes first (enemy_first) and their first hit knocks Joseph out whatever the numbers (one_punch). Joseph goes down on a knee (kneel_down), and losing just ends the fight (scripted_loss): no game over, no HP change, back to the room.",
 			"enemies": ["dera"], "party": ["joseph"],
 			"bg": "res://assets/gssm/bg_pickle_room.png", "bg_x": 0, "floor": [0.39, 0.41, 0.19], "boards": false, "court": false,
 			"wade": {"h": 44, "line": [0.84, 0.86, 0.6]}, "spots": [1],
@@ -1245,7 +1245,7 @@
 			"spots": [
 				1
 			],
-			"_about": "The fight with Dera in Joseph & Dera's flooded room, started by talking to him (sac_story dera_fight); won, pickle_room/dera_beaten is set and he's gone. Shin deep in pickle juice, so every fighter wades (\"wade\": feet and shins hidden, a waterline and a ripple ring)."
+			"_about": "The fight with Dera in Joseph & Dera's flooded room, started by talking to them (sac_story dera_fight); won, pickle_room/dera_beaten is set and they're gone. Shin deep in pickle juice, so every fighter wades (\"wade\": feet and shins hidden, a waterline and a ripple ring)."
 		},
 		"ai_computer": {
 			"enemies": [

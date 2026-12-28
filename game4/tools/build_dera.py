@@ -1,10 +1,10 @@
 """Dera, Joseph's pissed-off roommate, soaked in pickle brine, with a giant gold L chain (pickle room enemy).
-Battle strips from the Diffus sheets in assets/enemies/source/dera/ (Nano Banana Pro, Edit Image, his design
+Battle strips from the Diffus sheets in assets/enemies/source/dera/ (Nano Banana Pro, Edit Image, their design
 render as the reference; cut.py makes the full-res transparent figures in cut/).
 
   assets/enemies/dera_<anim>.png   128 x 100 frames, feet on row 97, facing right (battle.gd mirrors)
     idle    fists-up stance, breathing (0,1,2,1)
-    arms    standing with his arms crossed, breathing (arms_take2.png pose 1; the overworld npc)
+    arms    standing with their arms crossed, breathing (arms_take2.png pose 1; the overworld npc)
     punch   stance, wind-up, straight punch, follow-through (punch_take1.png)
     throw   reach in the jar, pickle up, throw (the pickle leaves his hand) (throw_take1.png; its 4th pose faced away)
     walk    stomping walk, 4 frames (walk_take1.png)
