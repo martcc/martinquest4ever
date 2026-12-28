@@ -1,23 +1,19 @@
 """The Goodwill (Martin, 2026-12-28): the first location after Chapter 1. Draws, as pixel art in code:
 
-  assets/goodwill/exterior.png        256 x 150, the picture shown with the GOODWILL title (shown 4x, full screen)
   assets/gssm/bg_goodwill_outside.png 384 x 150, the car park and the storefront (shown 4x, 1536 wide); the
                                       glass front doors are at bg x 278 (level x 1112)
   assets/gssm/bg_goodwill_inside.png  512 x 150, the shop floor: racks, shelves, the ceiling coming down, the
                                       front doors at bg x 44 (level x 176), the pile of clothes in the middle
                                       (bg x 300, its top at y 104 under the chair)
-  assets/goodwill/chair_turn.png      5 frames 64 x 56: the office chair on top of the pile swivelling round,
-                                      0 its back (the giant bulb sticking up behind it) ... 4 Dr. Lightbulb facing us
-  assets/goodwill/chair_back.png, chair_front.png   frames 0 and 4 on their own (the level's decals)
-  assets/goodwill/bulb_glow.png       64 x 60, the light round his bulb (drawn added on top)
-  assets/party/portraits/lightbulb.png 320 x 320 talk portrait (80 x 80 shown 4x)
   assets/goodwill/evie_cage.png       76 x 180, the human-sized bird cage on its chain with Evie crouched in it,
                                       at the cast's pixel size (shown 2.75x). Her frame is her crouch from
                                       assets/goodwill/source/evie_all_frames_preview.png (her strips, 3x, on grey)
 
-Dr. Lightbulb: the villain of Martin's old comic The Masked Minion. A black bodysuit and a giant lightbulb
-for a hat (the glass bulb, its metal screw base round his head). These are stand-ins drawn here until the
-realistic Diffus renders (cut out and pixelated like the rest of the cast) replace them.
+Not made here (Diffus renders, high-res originals kept in assets/goodwill/source):
+  assets/goodwill/exterior.png  256 x 150, the picture shown with the GOODWILL title: Seedream 5.0 Pro text to
+                                image, 16:9 (source/exterior_take2.png; take1 is the other one), cropped and
+                                BOX-shrunk to 256 x 150, 64 colours
+  Dr. Lightbulb's chair frames, his bulb glow and his portrait: tools/build_lightbulb.py
 Evie's talk portrait (assets/party/portraits/evie.png) is made like the cast's, not here: a Diffus render
 (Seedream 5.0 Pro, Edit Image, 1:1) from Martin's photo of her (kept on his PC, not in the repo), in her healer
 armour on studio grey (assets/goodwill/source/evie_portrait_diffus_take2.png, take1 is the other one), cut out
@@ -310,145 +306,15 @@ def inside(W=512, seed=3):
     return im
 
 
-# ------------------------------------------------------------------ Dr. Lightbulb in his chair
-
-CW, CH = 64, 56
-SUIT, SUIT_HI = (18, 18, 24), (44, 44, 56)
-SKIN = (208, 160, 124)
-GLASS, GLASS_HI, GLASS_DK = (250, 240, 170), (255, 255, 236), (220, 196, 110)
-METAL, METAL_DK = (170, 170, 176), (110, 110, 118)
-CHAIR, CHAIR_DK = (52, 52, 60), (30, 30, 36)
-
-
-def ell(im, cx, cy, rx, ry, c):
-    for y in range(int(cy - ry), int(cy + ry) + 1):
-        for x in range(int(cx - rx), int(cx + rx) + 1):
-            if ((x - cx) / max(rx, 0.5)) ** 2 + ((y - cy) / max(ry, 0.5)) ** 2 <= 1.0:
-                px(im, x, y, c)
-
-
-def bulb(im, cx, top, lit):
-    """The giant bulb hat: the glass globe on top, the ribbed screw base round his head."""
-    g = GLASS if lit else (214, 214, 200)
-    ell(im, cx, top + 9, 9, 9, g)
-    rect(im, cx - 5, top + 15, cx + 6, top + 19, g)
-    ell(im, cx - 3, top + 6, 2, 3, GLASS_HI)
-    if lit:
-        line(im, cx - 2, top + 12, cx, top + 8, (255, 200, 80))   # the filament
-        line(im, cx, top + 8, cx + 2, top + 12, (255, 200, 80))
-    for k in range(4):   # screw base
-        rect(im, cx - 6, top + 19 + k * 2, cx + 7, top + 20 + k * 2, METAL)
-        rect(im, cx - 6, top + 20 + k * 2, cx + 7, top + 21 + k * 2, METAL_DK)
-
-
-def chair_frame(view):
-    """view 0 = the chair's back to us ... 4 = facing us. 1-3 are the swivel in between."""
-    im = canvas(CW, CH, True)
-    cx = 32
-    seat_y = 38
-    # base: the star of legs and the column
-    rect(im, cx - 12, 52, cx + 13, 54, CHAIR_DK)
-    for x in (cx - 12, cx, cx + 12):
-        rect(im, x - 1, 53, x + 2, 56, (20, 20, 20))
-    rect(im, cx - 1, 42, cx + 2, 52, METAL_DK)
-    # how far round he is: 0 back ... 1 front
-    t = view / 4
-    if view == 0:
-        # only the bulb shows over the high chair back
-        bulb(im, cx, 2, False)
-        rect(im, cx - 11, 16, cx + 12, 42, CHAIR)
-        rect(im, cx - 9, 18, cx + 10, 40, CHAIR_DK)
-        rect(im, cx - 13, 38, cx + 14, 43, CHAIR)
-        return im
-    if view in (1, 3):
-        # three-quarter: the chair back off to one side, him partly seen
-        s = 1 if view == 1 else -1
-        back_x = cx + s * 6
-        if view == 1:
-            bulb(im, cx - 2, 2, False)
-            rect(im, cx - 8, 26, cx + 5, 40, SUIT)
-            rect(im, back_x - 8, 16, back_x + 8, 42, CHAIR)
-        else:
-            rect(im, back_x - 8, 16, back_x + 6, 42, CHAIR)
-            bulb(im, cx + 2, 2, True)
-            rect(im, cx - 3, 25, cx + 8, 40, SUIT)
-            rect(im, cx - 1, 27, cx + 5, 29, SKIN)   # chin under the base
-            rect(im, cx - 6, 38, cx + 12, 42, SUIT)   # thighs
-            rect(im, cx + 10, 42, cx + 13, 52, SUIT)   # shin
-        rect(im, cx - 12, 38, cx + 13, 43, CHAIR)
-        return im
-    if view == 2:
-        # side on: the chair in profile, him sitting sideways, bulb lit
-        rect(im, cx - 12, 16, cx - 9, 42, CHAIR)
-        rect(im, cx - 12, 38, cx + 10, 43, CHAIR)
-        bulb(im, cx - 2, 2, True)
-        rect(im, cx - 7, 27, cx + 3, 40, SUIT)
-        rect(im, cx - 7, 34, cx + 12, 39, SUIT)
-        rect(im, cx + 9, 39, cx + 13, 52, SUIT)
-        rect(im, cx + 1, 29, cx + 5, 33, SKIN)
-        return im
-    # facing us: chair back behind him, black bodysuit, hands on the armrests, legs crossed
-    rect(im, cx - 11, 16, cx + 12, 40, CHAIR_DK)
-    rect(im, cx - 14, 34, cx - 10, 37, CHAIR)
-    rect(im, cx + 11, 34, cx + 15, 37, CHAIR)
-    bulb(im, cx, 0, True)
-    # face under the base: a black mask over the eyes, a grin
-    rect(im, cx - 4, 27, cx + 5, 33, SKIN)
-    rect(im, cx - 4, 27, cx + 5, 29, SUIT)
-    px(im, cx - 2, 28, (255, 255, 255))
-    px(im, cx + 2, 28, (255, 255, 255))
-    rect(im, cx - 2, 31, cx + 3, 32, (110, 40, 40))
-    # body
-    rect(im, cx - 7, 33, cx + 8, 42, SUIT)
-    rect(im, cx - 5, 34, cx + 6, 35, SUIT_HI)
-    rect(im, cx - 11, 34, cx - 7, 37, SUIT)   # arms out on the rests
-    rect(im, cx + 8, 34, cx + 12, 37, SUIT)
-    rect(im, cx - 13, 34, cx - 10, 36, SKIN)
-    rect(im, cx + 11, 34, cx + 14, 36, SKIN)
-    rect(im, cx - 12, 40, cx + 13, 44, CHAIR)
-    rect(im, cx - 6, 41, cx + 7, 45, SUIT)   # lap
-    rect(im, cx - 5, 45, cx - 1, 52, SUIT)   # legs
-    rect(im, cx + 1, 45, cx + 5, 51, SUIT)
-    rect(im, cx - 6, 51, cx - 1, 53, SUIT_HI)
-    rect(im, cx + 1, 50, cx + 7, 52, SUIT_HI)
-    return im
-
-
 def to_img(a, mode):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), mode)
 
 
 def main():
-    o = outside()
-    to_img(o, "RGB").save(ROOT / "assets" / "gssm" / "bg_goodwill_outside.png")
-    # the picture: the storefront, closer, darker at the edges
-    pic = o[:, 128:384].astype(np.float32)
-    yy, xx = np.mgrid[0:H, 0:256]
-    vig = 1.0 - 0.45 * (((xx - 128) / 128) ** 2 + ((yy - 75) / 75) ** 2) ** 1.2
-    pic = pic * vig[..., None]
-    to_img(pic, "RGB").save(GW / "exterior.png")
+    to_img(outside(), "RGB").save(ROOT / "assets" / "gssm" / "bg_goodwill_outside.png")
     to_img(inside(), "RGB").save(ROOT / "assets" / "gssm" / "bg_goodwill_inside.png")
-    frames = [chair_frame(v) for v in range(5)]
-    for f in frames:   # hard alpha: drawn pixels are opaque, the rest clear
-        drawn = f[..., :3].sum(-1) > 0
-        f[..., 3] = np.where(drawn, 255, 0)
-    strip = np.concatenate(frames, axis=1)
-    to_img(strip, "RGBA").save(GW / "chair_turn.png")
-    to_img(frames[0], "RGBA").save(GW / "chair_back.png")
-    to_img(frames[4], "RGBA").save(GW / "chair_front.png")
-    # glow: warm, strongest at the bulb (frame px (32, 9) -> 30 down from the glow's top? no: centre 32,30)
-    yy, xx = np.mgrid[0:60, 0:64]
-    r = np.sqrt((xx - 32) ** 2 + (yy - 27) ** 2) / 30
-    k = np.clip(1 - r, 0, 1) ** 2
-    g = np.zeros((60, 64, 4), np.float32)
-    g[..., 0], g[..., 1], g[..., 2] = 255 * k * 0.55, 220 * k * 0.55, 120 * k * 0.55
-    g[..., 3] = 255
-    to_img(g, "RGBA").save(GW / "bulb_glow.png")
-    # portrait: his front frame's head and shoulders, 4x, on clear
-    head = Image.fromarray(frames[4].astype(np.uint8), "RGBA").crop((12, 0, 52, 40))
-    head.resize((320, 320), Image.NEAREST).save(ROOT / "assets" / "party" / "portraits" / "lightbulb.png")
     build_cage()
-    print("wrote the Goodwill stand-ins")
+    print("wrote the Goodwill backgrounds and Evie's cage")
 
 
 # ------------------------------------------------------------------ Evie in the bird cage

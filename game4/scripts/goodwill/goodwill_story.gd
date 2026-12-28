@@ -18,7 +18,7 @@ const CHAIR_FW := 64   # chair_turn.png frame width (and chair_back/chair_front.
 const CHAIR_FH := 56
 const CHAIR_AT := Vector2(268, 50)   # the chair decals' place in the level file (background px)
 const GLOW := preload("res://assets/goodwill/bulb_glow.png")
-const GLOW_AT := Vector2(268, 32)    # its place (background px): round the bulb in the front frame
+const GLOW_AT := Vector2(268, 30)    # its place (background px): round the bulb in the front frame
 const FONT := preload("res://assets/fonts/PressStart2P-Regular.ttf")
 const PILE_X := 1200.0               # the middle of the pile of clothes (level px)
 ## Where they stand while he talks, Martin first: clear of the pile's middle either side, so he's never
