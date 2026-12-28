@@ -11,7 +11,6 @@
   assets/goodwill/chair_back.png, chair_front.png   frames 0 and 4 on their own (the level's decals)
   assets/goodwill/bulb_glow.png       64 x 60, the light round his bulb (drawn added on top)
   assets/party/portraits/lightbulb.png 320 x 320 talk portrait (80 x 80 shown 4x)
-  assets/party/portraits/evie.png     her talk portrait (stand-in: her front idle frame's head, 4x)
   assets/goodwill/evie_cage.png       76 x 180, the human-sized bird cage on its chain with Evie crouched in it,
                                       at the cast's pixel size (shown 2.75x). Her frame is her crouch from
                                       assets/goodwill/source/evie_all_frames_preview.png (her strips, 3x, on grey)
@@ -19,7 +18,10 @@
 Dr. Lightbulb: the villain of Martin's old comic The Masked Minion. A black bodysuit and a giant lightbulb
 for a hat (the glass bulb, its metal screw base round his head). These are stand-ins drawn here until the
 realistic Diffus renders (cut out and pixelated like the rest of the cast) replace them.
-Everything here is drawn in code, so there are no high-res originals to keep for these files.
+Evie's talk portrait (assets/party/portraits/evie.png) is made like the cast's, not here: her design render
+(assets/goodwill/source/evie_design_look.jpg) cropped chest-up and upscaled (evie_portrait_src.png), cut out
+with rembg birefnet-general (evie_portrait_cut.png), then handoff_tools/portrait.py cut.png evie.png 0.04.
+Everything else here is drawn in code, so there are no high-res originals to keep for these files.
 Run from game4/:  python3 tools/build_goodwill.py
 """
 from pathlib import Path
@@ -516,16 +518,6 @@ def cage():
 
 def build_cage():
     to_img(cage(), "RGBA").save(GW / "evie_cage.png")
-    # her talk portrait (a stand-in): head and shoulders from her front idle frame, 4x
-    sheet = np.asarray(Image.open(GW / "source" / "evie_all_frames_preview.png").convert("RGB"))
-    f = sheet[900:1200, 0:288][::3, ::3].astype(np.int16)
-    out = np.zeros((100, 96, 4), np.int16)
-    out[..., :3] = f
-    out[..., 3] = np.where(np.abs(f - 235).sum(-1) <= 6, 0, 255)
-    ys, xs = np.nonzero(out[..., 3])
-    top, mid = ys.min(), int(np.nonzero(out[ys.min():ys.min() + 6, :, 3].sum(0))[0].mean())
-    head = Image.fromarray(out.astype(np.uint8), "RGBA").crop((mid - 13, top - 2, mid + 13, top + 24))
-    head.resize((320, 320), Image.NEAREST).save(ROOT / "assets" / "party" / "portraits" / "evie.png")
 
 
 if __name__ == "__main__":
