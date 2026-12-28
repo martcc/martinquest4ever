@@ -255,12 +255,17 @@ func _ready() -> void:
 # ------------------------------------------------------------------ building
 
 func _make_party(solo := "") -> void:
-	var me: String = Game.player_character if Game.PARTY.has(Game.player_character) else Game.PARTY[0]
+	# who walks together: Chapter 1's three, or once Martin has joined, Martin (always leading)
+	# and whoever is in the active party with him (RPG.active_party, swapped in the TAB menu)
+	var ids: Array = RPG.active_party()
+	var me: String = Game.player_character if ids.has(Game.player_character) else ids[0]
+	if RPG.martin_leads():
+		me = RPG.LEADER
 	# someone off the party for a while (the leader who ran after the goblin thief in the dirt
 	# tunnel): the next one along leads until they're back
 	_away = SAC_STORY.away_who()
-	if me == _away:
-		for id: String in Game.PARTY:
+	if me == _away and not RPG.martin_leads():
+		for id: String in ids:
 			if id != _away:
 				me = id
 				break
@@ -271,7 +276,7 @@ func _make_party(solo := "") -> void:
 	player.id = me
 	player.name = me.capitalize()
 	var prev: PartyMember = player
-	for id: String in Game.PARTY:
+	for id: String in ids:
 		if id == me or solo != "" or id == _away:
 			continue
 		var f := Follower.new()
@@ -1880,9 +1885,22 @@ func _talk_to(f: Follower) -> void:
 
 ## Lines are [speaker, text]: player (whoever you play), a party member id or an npc id.
 ## There is no narrator: every line is said by a character.
+## Party-dependent dialogue (Martin, 2026-12-28: the party is swappable once Martin leads, and who
+## you bring changes the scene):
+## - a line spoken by a party member who isn't in the active party is skipped by itself, so a
+##   scene can give everyone a line and only the ones who are there speak;
+## - {"if": ["evie", "ben"], "lines": [...]} plays its lines only when all of them are in the party,
+##   {"unless": ["ben"], "lines": [...]} only when none of them are (both keys can be used together).
+##   These nest, and work in the dialogue JSON too. See RPG.in_party().
 func say_lines(lines: Array) -> void:
 	for l in lines:
+		if l is Dictionary:
+			if RPG.party_fits(l):
+				await say_lines(l.get("lines", []))
+			continue
 		var who: String = l[0]
+		if not RPG.can_speak(who):
+			continue
 		if who == "player":
 			who = player.id
 		who = NPC_ALIASES.get(who, who)

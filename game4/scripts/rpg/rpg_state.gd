@@ -48,6 +48,18 @@ const KIRTI_POWER := 4     # POWER cells (chunks) to start
 const KIRTI_CELL := 1
 ## "area/thing" ids that are done: looted, found, battles won, checks passed.
 var flags: Dictionary = {}
+## Who's in the party (Martin, 2026-12-28): once Martin joins he is the leader for good, the one
+## you walk as, and the only member who always has to be in the party. Everyone else who has
+## joined can be in the active party or on the bench, swapped in the TAB menu's PARTY tab.
+## Before he joins (all of Chapter 1) the party is Game.PARTY and the player's pick leads, as before.
+const LEADER := "martin"
+## Fighting party size once Martin leads: him plus up to three (the menu's four rows).
+const MAX_ACTIVE := 4
+## Ids from "joining" in rpg_stats.json that the story has brought in (join()), in the order they came.
+var joined: Array = []
+## The active party once Martin leads: Martin first, then the others in their row order. Everyone
+## else who has joined is on the bench.
+var lineup: Array = []
 ## Where the party is ("" = not started: the level opens at its start).
 var area := ""
 var area_x := 0.0
@@ -72,6 +84,106 @@ func member(id: String) -> Dictionary:
 	if not stats["party"].has(id) and stats.get("joining", {}).has(id):
 		return stats["joining"][id]   # joins later in the story (Martin)
 	return stats["party"][id]
+
+
+# ------------------------------------------------------------------ who's in the party
+
+## Everyone who has joined, benched or not: Chapter 1's three, then whoever join() brought in.
+## Story level ups, XP and long rests go to all of them, so nobody falls behind on the bench.
+func members() -> Array:
+	var out: Array = []
+	for id: String in stats["party"]:
+		out.append(id)
+	for id: String in joined:
+		if not out.has(id):
+			out.append(id)
+	return out
+
+
+## True once Martin has joined: from then on he leads and can't leave the party.
+func martin_leads() -> bool:
+	return joined.has(LEADER)
+
+
+## Who fights and walks together, leader first. Before Martin joins: Game.PARTY (Chapter 1).
+func active_party() -> Array:
+	if not martin_leads():
+		return Game.PARTY.duplicate()
+	var out: Array = [LEADER]
+	var all := members()
+	for id: String in lineup:
+		if id != LEADER and all.has(id) and not out.has(id) and out.size() < MAX_ACTIVE:
+			out.append(id)
+	return out
+
+
+## Who has joined but isn't in the active party.
+func bench() -> Array:
+	var on := active_party()
+	return members().filter(func(id: String) -> bool: return not on.has(id))
+
+
+## Is this member in the active party right now? For dialogue and scenes that change with who
+## you brought. (Chapter 1: Joseph, Sanjeev and Ben always are; Martin isn't until he joins.)
+func in_party(id: String) -> bool:
+	return active_party().has(id)
+
+
+## A {"if": [...], "unless": [...]} block's condition (see level.gd say_lines).
+func party_fits(block: Dictionary) -> bool:
+	for id: String in block.get("if", []):
+		if not in_party(id):
+			return false
+	for id: String in block.get("unless", []):
+		if in_party(id):
+			return false
+	return true
+
+
+## False for a party member who has joined but is on the bench (they aren't there to say it).
+## Anyone else (NPCs, enemies, "player", Chapter 1) always can.
+func can_speak(who: String) -> bool:
+	if not martin_leads() or not members().has(who):
+		return true
+	return in_party(who)
+
+
+## The story brings someone in (an id from "joining"). Martin joining makes him the leader, with
+## the first three of everyone else beside him; anyone after him goes into the party if there's
+## room, or onto the bench.
+func join(id: String) -> void:
+	if not joined.has(id):
+		joined.append(id)
+	if id == LEADER:
+		var rest_of: Array = members().filter(func(m: String) -> bool: return m != LEADER)
+		lineup = [LEADER] + rest_of.slice(0, MAX_ACTIVE - 1)
+		Game.player_character = LEADER
+	elif martin_leads() and active_party().size() < MAX_ACTIVE and not lineup.has(id):
+		lineup = active_party() + [id]
+	save()
+
+
+## Puts who into the party in place of out ("" = an empty row). Martin can't be swapped out.
+## Returns false if that isn't allowed.
+func swap_member(out: String, who: String) -> bool:
+	if not martin_leads() or out == LEADER or who == LEADER:
+		return false
+	var on := active_party()
+	if who != "" and (on.has(who) or not members().has(who)):
+		return false
+	if out != "" and not on.has(out):
+		return false
+	if out == "":
+		if who == "" or on.size() >= MAX_ACTIVE:
+			return false
+		on.append(who)
+	elif who == "":
+		on.erase(out)          # to the bench, leaving the row empty
+	else:
+		on[on.find(out)] = who
+	lineup = on
+	save()
+	return true
 
 
 func _prog(id: String) -> Dictionary:
@@ -183,7 +295,7 @@ func set_hp(id: String, value: int) -> void:
 
 ## Long rest: everyone's HP, MANA and STAMINA back to full (and Joseph + Kirtinator's POWER).
 func rest() -> void:
-	for id: String in stats["party"]:
+	for id: String in members():
 		_prog(id)["mana_used"] = 0
 		_prog(id)["hp_lost"] = 0
 		_prog(id)["sta_used"] = 0
@@ -209,7 +321,7 @@ func xp_floor(id: String) -> int:
 
 ## A story moment: everyone in the party goes up one level and gets points to spend.
 func level_up_all() -> void:
-	for id: String in stats["party"]:
+	for id: String in members():
 		var p := _prog(id)
 		p["level"] = int(p["level"]) + 1
 		p["points"] = int(p["points"]) + int(stats["leveling"]["points_per_level"])
@@ -219,7 +331,7 @@ func level_up_all() -> void:
 ## Gives every party member xp; returns the ids that levelled up.
 func give_xp(amount: int) -> Array[String]:
 	var up: Array[String] = []
-	for id: String in stats["party"]:
+	for id: String in members():
 		var p := _prog(id)
 		p["xp"] = int(p["xp"]) + amount
 		while xp_next(id) > 0 and int(p["xp"]) >= xp_next(id):
@@ -249,7 +361,7 @@ func spend(id: String, plan: Dictionary) -> bool:
 
 
 func any_level_up() -> bool:
-	for id: String in stats["party"]:
+	for id: String in members():
 		if points_of(id) > 0:
 			return true
 	return false
@@ -518,6 +630,8 @@ func clear() -> void:
 	spells_prepared = []
 	progress = {}
 	kirti_state = {}
+	joined = []
+	lineup = []
 	flags = {"ben/arrows": true}
 	area = ""
 	area_x = 0.0
@@ -537,6 +651,8 @@ func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("party", "spells_learned", spells_learned)
 	cfg.set_value("party", "spells_prepared", spells_prepared)
 	cfg.set_value("party", "kirtinator", kirti_state)
+	cfg.set_value("party", "joined", joined)
+	cfg.set_value("party", "lineup", lineup)
 	cfg.set_value("world", "flags", flags)
 	cfg.set_value("world", "area", area)
 	cfg.set_value("world", "x", area_x)
@@ -556,6 +672,8 @@ func read_from(cfg: ConfigFile) -> void:
 	area = cfg.get_value("world", "area", "")
 	area_x = cfg.get_value("world", "x", 0.0)
 	kirti_state = cfg.get_value("party", "kirtinator", {})
+	joined = cfg.get_value("party", "joined", [])
+	lineup = cfg.get_value("party", "lineup", [])
 	_upgrade()
 
 

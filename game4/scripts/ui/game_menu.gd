@@ -17,6 +17,10 @@ extends CanvasLayer
 ## the tabs down the right. D from the list goes over to the tabs, W/S there picks PARTY or ITEMS
 ## (the list behind changes as you go), A or E goes back into the list. W/S moves, E opens,
 ## Q/Esc/TAB goes back or closes.
+## Once Martin has joined (RPG.martin_leads) the PARTY list is the active party: Martin on top,
+## marked LEADER, always there; under him whoever's in with him, then empty rows. U on someone opens
+## SWAP: anyone on the bench, or BENCH (they leave and the row empties). E or U on the first empty
+## row opens ADD: pick who comes back from the bench. Martin's own row can't be swapped.
 ## The tutorial only says what each stat is for in a few words; the exact numbers live here: in
 ## someone's STATS, the panel on the right spells out the picked stat (what it does now, the next
 ## point, and how it works).
@@ -33,7 +37,7 @@ const UI := preload("res://scripts/ui/night_ui.gd")
 const CHART_GROUPS := [Color(1.0, 0.3, 0.3), Color(0.35, 0.95, 0.4), Color(0.35, 0.55, 1.0)]
 const CHART_SHORT := {"hp": "HP", "def": "DEF", "atk": "ATK", "stamina": "STA", "int": "INT", "mana": "MANA"}
 const STAT_ICONS := {"hp": "heart", "def": "helmet", "atk": "sword", "stamina": "sneaker", "int": "brain", "mana": "crystal"}
-const PC := {"joseph": Color(0.93, 0.33, 0.27), "sanjeev": Color(0.36, 0.56, 1.0), "ben": Color(0.5, 0.76, 0.28)}
+const PC := {"joseph": Color(0.93, 0.33, 0.27), "sanjeev": Color(0.36, 0.56, 1.0), "ben": Color(0.5, 0.76, 0.28), "martin": Color(0.9, 0.3, 0.34)}
 ## Icons in move lists: only the signature moves and every spell.
 const MOVE_ICONS := {"ROCKET PUNCH": "rocket_punch", "PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle", "GRAVITY WELL": "gravity_well"}
 const SIDE_ROWS := ["PARTY", "ITEMS", "OPTIONS"]
@@ -127,7 +131,16 @@ func lock_upgrade() -> void:
 
 
 func _party_ids() -> Array:
-	return Game.PARTY.duplicate()
+	return RPG.active_party()
+
+
+## Rows the cursor can go to in the PARTY list: everyone in the party, plus the first empty row when
+## someone on the bench could fill it.
+func _party_rows() -> int:
+	var n := _party_ids().size()
+	if RPG.martin_leads() and n < RPG.MAX_ACTIVE and not RPG.bench().is_empty():
+		n += 1
+	return n
 
 
 func _item_list() -> Array:
@@ -240,6 +253,11 @@ func _draw_side() -> void:
 		UI.text(ci, T, x, p.position.y + 40, place, fs)
 	UI.text(ci, T, x, p.position.y + 80, "CHAPTER", T["small_fs"], T["dim"])
 	UI.text(ci, T, x, p.position.y + 100, "1  -  GSSM", 0, T["text"])
+	if RPG.martin_leads():
+		# who's waiting on the bench (swapped in from the PARTY list)
+		UI.text(ci, T, x, p.position.y + 124, "BENCH", T["small_fs"], T["dim"])
+		var names: Array = RPG.bench().map(func(b: String) -> String: return String(RPG.member(b)["name"]).to_upper())
+		UI.text(ci, T, x, p.position.y + 144, "NOBODY" if names.is_empty() else ", ".join(names), T["small_fs"], T["text"])
 	var keys := _keys()
 	var ky := p.end.y - 16 - keys.size() * 24
 	for k: String in keys:
@@ -264,6 +282,14 @@ func _keys() -> Array:
 		return ["A/D  STATS / MOVES", "E  SELECT"] + q
 	if _zone == "tabs":
 		return ["W/S  TAB", "A / E  GO IN", "Q / TAB  CLOSE"]
+	if _tab == 0 and _swapping:
+		return ["W/S  WHO", "E  PICK", "Q  BACK"]
+	if _tab == 0 and RPG.martin_leads():
+		if _index >= _party_ids().size():
+			return ["W/S  MOVE", "E  ADD", "D  TABS", "Q / TAB  CLOSE"]
+		if _party_ids()[_index] == RPG.LEADER:
+			return ["W/S  MOVE", "E  OPEN", "D  TABS", "Q / TAB  CLOSE"]
+		return ["W/S  MOVE", "E  OPEN   U  SWAP", "D  TABS", "Q / TAB  CLOSE"]
 	if _tab == 0:
 		return ["W/S  MOVE", "E  OPEN", "D  TABS", "Q / TAB  CLOSE"]
 	var items := _item_list()
@@ -315,7 +341,12 @@ func _draw_party() -> void:
 		var rr := Rect2(r.position.x + 12, r.position.y + 12 + i * (rh + 6), r.size.x - 24, rh)
 		if i >= ids.size():
 			UI.inset(ci, T, rr)
-			UI.text(ci, T, rr.position.x, rr.position.y + rh / 2 - 8, "- EMPTY -", T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
+			var open_row := i == ids.size() and i < _party_rows()
+			if open_row and i == _index and _zone == "list":
+				UI.select(ci, T, rr)
+			var et := "- EMPTY -   E  ADD FROM THE BENCH" if open_row else "- EMPTY -"
+			var ec: Color = T["sel_text"] if (open_row and i == _index) else T["dim"]
+			UI.text(ci, T, rr.position.x, rr.position.y + rh / 2 - 8, et, T["small_fs"], ec, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
 			continue
 		var id: String = ids[i]
 		var m: Dictionary = RPG.member(id)
@@ -327,6 +358,8 @@ func _draw_party() -> void:
 		var y := rr.position.y + 10
 		var nc: Color = T["accent"] if sel else T["text"]
 		UI.head(ci, T, x, y, String(m["name"]).to_upper(), nc)
+		if RPG.martin_leads() and id == RPG.LEADER:
+			UI.text(ci, T, x + 130, y + 4, "LEADER", T["small_fs"], T["accent"])
 		UI.text(ci, T, x + 250, y + 2, "LV", T["small_fs"], T["label"])
 		UI.head(ci, T, x + 276, y, str(RPG.level_of(id)), nc)
 		if RPG.on_power(id):
@@ -341,6 +374,8 @@ func _draw_party() -> void:
 			if not _hl_rects.has("levelup"):
 				_hl_rects["levelup"] = lr.grow(4)
 		_mini_chart(Vector2(rr.end.x - 96, rr.position.y + rh / 2 + 2), 46.0, id)
+	if _swapping:
+		_draw_swap()
 
 
 ## The stat shape, small: wedges, guide rings, the member's shape and the spoke names.
@@ -808,6 +843,8 @@ func _process(_delta: float) -> void:
 		else: _side(1)
 	elif _just(&"confirm") or _just(&"interact") or _just(&"ui_accept"):
 		_ok()
+	elif _just(&"attack") and not tutorial:
+		_swap_open()
 	elif _just(&"back") or _just(&"ui_cancel"):
 		_back()
 
@@ -820,6 +857,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _move(d: int) -> void:
+	if _swapping:
+		_swap_index = wrapi(_swap_index + d, 0, _swap_options().size())
+		_redraw()
+		return
 	if _using:
 		_pick_index = wrapi(_pick_index + d, 0, _party_ids().size())
 		_redraw()
@@ -849,7 +890,7 @@ func _move(d: int) -> void:
 		_desc_t0 = Time.get_ticks_msec()
 		Game.play_select()
 	elif _tab == 0:
-		_index = wrapi(_index + d, 0, _party_ids().size())
+		_index = wrapi(_index + d, 0, maxi(1, _party_rows()))
 	else:
 		_index = wrapi(_index + d, 0, maxi(1, _item_list().size()))
 		_desc_t0 = Time.get_ticks_msec()
@@ -857,7 +898,7 @@ func _move(d: int) -> void:
 
 
 func _side(d: int) -> void:
-	if _picking or _using:
+	if _picking or _using or _swapping:
 		return
 	if _page != "":
 		if _focus == "stats":
@@ -897,6 +938,9 @@ func _spend(d: int) -> void:
 
 
 func _ok() -> void:
+	if _swapping:
+		_swap_pick()
+		return
 	if _page == "" and _zone == "tabs":
 		_zone = "list"           # E on a tab goes into it, same as A
 		Game.play_select()
@@ -932,6 +976,9 @@ func _ok() -> void:
 		_equip_next()
 		return
 	if tutorial and not ("open" in allow and _index < _party_ids().size() and RPG.points_of(_party_ids()[_index]) > 0):
+		return
+	if _tab == 0 and _index >= _party_ids().size() and _index < _party_rows():
+		_swap_open()             # the empty row: ADD someone from the bench
 		return
 	if _tab == 0 and _index < _party_ids().size():
 		_page = _party_ids()[_index]
@@ -1129,6 +1176,10 @@ func _back(close_all := false) -> void:
 	if tutorial:
 		return
 	Game.play_select()
+	if _swapping and not close_all:
+		_swapping = false
+		_redraw()
+		return
 	if _picking and not close_all:
 		_picking = false
 		_redraw()
@@ -1153,3 +1204,77 @@ func _back(close_all := false) -> void:
 
 func _just(action: StringName) -> bool:
 	return Input.is_action_just_pressed(action)
+
+
+# ------------------------------------------------------------------ swapping (once Martin leads)
+
+var _swapping := false
+var _swap_index := 0
+
+
+## Who the picked row can become: everyone on the bench, and for a filled row "" (BENCH them).
+func _swap_options() -> Array:
+	var out: Array = RPG.bench()
+	if _index < _party_ids().size():
+		out.append("")
+	return out
+
+
+func _swap_open() -> void:
+	if not RPG.martin_leads() or _tab != 0 or _page != "" or _zone != "list" or _swapping:
+		return
+	if _index < _party_ids().size() and _party_ids()[_index] == RPG.LEADER:
+		return                   # Martin leads, always
+	if _index >= _party_rows():
+		return
+	_swapping = true
+	_swap_index = 0
+	Game.play_select()
+	_redraw()
+
+
+func _swap_pick() -> void:
+	var opts := _swap_options()
+	if opts.is_empty():
+		_swapping = false
+		return
+	var who: String = opts[clampi(_swap_index, 0, opts.size() - 1)]
+	var out: String = _party_ids()[_index] if _index < _party_ids().size() else ""
+	if RPG.swap_member(out, who):
+		Game.log_beat("menu: party %s -> %s" % [out if out != "" else "(empty)", who if who != "" else "(bench)"])
+	_swapping = false
+	_index = clampi(_index, 0, maxi(0, _party_rows() - 1))
+	Game.play_select()
+	_redraw()
+
+
+func _draw_swap() -> void:
+	var ci := _cv
+	var opts := _swap_options()
+	var filled := _index < _party_ids().size()
+	var rh := 92.0
+	var r := Rect2(398, 40, 352, 60 + maxi(1, opts.size()) * rh)
+	ci.draw_rect(Rect2(14, 16, 752, 568), Color(0, 0, 0, 0.45))
+	UI.panel(ci, T, r)
+	_hl_rects["picker"] = r.grow(4)
+	var title := "ADD WHO?"
+	if filled:
+		title = "SWAP " + String(RPG.member(_party_ids()[_index])["name"]).to_upper() + " FOR"
+	UI.head(ci, T, r.position.x + 18, r.position.y + 14, title, T["label"])
+	for i in opts.size():
+		var id: String = opts[i]
+		var rr := Rect2(r.position.x + 12, r.position.y + 50 + i * rh, r.size.x - 24, rh - 4)
+		var sel := i == _swap_index
+		if sel:
+			UI.select(ci, T, rr)
+		var col: Color = T["sel_text"] if sel else T["text"]
+		if id == "":
+			UI.text(ci, T, rr.position.x + 10, rr.position.y + 8, "BENCH THEM", 0, col)
+			UI.text(ci, T, rr.position.x + 10, rr.position.y + 34, "THEY WAIT ON THE BENCH,", T["small_fs"], col if sel else T["dim"])
+			UI.text(ci, T, rr.position.x + 10, rr.position.y + 54, "THE ROW STAYS EMPTY", T["small_fs"], col if sel else T["dim"])
+			continue
+		UI.portrait(ci, T, id, Rect2(rr.position.x + 8, rr.position.y + 8, 56, 56))
+		var x := rr.position.x + 74
+		UI.text(ci, T, x, rr.position.y + 4, String(RPG.member(id)["name"]).to_upper(), 0, col)
+		UI.text(ci, T, rr.position.x, rr.position.y + 6, "LV %d" % RPG.level_of(id), T["small_fs"], col if sel else T["dim"], HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 10)
+		_pools(x, rr.position.y + 36, rr.size.x - 86, id, 18.0)

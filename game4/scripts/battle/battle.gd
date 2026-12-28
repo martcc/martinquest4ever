@@ -913,7 +913,7 @@ func _setup() -> void:
 	_pray_glow = null
 	# The player's character stands in front (rightmost). A battle can name its own "party" (they
 	# fight, in front) and "watchers" (they stand at the back spots and only watch).
-	var ids: Array = Game.PARTY.duplicate()
+	var ids: Array = RPG.active_party()   # Chapter 1's three, or Martin and who's in with him
 	ids.erase(level.player.id)
 	ids.append(level.player.id)
 	# only who's here (the leader who ran after the tunnel goblin isn't)
