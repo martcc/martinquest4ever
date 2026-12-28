@@ -5391,6 +5391,7 @@ const CRATER_TEX := preload("res://assets/gssm/crater.png")
 const CROW_FRAMES := preload("res://assets/mary/crow_frames.tres")
 const TITLE_LOGO := preload("res://assets/intro/title_logo.png")
 const CRATER_X := 992.0   # where they woke up at the start of the chapter (the level's start)
+const REGROUP_X := CRATER_X - 300.0   # the regroup after the card: the gap between Martin and the three
 const CRATER_STOMACH := 6.0   # from the crater's middle to his stomach as he lies there (screen px)
 
 
@@ -5484,10 +5485,85 @@ func _courtyard_crater() -> void:
 	await _chapter_title(1)
 	if Game.has_method("export_chapter_save"):
 		Game.export_chapter_save(1)
-	# the chapter is over: nothing moves under the title card (the story never hands the level back,
-	# so it stays busy and everyone stays held). A key takes them back to the main menu.
-	await _press_any_key(get_meta("chapter_title"))
+	await _regroup(martin, party, focus)
+	# what comes after the regroup isn't written yet: for now it fades back to the main menu (the story
+	# never hands the level back, so it stays busy and everyone stays held until then)
+	await get_tree().create_timer(1.2).timeout
 	Game.change_scene(Game.MAIN_MENU, 1.2)
+
+
+## After the CHAPTER 1 card (Martin, 2026-12-28): a cut to black, then a cut back to the courtyard.
+## Martin has walked over and stands close to the other three, facing them across the gap, and they
+## catch him up. (Every mention of the Warden in dialogue is in [b]bold[/b].)
+func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
+	var layer: CanvasLayer = get_meta("chapter_title")
+	# cut to black: the card goes, only the black stays
+	for c in layer.get_children():
+		if not c is ColorRect:
+			c.queue_free()
+	await get_tree().create_timer(1.8).timeout
+	# set the scene under the black: the three where they stood, Martin out of the crater and up close
+	var marks := [REGROUP_X - 70.0, REGROUP_X - 140.0, REGROUP_X - 210.0]
+	for i in party.size():
+		var m: PartyMember = party[i]
+		m.position.x = marks[mini(i, marks.size() - 1)]
+		m.sprite.play(&"idle")
+		m.face(1)
+	martin.position = Vector2(REGROUP_X + 70.0, level.GROUND_Y)
+	martin.sprite.play(&"idle")
+	martin.face(-1)
+	focus.position.x = REGROUP_X - 70.0
+	level._camera.position.x = focus.position.x
+	level._camera.reset_smoothing()
+	await get_tree().create_timer(0.3).timeout
+	# and cut back
+	layer.queue_free()
+	var amb: AudioStreamPlayer = level._amb
+	if amb != null:
+		amb.stream_paused = false
+	await get_tree().create_timer(1.0).timeout
+	await level.say_lines([
+		["martin", "So, let me get this straight..."],
+		["martin", "We're in a different timeline."],
+		["martin", "With this, like, psycho rapist who killed everyone."],
+		["martin", "Then Mabel and Kevius got slimed when they were gonna reveal his identity."],
+		["martin", "But we did gather that it was someone they knew and trusted..."],
+		["ben", "That pretty much sums it up."],
+		["martin", "So, we're trapped in a game of Among Us?"],
+		["ben", "..."],
+		["ben", "Well when you put it that way it sounds stupid."],
+		["joseph", "Maybe it's also like Jumanji."],
+		["joseph", "Like, we can't leave until we beat the game."],
+		["sanjeev", "Yeah especially that one part in the movie where the two highschoolers got their throats slit?"],
+		["joseph", "I don't think that was in Jumanji..."],
+		["sanjeev", "YEAH THAT'S MY POINT, RETARD."],
+		["sanjeev", "THIS ISN'T FUCKING JUMANJI"],
+		["joseph", "..."],
+		["joseph", "I mean it's KINDA like Jumanji..."],
+		["martin", "This could be fucking Rapemanji and I wouldn't give a shit, Joseph."],
+		["martin", "We need to find a way to get back to our world as soon as possible."],
+		["martin", "I have shit waiting for me."],
+		["joseph", "Like what?"],
+		["martin", "..."],
+		["martin", "I don't know, my doctorate program? I guess-"],
+		["ben", "If Joseph's Jumanji theory is correct..."],
+		["sanjeev", "We're not treating this like an actual theory, are we?"],
+		["sanjeev", "IT'S FUCKING JUMANJI."],
+		["ben", "If his theory is correct, then we can go home if we defeat the [b]Warden[/b]."],
+		["joseph", "Ok, then, let's go kick his ass."],
+		["ben", "Ok, well. We don't really know who he is."],
+		["ben", "Or where he is."],
+		["martin", "I think this has Isaac written all over it to be honest."],
+		["sanjeev", "..."],
+		["martin", "I mean I'm just saying. It's someone Mabel and Kevius knew and trusted. He's obviously an asshole."],
+		["martin", "Because, well. The killing... and stuff..."],
+		["ben", "Umm yeah I don't... really know about that."],
+		["sanjeev", "Oh, ok. So Joseph's Jumanji theory? GENIUS."],
+		["sanjeev", "But this, this is just too much for you Benjamin. Yeah. Alright."],
+		["joseph", "DUDE STOP BEING AN ASSHOLE JUMANJI IS A GOOD MOVIE!"],
+		["sanjeev", "OK??? SO WAS RATATOUILLE!"],
+		["sanjeev", "BUT I'M NOT COMPARING OUR CURRENT SITUATION TO IT!"],
+	])
 
 
 ## A blinking PRESS ANY KEY at the bottom of the title card; returns on the next key, button or click.

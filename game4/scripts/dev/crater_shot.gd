@@ -1,6 +1,7 @@
 extends SceneTree
 ## Dev only: just the end of Chapter 1 (sac_story _courtyard_crater): from the gym into the courtyard,
-## the dust, the crater, Martin and the crow, the title. Saves a frame every 0.1 s, taps through lines.
+## the dust, the crater, Martin and the crow, the title, the cut back and the regroup talk, then the main
+## menu. Saves a frame every 0.1 s, taps through lines.
 ##   godot --path game4 -s res://scripts/dev/crater_shot.gd -- --shots=DIR
 var out := "/tmp"
 var lvl: Node
@@ -59,14 +60,7 @@ func _go() -> void:
 				_tap()
 		else:
 			talking = 0.0
-		if st.has_meta("chapter_title"):
+		if current_scene != lvl:
 			break
-	print("crater done ", lvl.area_id, " ", st.has_meta("chapter_title"))
-	# the PRESS ANY KEY: a key goes back to the main menu
-	await create_timer(1.5).timeout
-	await _snap()
-	_tap()
-	await create_timer(3.5).timeout
-	await _snap()
-	print("after key: ", current_scene.scene_file_path)
+	print("crater done, now in: ", current_scene.scene_file_path)
 	quit()
