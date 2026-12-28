@@ -1449,6 +1449,7 @@ func _open_shop(t: Dictionary) -> void:
 	var shop = SHOP_MENU.new()
 	shop.title = String(t.get("shop_title", "SHOP"))
 	shop.goods = t["shop"]
+	shop.shop_id = String(t.get("id", ""))
 	shop.keeper = String(t.get("label", ""))
 	shop.keeper_lines = t.get("keeper_lines", {})
 	shop.buys = t.get("buys", [])

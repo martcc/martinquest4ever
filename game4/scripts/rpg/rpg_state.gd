@@ -29,6 +29,10 @@ var equipped: Dictionary = {}
 ## "spell" move in rpg_stats.json), and the ones he's prepared (at most spell_slots, picked after a
 ## long rest). Only prepared spells show in fights. Empty prepared = his first spell_slots spells.
 var spells_learned: Array = []
+## How many of each item you've bought from each shop: "<shop id>/<item>" -> count. A shop's goods can
+## have a limit (a 3rd number in its "shop" entry, data/gssm_level.json); once you've bought that many
+## it's SOLD OUT for good (Martin, 2026-12-28: "only 1 Hennessy ... 1 banana as well").
+var shop_bought: Dictionary = {}
 var spells_prepared: Array = []
 ## Party member id -> {"level", "xp", "points" (not spent yet), "spent": {stat: points}}.
 var progress: Dictionary = {}
@@ -628,6 +632,7 @@ func clear() -> void:
 	equipped = {}
 	spells_learned = []
 	spells_prepared = []
+	shop_bought = {}
 	progress = {}
 	kirti_state = {}
 	joined = []
@@ -650,6 +655,7 @@ func write_to(cfg: ConfigFile) -> void:
 	cfg.set_value("party", "equipped", equipped)
 	cfg.set_value("party", "spells_learned", spells_learned)
 	cfg.set_value("party", "spells_prepared", spells_prepared)
+	cfg.set_value("bag", "shop_bought", shop_bought)
 	cfg.set_value("party", "kirtinator", kirti_state)
 	cfg.set_value("party", "joined", joined)
 	cfg.set_value("party", "lineup", lineup)
@@ -668,6 +674,7 @@ func read_from(cfg: ConfigFile) -> void:
 	equipped = cfg.get_value("party", "equipped", {})
 	spells_learned = cfg.get_value("party", "spells_learned", [])
 	spells_prepared = cfg.get_value("party", "spells_prepared", [])
+	shop_bought = cfg.get_value("bag", "shop_bought", {})
 	flags = cfg.get_value("world", "flags", {})
 	area = cfg.get_value("world", "area", "")
 	area_x = cfg.get_value("world", "x", 0.0)

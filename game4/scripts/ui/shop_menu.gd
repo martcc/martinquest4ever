@@ -10,7 +10,9 @@ extends CanvasLayer
 ## A/D switches between BUY and SELL (Martin: "have a menu for SELLING stuff to him"). SELL lists your
 ## bag: what he takes ("buys" in the level data: [[item, silver], ...]) with what he pays, and the rest
 ## greyed out (keys, notes, quest things: he won't take them).
-## E buys or sells one, Q / Esc / TAB leaves. Stock never runs out. Buying and selling both ask first
+## E buys or sells one, Q / Esc / TAB leaves. Some goods are limited (a 3rd number in the "shop" entry:
+## how many you can ever buy here, kept in RPG.shop_bought); the list says how many are LEFT, then
+## SOLD OUT (Martin: "only 1 Hennessy ... 1 banana as well"). The rest never run out. Buying and selling both ask first
 ## in a pop-up box over the shop (Martin: "a confirmation pop up when buying / selling stuff ... a pop up
 ## box, not just text along the bottom"): the item, the price, YES / NO picked with A/D or W/S, E to
 ## choose, Q for no. An item someone wears shows WORN BY <NAME> in the list and in the box
@@ -23,7 +25,8 @@ const UI := preload("res://scripts/ui/night_ui.gd")
 const ROWS := 9
 
 var title := "SHOP"
-var goods: Array = []          # [[item name, price], ...]
+var goods: Array = []          # [[item name, price, (limit)], ...]
+var shop_id := ""              # the shop thing's id (what its limits are counted under)
 var buys: Array = []           # [[item name, what he pays], ...]
 var _mode := "buy"             # or "sell"
 var learned_spell := false     # bought a spell: the shop closes and Ghost COC tells him about it (level.gd)
@@ -88,6 +91,14 @@ func _list() -> Array:
 			out.append([it, pays.get(it, -1)])
 	out.sort_custom(func(a, b): return int(a[1] >= 0) > int(b[1] >= 0))
 	return out
+
+
+## How many more of goods row i you can buy here: -1 = no limit.
+func _left(i: int) -> int:
+	if i < 0 or i >= goods.size() or goods[i].size() < 3:
+		return -1
+	var key := "%s/%s" % [shop_id, String(goods[i][0])]
+	return maxi(0, int(goods[i][2]) - int(RPG.shop_bought.get(key, 0)))
 
 
 func _info(item: String) -> Dictionary:
@@ -209,13 +220,17 @@ func _paint_right(ci: CanvasItem, lst: Array, cur: int) -> void:
 		var sel := i == cur
 		if sel:
 			UI.select(ci, T, rr)
-		var ok := RPG.silver >= price if _mode == "buy" else price >= 0
+		var left := _left(i) if _mode == "buy" else -1
+		var ok := (RPG.silver >= price and left != 0) if _mode == "buy" else price >= 0
 		UI.icon(ci, String(_info(it).get("icon", "")), rr.position.x + 8, rr.position.y + 4, 16, 2.0)
 		var col: Color = T["sel_text"] if sel else (T["text"] if ok else T["dim"])
 		var nm := it.to_upper()
 		if _mode == "sell":
 			nm += "  x%d" % int(RPG.items.get(it, 0))
 		UI.text(ci, T, rr.position.x + 50, rr.position.y + 8, nm, 0, col)
+		if left > 0:
+			UI.text(ci, T, rr.position.x + 58 + UI.width(T, nm), rr.position.y + 10, "%d LEFT" % left,
+				T["small_fs"], T["dim"] if not sel else T["sel_text"])
 		var wearer := RPG.worn_by(it) if _mode == "sell" else ""
 		if wearer != "":
 			UI.text(ci, T, rr.position.x + 58 + UI.width(T, nm), rr.position.y + 10, "WORN BY %s" % wearer.to_upper(),
@@ -224,6 +239,10 @@ func _paint_right(ci: CanvasItem, lst: Array, cur: int) -> void:
 			# a spell is bought once: Sanjeev knows it now, no price
 			var kw := UI.width(T, "OWNED", T["small_fs"])
 			UI.text(ci, T, rr.end.x - 14 - kw, rr.position.y + 10, "OWNED", T["small_fs"], T["good"])
+			continue
+		if left == 0:
+			var sw := UI.width(T, "SOLD OUT", T["small_fs"])
+			UI.text(ci, T, rr.end.x - 14 - sw, rr.position.y + 10, "SOLD OUT", T["small_fs"], T["bad"])
 			continue
 		if price < 0:
 			var nw := UI.width(T, "WON'T BUY", T["small_fs"])
@@ -420,6 +439,11 @@ func _buy() -> void:
 		_note = "SANJEEV ALREADY KNOWS THAT ONE."
 		_note_col = T["bad"]
 		return
+	if _left(_index) == 0:
+		_note = "SOLD OUT."
+		_note_col = T["bad"]
+		_talk("soldout")
+		return
 	if RPG.silver < price:
 		_note = "NOT ENOUGH SILVER."
 		_note_col = T["bad"]
@@ -469,6 +493,8 @@ func _buy_now(item: String, price: int) -> void:
 		_leave()   # out of the menu: Ghost COC has something to say (sac_story.gd "spell_bought")
 		return
 	RPG.silver -= price
+	var key := "%s/%s" % [shop_id, item]
+	RPG.shop_bought[key] = int(RPG.shop_bought.get(key, 0)) + 1
 	RPG.add_item(item, 1)          # (saves)
 	Game.play_select()
 	Game.log_beat("shop: bought %s for %d" % [item, price])

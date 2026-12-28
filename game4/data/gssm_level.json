@@ -411,7 +411,8 @@
 				{"id": "godwin_npc", "kind": "npc", "x": 512, "y": 470, "actor": "godwin", "over": "res://assets/gssm/godwin_counter_over.png", "over_frames": 8, "over_fps": 7},
 				{"id": "godwin", "kind": "inspect", "x": 420, "label": "DR. GODWIN", "verb": "TALK TO", "shop_title": "DR. GODWIN'S SHOP",
 					"lines": [["player", "What ya got?"]],
-					"shop": [["Banana", 3], ["Small Health Potion", 4], ["Medium Health Potion", 8], ["Hennessy", 7], ["Nausea Tablets", 5], ["Arrow", 6], ["Power Cell", 10], ["Gravity Well", 35], ["Passive Light", 25]],
+					"shop": [["Banana", 3, 1], ["Small Health Potion", 4, 4], ["Medium Health Potion", 8, 2], ["Hennessy", 7, 1], ["Nausea Tablets", 5, 2], ["Arrow", 6, 6], ["Power Cell", 10, 2], ["Gravity Well", 35], ["Passive Light", 25]],
+					"_shop_about": "Each entry: [item, price, how many you can ever buy here]. No 3rd number = no limit (spells sell once anyway).",
 					"buys": [["Banana", 1], ["Small Health Potion", 2], ["Medium Health Potion", 4], ["Nausea Tablets", 2], ["Arrow", 3], ["Power Cell", 5], ["Adderall", 3], ["Large Health Potion", 8], ["Crown of the Mother Goblin", 25], ["Diversity Day Slide Clicker", 25]],
 					"keeper_lines": {
 						"hello": ["Welcome in! Take your time, look around."],
@@ -419,7 +420,8 @@
 						"poor": ["Sorry, you don't have enough silver."],
 						"sell": ["What have you got for me?"],
 						"sold": ["I can use this. Here's your silver.", "Deal. Thank you!"],
-						"nobuy": ["Hang on to that one. I don't need it."]
+						"nobuy": ["Hang on to that one. I don't need it."],
+						"soldout": ["That was my last one, I'm afraid.", "All out of those. Sorry!"]
 					}},
 				{"id": "whiteboard", "kind": "inspect", "x": 600, "label": "WHITEBOARD",
 					"lines": [["sanjeev", "I remember when Godwin taught us all these equations."], ["sanjeev", "Good times."]]},
