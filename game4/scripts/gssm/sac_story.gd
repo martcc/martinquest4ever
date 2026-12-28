@@ -5486,10 +5486,15 @@ func _courtyard_crater() -> void:
 	if Game.has_method("export_chapter_save"):
 		Game.export_chapter_save(1)
 	await _regroup(martin, party, focus)
-	# what comes after the regroup isn't written yet: for now it fades back to the main menu (the story
-	# never hands the level back, so it stays busy and everyone stays held until then)
-	await get_tree().create_timer(1.2).timeout
-	Game.change_scene(Game.MAIN_MENU, 1.2)
+	RPG.set_flag("courtyard/regroup")
+	# The screen is black now (_walk_to_camera, its layer in get_meta("regroup_black")): the GOODWILL
+	# arrival picks up from here (level.start_goodwill). Until that's in, it goes back to the main menu
+	# (the story never hands the level back, so it stays busy and everyone stays held until then).
+	if level.has_method("start_goodwill"):
+		await level.start_goodwill()
+	else:
+		await get_tree().create_timer(1.2).timeout
+		Game.change_scene(Game.MAIN_MENU, 1.2)
 
 
 ## After the CHAPTER 1 card (Martin, 2026-12-28): a cut to black, then a cut back to the courtyard.
@@ -5503,16 +5508,16 @@ func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
 			c.queue_free()
 	await get_tree().create_timer(1.8).timeout
 	# set the scene under the black: the three where they stood, Martin out of the crater and up close
-	var marks := [REGROUP_X - 70.0, REGROUP_X - 140.0, REGROUP_X - 210.0]
+	var marks := [REGROUP_X - 110.0, REGROUP_X - 185.0, REGROUP_X - 260.0]
 	for i in party.size():
 		var m: PartyMember = party[i]
 		m.position.x = marks[mini(i, marks.size() - 1)]
 		m.sprite.play(&"idle")
 		m.face(1)
-	martin.position = Vector2(REGROUP_X + 70.0, level.GROUND_Y)
+	martin.position = Vector2(REGROUP_X + 200.0, level.GROUND_Y)
 	martin.sprite.play(&"idle")
 	martin.face(-1)
-	focus.position.x = REGROUP_X - 70.0
+	focus.position.x = REGROUP_X - 40.0
 	level._camera.position.x = focus.position.x
 	level._camera.reset_smoothing()
 	await get_tree().create_timer(0.3).timeout
@@ -5576,6 +5581,378 @@ func _regroup(martin: PartyMember, party: Array, focus: Node2D) -> void:
 		["martin", "Now, did you get a look at the [b]warden[/b]? Was he a fat ass with facial hair that looks like pubes?"],
 		["sanjeev", "THE [b]WARDEN[/b] ISN'T ISAAC!!!"],
 	])
+	await _mind_lock_cast(party + [martin])
+	await level.say_lines([
+		["ben", "What was that."],
+		["sanjeev", "..."],
+		["sanjeev", "It was a spell..."],
+		["sanjeev", "Same MANA signature as the time manipulation spell inside...."],
+		["ben", "You mean... the [b]Warden[/b] cast that?"],
+		["sanjeev", "Yes."],
+		["sanjeev", "And it was massive."],
+		["sanjeev", "It feels vaguely like the Memory Lock spell Coach O' Connor had on Mabel and Kevius..."],
+		["sanjeev", "But... stronger."],
+		["ben", "What memories was he trying to lock?"],
+		["sanjeev", "I don't know, but it didn't affect us..."],
+		["joseph", "Then why would he cast it?"],
+		["ben", "..."],
+		["ben", "There must be others..."],
+		["martin", "Sanjeev, can you trace the spell?"],
+		["sanjeev", "Let me give it a try."],
+	])
+	var san := _member("sanjeev")
+	var san_home := san.position.x if san != null else 0.0
+	await _trace_attempt(san)
+	await level.say_lines([
+		["sanjeev", "I'm not quite strong enough to figure out where it's coming from..."],
+		["sanjeev", "But..."],
+		["sanjeev", "I am picking up on something..."],
+		["sanjeev", "The spell was cast over a wide area, but there's small residuals from where it actually took effect."],
+		["ben", "Other people!"],
+		["sanjeev", "Yes."],
+		["martin", "YES! THE DUKE WIZARD DOES IT AGAIN!"],
+		["ben", "Where are they???"],
+		["sanjeev", "I'm only powerful enough to pin the residual closest to us right now..."],
+	])
+	await _trace_pin(san, san_home)
+	await level.say_lines([
+		["sanjeev", "They're at Goodwill."],
+		["martin", "Oh. Ok."],
+		["martin", "That's easy enough."],
+		["martin", "Umm... ok let's start walking?"],
+		["joseph", "Sounds like a plan."],
+	])
+	await _walk_to_camera(party + [martin])
+
+
+## Sanjeev tries to trace the mind lock (Martin, 2026-12-28): he raises his staff (the cast pose) and
+## the orb lights up in the Warden's colours, pulling a thin stream of motes off to the right, where the
+## ring came from. It strains (three pulses, each one fainter, the staff shaking), sputters and goes out.
+func _trace_attempt(san: PartyMember) -> void:
+	if san == null:
+		return
+	san.scripted = true
+	# he steps out into the gap between them and Martin, facing the way the ring came from
+	var home := san.position.x
+	await _walk_to(san, REGROUP_X + 10.0, 110.0)
+	san.face(1)
+	await get_tree().create_timer(0.4).timeout
+	if san.sprite.sprite_frames.has_animation(&"cast"):
+		san.sprite.play(&"cast")
+	_sfx(SPELL_SFX, -6.0)
+	await get_tree().create_timer(0.6).timeout
+	var tip := san.position + Vector2(WAND_TIP.x * san.facing, WAND_TIP.y)
+	var col := Color(0.7, 0.8, 1.25)   # the Warden's signature (RING_SHADER's tint)
+	var orb := _glow_dot(tip, 9.0, col)
+	orb.scale = Vector2.ONE * 0.2
+	var grow := create_tween()
+	grow.tween_property(orb, "scale", Vector2.ONE * 2.2, 0.6).set_trans(Tween.TRANS_BACK)
+	await grow.finished
+	var hum := _sfx(TIME_FREEZE, -16.0)
+	hum.pitch_scale = 0.7
+	# he reaches for it: motes pulled off the orb towards the right, a little shorter each time
+	for k in 3:
+		var reach := 520.0 - k * 150.0
+		for i in 9:
+			var mote := _glow_dot(tip, 3.0, col)
+			var to := tip + Vector2(reach * randf_range(0.75, 1.0), randf_range(-70.0, 40.0))
+			var tw := mote.create_tween().set_parallel()
+			tw.tween_property(mote, "position", to, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(mote, "modulate:a", 0.0, 0.9).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+			tw.chain().tween_callback(mote.queue_free)
+			# the staff shakes with the strain
+			san.sprite.offset.x = randf_range(-1.5, 1.5)
+			await get_tree().create_timer(0.09).timeout
+		var pulse := create_tween()
+		pulse.tween_property(orb, "scale", Vector2.ONE * (2.8 - k * 0.6), 0.15)
+		pulse.tween_property(orb, "scale", Vector2.ONE * (1.8 - k * 0.5), 0.35)
+		await get_tree().create_timer(0.5).timeout
+	san.sprite.offset.x = 0.0
+	# it sputters and goes out
+	for i in 4:
+		orb.modulate.a = 0.25 if i % 2 == 0 else 0.8
+		await get_tree().create_timer(0.08).timeout
+	var out := create_tween().set_parallel()
+	out.tween_property(orb, "scale", Vector2.ONE * 0.1, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	out.tween_property(orb, "modulate:a", 0.0, 0.35)
+	await out.finished
+	orb.queue_free()
+	if is_instance_valid(hum):
+		hum.stop()
+	await get_tree().create_timer(0.5).timeout
+	san.sprite.play(&"idle")
+	await get_tree().create_timer(0.6).timeout
+
+
+## The payoff (Martin, 2026-12-28): Sanjeev, still out in the gap, goes all in to pin the nearest
+## residual. Everything dims but his orb; light pours into it from all round, the ground trembles, and it
+## bursts: a white flash, a gold shockwave and a beam that shoots off to the right, the way the spell
+## came, with the one pinned spot riding it off the screen. Then it all settles back to normal and he
+## walks back to his place.
+func _trace_pin(san: PartyMember, home: float) -> void:
+	if san == null:
+		return
+	san.scripted = true
+	san.face(1)
+	if san.sprite.sprite_frames.has_animation(&"cast"):
+		san.sprite.play(&"cast")
+	await get_tree().create_timer(0.5).timeout
+	var tip := san.position + Vector2(WAND_TIP.x * san.facing, WAND_TIP.y)
+	# the world dims round him; only the orb (z 60) stays bright
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.02, 0.06, 0.0)
+	dim.position = Vector2(-4000.0, -4000.0)
+	dim.size = Vector2(float(level.area["width"]) + 8000.0, 8000.0)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.z_index = 55
+	level._party.add_child(dim)
+	create_tween().tween_property(dim, "color:a", 0.62, 1.0)
+	_sfx(SPELL_SFX, -2.0)
+	var orb := _glow_dot(tip, 10.0, SPELL_COLS[2])
+	orb.scale = Vector2.ONE * 0.2
+	var grow := create_tween()
+	grow.tween_property(orb, "scale", Vector2.ONE * 3.0, 0.8).set_trans(Tween.TRANS_BACK)
+	await grow.finished
+	# light pours in from all round, the orb swelling with it, the ground trembling harder
+	var hum := _sfx(TIME_FREEZE, -10.0)
+	hum.pitch_scale = 1.3
+	var rumble := _sfx(RUMBLE_SFX, -8.0)
+	level.shake(2.6, 3.0)
+	create_tween().tween_property(orb, "scale", Vector2.ONE * 5.5, 2.6).set_trans(Tween.TRANS_SINE)
+	for i in 34:
+		var a := randf() * TAU
+		var from := tip + Vector2(cos(a), sin(a)) * randf_range(240.0, 420.0)
+		var mote := _glow_dot(from, 4.0, SPELL_COLS[i % 3])
+		var tw := mote.create_tween()
+		tw.tween_property(mote, "position", tip, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(mote.queue_free)
+		san.sprite.offset.x = randf_range(-2.0, 2.0)
+		await get_tree().create_timer(0.075).timeout
+	san.sprite.offset.x = 0.0
+	await get_tree().create_timer(0.3).timeout
+	# BURST: white flash, a gold shockwave, and the beam off to the right
+	_sfx(HEAVY_IMPACT, 0.0)
+	_sfx(REVEAL_SFX, -2.0)
+	level.shake(0.6, 12.0)
+	var flash_layer := CanvasLayer.new()
+	flash_layer.layer = 100
+	add_child(flash_layer)
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 1, 0.85)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash_layer.add_child(flash)
+	var fl := create_tween()
+	fl.tween_property(flash, "color:a", 0.0, 0.5)
+	fl.tween_callback(flash_layer.queue_free)
+	var wave := Line2D.new()
+	var pts := PackedVector2Array()
+	for i in 41:
+		pts.append(Vector2(cos(TAU * i / 40.0), sin(TAU * i / 40.0)) * 20.0)
+	wave.points = pts
+	wave.width = 6.0
+	wave.default_color = Color(1.0, 0.9, 0.55, 0.9)
+	wave.position = tip
+	wave.z_index = 61
+	level._party.add_child(wave)
+	var ww := wave.create_tween().set_parallel()
+	ww.tween_property(wave, "scale", Vector2.ONE * 40.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	ww.tween_property(wave, "width", 0.5, 1.1)
+	ww.tween_property(wave, "modulate:a", 0.0, 1.1)
+	ww.chain().tween_callback(wave.queue_free)
+	var beam := Line2D.new()
+	beam.points = PackedVector2Array([Vector2.ZERO, Vector2(2400.0, -60.0)])
+	beam.width = 26.0
+	beam.default_color = Color(0.75, 0.9, 1.0, 0.95)
+	beam.position = tip
+	beam.z_index = 61
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	beam.material = add
+	level._party.add_child(beam)
+	var core := beam.duplicate() as Line2D
+	core.width = 8.0
+	core.default_color = Color(1, 1, 1, 1)
+	level._party.add_child(core)
+	# the pinned spot rides the beam off to the right
+	var pin := _glow_dot(tip, 9.0, SPELL_COLS[2])
+	pin.scale = Vector2.ONE * 2.0
+	var zip := pin.create_tween()
+	zip.tween_property(pin, "position", tip + Vector2(1400.0, -35.0), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	zip.tween_callback(pin.queue_free)
+	var orb_out := create_tween().set_parallel()
+	orb_out.tween_property(orb, "scale", Vector2.ONE * 1.2, 0.4)
+	await get_tree().create_timer(1.0).timeout
+	var bf := create_tween().set_parallel()
+	bf.tween_property(beam, "width", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+	bf.tween_property(core, "width", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+	await bf.finished
+	beam.queue_free()
+	core.queue_free()
+	# and it all settles back to normal
+	var settle := create_tween().set_parallel()
+	settle.tween_property(orb, "scale", Vector2.ONE * 0.1, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	settle.tween_property(orb, "modulate:a", 0.0, 0.5)
+	settle.tween_property(dim, "color:a", 0.0, 1.2)
+	if is_instance_valid(hum):
+		settle.tween_property(hum, "volume_db", -60.0, 1.0)
+	if is_instance_valid(rumble):
+		settle.tween_property(rumble, "volume_db", -60.0, 1.0)
+	await settle.finished
+	orb.queue_free()
+	dim.queue_free()
+	if is_instance_valid(hum):
+		hum.stop()
+	san.sprite.play(&"idle")
+	await get_tree().create_timer(0.8).timeout
+	await _walk_to(san, home, 110.0)
+	san.face(1)
+	await get_tree().create_timer(0.4).timeout
+
+
+## "Then just have everyone walk towards the screen and then fade out" (Martin, 2026-12-28): they set
+## off, walking at the camera (growing and coming down the screen as they get closer), and it fades to
+## black. The Goodwill arrival picks up from that black.
+func _walk_to_camera(people: Array) -> void:
+	var mid := 0.0
+	for m: PartyMember in people:
+		mid += m.position.x / people.size()
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var black := ColorRect.new()
+	black.color = Color(0, 0, 0, 0)
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(black)
+	var t := 3.4
+	for m: PartyMember in people:
+		m.scripted = true
+		m.face(1 if mid > m.position.x else -1)
+		m.sprite.play(&"walk")
+		var tw := m.create_tween().set_parallel()
+		tw.tween_property(m, "scale", Vector2.ONE * 1.6, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(m, "position", Vector2(mid + (m.position.x - mid) * 1.35, m.position.y + 70.0), t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	create_tween().tween_property(black, "color:a", 1.0, 2.4).set_delay(t - 2.4)
+	var amb: AudioStreamPlayer = level._amb
+	if amb != null:
+		create_tween().tween_property(amb, "volume_db", -60.0, t)
+	await get_tree().create_timer(t + 0.8).timeout
+	set_meta("regroup_black", layer)
+
+
+## The mind lock (Martin, 2026-12-28; docs/STORY.md): straight after the talk, a hard cut to the campus
+## from above. Far off to the north, at his base (off the top of the shot), the Warden casts it: a flash
+## on the horizon, then a ring of his magic (the same turned-inside-out colours as his time stop: the
+## same MANA signature) rolls out across the whole campus, the ground rumbling as it goes. Cut back to
+## the courtyard as it reaches them: the wall of it sweeps through the four of them, the screen shaking.
+## Then it's gone, and quiet.
+const OVERHEAD_REGROUP := preload("res://assets/gssm/intro/overhead_regroup.png")
+const WHOOSH_SFX := preload("res://assets/sfx/whoosh.wav")
+const RING_SHADER := """shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
+uniform vec2 center = vec2(0.5);
+uniform float radius = 0.0;
+uniform float width = 0.1;
+uniform float glow = 0.0;
+void fragment() {
+	vec2 d = (SCREEN_UV - center) * vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0);
+	float r = length(d);
+	float x = (r - radius) / width;   // 0 at the ring's front edge, -1 at its back edge
+	// the air ripples just ahead of it and in its wake
+	float wob = sin(x * 14.0 - TIME * 24.0) * 0.006 * exp(-abs(x + 0.5) * 1.2) * step(0.001, radius);
+	vec2 uv = SCREEN_UV + normalize(d + vec2(1e-5)) * wob;
+	vec3 c = texture(screen_tex, uv).rgb;
+	if (x > -1.0 && x < 0.0) {
+		c = vec3(1.0) - c;
+		c = mix(c, c * vec3(0.7, 0.8, 1.25), 0.5);
+	}
+	float rim = (smoothstep(0.16, 0.0, abs(x)) + 0.6 * smoothstep(0.16, 0.0, abs(x + 1.0))) * step(0.001, radius);
+	float flare = glow * exp(-r * 1.6);
+	COLOR = vec4(c + rim * vec3(0.85, 0.9, 1.0) + flare * vec3(0.8, 0.85, 1.0), 1.0);
+}"""
+
+
+func _ring_rect(parent: Node, center: Vector2, width: float) -> ShaderMaterial:
+	var rect := ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var sh := Shader.new()
+	sh.code = RING_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("center", center)
+	mat.set_shader_parameter("width", width)
+	mat.set_shader_parameter("radius", 0.0)
+	mat.set_shader_parameter("glow", 0.0)   # set before tweening: an unset uniform can't be tweened
+	rect.material = mat
+	parent.add_child(rect)
+	return mat
+
+
+func _mind_lock_cast(people: Array) -> void:
+	var amb: AudioStreamPlayer = level._amb
+	await get_tree().create_timer(0.9).timeout
+	# hard cut: the campus from above, all of it, still and quiet
+	var layer := CanvasLayer.new()
+	layer.layer = 110
+	add_child(layer)
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(black)
+	var bg := Sprite2D.new()
+	bg.texture = OVERHEAD_REGROUP
+	bg.centered = false
+	bg.scale = Vector2(4.0, 4.0)   # 256 x 150, x4 = the whole screen
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layer.add_child(bg)
+	if amb != null:
+		amb.volume_db = level._amb_db - 10.0
+	# the base is far off to the north, past the top of the shot
+	var mat := _ring_rect(layer, Vector2(0.62, -0.55), 0.16)
+	await get_tree().create_timer(1.4).timeout
+	# he casts it: a low swell and a flare on the horizon
+	var hum := _sfx(TIME_FREEZE, -6.0)
+	hum.pitch_scale = 0.55
+	var flare := create_tween()
+	flare.tween_property(mat, "shader_parameter/glow", 2.4, 0.9).set_trans(Tween.TRANS_SINE)
+	flare.tween_property(mat, "shader_parameter/glow", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(0.8).timeout
+	_sfx(HEAVY_IMPACT, -6.0)
+	_sfx(RUMBLE_SFX, 0.0)
+	# the ring rolls out across the campus, the ground shaking harder as it comes over the school
+	var roll := create_tween()
+	roll.tween_property(mat, "shader_parameter/radius", 2.4, 4.2).from(0.25)
+	var t := 0.0
+	while t < 4.2:
+		var k := 3.0 + 9.0 * sin(clampf(t / 4.2, 0.0, 1.0) * PI)
+		layer.offset = Vector2(randf_range(-k, k), randf_range(-k, k) * 0.6)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	layer.offset = Vector2.ZERO
+	# cut back to the courtyard as it reaches them: it comes from the right, a wall of it
+	layer.queue_free()
+	var near := CanvasLayer.new()
+	near.layer = 110
+	add_child(near)
+	# far off to the right: its front edge comes in at the right of the screen (radius 3.6) and its back
+	# edge leaves past the left (5.9), the curve so wide it's nearly a straight wall
+	var mat2 := _ring_rect(near, Vector2(3.2, 0.5), 0.3)
+	mat2.set_shader_parameter("radius", 3.6)
+	_sfx(WHOOSH_SFX, 0.0)
+	_sfx(RUMBLE_SFX, -2.0)
+	var sweep := create_tween()
+	sweep.tween_property(mat2, "shader_parameter/radius", 5.9, 1.6)
+	level.shake(2.4, 14.0)
+	await get_tree().create_timer(0.45).timeout
+	for m: PartyMember in people:
+		_pop(m, "!", 300.0)
+	await sweep.finished
+	near.queue_free()
+	if amb != null:
+		create_tween().tween_property(amb, "volume_db", level._amb_db, 2.5)
+	await get_tree().create_timer(2.6).timeout
 
 
 ## A blinking PRESS ANY KEY at the bottom of the title card; returns on the next key, button or click.

@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev only: just the end of Chapter 1 (sac_story _courtyard_crater): from the gym into the courtyard,
 ## the dust, the crater, Martin and the crow, the title, the cut back and the regroup talk, then the main
 ## menu. Saves a frame every 0.1 s, taps through lines.
-##   godot --path game4 -s res://scripts/dev/crater_shot.gd -- --shots=DIR
+##   godot --path game4 -s res://scripts/dev/crater_shot.gd -- --shots=DIR [--after-title]
 var out := "/tmp"
 var lvl: Node
 var n := 0
@@ -50,9 +50,18 @@ func _go() -> void:
 	lvl._story = st
 	st._courtyard_crater()
 	var talking := 0.0
-	for i in 3000:
+	var only_after := OS.get_cmdline_user_args().has("--after-title")
+	# --after-title: no frames are drawn or saved until the CHAPTER 1 card (much faster without a GPU)
+	RenderingServer.render_loop_enabled = not only_after
+	for i in 6000:
 		await create_timer(0.1).timeout
-		await _snap()
+		if only_after and not st.has_meta("chapter_title"):
+			pass
+		else:
+			RenderingServer.render_loop_enabled = true
+			await _snap()
+		if not is_instance_valid(lvl) or current_scene != lvl:
+			break
 		if lvl._talk_box._box.visible:
 			talking += 0.1
 			if talking >= 1.0:
