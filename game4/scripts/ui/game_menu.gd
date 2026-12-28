@@ -13,7 +13,13 @@ extends CanvasLayer
 ##   E on a healing item (HP, MANA or STAMINA back) opens USE ON WHO?: E uses one on them, right
 ##   there between fights. Someone already full gets nothing and the item isn't used up.
 ## Down the right: the tabs, silver and arrows, where you are and the keys.
-## A/D switches tabs, W/S moves, E opens, Q/Esc/TAB goes back or closes.
+## Two places the cursor can be (Martin, 2026-12-28): the tab's list (it opens there, on PARTY) and
+## the tabs down the right. D from the list goes over to the tabs, W/S there picks PARTY or ITEMS
+## (the list behind changes as you go), A or E goes back into the list. W/S moves, E opens,
+## Q/Esc/TAB goes back or closes.
+## The tutorial only says what each stat is for in a few words; the exact numbers live here: in
+## someone's STATS, the panel on the right spells out the picked stat (what it does now, the next
+## point, and how it works).
 
 signal closed
 ## Coach's walkthrough (sac_story.gd) listens to these.
@@ -31,8 +37,28 @@ const PC := {"joseph": Color(0.93, 0.33, 0.27), "sanjeev": Color(0.36, 0.56, 1.0
 ## Icons in move lists: only the signature moves and every spell.
 const MOVE_ICONS := {"ROCKET PUNCH": "rocket_punch", "PRAY": "pray", "LONGBOW": "bow", "RIZZ": "rizz", "FIREBOLT": "firebolt", "CRACKLE": "crackle", "GRAVITY WELL": "gravity_well"}
 const SIDE_ROWS := ["PARTY", "ITEMS", "OPTIONS"]
+## The tabs the cursor can go to (OPTIONS isn't there yet).
+const TABS := 2
+## Each stat in a few words (the same words Coach uses), and the exact rules (RPG formulas).
+const STAT_SIMPLE := {
+	"hp": "MORE HEALTH",
+	"def": "LESS DAMAGE TAKEN",
+	"atk": "PHYSICAL DAMAGE UP",
+	"stamina": "PAYS FOR PHYSICAL MOVES, HIGHER GOES FIRST",
+	"int": "MAGIC DAMAGE UP",
+	"mana": "PAYS FOR SPELLS",
+}
+const STAT_RULES := {
+	"hp": "Your health bar. 2 HP at 0 points, +2 HP per point (40 at 19). At 20 points it jumps to 50.",
+	"def": "Takes a share off every hit you get. 2% at 0 points, +2% per point (40% at 19). At 20 points it jumps to 50%.",
+	"atk": "Boosts PHYSICAL moves. x1 damage at 0 points, +10% per point (x2.9 at 19). At 20 points: x3.",
+	"stamina": "The bar PHYSICAL moves spend. 2 at 0 points, +2 per point (40 at 19), 50 at 20. In a fight, the highest STAMINA acts first. After a won fight you get half of what's missing back.",
+	"int": "Boosts MAGIC moves. x1 damage at 0 points, +10% per point (x2.9 at 19). At 20 points: x3.",
+	"mana": "The bar spells spend. 2 at 0 points, +2 per point (40 at 19), 50 at 20. It carries over between fights: only a long rest or a potion fills it.",
+}
 
 var _tab := 0                  # 0 party, 1 items
+var _zone := "list"            # top level: "list" (the tab's list) or "tabs" (the column on the right)
 var _page := ""                # "" = the tab's list, else a party member's id
 var _index := 0
 var _stat_index := 0
@@ -78,6 +104,7 @@ func highlight(what: String) -> void:
 ## Walkthrough: the ITEMS tab, with this item picked.
 func show_item(item: String) -> void:
 	_page = ""
+	_zone = "list"
 	_tab = 1
 	_index = maxi(0, _item_list().find(item))
 	_desc_t0 = Time.get_ticks_msec()
@@ -129,6 +156,8 @@ func _paint() -> void:
 			_draw_picker()
 		elif _using:
 			_draw_use_picker()
+	if _page == "" and _zone == "tabs":
+		_cv.draw_rect(Rect2(14, 16, 752, 568), Color(0, 0, 0, 0.5))
 	_draw_side()
 	if _page != "" and (_hl == "" or _hl == "upgrade"):
 		_draw_panel_focus()      # (not while Coach points at the moves: that would dim them)
@@ -158,7 +187,7 @@ func _draw_panel_focus() -> void:
 	var off := "upgrade" if _on_moves else "moves"
 	if not _hl_rects.has(on):
 		return
-	if _hl_rects.has(off) and not (_focus == "stats" and _hl_rects.has("levelup_panel")):
+	if _hl_rects.has(off) and _focus != "stats":   # in STATS the right panel is its detail, lit
 		var dr: Rect2 = _hl_rects[off].grow(-4)
 		_cv.draw_rect(dr, Color(0, 0, 0, 0.55))
 	var r: Rect2 = _hl_rects[on]
@@ -168,6 +197,8 @@ func _draw_panel_focus() -> void:
 		UI.ring(_cv, r, T["accent"], 4.0)
 		if _focus == "stats" and _hl_rects.has("levelup_panel"):
 			UI.ring(_cv, _hl_rects["levelup_panel"], T["accent"], 4.0)
+		elif _focus == "stats" and _hl_rects.has("moves"):
+			UI.ring(_cv, _hl_rects["moves"], Color(T["accent"], 0.5), 2.0)
 
 
 ## Down the right: the tabs, silver and arrows, where you are, the keys.
@@ -181,8 +212,12 @@ func _draw_side() -> void:
 		var selected := i == on
 		if selected:
 			UI.select(ci, T, rr)
-		var col: Color = T["sel_text"] if selected else (T["text"] if i < 2 else T["dim"])
+		var col: Color = T["sel_text"] if selected else (T["text"] if i < TABS else T["dim"])
 		UI.head(ci, T, rr.position.x + 16, rr.position.y + 3, SIDE_ROWS[i], col)
+		if selected and _page == "" and _zone == "tabs":
+			UI.ring(ci, rr.grow(3), Color(T["accent"], 0.5 + 0.5 * _pulse()), 3.0)
+	if _page == "" and _zone == "tabs":
+		UI.ring(ci, r.grow(4), T["accent"], 3.0)
 	var b := Rect2(774, 180, 236, 108)
 	UI.panel(ci, T, b)
 	var y := b.position.y + 16
@@ -227,18 +262,20 @@ func _keys() -> Array:
 		if _focus == "moves":
 			return ["W/S  MOVE"] + q
 		return ["A/D  STATS / MOVES", "E  SELECT"] + q
+	if _zone == "tabs":
+		return ["W/S  TAB", "A / E  GO IN", "Q / TAB  CLOSE"]
 	if _tab == 0:
-		return ["W/S  MOVE", "E  OPEN", "A/D  TAB", "Q / TAB  CLOSE"]
+		return ["W/S  MOVE", "E  OPEN", "D  TABS", "Q / TAB  CLOSE"]
 	var items := _item_list()
 	if not items.is_empty() and RPG.stats["items"].get(items[clampi(_index, 0, items.size() - 1)], {}).get("equip", false):
 		if _picking:
 			return ["W/S  WHO", "E  PUT IT ON", "Q  BACK"]
-		return ["W/S  MOVE", "E  WHO WEARS IT", "A/D  TAB", "Q / TAB  CLOSE"]
+		return ["W/S  MOVE", "E  WHO WEARS IT", "D  TABS", "Q / TAB  CLOSE"]
 	if _use_item() != "":
 		if _using:
 			return ["W/S  WHO", "E  USE IT", "Q  BACK"]
-		return ["W/S  MOVE", "E  USE", "A/D  TAB", "Q / TAB  CLOSE"]
-	return ["W/S  MOVE", "A/D  TAB", "Q / TAB  CLOSE"]
+		return ["W/S  MOVE", "E  USE", "D  TABS", "Q / TAB  CLOSE"]
+	return ["W/S  MOVE", "D  TABS", "Q / TAB  CLOSE"]
 
 
 ## A gauge that turns its labels white on the selection bar.
@@ -493,7 +530,7 @@ func _draw_member(id: String) -> void:
 	if can:
 		_draw_levelup(id, pts - used)
 	else:
-		_draw_moves(m)
+		_draw_stat_info(id, sel_key)
 
 
 ## What a stat's points do, in words a player reads at a glance.
@@ -509,6 +546,37 @@ func _effect(k: String, pts: int) -> String:
 		"def":
 			return "-" + s + " DMG"
 	return s
+
+
+## In STATS (no points to spend): the picked stat spelled out where the moves were. What it's for, what
+## your points come to now and with one more, and the exact rules.
+func _draw_stat_info(id: String, k: String) -> void:
+	var ci := _cv
+	var inner: float = T["inner"]
+	var r := Rect2(454, 174, 312, 410)
+	UI.panel(ci, T, r)
+	_hl_rects["moves"] = r.grow(4)
+	UI.icon(ci, STAT_ICONS[k], r.position.x + inner + 10, r.position.y + inner + 4, 16, 2.0)
+	UI.head(ci, T, r.position.x + inner + 52, r.position.y + inner + 6, RPG.STAT_NAMES[k], T["accent"])
+	var x := r.position.x + 20
+	var w := r.size.x - 40
+	var y := UI.para(ci, T, x, r.position.y + 56, STAT_SIMPLE[k], w, T["small_fs"], T["good"], 20.0) + 10
+	var box := Rect2(r.position.x + 12, y, r.size.x - 24, 70)
+	UI.inset(ci, T, box)
+	if RPG.locked(id, k):
+		UI.text(ci, T, box.position.x, box.position.y + 24, "LOCKED FOR " + String(RPG.member(id)["name"]).to_upper(), T["small_fs"], T["dim"], HORIZONTAL_ALIGNMENT_CENTER, box.size.x)
+	else:
+		var p := RPG.stat(id, k)
+		UI.text(ci, T, box.position.x + 12, box.position.y + 8, ("NOW  %d PT" if p == 1 else "NOW  %d PTS") % p, T["small_fs"], T["label"])
+		UI.text(ci, T, box.position.x, box.position.y + 6, _effect(k, p), 0, T["text"], HORIZONTAL_ALIGNMENT_RIGHT, box.size.x - 12)
+		UI.text(ci, T, box.position.x + 12, box.position.y + 38, "NEXT POINT", T["small_fs"], T["label"])
+		var nxt := "MAXED OUT" if p >= RPG.MAX_POINTS else _effect(k, p + 1)
+		UI.text(ci, T, box.position.x, box.position.y + 36, nxt, 0, T["good"] if p < RPG.MAX_POINTS else T["dim"], HORIZONTAL_ALIGNMENT_RIGHT, box.size.x - 12)
+	y = box.end.y + 14
+	UI.text(ci, T, x, y, "HOW IT WORKS", T["small_fs"], T["dim"])
+	var tr := Rect2(x, y + 26, w, r.end.y - y - 38)
+	var f := UI.fit(T, STAT_RULES[k], tr.size.x, tr.size.y, [[T["small_fs"], 21.0], [16, 18.0], [15, 16.0]])
+	UI.scroll_text(ci, T, tr, Array(f["lines"]), int(f["fs"]), T["text"], float(f["lh"]), (Time.get_ticks_msec() - _desc_t0) / 1000.0)
 
 
 ## The moves: name and cost, what it does underneath.
@@ -621,6 +689,14 @@ func _draw_levelup(id: String, left: int) -> void:
 		UI.text(ci, T, r.position.x + 20, y, RPG.STAT_NAMES[k], 0, T["label"])
 		UI.text(ci, T, r.position.x, y, "%s  >  %s" % [RPG.stat_text(k, p), RPG.stat_text(k, p + a)], 0, T["good"], HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 22)
 		y += 30
+	# the picked stat, in a few words and its exact rule, so you know what a point buys
+	var k: String = RPG.STATS[_stat_index]
+	var ab := Rect2(r.position.x + 14, r.end.y - 64 - 128, r.size.x - 28, 120)
+	UI.inset(ci, T, ab)
+	UI.text(ci, T, ab.position.x + 10, ab.position.y + 6, RPG.STAT_NAMES[k] + ":  " + STAT_SIMPLE[k], T["small_fs"], T["accent"])
+	var tr := Rect2(ab.position.x + 10, ab.position.y + 30, ab.size.x - 20, ab.size.y - 36)
+	var f := UI.fit(T, STAT_RULES[k], tr.size.x, tr.size.y, [[16, 18.0], [15, 16.0]])
+	UI.scroll_text(ci, T, tr, Array(f["lines"]), int(f["fs"]), T["text"], float(f["lh"]), (Time.get_ticks_msec() - _desc_t0) / 1000.0)
 	if not _pending.is_empty():
 		var ir := Rect2(r.position.x + 14, r.end.y - 58, r.size.x - 28, 44)
 		UI.select(ci, T, ir)
@@ -764,8 +840,14 @@ func _move(d: int) -> void:
 		_desc_t0 = Time.get_ticks_msec()
 	elif _page != "" and _focus == "stats":
 		_stat_index = wrapi(_stat_index + d, 0, RPG.STATS.size())
+		_desc_t0 = Time.get_ticks_msec()
 	elif _page != "":
 		return
+	elif _zone == "tabs":
+		_tab = wrapi(_tab + d, 0, TABS)
+		_index = 0
+		_desc_t0 = Time.get_ticks_msec()
+		Game.play_select()
 	elif _tab == 0:
 		_index = wrapi(_index + d, 0, _party_ids().size())
 	else:
@@ -787,8 +869,11 @@ func _side(d: int) -> void:
 		return
 	if tutorial:
 		return
-	_tab = wrapi(_tab + d, 0, 2)
-	_index = 0
+	# D goes over to the tabs, A comes back into the list
+	var to := "tabs" if d > 0 else "list"
+	if to == _zone:
+		return
+	_zone = to
 	Game.play_select()
 	_redraw()
 
@@ -812,6 +897,11 @@ func _spend(d: int) -> void:
 
 
 func _ok() -> void:
+	if _page == "" and _zone == "tabs":
+		_zone = "list"           # E on a tab goes into it, same as A
+		Game.play_select()
+		_redraw()
+		return
 	if _page != "":
 		if _focus == "":
 			# go into the hovered panel
