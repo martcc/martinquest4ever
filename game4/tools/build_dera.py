@@ -6,7 +6,7 @@ render as the reference; cut.py makes the full-res transparent figures in cut/).
     idle    fists-up stance, breathing (0,1,2,1)
     arms    standing with their arms crossed, breathing (arms_take2.png pose 1; the overworld npc)
     punch   stance, wind-up, straight punch, follow-through (punch_take1.png)
-    throw   reach in the jar, pickle up, throw (the pickle leaves his hand) (throw_take1.png; its 4th pose faced away)
+    throw   reach in the jar, pickle up, throw (the pickle leaves their hand) (throw_take1.png; its 4th pose faced away)
     walk    stomping walk, 4 frames (walk_take1.png)
     hurt    flinching, hands up (hurt_down_take2.png)
     down    sat in the juice, defeated, breathing (hurt_down_take2.png, last pose)
