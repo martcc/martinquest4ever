@@ -49,7 +49,7 @@ decisions behind them.
   it, the chair turns: **Dr. Lightbulb** (black bodysuit, giant lightbulb hat), the villain of Martin's old
   comic *The Masked Minion*. He thinks Martin is his nemesis, the Masked Minion (Martin was, in the comic).
 - They give up on him and head for the door; he shouts after them, and a human-sized bird cage comes down
-  with **Evie** crouched in it (her wings are the joke: "the little birdie in her cage", "our spy").
+  with **Evie** crouched in it (her wings are the joke: "the little birdie in her cage", "your spy").
   Joseph's big rescue speech; Evie says Dr. Lightbulb is actually really chill, take your time. He flies off
   in his chair with her cage. No fight yet: back to free roam.
 - Code: `game4/scripts/goodwill/goodwill_story.gd`, areas `goodwill_outside` / `goodwill_inside` in

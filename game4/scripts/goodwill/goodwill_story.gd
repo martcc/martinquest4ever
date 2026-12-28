@@ -264,7 +264,7 @@ func _lightbulb() -> void:
 	await level.say_lines([
 		["lightbulb", "YEAH, THAT'S RIGHT!"],
 		["lightbulb", "THE POWER OF MY BULB OVERWHELMS YOU ONCE MORE!"],
-		["lightbulb", "AND DON'T THINK OUR SPY FOOLED ME!"],
+		["lightbulb", "AND DON'T THINK YOUR SPY FOOLED ME!"],
 		["lightbulb", "I'LL KEEP THE LITTLE BIRDIE IN HER CAGE!"],
 	])
 	# a human-sized bird cage comes down on its chain from the ceiling: Evie, crouched in it
