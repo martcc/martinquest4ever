@@ -18,9 +18,10 @@
 Dr. Lightbulb: the villain of Martin's old comic The Masked Minion. A black bodysuit and a giant lightbulb
 for a hat (the glass bulb, its metal screw base round his head). These are stand-ins drawn here until the
 realistic Diffus renders (cut out and pixelated like the rest of the cast) replace them.
-Evie's talk portrait (assets/party/portraits/evie.png) is made like the cast's, not here: her design render
-(assets/goodwill/source/evie_design_look.jpg) cropped chest-up and upscaled (evie_portrait_src.png), cut out
-with rembg birefnet-general (evie_portrait_cut.png), then handoff_tools/portrait.py cut.png evie.png 0.04.
+Evie's talk portrait (assets/party/portraits/evie.png) is made like the cast's, not here: a Diffus render
+(Seedream 5.0 Pro, Edit Image, 1:1) from Martin's photo of her (kept on his PC, not in the repo), in her healer
+armour on studio grey (assets/goodwill/source/evie_portrait_diffus_take2.png, take1 is the other one), cut out
+with rembg birefnet-general (..._take2_cut.png), then handoff_tools/portrait.py cut.png evie.png 0.06.
 Everything else here is drawn in code, so there are no high-res originals to keep for these files.
 Run from game4/:  python3 tools/build_goodwill.py
 """
