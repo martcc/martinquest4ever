@@ -5825,15 +5825,15 @@ func _walk_to_camera(people: Array) -> void:
 	black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(black)
-	var t := 3.4
+	var t := 3.6
 	for m: PartyMember in people:
 		m.scripted = true
 		m.face(1 if mid > m.position.x else -1)
 		m.sprite.play(&"walk")
 		var tw := m.create_tween().set_parallel()
-		tw.tween_property(m, "scale", Vector2.ONE * 1.6, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_property(m, "position", Vector2(mid + (m.position.x - mid) * 1.35, m.position.y + 70.0), t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	create_tween().tween_property(black, "color:a", 1.0, 2.4).set_delay(t - 2.4)
+		tw.tween_property(m, "scale", Vector2.ONE * 1.9, t)
+		tw.tween_property(m, "position", Vector2(mid + (m.position.x - mid) * 1.3, m.position.y + 110.0), t)
+	create_tween().tween_property(black, "color:a", 1.0, 1.6).set_delay(t - 1.6)
 	var amb: AudioStreamPlayer = level._amb
 	if amb != null:
 		create_tween().tween_property(amb, "volume_db", -60.0, t)

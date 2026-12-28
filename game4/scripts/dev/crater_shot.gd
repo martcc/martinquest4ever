@@ -71,5 +71,5 @@ func _go() -> void:
 			talking = 0.0
 		if current_scene != lvl:
 			break
-	print("crater done, now in: ", current_scene.scene_file_path)
+	print("crater done, now in: ", current_scene.scene_file_path if current_scene else "(changing)")
 	quit()
