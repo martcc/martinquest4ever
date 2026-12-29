@@ -67,6 +67,10 @@ const NPC_INFO := {
 	"lightbulb": {"name": "DR. LIGHTBULB", "color": Color(1.0, 0.82, 0.22), "pitch": 0.7},
 	# Evie, in Dr. Lightbulb's bird cage (talk portrait: tools/build_goodwill.py, from her front idle)
 	"evie": {"name": "EVIE", "color": Color(0.93, 0.86, 0.72), "pitch": 1.2},
+	# the hot girl browsing the Goodwill racks, Titan's girlfriend (Martín's drawing: tools/build_hot_girl.py)
+	"hot_girl": {"name": "HOT GIRL", "color": Color(0.95, 0.45, 0.7), "pitch": 1.25},
+	# Titan, the first Masked Minion villain: no talk portrait until Martín draws him
+	"titan": {"name": "TITAN", "color": Color(0.85, 0.2, 0.2), "pitch": 0.55},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.
 const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius",
