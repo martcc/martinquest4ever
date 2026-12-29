@@ -218,6 +218,20 @@ const ENEMY_ART := {
 	# The tunnel goblins (tools/build_goblin_tunnel.py): a dagger-ready crouch, a lunging STAB (hit on
 	# frame 2), the nurse goblin's run to walk up and back. "dance" and "run_bag" are the thief in the
 	# dirt tunnel, bopping with the stolen sack and getting away with it over his back.
+	# Titan (the Goodwill, Martin 2026-12-28): STAND-IN, Dr. Monkey's strips tinted, until Martin's own
+	# drawings of him are in (assets/brawler/titan).
+	"titan": {
+		"scale": 2.75, "height": 109.0, "offset": -85.0, "tint": [1.0, 0.8, 0.75],
+		"anims": {
+			"idle": ["res://assets/enemies/dr_monkey_idle.png", 160, [0, 1, 2, 1], 1000.0 / 380.0, true],
+			"walk": ["res://assets/enemies/dr_monkey_walk.png", 160, [0, 1, 2, 3], 1000.0 / 140.0, true],
+			"pound": ["res://assets/enemies/dr_monkey_pound.png", 160, [0, 0, 1, 2, 3, 3, 3, 0], 1000.0 / 110.0, false],
+			"punch": ["res://assets/enemies/dr_monkey_punch.png", 160, [0, 1, 2, 2, 2, 3], 1000.0 / 110.0, false],
+			"hurt": ["res://assets/enemies/dr_monkey_hurt.png", 160, [0], 1.0, false],
+			"down": ["res://assets/enemies/dr_monkey_down.png", 160, [0, 1, 2, 1], 1000.0 / 300.0, true],
+		},
+		"moves": {"FLEX SLAM": ["pound", 4], "BIG PUNCH": ["punch", 2]},
+	},
 	"goblin": {
 		"scale": 2.75, "height": 44.0,
 		"anims": {
@@ -473,6 +487,8 @@ var _eat_pending := false
 var _feast_pending := {}       # Dr. Monkey just dropped low: she eats her banana pile between turns
 var _finale_pending := false   # Dr. Monkey hit 0 after her feast: DIVERSITY DAY next (diversity_day.gd)
 var _eaten := false
+var _brawl_fizzles := 0       # attacks that did nothing in a "brawler" fight (_brawl_fizzle)
+var _brawl_pending := false    # enough of them: Martin transforms after this turn (_brawl)
 var _coach: Dictionary = {}
 var _bonus_xp := 0
 ## Arrows shot this fight: item name -> count (half come back after a win).
@@ -910,6 +926,8 @@ func _setup() -> void:
 	_arrows_shot = {}
 	_watchers = {}
 	_prayer = {}
+	_brawl_fizzles = 0
+	_brawl_pending = false
 	_pray_glow = null
 	# The player's character stands in front (rightmost). A battle can name its own "party" (they
 	# fight, in front) and "watchers" (they stand at the back spots and only watch).
@@ -1341,6 +1359,10 @@ func _run() -> void:
 			if _finale_pending:
 				_finale_pending = false
 				await preload("res://scripts/battle/diversity_day.gd").new().play(self, _finale_boss())
+			if _brawl_pending:
+				_brawl_pending = false
+				await _brawl()
+				return
 		_current = {}
 		if _alive(party).is_empty():
 			if data.get("scripted_loss", false):
@@ -1385,6 +1407,50 @@ func _say(text: String) -> void:
 
 func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
+
+
+# ------------------------------------------------------------------ the beat 'em up switch
+## A battle with a "brawler" block (Titan, Martin 2026-12-28): the party's attacks land and do
+## nothing. After "fizzles" of them (default 2), the "lines" play, Martin transforms into the
+## Masked Minion (scripts/brawler/transform.gd) and the fight turns into the side-scrolling
+## beat 'em up stage named in "stage" (scripts/brawler/brawler.gd, data/brawler.json). Clearing it
+## wins this battle: the usual victory screen and loot.
+
+func _brawl_fizzle(t: Dictionary) -> void:
+	_float_number(t, "NO EFFECT", Color(0.75, 0.75, 0.8))
+	(t["node"] as Node2D).modulate = Color(1.6, 1.6, 1.6)
+	create_tween().tween_property(t["node"], "modulate", Color.WHITE, 0.3)
+	_say("%s doesn't even flinch." % t["name"])
+	await _wait(0.9)
+	_brawl_fizzles += 1
+	if _brawl_fizzles >= int(data["brawler"].get("fizzles", 2)):
+		_brawl_pending = true
+
+
+func _brawl() -> void:
+	var spec: Dictionary = data["brawler"]
+	_turn_label.text = ""
+	_say("")
+	_hide_menu()
+	await level.say_lines(_story_lines(spec.get("lines", [])))
+	var m: Variant = _member("martin")
+	await preload("res://scripts/brawler/transform.gd").new().play(self, m["node"] if m != null else null)
+	var b: CanvasLayer = preload("res://scripts/brawler/brawler.gd").new()
+	await b.play(self, String(spec["stage"]))
+	await Game.fade_to(1.0, 0.4)
+	b.queue_free()
+	for e in enemies:
+		e["down"] = true
+		(e["node"] as Node2D).visible = false
+		if e.has("bar"):
+			for k: String in e["bar"]:
+				if e["bar"][k] is CanvasItem:
+					(e["bar"][k] as CanvasItem).visible = false
+		if e.has("shadow"):
+			(e["shadow"] as CanvasItem).visible = false
+	_refresh()
+	await Game.fade_to(0.0, 0.4)
+	await _victory()
 
 
 # ------------------------------------------------------------------ party turns
@@ -2041,6 +2107,9 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 		await _step_in(c, focus)
 	await _attack_anim(c, act, focus)
 	for t in targets:
+		if data.has("brawler"):
+			await _brawl_fizzle(t)
+			continue
 		if act.get("stun", false):
 			t["stun"] = true
 			_say("%s gets on the floor and grovels." % t["name"])

@@ -54,3 +54,16 @@ decisions behind them.
   in his chair with her cage. No fight yet: back to free roam.
 - Code: `game4/scripts/goodwill/goodwill_story.gd`, areas `goodwill_outside` / `goodwill_inside` in
   `gssm_level.json`, art from `tools/build_goodwill.py` (stand-ins until the Diffus renders).
+
+## Titan and the beat 'em up (Martín, 2026-12-28)
+
+- Past Dr. Lightbulb, a girl browsing the racks; while they talk, her boyfriend **Titan** walks in
+  (the first Masked Minion villain: a dopey super-villain, hugely jacked up top on tiny legs).
+- The fight starts as a normal turn-based battle, but the party's attacks do **NO EFFECT**. After
+  two of them, Martin transforms into **the Masked Minion** (a magical-girl style transformation;
+  the outfit is a sailor-scout style one) and the game turns into a **side-scrolling arcade beat
+  'em up** for the rest of the fight. A theme break.
+- Martín draws the beat 'em up frames himself, choppy on purpose.
+- Code: battle `titan` in `rpg_stats.json` (its `brawler` block), `scripts/brawler/` (the engine,
+  the fighters, the transformation stand-in), stages and moves in `data/brawler.json`, frames in
+  `assets/brawler/` (see its README). F9 test points: `titan_fight`, `brawler_test`.

@@ -1,0 +1,110 @@
+{
+	"_about": "The beat 'em up (scripts/brawler/brawler.gd): Martin as the Masked Minion, side-scrolling arcade fights in the style of a belt-scroller (Martin, 2026-12-28). A battle in rpg_stats.json with a \"brawler\" block starts as a normal turn-based fight; the party's moves do nothing, Martin transforms and the fight turns into the stage named there. Art: an \"art\" block is like battle.gd ENEMY_ART: anims name -> [png strip, frame width, frames, fps, loop]; \"faces\" is which way the raw strips face (1 right, -1 left); \"scale\" the pixel size; \"feet\" how far above the strip's bottom edge the feet are (art px). Missing anims fall back (punch2 -> punch -> idle, getup -> idle, jump -> walk ...). Stand-in art for now: Martin's own strips tinted pink for the Masked Minion, Dr. Monkey's for Titan and the goblins for the goons.",
+	"hero": {
+		"name": "MASKED MINION",
+		"frames_dir": "res://assets/brawler/masked_minion",
+		"drawn_height": 190,
+		"hp": 120,
+		"speed": 300.0,
+		"scale": 2.83,
+		"faces": 1,
+		"tint": [1.0, 0.72, 0.9],
+		"art": {
+			"idle": ["res://assets/party/martin_cast.png", 176, [0], 1.0, true],
+			"walk": ["res://assets/party/martin_anims.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 12.0, true],
+			"punch": ["res://assets/party/martin_cast.png", 176, [1, 2], 18.0, false],
+			"punch2": ["res://assets/party/martin_cast.png", 176, [3, 2], 18.0, false],
+			"punch3": ["res://assets/party/martin_attack.png", 176, [3, 4, 5, 5], 14.0, false],
+			"kick": ["res://assets/party/martin_attack.png", 176, [2, 3, 4, 5], 12.0, false],
+			"jump": ["res://assets/party/martin_anims.png", 96, [2], 1.0, false],
+			"jump_kick": ["res://assets/party/martin_attack.png", 176, [4], 1.0, false],
+			"hurt": ["res://assets/party/martin_hurt.png", 128, [1, 2, 3], 14.0, false],
+			"down": ["res://assets/party/martin_down.png", 176, [0, 1, 2, 3], 10.0, false],
+			"getup": ["res://assets/party/martin_wake.png", 176, [0, 1, 2, 3], 8.0, false],
+			"win": ["res://assets/party/martin_guard.png", 128, [2, 3], 4.0, false]
+		},
+		"moves": {
+			"punch":     {"time": 0.24, "hit": 0.07, "dmg": 4, "reach": 105, "next": "punch2"},
+			"punch2":    {"time": 0.24, "hit": 0.07, "dmg": 4, "reach": 105, "next": "punch3"},
+			"punch3":    {"time": 0.42, "hit": 0.12, "dmg": 9, "reach": 125, "knockdown": true},
+			"kick":      {"time": 0.42, "hit": 0.16, "dmg": 7, "reach": 135, "push": 160.0},
+			"jump_kick": {"dmg": 8, "reach": 120, "knockdown": true}
+		}
+	},
+	"foes": {
+		"goon": {
+			"name": "BULB GOON",
+			"hp": 24,
+			"dmg": 6,
+			"speed": 150.0,
+			"reach": 80,
+			"windup": 0.45,
+			"cooldown": [0.9, 1.8],
+			"coins": [1, 2],
+			"scale": 2.75,
+			"faces": 1,
+			"tint": [1.0, 0.95, 0.55],
+			"art": {
+				"idle": ["res://assets/enemies/goblin_idle.png", 96, [0, 1], 3.8, true],
+				"walk": ["res://assets/enemies/goblin_walk.png", 96, [0, 1, 2, 3], 11.0, true],
+				"punch": ["res://assets/enemies/goblin_stab.png", 96, [0, 1, 2, 3, 4], 11.0, false],
+				"hurt": ["res://assets/enemies/goblin_hurt.png", 96, [0], 1.0, false],
+				"down": ["res://assets/enemies/goblin_down.png", 96, [0], 1.0, false]
+			},
+			"hit_frame": 2
+		},
+		"titan": {
+			"name": "TITAN",
+			"drawn_height": 230,
+			"hp": 140,
+			"dmg": 12,
+			"speed": 110.0,
+			"reach": 130,
+			"windup": 0.6,
+			"cooldown": [1.0, 2.0],
+			"coins": [8, 10],
+			"boss": true,
+			"armor": 3,
+			"scale": 2.75,
+			"faces": 1,
+			"feet": 10,
+			"tint": [1.0, 0.8, 0.75],
+			"art": {
+				"idle": ["res://assets/enemies/dr_monkey_idle.png", 160, [0, 1, 2, 1], 2.6, true],
+				"walk": ["res://assets/enemies/dr_monkey_walk.png", 160, [0, 1, 2, 3], 7.0, true],
+				"punch": ["res://assets/enemies/dr_monkey_punch.png", 160, [0, 1, 2, 2, 2, 3], 9.0, false],
+				"slam": ["res://assets/enemies/dr_monkey_pound.png", 160, [0, 1, 2, 3, 3], 8.0, false],
+				"hurt": ["res://assets/enemies/dr_monkey_hurt.png", 160, [0], 1.0, false],
+				"down": ["res://assets/enemies/dr_monkey_down.png", 160, [0], 1.0, false]
+			},
+			"hit_frame": 2,
+			"slam": {"every": 3, "dmg": 16, "reach": 200, "hit_frame": 2}
+		}
+	},
+	"stages": {
+		"titan": {
+			"_about": "Inside the Goodwill, past Dr. Lightbulb: the girl's boyfriend Titan (Martin, 2026-12-28). The party's moves do nothing to him, Martin turns into the Masked Minion and it's this. Just Titan for now; more waves are one line each (\"at\" is the camera x the wave starts at, each foe is [kind, side it comes from]).",
+			"name": "GOODWILL",
+			"bg": "res://assets/gssm/bg_goodwill_inside.png",
+			"bg_scale": 4.0,
+			"floor": [420, 580],
+			"start_x": 220,
+			"waves": [
+				{"at": 300, "boss": true, "foes": [["titan", 1]]}
+			]
+		},
+		"test_goons": {
+			"_about": "Dev test (scripts/dev/brawler_shot.gd): two waves of goons, then Titan with two more.",
+			"name": "TEST",
+			"bg": "res://assets/gssm/bg_goodwill_inside.png",
+			"bg_scale": 4.0,
+			"floor": [420, 580],
+			"start_x": 160,
+			"waves": [
+				{"at": 0, "foes": [["goon", 1], ["goon", 1]]},
+				{"at": 250, "foes": [["goon", 1], ["goon", -1], ["goon", 1]]},
+				{"at": 500, "boss": true, "foes": [["titan", 1], ["goon", 1], ["goon", -1]]}
+			]
+		}
+	}
+}
