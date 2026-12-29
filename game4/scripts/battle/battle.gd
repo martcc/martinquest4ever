@@ -490,6 +490,7 @@ var _finale_pending := false   # Dr. Monkey hit 0 after her feast: DIVERSITY DAY
 var _eaten := false
 var _brawl_fizzles := 0       # attacks that did nothing in a "brawler" fight (_brawl_fizzle)
 var _brawl_pending := false    # enough of them: Martin transforms after this turn (_brawl)
+var _brawl_round_hit := -1     # the last round anyone hit him in ("comic": "YOU SCARED?" if not this one)
 var _coach: Dictionary = {}
 var _bonus_xp := 0
 ## Arrows shot this fight: item name -> count (half come back after a win).
@@ -983,8 +984,10 @@ func _setup() -> void:
 	var list: Array = data["enemies"]
 	for i in list.size():
 		var e: Dictionary = RPG.stats["enemies"][list[i]]
-		# a battle's "spots" puts its enemies in other spots than front-first (Dr. Monkey stands in the middle)
-		var spot: Array = ENEMY_SPOTS[int(data["spots"][i])] if data.has("spots") else ENEMY_SPOTS[i]
+		# a battle's "spots" puts its enemies in other spots; otherwise they're spread round the middle
+		# (one enemy in a middle slot, two in the middle two: Martin 2026-12-28)
+		var first := maxi(0, (ENEMY_SPOTS.size() - list.size()) / 2)
+		var spot: Array = ENEMY_SPOTS[int(data["spots"][i])] if data.has("spots") else ENEMY_SPOTS[mini(first + i, ENEMY_SPOTS.size() - 1)]
 		var shadow := _shadow(spot, 1.0 / 3.0)
 		var t: Node2D
 		var height: float
@@ -1458,8 +1461,50 @@ func _brawl_fizzle(t: Dictionary, hitter: Dictionary = {}) -> void:
 		_say("")
 		await level.say_lines(lines)
 	_brawl_fizzles += 1
+	_brawl_round_hit = round_no
 	if _brawl_fizzles >= int(spec.get("fizzles", 2)):
 		_brawl_pending = true
+
+
+## Titan's first turn (Martín's script, brawler "comic"): "YOU SCARED?" if nobody hit him this
+## round ("no_hit_lines"), the comic-book-rules talk ("lines_a"), Martin walks up and punches him for
+## 0 and walks back, more talk ("lines_b": "Minion Prism Power, Make Up!"), the camera zooms in on
+## Martin and he transforms (_brawl).
+func _brawl_comic(e: Dictionary) -> void:
+	var cm: Dictionary = data["brawler"]["comic"]
+	_say("")
+	_turn_label.text = ""
+	if _brawl_round_hit != round_no:
+		await level.say_lines(_story_lines(cm.get("no_hit_lines", [])))
+	await level.say_lines(_story_lines(cm.get("lines_a", [])))
+	var m: Variant = _member("martin")
+	if m != null:
+		var act := {"name": "PUNCH", "kind": "physical", "melee": true}
+		for mv: Dictionary in RPG.moves_of("martin"):
+			if mv.get("kind", "physical") == "physical":
+				act = mv
+				break
+		_say(String(act["name"]).split("   ")[0] + "!")
+		await _step_in(m, e)
+		await _attack_anim(m, act, e)
+		_float_number(e, "0", Color(0.75, 0.75, 0.8))
+		(e["node"] as Node2D).modulate = Color(1.6, 1.6, 1.6)
+		create_tween().tween_property(e["node"], "modulate", Color.WHITE, 0.3)
+		_say("%s takes 0 damage." % e["name"])
+		await _wait(0.9)
+		await _step_back(m)
+		_say("")
+	await level.say_lines(_story_lines(cm.get("lines_b", [])))
+	# zoom in on Martin, ready for the transformation
+	if m != null:
+		var at: Vector2 = (m["node"] as Node2D).position + Vector2(0, -90.0)
+		var z := 2.4
+		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(self, "scale", Vector2.ONE * z, 0.9)
+		tw.tween_property(self, "offset", Vector2(512.0, 300.0) - at * z, 0.9)
+		await tw.finished
+		await _wait(0.3)
+	await _brawl()
 
 
 func _brawl() -> void:
@@ -1474,6 +1519,8 @@ func _brawl() -> void:
 	await b.play(self, String(spec["stage"]))
 	await Game.fade_to(1.0, 0.4)
 	b.queue_free()
+	scale = Vector2.ONE
+	offset = Vector2.ZERO
 	for e in enemies:
 		e["down"] = true
 		(e["node"] as Node2D).visible = false
@@ -3168,6 +3215,9 @@ func _attack_spot(t: Dictionary) -> Array:
 func _enemy_turn(e: Dictionary) -> void:
 	_turn_label.text = "ROUND %d  -  #%d %s" % [round_no, e["num"], e["name"]]
 	e["guard"] = false
+	if data.has("brawler") and (data["brawler"] as Dictionary).has("comic"):
+		await _brawl_comic(e)
+		return
 	if e["stun"]:
 		e["stun"] = false
 		_say("%s is still grovelling." % e["name"])

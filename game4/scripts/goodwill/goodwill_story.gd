@@ -41,7 +41,7 @@ const CAGE_SCALE := 2.75    # the cast's pixel size
 const CHAIN_RATTLE := preload("res://assets/sfx/chain_rattle.wav")
 const CHAIR_FRONT := preload("res://assets/goodwill/chair_front.png")
 const LIFTOFF := preload("res://assets/sfx/rumble.wav")
-const GIRL_X := 560.0               # the middle of the hot girl's decal (level px; data/gssm_level.json)
+const GIRL_X := 1080.0              # the middle of the hot girl's decal (level px; data/gssm_level.json)
 ## Backing up to her after her "Hi!": Martin right of her (talking distance), the others walked back
 ## past her to her left, still facing right. Martin steps back to MARTIN_BACK when Titan slides in.
 const BACK_MARKS := [GIRL_X + 200.0, GIRL_X - 110.0, GIRL_X - 200.0, GIRL_X - 290.0]
@@ -398,6 +398,13 @@ func _girl_spotted() -> void:
 	martin.face_towards(GIRL_X)
 	await get_tree().create_timer(0.3).timeout
 	await _pop(martin, "!", 300.0, CLOTH_TURN)
+	# the camera slides over so she's in the shot with them
+	var cam := Node2D.new()
+	cam.position.x = level._camera.position.x
+	level.add_child(cam)
+	level.cam_focus = cam
+	await create_tween().tween_property(cam, "position:x", (martin.position.x + GIRL_X) / 2.0 - 100.0, 1.2) \
+			.set_trans(Tween.TRANS_SINE).finished
 	await get_tree().create_timer(0.3).timeout
 	await level.say_lines([
 		["martin", "Guys..."],
@@ -409,10 +416,12 @@ func _girl_spotted() -> void:
 		["sanjeev", "If it's just a cutout why are we scared?"],
 		["sanjeev", "Let's just go."],
 	])
+	level.cam_focus = null
+	cam.queue_free()
 	_hold(false)
 
 
-## Once the last of the party is well past her (the trigger, x 1000), the cutout says "Hi!". They all
+## Once the last of the party is past her (the trigger, x 1430: the leader at the far wall), the cutout says "Hi!". They all
 ## stop, then back up (walking backwards, still facing right) until Martin is next to her; the talk;
 ## Titan, a cutout too, slides in from the right and stops between them; and it's the Titan fight
 ## (battle "titan": he goes last, the first two hits do 0, then the beat 'em up). Martín's script.
