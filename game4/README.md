@@ -97,6 +97,7 @@ scenes/title.tscn             Title screen
 scenes/tutorial.tscn          The prologue level (move Jake/Martin here, tune timings in the Inspector)
 scenes/ui/                    HUD and dialogue box
 scripts/tutorial.gd           The story director: every beat and ending
+scripts/brawler/            The beat 'em up (Titan fight): brawler.gd engine, brawl_fighter.gd, transform.gd; data/brawler.json; art in assets/brawler/ (README)
 scripts/actors/fighter.gd     Shared fighter code (health, knockback, stun, death fall)
 scripts/actors/martin.gd      Player moves and attack numbers
 scripts/actors/jake.gd        Gangsta Jake's AI (ported from the old game)

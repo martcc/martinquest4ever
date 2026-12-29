@@ -10,31 +10,41 @@ extends "res://scripts/gssm/sac_story.gd"
 ##                       he shouts after them, a bird cage with Evie in it comes down from the ceiling;
 ##                       they turn round; Joseph's big rescue speech, Evie says take your time, and he
 ##                       flies off with her cage (no fight yet). Then free roam.
+##   goodwill_titan      further in, past the pile: the hot girl browsing the racks (Martín's own drawing,
+##                       the "hot_girl" decal). They walk up and talk; her boyfriend Titan walks in and the
+##                       Titan fight starts (battle "titan": the moves do nothing, then the beat 'em up).
 ## Every mention of the Warden in dialogue is in [b]bold[/b].
 
 const EXTERIOR := preload("res://assets/goodwill/exterior.png")   # tools/build_goodwill.py
 const CHAIR_TURN := preload("res://assets/goodwill/chair_turn.png")
 const CHAIR_FW := 64   # chair_turn.png frame width (and chair_back/chair_front.png): 0 back ... 4 front
 const CHAIR_FH := 56
-const CHAIR_AT := Vector2(268, 50)   # the chair decals' place in the level file (background px)
+const CHAIR_AT := Vector2(212, 8)   # the chair decals' place in the level file (background px)
 const GLOW := preload("res://assets/goodwill/bulb_glow.png")
-const GLOW_AT := Vector2(268, 30)    # its place (background px): round the bulb in the front frame
+const GLOW_AT := Vector2(212, -12)    # its place (background px): round the bulb in the front frame
 const FONT := preload("res://assets/fonts/PressStart2P-Regular.ttf")
-const PILE_X := 1200.0               # the middle of the pile of clothes (level px)
+const PILE_X := 976.0               # the middle of the pile of clothes (level px)
 ## Where they stand while he talks, Martin first: clear of the pile's middle either side, so he's never
-## behind anyone (the trigger fires with Martin at 1300, the others 95 apart behind him).
-const MARKS := [1360.0, 1292.0, 1100.0, 1012.0]
+## behind anyone (the trigger fires with Martin at 1076, the others 95 apart behind him).
+const MARKS := [1136.0, 1068.0, 876.0, 788.0]
 ## Where they stop at the front door on the way out (left to right), and where the camera sits to keep
 ## them, the cage and him in one shot.
-const DOOR_MARKS := [300.0, 395.0, 490.0, 585.0]
-const SHOT_X := 760.0
+const DOOR_MARKS := [224.0, 319.0, 414.0, 509.0]
+const SHOT_X := 620.0
 const CAGE := preload("res://assets/goodwill/evie_cage.png")   # tools/build_goodwill.py
-const CAGE_X := 900.0       # the middle of the cage (level px)
+const CAGE_X := 740.0       # the middle of the cage (level px)
 const CAGE_TOP := -25.0     # where the picture's top hangs once it's down (its chain runs off the top)
 const CAGE_SCALE := 2.75    # the cast's pixel size
 const CHAIN_RATTLE := preload("res://assets/sfx/chain_rattle.wav")
 const CHAIR_FRONT := preload("res://assets/goodwill/chair_front.png")
 const LIFTOFF := preload("res://assets/sfx/rumble.wav")
+const GIRL_X := 1330.0              # the middle of the hot girl's decal (level px; data/gssm_level.json)
+const GIRL_MARKS := [1210.0, 1135.0, 1060.0, 985.0]   # where the party stops in front of her
+## Titan's stand-in for walking in (Dr. Monkey's walk, tinted, like battle.gd ENEMY_ART "titan") until
+## Martín's drawings of him are in assets/brawler/titan/walk/.
+const TITAN_WALK := preload("res://assets/enemies/dr_monkey_walk.png")
+const TITAN_FW := 160
+const TITAN_STOP_X := 1450.0
 
 
 func run(scene: String, thing: Dictionary) -> void:
@@ -43,6 +53,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _arrive()
 		"goodwill_lightbulb":
 			await _lightbulb()
+		"goodwill_titan":
+			await _titan()
 		_:
 			await super(scene, thing)
 
@@ -366,6 +378,72 @@ func _fly_off() -> void:
 	await away.finished
 	for n in [chair, glow, cage]:
 		n.queue_free()
+
+
+# ------------------------------------------------------------------ the hot girl and Titan
+
+## Past the pile, the hot girl is looking through the racks. They walk up and talk, her boyfriend
+## Titan walks in from the right, and it's the Titan fight. Lines are stand-ins until Martín sends his.
+func _titan() -> void:
+	_hold(true)
+	RPG.set_flag("goodwill/titan_met")
+	var martin: PartyMember = level.player
+	var people: Array = [martin] + level.followers
+	for i in people.size():
+		_walk_to(people[i], GIRL_MARKS[mini(i, GIRL_MARKS.size() - 1)], 150.0)
+	await get_tree().create_timer(1.0).timeout
+	for m: PartyMember in people:
+		_side(m, GIRL_X)
+	await get_tree().create_timer(0.6).timeout
+	await level.say_lines([
+		["hot_girl", "Oh! Hiii."],
+		["joseph", "..."],
+		["ben", "..."],
+		["sanjeev", "Hi, sorry. Are you... shopping?"],
+		["hot_girl", "Yeah, my boyfriend's picking me out a new outfit."],
+		["hot_girl", "He should be back any second."],
+	])
+	# heavy little footsteps: Titan walks in from the right
+	var t := Sprite2D.new()
+	t.texture = TITAN_WALK
+	t.hframes = int(TITAN_WALK.get_width() / TITAN_FW)
+	t.centered = false
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.scale = Vector2.ONE * 2.75
+	t.modulate = Color(1.0, 0.8, 0.75)
+	t.flip_h = true
+	var tw := TITAN_FW * 2.75
+	t.position = Vector2(float(level.area["width"]) + 40.0, level.GROUND_Y - TITAN_WALK.get_height() * 2.75 + 8.0)
+	level._decals.add_child(t)
+	var cam := Node2D.new()
+	cam.position.x = level._camera.position.x
+	level.add_child(cam)
+	level.cam_focus = cam
+	create_tween().tween_property(cam, "position:x", GIRL_X - 120.0, 1.0).set_trans(Tween.TRANS_SINE)
+	var walk := create_tween()
+	walk.tween_property(t, "position:x", TITAN_STOP_X - tw / 2.0, 2.0)
+	while walk.is_running():
+		t.frame = (t.frame + 1) % t.hframes
+		_sfx(HEAVY_IMPACT, -22.0)
+		await get_tree().create_timer(0.18).timeout
+	t.frame = 0
+	await get_tree().create_timer(0.5).timeout
+	await level.say_lines([
+		["titan", "BABE, WHO ARE THESE NERDS?"],
+		["hot_girl", "They were just saying hi."],
+		["martin", "..."],
+		["martin", "Oh no."],
+		["ben", "Martin. Who is that."],
+		["martin", "That's Titan. He's... also from my comic."],
+		["titan", "YOU HITTING ON MY GIRL?"],
+		["joseph", "Bro, we literally said hi."],
+		["titan", "NOBODY SAYS HI TO MY GIRL!"],
+	])
+	level.cam_focus = null
+	cam.queue_free()
+	t.queue_free()
+	_hold(false)
+	await level.start_battle_spec({"id": "titan", "battle": "titan"})
 
 
 ## A picture put up in the room (with the decals) at a world position and scale, for a moment of a scene.

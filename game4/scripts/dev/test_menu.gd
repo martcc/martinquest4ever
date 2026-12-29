@@ -18,6 +18,7 @@ const POINTS := [
 	"courtyard", "courtyard_sanjeev", "courtyard_ben", "gssm_battle", "gssm_free_roam",
 	"gssm_key", "gssm_tunnel", "gssm_tunnel_ben", "gssm_tunnel_sanjeev", "gssm_west_hall",
 	"gssm_rotunda", "gssm_east_hall", "gssm_south_hall", "martin_leads", "goodwill", "goodwill_inside",
+	"titan_fight", "brawler_test",
 ]
 
 const PRESET_DIR := "res://data/test_saves/"
@@ -380,6 +381,19 @@ func jump(point: String) -> void:
 			Game.change_scene(Game.MAIN_MENU, 0.2, 0.4)
 		"character_select":
 			Game.change_scene(Game.CHARACTER_SELECT, 0.2, 0.4)
+		"titan_fight":
+			# the Titan fight (Martin 2026-12-28): turn-based, attacks do nothing, Martin transforms,
+			# then the beat 'em up (scripts/brawler/)
+			Game.change_scene(Game.chapter_scene(), 0.2, -1.0)
+			await get_tree().create_timer(1.5).timeout
+			get_tree().current_scene.start_battle_spec({"id": "titan", "battle": "titan"})
+		"brawler_test":
+			# straight into the beat 'em up's test stage: two waves of goons, then Titan
+			Game.change_scene(Game.chapter_scene(), 0.2, -1.0)
+			await get_tree().create_timer(1.5).timeout
+			var b: CanvasLayer = load("res://scripts/brawler/brawler.gd").new()
+			await b.play(get_tree().current_scene, "test_goons")
+			b.queue_free()
 		_:
 			if point.begins_with("courtyard") or point.begins_with("gssm") or point == "martin_leads" or point.begins_with("goodwill"):
 				Game.change_scene(Game.chapter_scene(), 0.2, -1.0)
