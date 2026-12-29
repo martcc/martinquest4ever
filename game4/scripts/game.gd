@@ -70,6 +70,7 @@ func _ready() -> void:
 	_fade_layer.add_child(_fade)
 	_ui_sound = AudioStreamPlayer.new()
 	_ui_sound.volume_db = -14.0
+	_ui_sound.bus = "UI"
 	add_child(_ui_sound)
 	_start_dev_autopilot()
 	_load()
@@ -157,6 +158,7 @@ func disc_crash(duration := 2.0) -> void:
 	sfx.process_mode = Node.PROCESS_MODE_ALWAYS
 	sfx.stream = DISC_ERROR_SOUND
 	sfx.volume_db = -2.0
+	sfx.bus = "SFX"
 	add_child(sfx)
 	# The frame freezes, then the right two thirds slips up and the buzz starts; it just holds there.
 	await get_tree().create_timer(0.12, true).timeout

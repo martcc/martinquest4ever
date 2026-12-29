@@ -67,6 +67,18 @@ When a chapter ends, its last scene calls `Game.export_chapter_save(1)`. That ma
 
 To load it into the next chapter, the player can do nothing (the new build finds it in Documents, next to the `.exe`, or in the data folder) or drag the file onto the game window. A save only loads into a build that has the next chapter: raise `LATEST_CHAPTER` in `scripts/game.gd` when Chapter 2 ships, add `"chapter2"` to `CHAPTER_SCENES`, and have the Chapter 2 start call `Game.import_chapter_save(1)` (returns false if there's no save). `Game.chapters_done` lists the finished chapters. Headless check: `godot --headless --path game4 -s res://scripts/dev/chapter_save_check.gd`.
 
+## Audio
+
+All sound goes through the audio manager, `scripts/audio.gd` (autoload `Audio`). It makes six buses at startup: **Master** and under it **Music**, **SFX**, **Voice**, **Ambience** and **UI**. Each has its own volume and mute (`Audio.set_volume("Music", 0.7)`, `Audio.set_muted("SFX", true)`), saved in `user://settings.cfg`, ready for a settings screen.
+
+- **Old code keeps working.** Any `AudioStreamPlayer` (2D/3D too) that enters the game on the Master bus is moved to the right bus by what it plays: `assets/audio/` and `assets/gameover/` are Music, `*/voice/` and Coach's laughs are Voice, wind/flies/drones/hums are Ambience, the menu blips are UI, any other file over 30 s is Music, the rest is SFX. The table is `ROUTES` at the top of `audio.gd`. A player that sets its own bus is left alone; `player.set_meta("audio_bus", "Voice")` forces one.
+- **New code should use the API** instead of making players by hand:
+  - `Audio.play_music(stream, volume_db, fade)` one track at a time, crossfades, loops; calling it with the track already playing does nothing. `stop_music(fade)`, `pause_music()` / `resume_music()` (picks up where it was), `duck_music(true/false)` drops the music 9 dB under dialogue.
+  - `Audio.play_sfx(stream, volume_db, pitch, bus, pitch_jitter)` fire and forget from a pool of 24 players (nothing to free). The same sound started more than 3 times in 50 ms is skipped, so a multi-hit doesn't blast. `Audio.play_sfx_at(stream, position)` for a sound placed in the 2D world.
+  - `Audio.play_ambience(stream, volume_db, fade)` / `stop_ambience(fade)` one looping background bed.
+  - `Audio.stop_all(fade)`.
+- Headless check: `godot --headless --path game4 -s res://scripts/dev/audio_check.gd` (prints which bus every sound file lands on and tests the API).
+
 ## Test start (jump anywhere)
 
 When you play from the Godot editor, press **F9** (or Select/Share on a pad) at any moment to open the **test menu**:

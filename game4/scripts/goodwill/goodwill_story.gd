@@ -27,9 +27,6 @@ const GLOW := preload("res://assets/goodwill/bulb_glow.png")
 const GLOW_AT := Vector2(212, -12)    # its place (background px): round the bulb in the front frame
 const FONT := preload("res://assets/fonts/PressStart2P-Regular.ttf")
 const PILE_X := 976.0               # the middle of the pile of clothes (level px)
-## Where they stand while he talks, Martin first: clear of the pile's middle either side, so he's never
-## behind anyone (the trigger fires with Martin at 1076, the others 95 apart behind him).
-const MARKS := [1136.0, 1068.0, 876.0, 788.0]
 ## Where they stop at the front door on the way out (left to right), and where the camera sits to keep
 ## them, the cage and him in one shot.
 const DOOR_MARKS := [224.0, 319.0, 414.0, 509.0]
@@ -166,7 +163,11 @@ func _lightbulb() -> void:
 	_hold(true)
 	var martin: PartyMember = level.player
 	var others: Array = level.followers.duplicate()
-	await get_tree().create_timer(0.9).timeout
+	var people: Array = [martin] + others
+	# everyone stops dead where they are, and the chair on top swivels round at the same time;
+	# each turns to the chair from wherever they stopped (Martin, 2026-12-29: no walking into a line-up)
+	for m: PartyMember in people:
+		_side(m, PILE_X)
 	# the chair: the same place as its decal, turned by hand frame by frame
 	var chair := Sprite2D.new()
 	chair.texture = CHAIR_TURN
@@ -179,16 +180,6 @@ func _lightbulb() -> void:
 	RPG.set_flag("goodwill/chair_turning")
 	level.refresh_decals()   # the back-of-the-chair decal goes: this one takes its place
 	level._decals.add_child(chair)
-	# everyone stops dead, steps out from under it (so nobody stands in front of him) and looks up
-	await get_tree().create_timer(0.5).timeout
-	var people: Array = [martin] + others
-	for i in people.size():
-		_walk_to(people[i], MARKS[mini(i, MARKS.size() - 1)], 150.0)   # all at once (not awaited)
-	await get_tree().create_timer(0.9).timeout
-	for m: PartyMember in people:
-		_side(m, PILE_X)
-		await get_tree().create_timer(0.12).timeout
-	await get_tree().create_timer(1.1).timeout
 	# a creak, and it swivels round
 	_sfx(CLOTH_TURN, -4.0)
 	for f in [1, 2, 3, 4]:
