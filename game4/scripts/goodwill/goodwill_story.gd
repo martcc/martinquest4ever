@@ -38,13 +38,13 @@ const CAGE_SCALE := 2.75    # the cast's pixel size
 const CHAIN_RATTLE := preload("res://assets/sfx/chain_rattle.wav")
 const CHAIR_FRONT := preload("res://assets/goodwill/chair_front.png")
 const LIFTOFF := preload("res://assets/sfx/rumble.wav")
-const GIRL_X := 1330.0              # the middle of the hot girl's decal (level px; data/gssm_level.json)
-const GIRL_MARKS := [1210.0, 1135.0, 1060.0, 985.0]   # where the party stops in front of her
-## Titan's stand-in for walking in (Dr. Monkey's walk, tinted, like battle.gd ENEMY_ART "titan") until
-## Martín's drawings of him are in assets/brawler/titan/walk/.
-const TITAN_WALK := preload("res://assets/enemies/dr_monkey_walk.png")
-const TITAN_FW := 160
-const TITAN_STOP_X := 1450.0
+const GIRL_X := 1200.0              # the middle of the hot girl's decal (level px; data/gssm_level.json)
+const GIRL_MARKS := [1080.0, 1005.0, 930.0, 855.0]   # where the party stops in front of her
+## Titan walking in: his walk frames from Martín's drawing (tools/build_titan_drawn.py), shown 1:1.
+const TITAN_WALK := [preload("res://assets/brawler/titan/walk/0.png"), preload("res://assets/brawler/titan/walk/1.png"),
+	preload("res://assets/brawler/titan/walk/2.png"), preload("res://assets/brawler/titan/walk/3.png")]
+const TITAN_IDLE := preload("res://assets/brawler/titan/idle/0.png")
+const TITAN_STOP_X := 1365.0
 
 
 func run(scene: String, thing: Dictionary) -> void:
@@ -405,15 +405,11 @@ func _titan() -> void:
 	])
 	# heavy little footsteps: Titan walks in from the right
 	var t := Sprite2D.new()
-	t.texture = TITAN_WALK
-	t.hframes = int(TITAN_WALK.get_width() / TITAN_FW)
+	t.texture = TITAN_WALK[0]
 	t.centered = false
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	t.scale = Vector2.ONE * 2.75
-	t.modulate = Color(1.0, 0.8, 0.75)
-	t.flip_h = true
-	var tw := TITAN_FW * 2.75
-	t.position = Vector2(float(level.area["width"]) + 40.0, level.GROUND_Y - TITAN_WALK.get_height() * 2.75 + 8.0)
+	var tw := float(TITAN_IDLE.get_width())
+	t.position = Vector2(float(level.area["width"]) + 40.0, level.GROUND_Y - TITAN_IDLE.get_height())
 	level._decals.add_child(t)
 	var cam := Node2D.new()
 	cam.position.x = level._camera.position.x
@@ -422,11 +418,14 @@ func _titan() -> void:
 	create_tween().tween_property(cam, "position:x", GIRL_X - 120.0, 1.0).set_trans(Tween.TRANS_SINE)
 	var walk := create_tween()
 	walk.tween_property(t, "position:x", TITAN_STOP_X - tw / 2.0, 2.0)
+	var step := 0
 	while walk.is_running():
-		t.frame = (t.frame + 1) % t.hframes
-		_sfx(HEAVY_IMPACT, -22.0)
-		await get_tree().create_timer(0.18).timeout
-	t.frame = 0
+		step += 1
+		t.texture = TITAN_WALK[step % TITAN_WALK.size()]   # choppy on purpose: 8 a second
+		if step % 2 == 0:
+			_sfx(HEAVY_IMPACT, -22.0)
+		await get_tree().create_timer(0.125).timeout
+	t.texture = TITAN_IDLE
 	await get_tree().create_timer(0.5).timeout
 	await level.say_lines([
 		["titan", "BABE, WHO ARE THESE NERDS?"],
