@@ -233,9 +233,8 @@ def main():
     # 1. Martin as he is; light starts to gather round him
     for t in range(4):
         c = new(t, beam=t * 0.25)
-        outline_glow(c, martin, cx, FLOOR, (255, 200, 230), r=1 if t < 2 else 2)
-        paste(c, martin, cx, FLOOR)
         sparkles(c, 3 + t * 4, t, (cx - 60, 10, cx + 60, FLOOR))
+        paste(c, martin, cx, FLOOR)    # no halo on him: it read as a white line round his legs
         frames.append(c)
     # 2. close-up: he SHOUTS, the light takes his body, only his face is still him
     face_rows = int(shout.size[1] * 0.30)
@@ -283,15 +282,15 @@ def main():
         c = new(t, burst=True)
         if i == 0:
             flash(c, 0.6)
-        outline_glow(c, pose, cx, FLOOR, (255, 245, 180), r=1)
+        sparkles(c, 10, t)
         x0, y0 = paste(c, pose, cx, FLOOR)
         # wink: a sparkle by his eye, on and off
         if i % 4 in (1, 2):
             sparkle(c, x0 + int(pw * 0.60), y0 + int(ph * 0.10), 0, (255, 255, 255))
-        sparkles(c, 10, t)
         if i >= 3:
-            text(c, "MASKED", 8 if i > 3 else 4, 16)
-            text(c, "MINION!", 28 if i > 3 else 24, 16)
+            # MASKED across the top of the screen, MINION! across the bottom, framing him
+            text(c, "MASKED", 6 if i > 3 else 2, 16)
+            text(c, "MINION!", 128 if i > 3 else 132, 16)
         frames.append(c)
 
     for f in OUT.glob("*.png"):
