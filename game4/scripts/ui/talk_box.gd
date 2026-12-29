@@ -154,7 +154,7 @@ func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -
 	_who = who
 	_anim_id = String(face_swap.get(who, ""))
 	if _anim_id != "":
-		_expr = _pick_expr(line)
+		_expr = "neutral"   # Martín: a normal face, no expression swaps
 		_fn = 0
 		_ftime = 0.0
 	_next_on = false

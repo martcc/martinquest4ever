@@ -1514,7 +1514,7 @@ func _brawl_comic(e: Dictionary) -> void:
 			_music_tw.kill()
 		music.stop()
 	await level.say_lines(_story_lines(lb.slice(lb.size() - 1)))
-	_brawl_track(MAGIC_GIRL_MUSIC, -20.5, false)
+	_brawl_track(MAGIC_GIRL_MUSIC, -11.5, false)
 	# zoom in on Martin, ready for the transformation
 	if m != null:
 		var at: Vector2 = (m["node"] as Node2D).position + Vector2(0, -90.0)
@@ -1526,7 +1526,7 @@ func _brawl_comic(e: Dictionary) -> void:
 	await _brawl()
 
 
-const MAGIC_GIRL_MUSIC := "res://assets/audio/magical_girl.ogg"
+const MAGIC_GIRL_MUSIC := "res://assets/audio/make_up_music.ogg"   # Martín's clip, from where the spoken call ends
 const BRAWLER_MUSIC := "res://assets/audio/stage1.mp3"   # the prologue's fight track
 var _brawl_player: AudioStreamPlayer = null
 
