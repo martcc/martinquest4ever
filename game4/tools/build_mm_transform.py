@@ -359,19 +359,19 @@ def main():
         if i >= 6:
             flash(c, (i - 5) * 0.12)
         frames.append(c)
-    # 3. close-up: he SHOUTS, the light takes his body, only his face is still him
+    # 3. close-up: he SHOUTS and the light takes all of him, face too (Martín: the face goes white)
     face_rows = int(shout.size[1] * 0.30)
     sb = 10 + shout.size[1]
     for t in range(16, 21):
         c = new(t, beam=1.0)
         outline_glow(c, shout, cx, sb, (255, 140, 200), r=2)
-        paste(c, shout, cx + (1 if t % 2 else -1), sb, mode="sil", keep_rows=face_rows)
+        paste(c, shout, cx + (1 if t % 2 else -1), sb, mode="sil")
         sparkles(c, 14, t)
         frames.append(c)
     # 4. white flash
     for a in (0.55, 1.0):
         c = new(21, beam=1.0)
-        paste(c, shout, cx, sb, mode="sil", keep_rows=face_rows)
+        paste(c, shout, cx, sb, mode="sil")
         flash(c, a)
         frames.append(c)
     # 5. NEW: lifted up through the light: streaks rushing past, his glowing silhouette rising,
