@@ -198,7 +198,7 @@ func _lightbulb() -> void:
 	await level.say_lines([
 		["lightbulb", "WELL, IF IT ISN'T THE MASKED MINION!"],
 		["joseph", "..."],
-		["joseph", "Is he talking to us."],
+		["joseph", "Is he talking to us?"],
 		["sanjeev", "Hi, sorry for barging in."],
 		["sanjeev", "We sensed that there were people here, and we were hoping you might be able to help us?"],
 		["sanjeev", "You see, we're looking for this evil guy-"],
