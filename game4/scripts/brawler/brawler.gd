@@ -69,6 +69,10 @@ var _boss_at := Vector2.ZERO   # where Titan went to confetti
 var _shattering := 0           # confetti bursts still falling
 var _outro_done := false
 var _in_outro := false         # the outro talk: waves and the camera hold
+var _scenes_run := {}          # stage ids whose "scene" has played
+var _actors := {}              # scene actors by id (AnimatedSprite2D)
+var _dark: ColorRect = null    # the scene's fade to black
+var _ink: Node2D = null        # pools and splats on the floor
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -113,6 +117,22 @@ func play(host: Node, id: String) -> bool:
 # ------------------------------------------------------------------ setup
 
 ## The brawler's buttons, added once to whatever the project's input map has.
+## U (punch) works like E in the talk too, so you never have to change hands (Martín): a punch
+## press while the talk box is up is passed on as interact.
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"brawl_punch") or event.is_echo():
+		return
+	var tb: Node = _lvl.get("_talk_box") if _lvl != null else null
+	if tb == null or not bool(tb.get("is_open")):
+		return
+	for down in [true, false]:
+		var e := InputEventAction.new()
+		e.action = &"interact"
+		e.pressed = down
+		Input.parse_input_event(e)
+	get_viewport().set_input_as_handled()
+
+
 func _inputs() -> void:
 	var keys := {"brawl_punch": [KEY_J, KEY_U], "brawl_kick": [KEY_K, KEY_I], "brawl_jump": [KEY_SPACE, KEY_L]}
 	for a: String in keys:
@@ -271,9 +291,12 @@ func _reset_stage() -> void:
 		hero = FIGHTER.new()
 		hero.setup("hero", data["hero"])
 		world.add_child(hero)
-		hero.gpos = Vector2(float(stage.get("start_x", 200)), (floor_band.x + floor_band.y) / 2.0)
-		cam_x = 0.0
-		cam_lo = 0.0
+		# "cam_start": the stage opens that far in (the Titan fight is deep in the store, where it
+		# happened, not back at the front windows); "start_x" is then from the screen's left edge
+		var c0 := float(stage.get("cam_start", 0.0))
+		hero.gpos = Vector2(c0 + float(stage.get("start_x", 200)), (floor_band.x + floor_band.y) / 2.0)
+		cam_x = c0
+		cam_lo = c0
 	hero.hp = hero.max_hp
 	hero.h = 0.0
 	hero.vh = 0.0
@@ -354,6 +377,7 @@ func _process(delta: float) -> void:
 	_camera(delta)
 	_waves()
 	_exit_check()
+	_separate()
 	_place_all()
 	_hud_step(delta)
 
@@ -363,8 +387,55 @@ func _place_all() -> void:
 	var hi := cam_x + VIEW.x - HERO_MARGIN
 	if hero != null:
 		hero.step(0.0 if not running else get_process_delta_time(), floor_band, lo, hi)
+	# in a fight the screen's edges are walls for everyone (Martín: Titan was knocked out past them);
+	# foes walking in from off screen are let in first
 	for f in foes:
-		f.step(0.0 if not running else get_process_delta_time(), floor_band, cam_x - 200.0, cam_x + VIEW.x + 200.0)
+		var flo := cam_x - 200.0
+		var fhi := cam_x + VIEW.x + 200.0
+		if wave_on:
+			if f.gpos.x >= cam_x + HERO_MARGIN and f.gpos.x <= cam_x + VIEW.x - HERO_MARGIN:
+				f.set_meta("inside", true)
+			if f.has_meta("inside"):
+				# far enough in that the whole of a big one (Titan) stays on screen
+				var half := float(f.spec.get("drawn_height", 150.0)) * 0.42
+				flo = cam_x + maxf(HERO_MARGIN, half)
+				fhi = cam_x + VIEW.x - maxf(HERO_MARGIN, half)
+		f.step(0.0 if not running else get_process_delta_time(), floor_band, flo, fhi)
+
+
+## Nobody stands inside anybody (Martín: clipping): on the same strip of floor, a foe and Martin are
+## pushed apart to their bodies' width, and so are two foes. Whoever's against a wall doesn't move.
+func _separate() -> void:
+	if hero == null or not hero.alive():
+		return
+	var lo := cam_x + HERO_MARGIN
+	var hi := cam_x + VIEW.x - HERO_MARGIN
+	for f in foes:
+		if f.has_meta("cutout") or f.state in [&"down", &"dead", &"charge"] or not f.on_floor():
+			continue
+		var w := float(f.spec.get("body", float(f.spec.get("drawn_height", 150.0)) * 0.24))
+		if hero.state not in [&"down", &"dead"] and hero.on_floor():
+			_push_apart(hero, f, w + 34.0, lo, hi)
+		for g in foes:
+			if g == f or g.has_meta("cutout") or g.state in [&"down", &"dead"]:
+				continue
+			if g.get_instance_id() < f.get_instance_id():
+				_push_apart(g, f, 48.0, lo, hi)
+
+
+func _push_apart(a: FIGHTER, b: FIGHTER, sep: float, lo: float, hi: float) -> void:
+	var dy := absf(a.gpos.y - b.gpos.y)
+	var dx := b.gpos.x - a.gpos.x
+	if dy > LANE * 0.8 or absf(dx) >= sep:
+		return
+	var dir := signf(dx) if absf(dx) > 0.5 else float(b.facing * -1 if b.facing != 0 else 1)
+	var over := (sep - absf(dx)) * 0.4   # eased out over a few frames, no snapping
+	# b gives way first; what b can't (a wall), a does
+	var bx := clampf(b.gpos.x + dir * over, lo, hi)
+	var left := over - absf(bx - b.gpos.x)
+	b.gpos.x = bx
+	if left > 0.0:
+		a.gpos.x = clampf(a.gpos.x - dir * left, lo, hi)
 
 
 func _sprites_speed(s: float) -> void:
@@ -410,6 +481,12 @@ func _waves() -> void:
 		wave_on = false
 		wave_i += 1
 		if wave_i >= waves.size():
+			if stage.has("scene") and not _scenes_run.has(stage_id):
+				_scenes_run[stage_id] = true
+				_in_outro = true
+				wave_on = true
+				_run_scene(stage["scene"])
+				return
 			if _intro_spec.has("outro") and not _outro_done:
 				_outro_done = true
 				_in_outro = true
@@ -623,7 +700,7 @@ func _swingers() -> int:
 func _foe_step(f: FIGHTER, delta: float) -> void:
 	if f.has_meta("cutout"):
 		return   # a drawing doesn't do anything
-	if f.state in [&"charge", &"flex", &"move"]:
+	if f.state in [&"charge", &"flex", &"move", &"laser"]:
 		_boss_move_step(f, delta)
 		return
 	var sp: Dictionary = f.spec
@@ -766,7 +843,8 @@ func _foe_dies(f: FIGHTER) -> void:
 	for i in n:
 		_drop_coin(f.gpos)
 	if f.spec.get("boss", false):
-		_sfx("ko", -4.0)
+		if not f.has_meta("drawing"):
+			_sfx("ko", -4.0)   # a drawing just pops, no sting (Martín)
 		var b: Label = _hud["big"]
 		b.text = "K.O.!"
 		get_tree().create_timer(1.4).timeout.connect(func() -> void: if b.text == "K.O.!": b.text = "")
@@ -797,6 +875,7 @@ func _confetti_death(f: FIGHTER) -> void:
 		_shattering -= 1
 		return
 	f.sprite.visible = false
+	f.set_meta("hide_sprite", true)
 	var cut := Sprite2D.new()
 	cut.texture = tex
 	cut.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -805,7 +884,7 @@ func _confetti_death(f: FIGHTER) -> void:
 	cut.flip_h = f.facing < 0
 	f.add_child(cut)
 	_pop_burst(f.position + Vector2(0, -tex.get_height() * sc * 0.5), 1.0)
-	_sfx("heavy", -4.0, 1.3)
+	_sfx("heavy", -6.0, 1.4)   # the same pop as the girl
 	cut.self_modulate = Color(3, 3, 3)
 	create_tween().tween_property(cut, "self_modulate", Color.WHITE, 0.2)
 	await get_tree().create_timer(0.9).timeout
@@ -899,25 +978,36 @@ func _outro() -> void:
 	hero.vel = Vector2.ZERO
 	hero.set_state(&"idle")
 	hero.anim(&"idle", true)
+	# Martin steps in from the edge of the screen so the two of them are framed in the middle
+	var mid_lo := cam_x + 300.0
+	var mid_hi := cam_x + VIEW.x - 260.0
+	if hero.gpos.x < mid_lo or hero.gpos.x > mid_hi:
+		await _hero_walk(clampf(hero.gpos.x, mid_lo, mid_hi))
+		hero.set_state(&"idle")
+		hero.anim(&"idle", true)
 	if _girl != null:
 		var g := _girl
-		# to where he went to confetti, kept on screen and short of Martin
-		var spot := clampf(_boss_at.x, cam_x + 130.0, cam_x + VIEW.x - 130.0)
+		# to where he went to confetti, kept well on screen and short of Martin
+		var spot := clampf(_boss_at.x, cam_x + 200.0, cam_x + VIEW.x - 200.0)
 		var dir := signf(spot - g.position.x)
 		if dir == 0.0:
 			dir = 1.0
 		var to := spot
-		if absf(to - hero.gpos.x) < 110.0:
-			to = hero.gpos.x - dir * 110.0
-			if to < cam_x + 80.0 or to > cam_x + VIEW.x - 80.0:
-				to = hero.gpos.x + dir * 110.0
+		if absf(to - hero.gpos.x) < 150.0:
+			to = hero.gpos.x - dir * 150.0
+			if to < cam_x + 160.0 or to > cam_x + VIEW.x - 160.0:
+				to = hero.gpos.x + dir * 150.0
 		dir = signf(to - g.position.x)
 		g.sprite_frames.set_animation_speed(&"walk", float(o.get("walk_fps", 8)))
 		g.play(&"walk")
 		g.flip_h = dir < 0     # the walk is drawn facing right
+		# she comes forward from the back row, so she grows as she walks (Martín): from her back-row
+		# size up to her full "front_scale" when she gets there
+		var wt := maxf(0.8, absf(to - g.position.x) / float(o.get("walk_speed", 230.0)))
 		var tw := create_tween()
-		tw.tween_property(g, "position:x", to, absf(to - g.position.x) / float(o.get("walk_speed", 120.0)))
-		tw.parallel().tween_property(g, "position:y", minf(_boss_at.y, hero.gpos.y) - 4.0, absf(to - g.position.x) / float(o.get("walk_speed", 120.0)))
+		tw.tween_property(g, "position:x", to, wt)
+		tw.parallel().tween_property(g, "position:y", minf(_boss_at.y, hero.gpos.y) - 4.0, wt).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(g, "scale", Vector2.ONE * float(o.get("front_scale", 0.95)), wt).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		while tw.is_running():
 			g.z_index = int(g.position.y) - 1
 			await get_tree().process_frame
@@ -984,6 +1074,426 @@ func _pop_burst(at: Vector2, size: float) -> void:
 	tw.tween_property(pop, "scale", Vector2.ONE * 1.8, 0.3)
 	tw.tween_property(pop, "modulate:a", 0.0, 0.3)
 	tw.chain().tween_callback(pop.queue_free)
+
+
+# ------------------------------------------------------------------ story scenes (the tunnel and on)
+## A stage's "scene" (Martín's script, 2026-12-29) plays when its waves are cleared: a list of steps,
+## each [kind, ...]:
+##   ["watchers"]                         the party at the back on the left, watching
+##   ["say", [[who, line], ...]]          the talk box (U or E moves it on)
+##   ["enter", id, "right"|"left", x]     an actor (stage "cast") walks in to screen x and stops
+##   ["cutout_in", id, "right"|"left", x] a flat cutout (cast "cutout") slides in, bobbing like a walk
+##   ["beatdown", id]                     Martin walks up and beats her: punch, she drops, the kicking,
+##                                        black ink everywhere, no music, just the hits
+##   ["hero_back", px]                    Martin backs off
+##   ["stab", id]                         the cutout runs a katana through him from behind
+##   ["fade", alpha, seconds]             the screen going dark (not waiting); ["wait", s]
+##   ["hero_anim", anim]                  Martin's animation, held
+##   ["music", "off"|"on"]
+##   ["stage", id]                        a new stage under the black (no elevator)
+##   ["prop", id]                         a still picture from cast (the bandaged Martin on his mat)
+##   ["hero_show", true|false]
+##   ["fight", [[foe, side], ...]]        the scene ends in a fight; clearing it ends the stage
+func _run_scene(steps: Array) -> void:
+	running = false
+	hero.vel = Vector2.ZERO
+	hero.set_state(&"idle")
+	hero.anim(&"idle", true)
+	var talk: CanvasLayer = _lvl.get("_talk_box") if _lvl != null else null
+	var talk_layer := talk.layer if talk != null else 0
+	if talk != null:
+		talk.layer = layer + 5
+	var fight: Array = []
+	for st: Array in steps:
+		match String(st[0]):
+			"watchers":
+				_spawn_watchers()
+			"say":
+				if _lvl != null:
+					await _lvl.say_lines(st[1])
+			"enter":
+				await _actor_enter(String(st[1]), String(st[2]), float(st[3]))
+			"cutout_in":
+				await _cutout_in(String(st[1]), String(st[2]), float(st[3]))
+			"beatdown":
+				await _beatdown(String(st[1]))
+			"hero_back":
+				await _hero_walk(hero.gpos.x - float(st[1]) * hero.facing, true)
+			"stab":
+				await _stab(String(st[1]))
+			"fade":
+				_fade_dark(float(st[1]), float(st[2]))
+			"wait":
+				await get_tree().create_timer(float(st[1])).timeout
+			"hero_anim":
+				hero.anim(StringName(String(st[1])), true)
+			"hero_show":
+				hero.visible = bool(st[1])
+			"music":
+				_music(String(st[1]) == "on")
+			"stage":
+				_to_stage(String(st[1]))
+			"prop":
+				_prop(String(st[1]))
+			"unprop":
+				if _actors.has(String(st[1])):
+					(_actors[String(st[1])] as Node).queue_free()
+					_actors.erase(String(st[1]))
+			"fight":
+				fight = st[1]
+	if talk != null:
+		talk.layer = talk_layer
+	_in_outro = false
+	running = true
+	if not fight.is_empty():
+		hero.visible = true
+		var hud: Control = _hud["root"]
+		hud.visible = true
+		_start_wave({"foes": fight, "boss": true})
+	else:
+		wave_on = false
+		ended.emit(true)
+
+
+func _spawn_watchers() -> void:
+	var ids: Array = RPG.active_party().filter(func(i: Variant) -> bool: return String(i) != "martin")
+	for i in ids.size():
+		var m := PartyMember.new()
+		m.id = String(ids[i])
+		m.position = Vector2(cam_x + 60.0 + i * 85.0, floor_band.x - 6.0 + i * 4.0)
+		m.scale = Vector2.ONE * 0.68
+		m.z_index = int(m.position.y) - 1
+		world.add_child(m)
+		m.set_physics_process(false)
+		m.use_side_idle()
+		m.face(1)
+
+
+## A cast member: {"dir": folder with <anim>/0.png ..., "fps": {anim: fps}, "height": px} drawn
+## facing right, or {"cutout": png, "height": px}.
+func _actor(id: String) -> Node2D:
+	if _actors.has(id) and is_instance_valid(_actors[id]):
+		return _actors[id]
+	var c: Dictionary = stage.get("cast", {}).get(id, data.get("cast", {}).get(id, {}))
+	var node: Node2D
+	var h0 := 1.0
+	if c.has("cutout"):
+		var sp := Sprite2D.new()
+		sp.texture = load(String(c["cutout"]))
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		h0 = sp.texture.get_height()
+		sp.offset = Vector2(0, -h0 / 2.0)
+		node = sp
+	else:
+		var sf := SpriteFrames.new()
+		sf.remove_animation(&"default")
+		var fps: Dictionary = c.get("fps", {})
+		for a: String in fps:
+			sf.add_animation(a)
+			sf.set_animation_speed(a, float(fps[a]))
+			sf.set_animation_loop(a, a in ["idle", "walk"])
+			var i := 0
+			while ResourceLoader.exists("%s/%s/%d.png" % [c["dir"], a, i]):
+				sf.add_frame(a, load("%s/%s/%d.png" % [c["dir"], a, i]))
+				i += 1
+		var an := AnimatedSprite2D.new()
+		an.sprite_frames = sf
+		an.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		h0 = sf.get_frame_texture(&"idle", 0).get_height()
+		an.offset = Vector2(0, -h0 / 2.0)
+		an.play(&"idle")
+		node = an
+	node.scale = Vector2.ONE * float(c.get("height", h0)) / h0
+	if c.has("tint"):
+		var tn: Array = c["tint"]
+		node.modulate = Color(float(tn[0]), float(tn[1]), float(tn[2]))
+	world.add_child(node)
+	_actors[id] = node
+	return node
+
+
+func _set_anim(n: Node2D, a: String) -> void:
+	if n is AnimatedSprite2D and (n as AnimatedSprite2D).sprite_frames.has_animation(a):
+		(n as AnimatedSprite2D).play(a)
+
+
+func _face_node(n: Node2D, dir: int) -> void:
+	if n is AnimatedSprite2D:
+		(n as AnimatedSprite2D).flip_h = dir < 0
+	elif n is Sprite2D:
+		(n as Sprite2D).flip_h = dir < 0
+
+
+func _actor_enter(id: String, side: String, x: float) -> void:
+	var a := _actor(id)
+	var from := cam_x + (VIEW.x + 80.0 if side == "right" else -80.0)
+	var to := cam_x + x
+	a.position = Vector2(from, floor_band.x + 30.0)
+	a.z_index = int(a.position.y)
+	_face_node(a, 1 if to > from else -1)
+	_set_anim(a, "walk")
+	var tw := create_tween()
+	tw.tween_property(a, "position:x", to, absf(to - from) / 110.0)
+	await tw.finished
+	_set_anim(a, "idle")
+
+
+func _cutout_in(id: String, side: String, x: float) -> void:
+	var a := _actor(id)
+	var from := cam_x + (VIEW.x + 120.0 if side == "right" else -120.0)
+	var to := cam_x + x
+	a.position = Vector2(from, hero.gpos.y + 2.0)
+	a.z_index = int(a.position.y) + 1
+	_face_node(a, 1 if to > from else -1)
+	var dur := absf(to - from) / 150.0
+	var tw := create_tween()
+	tw.tween_property(a, "position:x", to, dur)
+	var t := 0.0
+	var y0 := a.position.y
+	while tw.is_running():
+		t += get_process_delta_time()
+		a.position.y = y0 - absf(sin(t * 9.0)) * 7.0   # bobbing along like she's walking
+		await get_tree().process_frame
+	a.position.y = y0
+
+
+## Martin walks to x (backing up keeps him facing the way he was).
+func _hero_walk(x: float, backwards := false) -> void:
+	var dir := 1 if x > hero.gpos.x else -1
+	if not backwards:
+		hero.face(dir)
+	hero.anim(&"walk", true)
+	var tw := create_tween()
+	tw.tween_property(hero, "gpos:x", x, absf(x - hero.gpos.x) / (110.0 if backwards else 190.0))
+	await tw.finished
+	hero.anim(&"idle", true)
+
+
+func _music(on: bool) -> void:
+	var i := AudioServer.get_bus_index("Music")
+	if i >= 0:
+		AudioServer.set_bus_mute(i, not on)
+
+
+func _fade_dark(alpha: float, t: float) -> void:
+	if _dark == null:
+		_dark = ColorRect.new()
+		_dark.color = Color(0, 0, 0, 0)
+		_dark.size = VIEW
+		_dark.z_index = 4090
+		_dark.z_as_relative = false
+		_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_dark)
+	create_tween().tween_property(_dark, "color:a", alpha, t)
+
+
+func _sound(path: String, db := 0.0, pitch := 1.0) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = load(path)
+	p.volume_db = db
+	p.pitch_scale = pitch
+	p.bus = &"SFX"
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+
+
+## Black ink (her blood) or red blood: drops thrown from `at` that land and stay as splats.
+func _splatter(at: Vector2, n: int, col: Color, floor_y: float, force := 1.0) -> void:
+	if _ink == null or not is_instance_valid(_ink):
+		_ink = Node2D.new()
+		world.add_child(_ink)
+	for i in n:
+		var d := Polygon2D.new()
+		var r := _rng.randf_range(2.5, 6.5)
+		var pts := PackedVector2Array()
+		for k in 7:
+			pts.append(Vector2(cos(TAU * k / 7.0), sin(TAU * k / 7.0)) * r * _rng.randf_range(0.7, 1.2))
+		d.polygon = pts
+		d.color = col
+		d.position = at
+		d.z_index = 3000
+		world.add_child(d)
+		var v := Vector2(_rng.randf_range(-260, 260), _rng.randf_range(-420, -120)) * force
+		var land := floor_y + _rng.randf_range(-14, 14)
+		_fly_drop(d, v, land)
+
+
+func _fly_drop(d: Polygon2D, v: Vector2, land: float) -> void:
+	while is_instance_valid(d):
+		var dt := get_process_delta_time()
+		v.y += 1300.0 * dt
+		d.position += v * dt
+		if d.position.y >= land and v.y > 0.0:
+			d.position.y = land
+			d.scale = Vector2(_rng.randf_range(1.6, 2.6), _rng.randf_range(0.5, 0.8))   # splat
+			d.z_index = int(land) - 4
+			d.reparent(_ink)
+			return
+		await get_tree().process_frame
+
+
+func _pool(at: Vector2, col: Color, grow_to: float, t: float) -> Polygon2D:
+	var p := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for k in 16:
+		var r := _rng.randf_range(0.8, 1.15)
+		pts.append(Vector2(cos(TAU * k / 16.0) * r, sin(TAU * k / 16.0) * 0.32 * r))
+	p.polygon = pts
+	p.color = col
+	p.position = at
+	p.z_index = int(at.y) - 6
+	p.scale = Vector2.ONE * 4.0
+	world.add_child(p)
+	create_tween().tween_property(p, "scale", Vector2.ONE * grow_to, t)
+	return p
+
+
+## Martín: walk over, punch her very realistically, she flops down, and he keeps kicking the shit out
+## of her, black ink everywhere. The music cuts; only the beating.
+func _beatdown(id: String) -> void:
+	var a := _actor(id)
+	_music(false)
+	var side := 1 if a.position.x > hero.gpos.x else -1
+	create_tween().tween_property(hero, "gpos:y", a.position.y, absf(a.position.x - side * 92.0 - hero.gpos.x) / 190.0)
+	await _hero_walk(a.position.x - side * 92.0)
+	hero.face(side)
+	await get_tree().create_timer(0.35).timeout
+	# the punch: a beat of wind-up, then it lands hard
+	hero.anim(&"punch3", true)
+	await get_tree().create_timer(0.14).timeout
+	_sound("res://assets/sfx/gore/punch_heavy.ogg", 2.0)
+	_sfx("heavy", -2.0, 0.8)
+	shake = 0.35
+	freeze = 0.0
+	var chest := a.position + Vector2(-side * 10.0, -120.0)
+	_splatter(chest, 10, Color(0.02, 0.02, 0.03), a.position.y, 0.8)
+	_set_anim(a, "hurt")
+	var t0 := create_tween()
+	t0.tween_property(a, "position:x", a.position.x + side * 26.0, 0.18).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.55).timeout
+	# she flops down, dead weight
+	if a is AnimatedSprite2D and (a as AnimatedSprite2D).sprite_frames.has_animation("down"):
+		_set_anim(a, "down")
+	else:
+		var tw := create_tween().set_parallel()
+		tw.tween_property(a, "rotation", side * PI / 2.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(0.38).timeout
+	_sfx("fall", 0.0, 0.85)
+	shake = 0.2
+	var pool := _pool(a.position + Vector2(side * 10.0, 4.0), Color(0.03, 0.03, 0.04), 18.0, 9.0)
+	await get_tree().create_timer(0.7).timeout
+	# the kicking: slow, heavy, again and again
+	var kicks := 9
+	for i in kicks:
+		hero.anim(&"kick", true)
+		await get_tree().create_timer(0.16).timeout
+		_sound("res://assets/sfx/gore/kick_%d.ogg" % (i % 4), 0.0, _rng.randf_range(0.85, 1.05))
+		if i % 3 == 2:
+			_sound("res://assets/sfx/gore/squish_%d.ogg" % (i % 2), -2.0)
+		shake = 0.18
+		_splatter(a.position + Vector2(side * _rng.randf_range(-20, 30), -16.0), 6 + i, Color(0.02, 0.02, 0.03), a.position.y + 6.0, 0.7 + i * 0.05)
+		var jig := create_tween()
+		jig.tween_property(a, "position:x", a.position.x + side * 5.0, 0.05)
+		jig.tween_property(a, "position:x", a.position.x, 0.08)
+		await get_tree().create_timer(0.22 + (0.12 if i % 3 == 2 else 0.0)).timeout
+		hero.anim(&"idle", true)
+		await get_tree().create_timer(0.12).timeout
+	await get_tree().create_timer(0.8).timeout
+	pool.z_index = int(a.position.y) - 6
+
+
+## Jorja: walks over and runs a katana through him, from behind. The blade comes out his front,
+## lots of blood.
+func _stab(id: String) -> void:
+	var j := _actor(id)
+	var back := -hero.facing
+	var to := hero.gpos.x + back * 70.0
+	var tw := create_tween()
+	tw.tween_property(j, "position:x", to, absf(to - j.position.x) / 260.0)
+	var y0 := j.position.y
+	var t := 0.0
+	while tw.is_running():
+		t += get_process_delta_time()
+		j.position.y = y0 - absf(sin(t * 12.0)) * 6.0
+		await get_tree().process_frame
+	j.position.y = y0
+	j.z_index = int(hero.gpos.y) + 2
+	_sound("res://assets/sfx/sword_slash.wav", -2.0, 0.8)
+	_sound("res://assets/sfx/gore/stab.ogg", 2.0)
+	shake = 0.4
+	hero.anim(&"hurt", true)
+	# the katana, through his stomach: the grip in her hands behind him, the blade out his front
+	var kat := Node2D.new()
+	kat.position = Vector2(hero.gpos.x, hero.gpos.y - 92.0)
+	kat.z_index = int(hero.gpos.y) + 3
+	kat.scale = Vector2(-back, 1)
+	world.add_child(kat)
+	var blade := Polygon2D.new()
+	blade.polygon = PackedVector2Array([Vector2(-6, -3), Vector2(96, -2), Vector2(112, 2), Vector2(96, 4), Vector2(-6, 3)])
+	blade.color = Color(0.85, 0.88, 0.92)
+	kat.add_child(blade)
+	var edge := Line2D.new()
+	edge.points = PackedVector2Array([Vector2(-6, -3), Vector2(108, 0)])
+	edge.width = 1.0
+	edge.default_color = Color(1, 1, 1)
+	kat.add_child(edge)
+	var blood_on := Polygon2D.new()
+	blood_on.polygon = PackedVector2Array([Vector2(0, -3), Vector2(70, -2), Vector2(90, 3), Vector2(0, 3)])
+	blood_on.color = Color(0.62, 0.02, 0.04, 0.9)
+	kat.add_child(blood_on)
+	var grip := Node2D.new()   # behind him, at her end
+	grip.position = Vector2(hero.gpos.x + back * 44.0, hero.gpos.y - 92.0)
+	grip.z_index = int(hero.gpos.y) + 1
+	world.add_child(grip)
+	var g := Polygon2D.new()
+	g.polygon = PackedVector2Array([Vector2(-26, -4), Vector2(0, -4), Vector2(0, 4), Vector2(-26, 4)])
+	g.color = Color(0.1, 0.08, 0.08)
+	g.scale = Vector2(-back, 1)
+	grip.add_child(g)
+	var guard := Polygon2D.new()
+	guard.polygon = PackedVector2Array([Vector2(0, -8), Vector2(4, -8), Vector2(4, 8), Vector2(0, 8)])
+	guard.color = Color(0.75, 0.6, 0.2)
+	guard.scale = Vector2(-back, 1)
+	grip.add_child(guard)
+	# blood: a burst, then it keeps pumping out of the wound and pools under him
+	var wound := hero.position + Vector2(-back * 12.0, -92.0)
+	_splatter(wound, 26, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 1.1)
+	_pool(Vector2(hero.gpos.x, hero.gpos.y + 4.0), Color(0.5, 0.01, 0.03), 22.0, 14.0)
+	_bleed(wound, hero.gpos.y + 4.0)
+
+
+func _bleed(at: Vector2, floor_y: float) -> void:
+	for i in 40:
+		if not is_instance_valid(self):
+			return
+		_splatter(at + Vector2(_rng.randf_range(-6, 6), _rng.randf_range(-6, 10)), 2, Color(0.62, 0.02, 0.04), floor_y, 0.35)
+		await get_tree().create_timer(0.25).timeout
+
+
+## A new stage under the black, no elevator (the temple after the stab).
+func _to_stage(id: String) -> void:
+	_next_stage(id)
+	_actors.clear()
+	_ink = null
+	if _elev != null:
+		(_elev.get_meta("holder") as Node2D).visible = false
+	var x0 := float(stage.get("start_x", 300.0))
+	hero.gpos = Vector2(x0, (floor_band.x + floor_band.y) / 2.0)
+	cam_x = clampf(x0 - VIEW.x * 0.4, 0.0, stage_w - VIEW.x)
+	cam_lo = cam_x
+	_set_cam_hi()
+	_place_all()
+
+
+## A still picture from the cast standing in for Martin (the bandaged Masked Minion on his mat),
+## feet where he is.
+func _prop(id: String) -> void:
+	var a := _actor(id)
+	a.position = Vector2(hero.gpos.x, hero.gpos.y)
+	a.z_index = int(hero.gpos.y)
 
 
 func _ko() -> void:
@@ -1203,6 +1713,26 @@ func _boss_move_step(f: FIGHTER, delta: float) -> void:
 				f.set_meta("winded", float(f.get_meta("winded", 0.0)) + delta)
 				if float(f.get_meta("winded")) >= float(mv.get("recover", 0.9)):
 					_boss_done(f)
+		"laser":
+			# LASER VISION: a beam from his eyes across everything in front of him, the whole floor
+			# deep, for "time" s. The only way out is round the back of him (Martín).
+			if f.state == &"move":
+				f.tell(false)
+				f.set_state(&"laser")
+				f.anim(StringName(mv.get("anim", "idle")), true)
+				f.set_meta("laser_tick", 0.0)
+				_laser_fx(f, float(mv.get("time", 1.8)))
+				_sound("res://assets/sfx/bot_laser.wav", -2.0, 0.6)
+				return
+			f.set_meta("laser_tick", float(f.get_meta("laser_tick", 0.0)) - delta)
+			var in_front := signf(hero.gpos.x - f.gpos.x) == float(f.facing) and absf(hero.gpos.x - f.gpos.x) > 30.0
+			if in_front and float(f.get_meta("laser_tick")) <= 0.0 and hero.state not in [&"down", &"getup", &"dead"] and hero.invuln <= 0.0:
+				f.set_meta("laser_tick", 0.35)
+				var first := not f.hit_done
+				f.hit_done = true
+				_foe_lands(f, {"dmg": int(mv.get("dmg", 6)), "reach": 4000.0, "knock": first, "slam": false})
+			if f.t >= float(mv.get("time", 1.8)):
+				_boss_done(f)
 		"flex":
 			if f.state == &"move":
 				f.tell(false)
@@ -1217,6 +1747,54 @@ func _boss_move_step(f: FIGHTER, delta: float) -> void:
 					tw.tween_callback(l.queue_free)
 			elif f.t >= float(mv.get("time", 1.6)):
 				_boss_done(f)
+
+
+## The laser's look: his eyes flare, a red beam with a white-hot core from his eyes to the edge of the
+## screen, and the floor in front of him lit red (that's where it hurts).
+func _laser_fx(f: FIGHTER, t: float) -> void:
+	var dh := float(f.spec.get("drawn_height", 230.0))
+	var eye := Vector2(f.facing * dh * 0.07, -dh * 0.86)
+	var holder := Node2D.new()
+	holder.z_index = 3500
+	holder.z_as_relative = false
+	world.add_child(holder)
+	var floor_glow := Polygon2D.new()
+	floor_glow.color = Color(1, 0.1, 0.1, 0.0)
+	holder.add_child(floor_glow)
+	var beam := Line2D.new()
+	beam.width = 18.0
+	beam.default_color = Color(1, 0.15, 0.2, 0.85)
+	beam.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	holder.add_child(beam)
+	var core := Line2D.new()
+	core.width = 6.0
+	core.default_color = Color(1, 0.95, 0.95)
+	holder.add_child(core)
+	var flare := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 12:
+		pts.append(Vector2(cos(TAU * i / 12.0), sin(TAU * i / 12.0)) * (20.0 if i % 2 == 0 else 8.0))
+	flare.polygon = pts
+	flare.color = Color(1, 0.9, 0.9)
+	holder.add_child(flare)
+	var e := 0.0
+	while e < t and is_instance_valid(f) and f.state == &"laser":
+		var dt := get_process_delta_time()
+		e += dt
+		var from := f.position + eye
+		var to_x := cam_x + (VIEW.x + 40.0 if f.facing > 0 else -40.0)
+		var wob := sin(e * 40.0) * 2.0
+		beam.points = PackedVector2Array([from, Vector2(to_x, from.y + wob)])
+		core.points = beam.points
+		beam.width = 16.0 + sin(e * 30.0) * 4.0
+		flare.position = from
+		flare.rotation += dt * 9.0
+		var x0 := f.gpos.x + f.facing * 30.0
+		floor_glow.polygon = PackedVector2Array([Vector2(x0, floor_band.x - 10.0), Vector2(to_x, floor_band.x - 10.0), Vector2(to_x, floor_band.y + 10.0), Vector2(x0, floor_band.y + 10.0)])
+		floor_glow.color.a = 0.16 + 0.06 * sin(e * 20.0)
+		shake = maxf(shake, 0.05)
+		await get_tree().process_frame
+	holder.queue_free()
 
 
 func _boss_done(f: FIGHTER) -> void:
@@ -1248,7 +1826,7 @@ func _comic_intro(host: Node, spec: Dictionary) -> void:
 	for i in ids.size():
 		var m := PartyMember.new()
 		m.id = String(ids[i])
-		m.position = Vector2(60.0 + i * 85.0, floor_band.x - 6.0 + i * 4.0)
+		m.position = Vector2(cam_x + 60.0 + i * 85.0, floor_band.x - 6.0 + i * 4.0)
 		m.scale = Vector2.ONE * 0.68
 		m.z_index = int(m.position.y) - 1
 		world.add_child(m)
@@ -1275,7 +1853,7 @@ func _comic_intro(host: Node, spec: Dictionary) -> void:
 		gs.offset = Vector2(0, -gh / 2.0)
 		gs.scale = Vector2.ONE * float(g.get("scale", 0.68))
 		gs.flip_h = bool(g.get("flip", false))
-		gs.position = Vector2(float(g.get("x", 940)), floor_band.x - 2.0)
+		gs.position = Vector2(cam_x + float(g.get("x", 940)), floor_band.x - 2.0)
 		gs.z_index = int(gs.position.y) - 1
 		world.add_child(gs)
 		_girl = gs
@@ -1287,13 +1865,13 @@ func _comic_intro(host: Node, spec: Dictionary) -> void:
 			gs.play(&"drawing")
 		else:
 			gs.play()
-	hero.gpos.x = maxf(hero.gpos.x, 330.0)
+	hero.gpos.x = maxf(hero.gpos.x, cam_x + 330.0)
 	# Titan, still a drawing
 	var key := String(spec.get("foe", "titan"))
 	var f: FIGHTER = FIGHTER.new()
 	f.setup(key, data["foes"][key])
 	var at: Array = spec.get("at", [720, 500])
-	f.gpos = Vector2(float(at[0]), float(at[1]))
+	f.gpos = Vector2(cam_x + float(at[0]), float(at[1]))   # "at": screen x
 	f.face(-1)
 	f.side = 1
 	world.add_child(f)
@@ -1398,6 +1976,15 @@ func _exit_x() -> float:
 	return float((stage.get("exit", {}) as Dictionary).get("x", stage_w - 300.0))
 
 
+## Where Martin stands in the car: on its sill, just above the bottom of the doors.
+func _sill_y() -> float:
+	var ex: Dictionary = stage.get("exit", stage.get("arrive", {}))
+	var d: Array = ex.get("doors", [0.2, 0.18, 0.8, 0.97])
+	var tex: Texture2D = load(String(ex["tex"])) if ex.has("tex") else null
+	var h: float = (tex.get_height() if tex != null else 330.0) * float(ex.get("scale", 1.0))
+	return _elev.position.y - (1.0 - float(d[3])) * h - 3.0
+
+
 func _build_elevator() -> void:
 	_elev = null
 	_elev_doors.clear()
@@ -1408,9 +1995,25 @@ func _build_elevator() -> void:
 	var sc := float(ex.get("scale", 1.0))
 	_elev = Node2D.new()
 	var x := float(ex.get("x", stage_w - 300.0))
-	_elev.position = Vector2(x, floor_band.x + 6.0)
-	_elev.z_index = int(floor_band.x) - 40      # behind everyone on the floor
+	# "base_y": where its sill meets the picture's back wall (Martín: it floated in front of the lair's
+	# wall); "tint" darkens it to the stage's light
+	_elev.position = Vector2(x, float(ex.get("base_y", floor_band.x + 6.0)))
+	_elev.z_index = int(_elev.position.y) - 70     # behind everyone on the floor and Martin in the car
 	world.add_child(_elev)
+	if ex.has("tint"):
+		var tn: Array = ex["tint"]
+		_elev.modulate = Color(float(tn[0]), float(tn[1]), float(tn[2]))
+	# a soft contact shadow where it stands, so it sits on the floor
+	var sh := Polygon2D.new()
+	var spts := PackedVector2Array()
+	var shw := 0.58 * float((tex.get_width() if tex != null else 260.0)) * sc
+	for i in 24:
+		var a := TAU * i / 24.0
+		spts.append(Vector2(cos(a) * shw, sin(a) * 10.0 + 2.0))
+	sh.polygon = spts
+	sh.color = Color(0, 0, 0, 0.45)
+	sh.z_index = -1
+	_elev.add_child(sh)
 	var size := Vector2(260, 330)
 	if tex != null:
 		var spr := Sprite2D.new()
@@ -1500,8 +2103,9 @@ func _ride_elevator() -> void:
 	hero.set_state(&"walk")
 	hero.anim(&"walk", true)
 	hero.face(1 if _exit_x() > hero.gpos.x else -1)
+	hero.set_meta("free_y", true)
 	var into := create_tween()
-	into.tween_property(hero, "gpos", Vector2(_exit_x(), floor_band.x), 0.7)
+	into.tween_property(hero, "gpos", Vector2(_exit_x(), _sill_y()), 0.7)
 	await into.finished
 	hero.set_state(&"idle")
 	hero.anim(&"idle", true)
@@ -1541,6 +2145,7 @@ func _ride_elevator() -> void:
 	var out := create_tween()
 	out.tween_property(hero, "gpos", Vector2(hero.gpos.x + 110.0, (floor_band.x + floor_band.y) / 2.0), 0.8)
 	await out.finished
+	hero.remove_meta("free_y")
 	hero.set_state(&"idle")
 	hero.anim(&"idle", true)
 	if _elev != null:
@@ -1580,7 +2185,8 @@ func _next_stage(id: String) -> void:
 	cam_lo = 0.0
 	_build_elevator()
 	var ar: Dictionary = stage.get("arrive", {})
-	hero.gpos = Vector2(float(ar.get("x", 200.0)), floor_band.x)
+	hero.gpos = Vector2(float(ar.get("x", 200.0)), _sill_y() if _elev != null else floor_band.x)
+	hero.set_meta("free_y", true)
 	cam_x = clampf(hero.gpos.x - VIEW.x * 0.4, 0.0, stage_w - VIEW.x)
 	cam_lo = cam_x
 	_set_cam_hi()

@@ -199,7 +199,8 @@ func step(delta: float, floor_band: Vector2, xmin: float, xmax: float) -> void:
 		h = maxf(0.0, h + vh * delta)
 		if h == 0.0:
 			vh = 0.0
-	gpos.y = clampf(gpos.y, floor_band.x, floor_band.y)
+	if not has_meta("free_y"):   # set while he's stepping into / out of an elevator at the back wall
+		gpos.y = clampf(gpos.y, floor_band.x, floor_band.y)
 	gpos.x = clampf(gpos.x, xmin, xmax)
 	position = Vector2(gpos.x, gpos.y - h)
 	shadow.position = Vector2(0, h)
@@ -207,7 +208,8 @@ func step(delta: float, floor_band: Vector2, xmin: float, xmax: float) -> void:
 	z_index = int(gpos.y)
 	sprite.flip_h = facing != _raw_faces
 	# blinking while invulnerable after getting up
-	sprite.visible = not (invuln > 0.0 and state != &"down" and int(invuln * 20.0) % 2 == 0)
+	# hidden while something else stands in for it (Titan's flat drawing: the "cutout"/"hide_sprite" meta)
+	sprite.visible = not has_meta("cutout") and not has_meta("hide_sprite") and not (invuln > 0.0 and state != &"down" and int(invuln * 20.0) % 2 == 0)
 
 
 ## A white flash on being hit (the tint comes back after).

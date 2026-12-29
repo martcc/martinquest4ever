@@ -41,3 +41,8 @@ Not touched in this pass: Martín's recorded voices, the whistles, sniff.wav, fl
 | `spell_cast.wav` | Synthesised drone, staff thump and rising air (no recording), built by `tools/sfx_recorded/build_spell_cast.py` |
 | `spirit_chosen.wav` | Synthesized bell arpeggio and sparkles (no recording), built by `tools/sfx_recorded/build_spirit_chosen.py` |
 | `pistol_shot.wav, shell_casing.wav` | Synthesised, no recordings (`tools/sfx_recorded/build_pistol.py`) |
+
+## gore/ (the Mirror Mary beating and Jorja's katana, Martín's script 2026-12-29)
+
+- `gore/kick_0..3.ogg`, `gore/punch_heavy.ogg` (with a splat layered in), `gore/stab.ogg`: from "37 hits/punches" by Independent.nu, CC0, https://opengameart.org/content/37-hitspunches (bass-boosted, normalized, converted to ogg).
+- `gore/squish_0..1.ogg` and the splats layered into `punch_heavy.ogg` and `stab.ogg`: from "8 wet squish, slurp impacts" by Independent.nu, CC0, https://opengameart.org/content/8-wet-squish-slurp-impacts.

@@ -1513,13 +1513,6 @@ func _brawl_comic(e: Dictionary) -> void:
 		if _music_tw:
 			_music_tw.kill()
 		music.stop()
-	# Martín's clip of the call, cut where its music starts (assets/audio/_source/make_up_full.mp3)
-	var vo := AudioStreamPlayer.new()
-	vo.stream = MAKE_UP_CALL
-	vo.volume_db = -4.0
-	add_child(vo)
-	vo.play()
-	vo.finished.connect(vo.queue_free)
 	await level.say_lines(_story_lines(lb.slice(lb.size() - 1)))
 	_brawl_track(MAGIC_GIRL_MUSIC, -20.5, false)
 	# zoom in on Martin, ready for the transformation
@@ -1534,7 +1527,6 @@ func _brawl_comic(e: Dictionary) -> void:
 
 
 const MAGIC_GIRL_MUSIC := "res://assets/audio/magical_girl.ogg"
-const MAKE_UP_CALL := preload("res://assets/audio/make_up_call.ogg")
 const BRAWLER_MUSIC := "res://assets/audio/stage1.mp3"   # the prologue's fight track
 var _brawl_player: AudioStreamPlayer = null
 

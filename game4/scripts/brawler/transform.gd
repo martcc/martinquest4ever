@@ -48,9 +48,8 @@ func play(host: Node, martin: Node2D) -> void:
 		await _play_drawn(drawn)
 	else:
 		await _stand_in(martin)
-	var fade := create_tween()
-	fade.tween_property(_root, "modulate:a", 0.0, 0.35)
-	await fade.finished
+	# a straight cut to the beat 'em up (Martín): no fade, so the fight never shows in between;
+	# battle.gd builds the brawler in this same frame
 	queue_free()
 
 
