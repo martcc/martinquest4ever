@@ -1165,6 +1165,19 @@ func _run_scene(steps: Array) -> void:
 		var hud: Control = _hud["root"]
 		hud.visible = true
 		_start_wave({"foes": fight, "boss": true})
+		# whoever's standing there in the scene (Mickey Lu) is the one who fights: the foe takes the
+		# actor's place, facing Martin, and the actor goes
+		for f in foes:
+			var aid := String(f.kind)
+			for id: String in _actors.keys():
+				if id == aid and is_instance_valid(_actors[id]):
+					var a: Node2D = _actors[id]
+					f.gpos = Vector2(a.position.x, clampf(a.position.y, floor_band.x, floor_band.y))
+					f.face(1 if hero.gpos.x > f.gpos.x else -1)
+					f.set_meta("inside", true)
+					a.queue_free()
+					_actors.erase(id)
+		_place_all()
 	else:
 		wave_on = false
 		ended.emit(true)
@@ -1428,7 +1441,7 @@ func _beatdown(id: String) -> void:
 func _stab(id: String) -> void:
 	var j := _actor(id)
 	var back := -hero.facing
-	var to := hero.gpos.x + back * 70.0
+	var to := hero.gpos.x + back * 105.0
 	var tw := create_tween()
 	tw.tween_property(j, "position:x", to, absf(to - j.position.x) / 260.0)
 	var y0 := j.position.y

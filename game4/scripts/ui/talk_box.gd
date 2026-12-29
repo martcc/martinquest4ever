@@ -247,7 +247,11 @@ func _pick_expr(line: String) -> String:
 	if letters == 0:
 		return "neutral"
 	_talks += 1
-	return ["neutral", "point", "smug", "neutral", "point"][_talks % 5] if "?" not in plain else "point"
+	var low := plain.to_lower()
+	for w in ["baby", "fun", "kicking ass", "classics", "kick ass"]:
+		if w in low:
+			return "smug"
+	return ["neutral", "point", "neutral", "neutral", "point"][_talks % 5] if "?" not in plain else "point"
 
 
 func _typing() -> bool:
