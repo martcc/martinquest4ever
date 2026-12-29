@@ -1,6 +1,9 @@
 # Beat 'em up art (scripts/brawler/, data/brawler.json)
 
-Drop Martín's hand-drawn frames here and the game picks them up on the next run.
+Drop Martín's hand-drawn frames for the **enemies** here and the game picks them up on the next run.
+The Masked Minion himself is photographic-then-pixelated like the rest of the cast: his strips
+go in `masked_minion/` and are listed under "hero" → "art" in data/brawler.json (a folder of
+numbered frames works for him too).
 
 ## Fighters: one folder per character, one folder per move
 

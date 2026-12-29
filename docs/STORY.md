@@ -61,7 +61,7 @@ decisions behind them.
   (the first Masked Minion villain: a dopey super-villain, hugely jacked up top on tiny legs).
 - The fight starts as a normal turn-based battle, but the party's attacks do **NO EFFECT**. After
   two of them, Martin transforms into **the Masked Minion** (a magical-girl style transformation;
-  the outfit is a sailor-scout style one) and the game turns into a **side-scrolling arcade beat
+  the outfit is a sailor-scout style one, with no mask and no watch: Dr. Lightbulb stole his Magic Minion Watch) and the game turns into a **side-scrolling arcade beat
   'em up** for the rest of the fight. A theme break.
 - Martín draws the beat 'em up frames himself, choppy on purpose.
 - Code: battle `titan` in `rpg_stats.json` (its `brawler` block), `scripts/brawler/` (the engine,
