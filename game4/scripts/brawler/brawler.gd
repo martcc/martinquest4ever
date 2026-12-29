@@ -62,6 +62,13 @@ var _hud := {}
 var _foe_shown: FIGHTER = null
 var _foe_bar_clock := 0.0
 var _go_clock := 0.0
+var _lvl: Node = null          # the level, for its talk box (the comic intro and the outro)
+var _intro_spec := {}
+var _girl: AnimatedSprite2D = null
+var _boss_at := Vector2.ZERO   # where Titan went to confetti
+var _shattering := 0           # confetti bursts still falling
+var _outro_done := false
+var _in_outro := false         # the outro talk: waves and the camera hold
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -394,6 +401,8 @@ func _camera(delta: float) -> void:
 
 
 func _waves() -> void:
+	if _in_outro:
+		return
 	var waves: Array = stage["waves"]
 	if not wave_on and wave_i < waves.size() and cam_x >= minf(float(waves[wave_i]["at"]), stage_w - VIEW.x) - 1.0:
 		_start_wave(waves[wave_i])
@@ -401,6 +410,12 @@ func _waves() -> void:
 		wave_on = false
 		wave_i += 1
 		if wave_i >= waves.size():
+			if _intro_spec.has("outro") and not _outro_done:
+				_outro_done = true
+				_in_outro = true
+				wave_on = true        # the camera holds while they talk
+				_outro()
+				return
 			if stage.has("exit"):
 				_to_exit = true      # GO! on to the elevator; _exit_check ends the stage there
 				cam_hi = stage_w - VIEW.x
@@ -775,8 +790,11 @@ func _foe_dies(f: FIGHTER) -> void:
 func _confetti_death(f: FIGHTER) -> void:
 	var tex: Texture2D = load(String(f.get_meta("drawing")))
 	var sc: float = float(f.get_meta("drawing_scale", 1.0))
+	_shattering += 1
+	_boss_at = f.position
 	await get_tree().create_timer(0.35).timeout
 	if not is_instance_valid(f):
+		_shattering -= 1
 		return
 	f.sprite.visible = false
 	var cut := Sprite2D.new()
@@ -792,34 +810,45 @@ func _confetti_death(f: FIGHTER) -> void:
 	create_tween().tween_property(cut, "self_modulate", Color.WHITE, 0.2)
 	await get_tree().create_timer(0.9).timeout
 	if not is_instance_valid(f):
+		_shattering -= 1
 		return
-	# tear it into a grid of scraps, each its own piece of the drawing
+	var at := f.position
+	var z := f.z_index
+	var flip := cut.flip_h
+	f.queue_free()
+	await _shatter(at, tex, sc, flip, z)
+	_shattering -= 1
+
+
+## A flat drawing (feet's middle at `at`) torn into a grid of paper scraps plus coloured bits that
+## burst up, flutter down swaying, land and fade (Titan's and the hot girl's ends).
+func _shatter(at: Vector2, tex: Texture2D, sc: float, flip: bool, z: int) -> void:
 	var cols := 9
 	var rows := 12
 	var pw := tex.get_width() / float(cols)
 	var ph := tex.get_height() / float(rows)
 	var img := tex.get_image()
-	var origin := f.position + Vector2(-tex.get_width() * sc / 2.0, -tex.get_height() * sc)
+	var origin := at + Vector2(-tex.get_width() * sc / 2.0, -tex.get_height() * sc)
 	var pieces: Array = []
 	for r in rows:
 		for c in cols:
 			var rect := Rect2(c * pw, r * ph, pw, ph)
 			if img != null and img.get_region(Rect2i(rect)).is_invisible():
 				continue
-			var at := AtlasTexture.new()
-			at.atlas = tex
-			var cx := c if not cut.flip_h else cols - 1 - c
-			at.region = rect
+			var at2 := AtlasTexture.new()
+			at2.atlas = tex
+			at2.region = rect
+			var cx := c if not flip else cols - 1 - c
 			var sp := Sprite2D.new()
-			sp.texture = at
-			sp.flip_h = cut.flip_h
+			sp.texture = at2
+			sp.flip_h = flip
 			sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			sp.scale = Vector2.ONE * sc
 			sp.position = origin + Vector2((cx + 0.5) * pw, (r + 0.5) * ph) * sc
-			sp.z_index = f.z_index
+			sp.z_index = z
 			world.add_child(sp)
 			pieces.append({"n": sp, "v": Vector2(_rng.randf_range(-260, 260), _rng.randf_range(-420, -120)),
-				"spin": _rng.randf_range(-7, 7), "ph": _rng.randf() * TAU, "floor": f.position.y + _rng.randf_range(-20, 40)})
+				"spin": _rng.randf_range(-7, 7), "ph": _rng.randf() * TAU, "floor": at.y + _rng.randf_range(-20, 40)})
 	var bits := ["#ff4f8b", "#ffd84f", "#4fd8ff", "#7dff6a", "#ffffff", "#c07dff"]
 	for i in 70:
 		var cr := ColorRect.new()
@@ -827,16 +856,14 @@ func _confetti_death(f: FIGHTER) -> void:
 		cr.pivot_offset = cr.size / 2.0
 		cr.color = Color(bits[i % bits.size()])
 		var holder := Node2D.new()
-		holder.position = f.position + Vector2(_rng.randf_range(-60, 60), -tex.get_height() * sc * _rng.randf_range(0.2, 0.9))
-		holder.z_index = f.z_index + 1
+		holder.position = at + Vector2(_rng.randf_range(-60, 60), -tex.get_height() * sc * _rng.randf_range(0.2, 0.9))
+		holder.z_index = z + 1
 		holder.add_child(cr)
 		world.add_child(holder)
 		pieces.append({"n": holder, "v": Vector2(_rng.randf_range(-320, 320), _rng.randf_range(-520, -160)),
-			"spin": _rng.randf_range(-10, 10), "ph": _rng.randf() * TAU, "floor": f.position.y + _rng.randf_range(-30, 40)})
-	cut.queue_free()
-	_pop_burst(f.position + Vector2(0, -tex.get_height() * sc * 0.5), 1.3)
+			"spin": _rng.randf_range(-10, 10), "ph": _rng.randf() * TAU, "floor": at.y + _rng.randf_range(-30, 40)})
+	_pop_burst(at + Vector2(0, -tex.get_height() * sc * 0.5), 1.3)
 	_sfx("whoosh", -4.0, 0.8)
-	f.queue_free()
 	var t := 0.0
 	while t < 3.2:
 		var dt := get_process_delta_time()
@@ -859,6 +886,87 @@ func _confetti_death(f: FIGHTER) -> void:
 		await get_tree().process_frame
 	for p: Dictionary in pieces:
 		(p["n"] as Node).queue_free()
+
+
+## After Titan's confetti (Martín's script, the intro's "outro"): the hot girl struts up to where he
+## was, "lines_a"; she pops into her flat drawing ("drawing"), "lines_b"; she goes to confetti too,
+## "lines_c"; then GO! on to the elevator.
+func _outro() -> void:
+	var o: Dictionary = _intro_spec["outro"]
+	while _shattering > 0:
+		await get_tree().process_frame
+	running = false
+	hero.vel = Vector2.ZERO
+	hero.set_state(&"idle")
+	hero.anim(&"idle", true)
+	if _girl != null:
+		var g := _girl
+		# to where he went to confetti, kept on screen and short of Martin
+		var spot := clampf(_boss_at.x, cam_x + 130.0, cam_x + VIEW.x - 130.0)
+		var dir := signf(spot - g.position.x)
+		if dir == 0.0:
+			dir = 1.0
+		var to := spot
+		if absf(to - hero.gpos.x) < 110.0:
+			to = hero.gpos.x - dir * 110.0
+			if to < cam_x + 80.0 or to > cam_x + VIEW.x - 80.0:
+				to = hero.gpos.x + dir * 110.0
+		dir = signf(to - g.position.x)
+		g.sprite_frames.set_animation_speed(&"walk", float(o.get("walk_fps", 8)))
+		g.play(&"walk")
+		g.flip_h = dir < 0     # the walk is drawn facing right
+		var tw := create_tween()
+		tw.tween_property(g, "position:x", to, absf(to - g.position.x) / float(o.get("walk_speed", 120.0)))
+		tw.parallel().tween_property(g, "position:y", minf(_boss_at.y, hero.gpos.y) - 4.0, absf(to - g.position.x) / float(o.get("walk_speed", 120.0)))
+		while tw.is_running():
+			g.z_index = int(g.position.y) - 1
+			await get_tree().process_frame
+		g.play(&"default")
+		g.flip_h = false
+		hero.face(1 if g.position.x > hero.gpos.x else -1)
+	var talk: CanvasLayer = _lvl.get("_talk_box") if _lvl != null else null
+	var talk_layer := talk.layer if talk != null else 0
+	if talk != null:
+		talk.layer = layer + 5   # the talk box over the brawler
+	if _lvl != null:
+		await _lvl.say_lines(o.get("lines_a", []))
+	if _girl != null:
+		# she pops into her flat drawing
+		var tex: Texture2D = load(String(o["drawing"]))
+		var sc := _girl.scale.x
+		var d := Sprite2D.new()
+		d.texture = tex
+		d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		d.offset = Vector2(0, -tex.get_height() / 2.0)
+		d.scale = Vector2.ONE * sc
+		d.position = _girl.position
+		d.z_index = _girl.z_index
+		world.add_child(d)
+		_pop_burst(d.position + Vector2(0, -tex.get_height() * sc * 0.5), 0.7)
+		_sfx("heavy", -6.0, 1.4)
+		_girl.queue_free()
+		_girl = null
+		await get_tree().create_timer(0.6).timeout
+		if _lvl != null:
+			await _lvl.say_lines(o.get("lines_b", []))
+		var at := d.position
+		var z := d.z_index
+		d.queue_free()
+		await _shatter(at, tex, sc, false, z)
+	elif _lvl != null:
+		await _lvl.say_lines(o.get("lines_b", []))
+	if _lvl != null:
+		await _lvl.say_lines(o.get("lines_c", []))
+	if talk != null:
+		talk.layer = talk_layer
+	wave_on = false
+	_in_outro = false
+	running = true
+	if stage.has("exit"):
+		_to_exit = true
+		cam_hi = stage_w - VIEW.x
+	else:
+		ended.emit(true)
 
 
 func _pop_burst(at: Vector2, size: float) -> void:
@@ -1127,6 +1235,8 @@ func _boss_done(f: FIGHTER) -> void:
 func _comic_intro(host: Node, spec: Dictionary) -> void:
 	var lvl: Node = host.get("level") if host.get("level") != null else (host if host.has_method("say_lines") else null)
 	var talk: CanvasLayer = lvl.get("_talk_box") if lvl != null else null
+	_lvl = lvl
+	_intro_spec = spec
 	var talk_layer := talk.layer if talk != null else 0
 	if talk != null:
 		talk.layer = layer + 5   # the talk box over the brawler
@@ -1153,6 +1263,10 @@ func _comic_intro(host: Node, spec: Dictionary) -> void:
 		sf.set_animation_speed(&"default", float(g.get("fps", 4)))
 		for fp: String in g["frames"]:
 			sf.add_frame(&"default", load(fp))
+		if g.has("walk"):
+			sf.add_animation(&"walk")
+			for fp: String in g["walk"]:
+				sf.add_frame(&"walk", load(fp))
 		var gs := AnimatedSprite2D.new()
 		gs.sprite_frames = sf
 		gs.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1165,6 +1279,7 @@ func _comic_intro(host: Node, spec: Dictionary) -> void:
 		gs.z_index = int(gs.position.y) - 1
 		world.add_child(gs)
 		gs.play()
+		_girl = gs
 	hero.gpos.x = maxf(hero.gpos.x, 330.0)
 	# Titan, still a drawing
 	var key := String(spec.get("foe", "titan"))

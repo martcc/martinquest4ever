@@ -425,7 +425,69 @@
 					"fps": 4,
 					"x": 950,
 					"scale": 0.68,
-					"_note": "the hot girl (Titan's girlfriend) in the back row with the party, doing her idle the whole fight (Martín, 2026-12-28)"
+					"_note": "the hot girl (Titan's girlfriend) in the back row with the party, doing her idle the whole fight (Martín, 2026-12-28)",
+					"walk": [
+						"res://assets/goodwill/hot_girl_walk/0.png",
+						"res://assets/goodwill/hot_girl_walk/1.png",
+						"res://assets/goodwill/hot_girl_walk/2.png",
+						"res://assets/goodwill/hot_girl_walk/3.png",
+						"res://assets/goodwill/hot_girl_walk/4.png",
+						"res://assets/goodwill/hot_girl_walk/5.png",
+						"res://assets/goodwill/hot_girl_walk/6.png",
+						"res://assets/goodwill/hot_girl_walk/7.png"
+					]
+				},
+				"outro": {
+					"_note": "after Titan's confetti (Martín, 2026-12-28): she struts up to where he was, pops into her drawing and goes to confetti too; then GO! to the elevator (brawler.gd _outro)",
+					"drawing": "res://assets/goodwill/hot_girl.png",
+					"walk_fps": 8,
+					"walk_speed": 120,
+					"lines_a": [
+						[
+							"hot_girl",
+							"WHAT DID YOU DO!"
+						],
+						[
+							"martin",
+							"I'm just kicking ass any way I can, baby."
+						]
+					],
+					"lines_b": [
+						[
+							"martin",
+							"Oh, fuck. Are you ok?"
+						],
+						[
+							"hot_girl",
+							"..."
+						]
+					],
+					"lines_c": [
+						[
+							"martin",
+							"..."
+						],
+						[
+							"martin",
+							"Ok."
+						],
+						[
+							"sanjeev",
+							"Martin, keep going."
+						],
+						[
+							"sanjeev",
+							"What's next?"
+						],
+						[
+							"martin",
+							"Oh, ok."
+						],
+						[
+							"martin",
+							"Yeah so I defeated Titan, and then I went to go find Dr. Lightbulb."
+						]
+					]
 				}
 			},
 			"exit": {
