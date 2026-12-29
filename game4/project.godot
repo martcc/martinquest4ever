@@ -22,6 +22,7 @@ config/custom_user_dir_name.beta="MartinQuest4Ever Beta"
 
 [autoload]
 
+Audio="*res://scripts/audio.gd"
 Game="*res://scripts/game.gd"
 RPG="*res://scripts/rpg/rpg_state.gd"
 Touch="*res://scripts/ui/touch_controls.gd"
