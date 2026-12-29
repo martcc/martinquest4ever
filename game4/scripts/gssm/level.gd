@@ -656,9 +656,23 @@ func refresh_decals() -> void:
 		if d.has("unless") and (d["unless"] if d["unless"] is Array else [d["unless"]]).any(
 				func(f: Variant) -> bool: return RPG.has_flag(String(f))):
 			continue
-		var sp := Sprite2D.new()
-		sp.texture = load(String(d["tex"]))
-		sp.centered = false
+		var sp: Node2D
+		if d.has("frames"):
+			# "frames": an animated picture (the hot girl's idle), looped at "fps" (default 4)
+			var sf := SpriteFrames.new()
+			sf.set_animation_speed(&"default", float(d.get("fps", 4)))
+			for f: String in d["frames"]:
+				sf.add_frame(&"default", load(f))
+			var an := AnimatedSprite2D.new()
+			an.sprite_frames = sf
+			an.centered = false
+			an.play()
+			sp = an
+		else:
+			var still := Sprite2D.new()
+			still.texture = load(String(d["tex"]))
+			still.centered = false
+			sp = still
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp.scale = Vector2.ONE * float(d.get("scale", SCALE))   # world px per texture px
 		sp.position = Vector2(float(d.get("x", 0)), float(d.get("y", 0))) * SCALE
