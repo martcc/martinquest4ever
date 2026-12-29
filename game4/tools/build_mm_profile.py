@@ -1,0 +1,62 @@
+"""Masked Minion talk portrait (Martín, 2026-12-29: one plain profile of him in the outfit, his own face,
+no poses). Source: the costume render (masked_minion/source/costume_front_take2.png) head and chest,
+with Martin's real face (party/source/martin/portrait_take2.png) put on by Diffus FaceSwapper:
+assets/masked_minion/source/mm_profile_faceswap.png. Cut with rembg (isnet-general-use), framed and
+pixelated exactly like his normal portrait (tools/build_martin.py): 80x80, 64 colours, shown 4x.
+Writes party/portraits/martin_mm_neutral_0..2.png (all the same) and martin_mm.png."""
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+from rembg import remove, new_session
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "assets/masked_minion/source/mm_profile_faceswap.png"
+CUT = SRC.with_name("mm_profile_faceswap_cut.png")
+P = ROOT / "assets/party/portraits"
+
+
+def shrink(a, w, h):
+    a = a.astype(np.float32) / 255.0
+    pre = a.copy()
+    pre[..., :3] *= pre[..., 3:4]
+    small = np.stack([np.asarray(Image.fromarray((pre[..., c] * 255).astype(np.uint8)).resize((w, h), Image.BOX),
+                                 np.float32) / 255.0 for c in range(4)], -1)
+    al = small[..., 3]
+    rgb = np.where(al[..., None] > 1e-3, small[..., :3] / np.maximum(al[..., None], 1e-3), 0)
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = np.clip(rgb * 255, 0, 255).astype(np.uint8)
+    out[..., 3] = np.where(al > 0.33, 255, 0)
+    out[out[..., 3] == 0, :3] = 0
+    return out
+
+
+if not CUT.exists():
+    remove(Image.open(SRC).convert("RGB"), session=new_session("isnet-general-use")).save(CUT)
+pa = np.array(Image.open(CUT).convert("RGBA"))
+src = np.array(Image.open(SRC).convert("RGB"))
+a = pa[..., 3] > 128
+lab, n = ndimage.label(a)
+a = lab == (int(np.argmax(ndimage.sum(a, lab, range(1, n + 1)))) + 1)
+ys, xs = np.nonzero(a)
+top = ys.min()
+# the same framing as his normal portrait: hair top near the top edge, chest at the bottom
+side = int((pa.shape[0] - top) * 0.74)   # tighter than his normal one: the render shows more chest
+cx = int(np.median(xs[ys < top + side // 3]))
+y0 = max(0, top + int(side * 0.04))
+side = min(side, pa.shape[0] - y0)
+x0 = max(0, min(pa.shape[1] - side, cx - side // 2))
+crop = np.zeros((side, side, 4), np.uint8)
+piece = np.dstack([src, (a * 255).astype(np.uint8)])[y0:y0 + side, x0:x0 + side]
+crop[:piece.shape[0], :piece.shape[1]] = piece
+crop[..., :3] = (crop[..., :3].astype(np.float32) * 0.84).astype(np.uint8)
+small = shrink(crop, 80, 80)
+q = Image.fromarray(small[..., :3]).quantize(colors=64, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
+small[..., :3] = np.asarray(q.convert("RGB"))
+small[small[..., 3] == 0, :3] = 0
+img = Image.fromarray(small, "RGBA").resize((320, 320), Image.NEAREST)
+for i in range(3):
+    img.save(P / f"martin_mm_neutral_{i}.png")
+img.save(P / "martin_mm.png")
+print("crop", x0, y0, side)
