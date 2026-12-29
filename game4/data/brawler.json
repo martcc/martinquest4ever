@@ -686,21 +686,22 @@
 				580
 			],
 			"arrive": {
-				"x": 190,
+				"x": 700,
 				"tex": "res://assets/brawler/lair/elevator.png",
-				"scale": 4.0,
+				"scale": 3.5,
 				"doors": [
 					0.139,
 					0.134,
 					0.882,
 					0.955
 				],
-				"base_y": 388,
+				"base_y": 384,
 				"tint": [
 					0.78,
 					0.78,
 					0.8
-				]
+				],
+				"_note": "set into the back wall right of the clothes pile, sill on the wall/floor seam (Martín: it floated over the barrels at x 190)"
 			},
 			"waves": [
 				{
@@ -766,10 +767,6 @@
 						[
 							"sanjeev",
 							"Ok, Martin what's next?"
-						],
-						[
-							"sanjeev",
-							"What happens next?"
 						],
 						[
 							"martin",
@@ -1160,7 +1157,8 @@
 					"bandaged_martin"
 				],
 				[
-					"watchers"
+					"watchers",
+					"here"
 				],
 				[
 					"fade",
@@ -1357,7 +1355,8 @@
 				"THE TEMPLE",
 				"TO BE CONTINUED..."
 			],
-			"_note": "Mickey Lu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Lu happens on this stage"
+			"_note": "Mickey Lu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Lu happens on this stage",
+			"chapter_end": true
 		}
 	}
 }

@@ -87,6 +87,7 @@ func _exit_tree() -> void:
 
 func play(host: Node, id: String) -> bool:
 	stage_id = id
+	_host = host
 	layer = 40
 	if get_parent() == null:
 		host.add_child(self)
@@ -124,7 +125,23 @@ func play(host: Node, id: String) -> bool:
 	await _card(String(endc[0]), String(endc[1]))
 	if coins_got > 0:
 		RPG.add_item("Silver", coins_got)
+	if stage.get("chapter_end", false):
+		# the end of what's written so far: no dropping back into the Goodwill battle's victory
+		# screen; the card holds, then it fades out to the main menu
+		await get_tree().create_timer(2.5).timeout
+		_brawl_music_fade()
+		Game.change_scene(Game.MAIN_MENU, 1.6, 0.6)
+		await get_tree().create_timer(3600.0).timeout   # the scene change frees all of this first
 	return true
+
+
+var _host: Node = null
+func _brawl_music_fade() -> bool:
+	var p: Node = _host.get("_brawl_player") if _host != null else null
+	if p is AudioStreamPlayer:
+		create_tween().tween_property(p, "volume_db", -60.0, 1.5)
+		return true
+	return false
 
 
 # ------------------------------------------------------------------ setup
@@ -374,6 +391,7 @@ func _continue() -> void:
 
 func _process(delta: float) -> void:
 	_shake_step(delta)
+	_party_step(delta)
 	_go_blink(delta)
 	if not running:
 		_place_all()
@@ -1122,7 +1140,12 @@ func _run_scene(steps: Array) -> void:
 	for st: Array in steps:
 		match String(st[0]):
 			"watchers":
-				_spawn_watchers()
+				# they walk on from the left unless the screen's black ("here": already standing there)
+				if st.size() > 1 and String(st[1]) == "here":
+					_spawn_watchers()
+				else:
+					_spawn_watchers(Vector2(cam_x - 90.0, float(stage.get("party_y", floor_band.x + 40.0))))
+				await get_tree().create_timer(0.3).timeout
 			"say":
 				if _lvl != null:
 					await _lvl.say_lines(st[1])
@@ -1183,18 +1206,50 @@ func _run_scene(steps: Array) -> void:
 		ended.emit(true)
 
 
-func _spawn_watchers() -> void:
+## The party (everyone but Martin) at the back, walking along with the camera so they're always on
+## screen behind him (Martín: they walk along, they don't pop in). at: where they appear (the elevator
+## sill after the ride); left out, they appear in their spots (under a black screen).
+var _party: Array = []
+func _spawn_watchers(at := Vector2.INF) -> void:
+	_party = _party.filter(func(m: Variant) -> bool: return is_instance_valid(m) and not (m as Node).is_queued_for_deletion())
+	if not _party.is_empty():
+		return
 	var ids: Array = RPG.active_party().filter(func(i: Variant) -> bool: return String(i) != "martin")
 	for i in ids.size():
 		var m := PartyMember.new()
 		m.id = String(ids[i])
-		m.position = Vector2(cam_x + 60.0 + i * 85.0, floor_band.x - 6.0 + i * 4.0)
+		m.position = _party_spot(i) if at == Vector2.INF else at + Vector2(-i * 26.0, 0.0)
 		m.scale = Vector2.ONE * 0.68
 		m.z_index = int(m.position.y) - 1
 		world.add_child(m)
 		m.set_physics_process(false)
 		m.use_side_idle()
 		m.face(1)
+		_party.append(m)
+
+
+func _party_spot(i: int) -> Vector2:
+	return Vector2(cam_x + 70.0 + i * 85.0, float(stage.get("party_y", floor_band.x + 40.0)) + i * 4.0)
+
+
+func _party_step(delta: float) -> void:
+	_party = _party.filter(func(o: Variant) -> bool: return is_instance_valid(o) and not (o as Node).is_queued_for_deletion())
+	for i in _party.size():
+		var m: PartyMember = _party[i] as PartyMember
+		if m.scripted:
+			continue
+		var to := _party_spot(i)
+		var p := m.position
+		if p.distance_to(to) > 4.0:
+			m.position = p.move_toward(to, 210.0 * delta)
+			m.face(1 if to.x >= p.x else -1)
+			if m.sprite.sprite_frames.has_animation(&"walk") and m.sprite.animation != &"walk":
+				m.sprite.play(&"walk")
+		else:
+			if m.sprite.animation != &"idle":
+				m.sprite.play(&"idle")
+			m.face(1)
+		m.z_index = int(m.position.y) - 1
 
 
 ## A cast member: {"dir": folder with <anim>/0.png ..., "fps": {anim: fps}, "height": px} drawn
@@ -1852,19 +1907,8 @@ func _comic_intro(host: Node, spec: Dictionary) -> void:
 	var hud: Control = _hud["root"]
 	hud.visible = false
 	# the party, watching from the back wall on the left
-	var watchers: Array = []
-	var ids: Array = RPG.active_party().filter(func(i: Variant) -> bool: return String(i) != "martin")
-	for i in ids.size():
-		var m := PartyMember.new()
-		m.id = String(ids[i])
-		m.position = Vector2(cam_x + 60.0 + i * 85.0, floor_band.x - 6.0 + i * 4.0)
-		m.scale = Vector2.ONE * 0.68
-		m.z_index = int(m.position.y) - 1
-		world.add_child(m)
-		m.set_physics_process(false)
-		m.use_side_idle()
-		m.face(1)
-		watchers.append(m)
+	_spawn_watchers()
+	var watchers: Array = _party
 	# and his girlfriend, the hot girl, at the back on the right, doing her idle ("girl" in the spec)
 	if spec.has("girl"):
 		var g: Dictionary = spec["girl"]
@@ -2137,11 +2181,32 @@ func _ride_elevator() -> void:
 	hero.set_meta("free_y", true)
 	var into := create_tween()
 	into.tween_property(hero, "gpos", Vector2(_exit_x(), _sill_y()), 0.7)
+	# the party piles into the car behind him
+	var crew: Array = _party.filter(func(m: Variant) -> bool: return is_instance_valid(m))
+	for i in crew.size():
+		var m: PartyMember = crew[i]
+		m.scripted = true
+		var to := Vector2(_exit_x() - 60.0 + i * 50.0, _sill_y() - 2.0)
+		m.face(1 if to.x > m.position.x else -1)
+		if m.sprite.sprite_frames.has_animation(&"walk"):
+			m.sprite.play(&"walk")
+		var t := create_tween()
+		t.tween_property(m, "position", to, clampf(m.position.distance_to(to) / 260.0, 0.4, 2.2))
+		t.tween_callback(func() -> void:
+			m.sprite.play(&"idle")
+			m.face(1))
+		m.z_index = hero.z_index - 1
 	await into.finished
 	hero.set_state(&"idle")
 	hero.anim(&"idle", true)
 	await get_tree().create_timer(0.3).timeout
+	for m: Variant in crew:   # wait for the last of them
+		while is_instance_valid(m) and (m as PartyMember).sprite.animation == &"walk":
+			await get_tree().process_frame
 	await _doors(true, 0.8)
+	for m: Variant in crew:
+		if is_instance_valid(m):
+			(m as Node2D).visible = false
 	_sfx("slam", -6.0, 0.6)
 	shake = 0.4
 	await get_tree().create_timer(0.5).timeout
@@ -2179,6 +2244,8 @@ func _ride_elevator() -> void:
 	hero.remove_meta("free_y")
 	hero.set_state(&"idle")
 	hero.anim(&"idle", true)
+	_spawn_watchers(Vector2(hero.gpos.x - 110.0, _sill_y()))
+	await get_tree().create_timer(1.4).timeout   # they file out of the car behind him
 	if _elev != null:
 		(_elev.get_meta("holder") as Node2D).visible = false
 	await _card("STAGE  -  " + String(stage.get("name", stage_id)), "GO!")

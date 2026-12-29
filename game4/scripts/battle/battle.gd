@@ -1515,7 +1515,20 @@ func _brawl_comic(e: Dictionary) -> void:
 		music.stop()
 	await level.say_lines(_story_lines(lb.slice(lb.size() - 1)))
 	_brawl_track(MAGIC_GIRL_MUSIC, -11.5, false)
-	# zoom in on Martin, ready for the transformation
+	# zoom in on Martin, ready for the transformation: the menus, portraits and health bars go first so
+	# only he and the room fill the screen (Martín: the zoom blew the UI up with him)
+	_zoom_hidden.clear()
+	for ch: Node in find_children("*", "Control", true, false):
+		var cc := ch as Control
+		if cc.visible and not (cc.get_parent() is Control):
+			cc.visible = false
+			_zoom_hidden.append(cc)
+	for c: Dictionary in party + enemies:
+		if c.has("bar"):
+			for k: String in c["bar"]:
+				if c["bar"][k] is CanvasItem and (c["bar"][k] as CanvasItem).visible:
+					(c["bar"][k] as CanvasItem).visible = false
+					_zoom_hidden.append(c["bar"][k])
 	if m != null:
 		var at: Vector2 = (m["node"] as Node2D).position + Vector2(0, -90.0)
 		var z := 2.4
@@ -1529,6 +1542,7 @@ func _brawl_comic(e: Dictionary) -> void:
 const MAGIC_GIRL_MUSIC := "res://assets/audio/make_up_music.ogg"   # Martín's clip, from where the spoken call ends
 const BRAWLER_MUSIC := "res://assets/audio/stage1.mp3"   # the prologue's fight track
 var _brawl_player: AudioStreamPlayer = null
+var _zoom_hidden: Array = []
 
 
 ## The Titan fight's own music: the magical-girl theme for the transformation, then the beat 'em up's
@@ -1569,6 +1583,10 @@ func _brawl() -> void:
 	b.queue_free()
 	scale = Vector2.ONE
 	offset = Vector2.ZERO
+	for n: Variant in _zoom_hidden:
+		if is_instance_valid(n):
+			(n as CanvasItem).visible = true
+	_zoom_hidden.clear()
 	for e in enemies:
 		e["down"] = true
 		(e["node"] as Node2D).visible = false
