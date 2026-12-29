@@ -67,18 +67,9 @@
 			"armor": 3,
 			"scale": 2.75,
 			"faces": 1,
-			"feet": 10,
-			"tint": [1.0, 0.8, 0.75],
-			"art": {
-				"idle": ["res://assets/enemies/dr_monkey_idle.png", 160, [0, 1, 2, 1], 2.6, true],
-				"walk": ["res://assets/enemies/dr_monkey_walk.png", 160, [0, 1, 2, 3], 7.0, true],
-				"punch": ["res://assets/enemies/dr_monkey_punch.png", 160, [0, 1, 2, 2, 2, 3], 9.0, false],
-				"slam": ["res://assets/enemies/dr_monkey_pound.png", 160, [0, 1, 2, 3, 3], 8.0, false],
-				"hurt": ["res://assets/enemies/dr_monkey_hurt.png", 160, [0], 1.0, false],
-				"down": ["res://assets/enemies/dr_monkey_down.png", 160, [0], 1.0, false]
-			},
-			"hit_frame": 2,
-			"slam": {"every": 3, "dmg": 16, "reach": 200, "hit_frame": 2}
+						"art": {},
+			"hit_frame": 1,
+			"slam": {"every": 3, "dmg": 16, "reach": 200, "hit_frame": 1}
 		}
 	},
 	"stages": {

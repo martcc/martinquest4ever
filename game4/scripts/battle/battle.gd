@@ -218,19 +218,20 @@ const ENEMY_ART := {
 	# The tunnel goblins (tools/build_goblin_tunnel.py): a dagger-ready crouch, a lunging STAB (hit on
 	# frame 2), the nurse goblin's run to walk up and back. "dance" and "run_bag" are the thief in the
 	# dirt tunnel, bopping with the stolen sack and getting away with it over his back.
-	# Titan (the Goodwill, Martin 2026-12-28): STAND-IN, Dr. Monkey's strips tinted, until Martin's own
-	# drawings of him are in (assets/brawler/titan).
+	# Titan (the Goodwill, Martin 2026-12-28): Martin's drawing, one folder of numbered frames per
+	# move (assets/brawler/titan/<move>/0.png ..., 340x230, feet on the bottom edge), the same frames
+	# as his beat 'em up self. A path ending in "/" is such a folder (_enemy_sprite).
 	"titan": {
-		"scale": 2.75, "height": 109.0, "offset": -85.0, "tint": [1.0, 0.8, 0.75],
+		"scale": 1.15, "height": 230.0, "offset": -115.0,
 		"anims": {
-			"idle": ["res://assets/enemies/dr_monkey_idle.png", 160, [0, 1, 2, 1], 1000.0 / 380.0, true],
-			"walk": ["res://assets/enemies/dr_monkey_walk.png", 160, [0, 1, 2, 3], 1000.0 / 140.0, true],
-			"pound": ["res://assets/enemies/dr_monkey_pound.png", 160, [0, 0, 1, 2, 3, 3, 3, 0], 1000.0 / 110.0, false],
-			"punch": ["res://assets/enemies/dr_monkey_punch.png", 160, [0, 1, 2, 2, 2, 3], 1000.0 / 110.0, false],
-			"hurt": ["res://assets/enemies/dr_monkey_hurt.png", 160, [0], 1.0, false],
-			"down": ["res://assets/enemies/dr_monkey_down.png", 160, [0, 1, 2, 1], 1000.0 / 300.0, true],
+			"idle": ["res://assets/brawler/titan/idle/", 0, [], 4.0, true],
+			"walk": ["res://assets/brawler/titan/walk/", 0, [], 8.0, true],
+			"punch": ["res://assets/brawler/titan/punch/", 0, [], 7.0, false],
+			"pound": ["res://assets/brawler/titan/slam/", 0, [], 6.0, false],
+			"hurt": ["res://assets/brawler/titan/hurt/", 0, [], 8.0, false],
+			"down": ["res://assets/brawler/titan/down/", 0, [], 6.0, false],
 		},
-		"moves": {"FLEX SLAM": ["pound", 4], "BIG PUNCH": ["punch", 2]},
+		"moves": {"FLEX SLAM": ["pound", 1], "BIG PUNCH": ["punch", 1]},
 	},
 	"goblin": {
 		"scale": 2.75, "height": 44.0,
@@ -3820,6 +3821,9 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 	var anims: Dictionary = art["anims"]
 	for n in anims:
 		var a: Array = anims[n]
+		if String(a[0]).ends_with("/"):
+			_folder_anim(frames, n, a)
+			continue
 		if not ResourceLoader.exists(a[0]):
 			continue   # an animation whose art isn't made yet
 		var tex: Texture2D = load(a[0])
@@ -3857,6 +3861,27 @@ func _enemy_sprite(art: Dictionary) -> AnimatedSprite2D:
 		s.frame_changed.connect(_enemy_sfx.bind(s, player, sfx))
 	s.play(&"idle")
 	return s
+
+
+## An ENEMY_ART animation drawn as a folder of numbered frames (0.png, 1.png ...; Titan) instead of
+## a strip. An exported game lists them as .import files, so those count too.
+func _folder_anim(frames: SpriteFrames, n: String, a: Array) -> void:
+	var d := DirAccess.open(String(a[0]).trim_suffix("/"))
+	if d == null:
+		return
+	var nums: Array[int] = []
+	for f in d.get_files():
+		var base := f.trim_suffix(".import")
+		if base.get_extension().to_lower() == "png" and base.get_basename().is_valid_int() and not nums.has(base.get_basename().to_int()):
+			nums.append(base.get_basename().to_int())
+	if nums.is_empty():
+		return
+	nums.sort()
+	frames.add_animation(n)
+	frames.set_animation_speed(n, a[3])
+	frames.set_animation_loop(n, a[4])
+	for i in nums:
+		frames.add_frame(n, load("%s%d.png" % [a[0], i]))
 
 
 ## Plays an enemy's sound when its animation reaches the frame listed in ENEMY_ART "sfx": one of
