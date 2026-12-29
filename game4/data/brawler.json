@@ -1,5 +1,5 @@
 {
-	"_about": "The beat 'em up (scripts/brawler/brawler.gd): Martin as the Masked Minion, side-scrolling arcade fights in the style of a belt-scroller (Martin, 2026-12-28). A battle in rpg_stats.json with a \"brawler\" block starts as a normal turn-based fight; the party's moves do nothing, Martin transforms and the fight turns into the stage named there. Art: an \"art\" block is like battle.gd ENEMY_ART: anims name -> [png strip, frame width, frames, fps, loop]; \"faces\" is which way the raw strips face (1 right, -1 left); \"scale\" the pixel size; \"feet\" how far above the strip's bottom edge the feet are (art px). Missing anims fall back (punch2 -> punch -> idle, getup -> idle, jump -> walk ...). Stand-in art for now: Martin's own strips tinted pink for the Masked Minion, Dr. Monkey's for Titan and the goblins for the goons.",
+	"_about": "The beat 'em up (scripts/brawler/brawler.gd): Martin as the Masked Minion, side-scrolling arcade fights in the style of a belt-scroller (Martin, 2026-12-28). A battle in rpg_stats.json with a \"brawler\" block starts as a normal turn-based fight; the party's moves do nothing, Martin transforms and the fight turns into the stage named there. Art: an \"art\" block is like battle.gd ENEMY_ART: anims name -> [png strip, frame width, frames, fps, loop]; \"faces\" is which way the raw strips face (1 right, -1 left); \"scale\" the pixel size; \"feet\" how far above the strip's bottom edge the feet are (art px). Missing anims fall back (punch2 -> punch -> idle, getup -> idle, jump -> walk ...). The Masked Minion is from tools/build_mm_sprites.py (Diffus renders, pixelated); stand-ins: Dr. Monkey's for Titan and the goblins for the goons.",
 	"hero": {
 		"name": "MASKED MINION",
 		"frames_dir": "res://assets/brawler/masked_minion",
@@ -8,20 +8,19 @@
 		"speed": 300.0,
 		"scale": 2.83,
 		"faces": 1,
-		"tint": [1.0, 0.72, 0.9],
 		"art": {
-			"idle": ["res://assets/party/martin_cast.png", 176, [0], 1.0, true],
-			"walk": ["res://assets/party/martin_anims.png", 96, [0, 1, 2, 3, 4, 5, 6, 7], 12.0, true],
-			"punch": ["res://assets/party/martin_cast.png", 176, [1, 2], 18.0, false],
-			"punch2": ["res://assets/party/martin_cast.png", 176, [3, 2], 18.0, false],
-			"punch3": ["res://assets/party/martin_attack.png", 176, [3, 4, 5, 5], 14.0, false],
-			"kick": ["res://assets/party/martin_attack.png", 176, [2, 3, 4, 5], 12.0, false],
-			"jump": ["res://assets/party/martin_anims.png", 96, [2], 1.0, false],
-			"jump_kick": ["res://assets/party/martin_attack.png", 176, [4], 1.0, false],
-			"hurt": ["res://assets/party/martin_hurt.png", 128, [1, 2, 3], 14.0, false],
-			"down": ["res://assets/party/martin_down.png", 176, [0, 1, 2, 3], 10.0, false],
-			"getup": ["res://assets/party/martin_wake.png", 176, [0, 1, 2, 3], 8.0, false],
-			"win": ["res://assets/party/martin_guard.png", 128, [2, 3], 4.0, false]
+			"idle": ["res://assets/brawler/masked_minion/mm_idle.png", 144, [0, 1, 2, 3, 2, 1], 8.0, true],
+			"walk": ["res://assets/brawler/masked_minion/mm_walk.png", 144, [0, 1, 2, 3], 8.0, true],
+			"punch": ["res://assets/brawler/masked_minion/mm_punch.png", 144, [0, 1, 1], 12.0, false],
+			"punch2": ["res://assets/brawler/masked_minion/mm_punch2.png", 144, [0, 1, 1], 12.0, false],
+			"punch3": ["res://assets/brawler/masked_minion/mm_punch3.png", 144, [0, 1, 1, 1], 10.0, false],
+			"kick": ["res://assets/brawler/masked_minion/mm_kick.png", 144, [0, 1, 2, 3], 10.0, false],
+			"jump": ["res://assets/brawler/masked_minion/mm_jump.png", 144, [0, 1, 2], 8.0, false],
+			"jump_kick": ["res://assets/brawler/masked_minion/mm_jump_kick.png", 144, [0], 1.0, false],
+			"hurt": ["res://assets/brawler/masked_minion/mm_hurt.png", 144, [0], 1.0, false],
+			"down": ["res://assets/brawler/masked_minion/mm_down.png", 144, [0, 1, 2], 10.0, false],
+			"getup": ["res://assets/brawler/masked_minion/mm_getup.png", 144, [0, 1, 2], 6.0, false],
+			"win": ["res://assets/brawler/masked_minion/mm_win.png", 144, [0], 1.0, false]
 		},
 		"moves": {
 			"punch":     {"time": 0.24, "hit": 0.07, "dmg": 4, "reach": 105, "next": "punch2"},
