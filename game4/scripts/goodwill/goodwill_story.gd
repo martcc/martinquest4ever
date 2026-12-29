@@ -16,20 +16,20 @@ const EXTERIOR := preload("res://assets/goodwill/exterior.png")   # tools/build_
 const CHAIR_TURN := preload("res://assets/goodwill/chair_turn.png")
 const CHAIR_FW := 64   # chair_turn.png frame width (and chair_back/chair_front.png): 0 back ... 4 front
 const CHAIR_FH := 56
-const CHAIR_AT := Vector2(268, 50)   # the chair decals' place in the level file (background px)
+const CHAIR_AT := Vector2(212, 8)   # the chair decals' place in the level file (background px)
 const GLOW := preload("res://assets/goodwill/bulb_glow.png")
-const GLOW_AT := Vector2(268, 30)    # its place (background px): round the bulb in the front frame
+const GLOW_AT := Vector2(212, -12)    # its place (background px): round the bulb in the front frame
 const FONT := preload("res://assets/fonts/PressStart2P-Regular.ttf")
-const PILE_X := 1200.0               # the middle of the pile of clothes (level px)
+const PILE_X := 976.0               # the middle of the pile of clothes (level px)
 ## Where they stand while he talks, Martin first: clear of the pile's middle either side, so he's never
-## behind anyone (the trigger fires with Martin at 1300, the others 95 apart behind him).
-const MARKS := [1360.0, 1292.0, 1100.0, 1012.0]
+## behind anyone (the trigger fires with Martin at 1076, the others 95 apart behind him).
+const MARKS := [1136.0, 1068.0, 876.0, 788.0]
 ## Where they stop at the front door on the way out (left to right), and where the camera sits to keep
 ## them, the cage and him in one shot.
-const DOOR_MARKS := [300.0, 395.0, 490.0, 585.0]
-const SHOT_X := 760.0
+const DOOR_MARKS := [224.0, 319.0, 414.0, 509.0]
+const SHOT_X := 620.0
 const CAGE := preload("res://assets/goodwill/evie_cage.png")   # tools/build_goodwill.py
-const CAGE_X := 900.0       # the middle of the cage (level px)
+const CAGE_X := 740.0       # the middle of the cage (level px)
 const CAGE_TOP := -25.0     # where the picture's top hangs once it's down (its chain runs off the top)
 const CAGE_SCALE := 2.75    # the cast's pixel size
 const CHAIN_RATTLE := preload("res://assets/sfx/chain_rattle.wav")

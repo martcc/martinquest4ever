@@ -61,7 +61,7 @@ func _go() -> void:
 	lvl.go_to("goodwill_inside", "front_door")
 	await _play(lvl, 2.0)
 	var p: Node = lvl.player
-	p.position.x = 900.0
+	p.position.x = 700.0
 	for f in lvl.followers:
 		f.snap()
 	Input.action_press(&"move_right")

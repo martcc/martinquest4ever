@@ -548,19 +548,19 @@
 		},
 		"goodwill_outside": {
 			"name": "GOODWILL", "width": 1536, "outdoor": true, "region": "goodwill", "map": [0.5, 0.5],
-			"_about": "The Goodwill the party walks to after the regroup (Martin, 2026-12-28): its car park and broken-down storefront (tools/build_goodwill.py). They come in from the left (goodwill_story.gd _arrive: the picture, the GOODWILL title, Martin's line). The front door is the way in.",
+			"_about": "The Goodwill the party walks to after the regroup (Martin, 2026-12-28): its car park and broken-down storefront (tools/build_goodwill_maps.py). They come in from the left (goodwill_story.gd _arrive: the picture, the GOODWILL title, Martin's line). The front door is the way in.",
 			"things": [
-				{"id": "front_door", "kind": "door", "x": 1112, "label": "GOODWILL", "to": "goodwill_inside:front_door"}
+				{"id": "front_door", "kind": "door", "x": 868, "label": "GOODWILL", "to": "goodwill_inside:front_door"}
 			]
 		},
 		"goodwill_inside": {
-			"name": "GOODWILL", "width": 2048, "region": "goodwill", "map": [0.5, 0.5],
-			"_about": "Inside the Goodwill (tools/build_goodwill.py): racks and shelves, the ceiling coming down, and a big pile of clothes in the middle (x 1200) with an office chair on top, turned away, a giant lightbulb sticking up from behind it. Walking under it plays goodwill_story.gd _lightbulb: the chair turns, it's Dr. Lightbulb.",
-			"decals": [{"tex": "res://assets/goodwill/chair_back.png", "x": 268, "y": 50, "unless": ["goodwill/lightbulb_met", "goodwill/chair_turning"]}, {"tex": "res://assets/goodwill/chair_front.png", "x": 268, "y": 50, "unless": "goodwill/lightbulb_gone", "if": "goodwill/lightbulb_met"}, {"tex": "res://assets/goodwill/bulb_glow.png", "x": 268, "y": 30, "add": true, "unless": "goodwill/lightbulb_gone", "if": "goodwill/lightbulb_met"}, {"tex": "res://assets/goodwill/evie_cage.png", "x": 198.875, "y": -6.25, "scale": 2.75, "unless": "goodwill/lightbulb_gone", "if": "goodwill/evie_caged", "_note": "Evie in the bird cage on its chain (goodwill_story.gd CAGE_X 900, CAGE_TOP -25)"}],
+			"name": "GOODWILL", "width": 1524, "region": "goodwill", "map": [0.5, 0.5],
+			"_about": "Inside the Goodwill (tools/build_goodwill_maps.py): racks and shelves, the ceiling coming down, and a big pile of clothes in the middle (x 976) with an office chair on top, turned away, a giant lightbulb sticking up from behind it. Walking under it plays goodwill_story.gd _lightbulb: the chair turns, it's Dr. Lightbulb.",
+			"decals": [{"tex": "res://assets/goodwill/chair_back.png", "x": 212, "y": 8, "unless": ["goodwill/lightbulb_met", "goodwill/chair_turning"]}, {"tex": "res://assets/goodwill/chair_front.png", "x": 212, "y": 8, "unless": "goodwill/lightbulb_gone", "if": "goodwill/lightbulb_met"}, {"tex": "res://assets/goodwill/bulb_glow.png", "x": 212, "y": -12, "add": true, "unless": "goodwill/lightbulb_gone", "if": "goodwill/lightbulb_met"}, {"tex": "res://assets/goodwill/evie_cage.png", "x": 158.875, "y": -6.25, "scale": 2.75, "unless": "goodwill/lightbulb_gone", "if": "goodwill/evie_caged", "_note": "Evie in the bird cage on its chain (goodwill_story.gd CAGE_X 740, CAGE_TOP -25)"}],
 			"things": [
-				{"id": "front_door", "kind": "door", "x": 176, "label": "OUTSIDE", "to": "goodwill_outside:front_door"},
-				{"id": "lightbulb", "kind": "trigger", "x": 1300, "story": "goodwill_lightbulb", "unless": "goodwill/lightbulb_met",
-					"_note": "the leader just past the pile (its middle is x 1200), the others under it"}
+				{"id": "front_door", "kind": "door", "x": 100, "label": "OUTSIDE", "to": "goodwill_outside:front_door"},
+				{"id": "lightbulb", "kind": "trigger", "x": 1076, "story": "goodwill_lightbulb", "unless": "goodwill/lightbulb_met",
+					"_note": "the leader just past the pile (its middle is x 976), the others under it"}
 			]
 		}
 	}
