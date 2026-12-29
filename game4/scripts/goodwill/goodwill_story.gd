@@ -10,6 +10,9 @@ extends "res://scripts/gssm/sac_story.gd"
 ##                       he shouts after them, a bird cage with Evie in it comes down from the ceiling;
 ##                       they turn round; Joseph's big rescue speech, Evie says take your time, and he
 ##                       flies off with her cage (no fight yet). Then free roam.
+##   goodwill_girl_spotted  after Dr. Lightbulb has gone, heading in: Martin spots the hot girl by the
+##                       racks, still just Martín's drawing standing there like a cutout. "!" over him,
+##                       the party wonders what she is, Sanjeev says let's just go. (Martín's script)
 ##   goodwill_titan      further in, past the pile: the hot girl browsing the racks (Martín's own drawing,
 ##                       the "hot_girl" decal). They walk up and talk; her boyfriend Titan walks in and the
 ##                       Titan fight starts (battle "titan": the moves do nothing, then the beat 'em up).
@@ -53,6 +56,8 @@ func run(scene: String, thing: Dictionary) -> void:
 			await _arrive()
 		"goodwill_lightbulb":
 			await _lightbulb()
+		"goodwill_girl_spotted":
+			await _girl_spotted()
 		"goodwill_titan":
 			await _titan()
 		_:
@@ -381,6 +386,38 @@ func _fly_off() -> void:
 
 
 # ------------------------------------------------------------------ the hot girl and Titan
+
+## Martin spots her by the racks: she's still the flat drawing (the "hot_girl" decal until
+## goodwill/girl_alive). "!" over him and the cutout talk, then they carry on (Martín's lines).
+func _girl_spotted() -> void:
+	_hold(true)
+	RPG.set_flag("goodwill/girl_spotted")
+	var martin: PartyMember = level.player
+	martin.face_towards(GIRL_X)
+	await get_tree().create_timer(0.3).timeout
+	await _pop(martin, "!", 300.0, CLOTH_TURN)
+	# the camera slides over so she's in the shot with them
+	var cam := Node2D.new()
+	cam.position.x = level._camera.position.x
+	level.add_child(cam)
+	level.cam_focus = cam
+	await create_tween().tween_property(cam, "position:x", (martin.position.x + GIRL_X) / 2.0 - 100.0, 1.2) \
+			.set_trans(Tween.TRANS_SINE).finished
+	await get_tree().create_timer(0.4).timeout
+	await level.say_lines([
+		["martin", "Guys..."],
+		["martin", "Do you see that?"],
+		["sanjeev", "..."],
+		["sanjeev", "It's... a drawing?"],
+		["ben", "I think it might just be a cutout?"],
+		["joseph", "Should we get closer?"],
+		["sanjeev", "If it's just a cutout why are we scared?"],
+		["sanjeev", "Let's just go."],
+	])
+	level.cam_focus = null
+	cam.queue_free()
+	_hold(false)
+
 
 ## Past the pile, the hot girl is looking through the racks. They walk up and talk, her boyfriend
 ## Titan walks in from the right, and it's the Titan fight. Lines are stand-ins until Martín sends his.
