@@ -8,6 +8,7 @@
 		"speed": 300.0,
 		"scale": 2.83,
 		"faces": 1,
+		"feet": 3,
 		"art": {
 			"idle": ["res://assets/brawler/masked_minion/mm_idle.png", 144, [0, 1, 2, 3, 2, 1], 8.0, true],
 			"walk": ["res://assets/brawler/masked_minion/mm_walk.png", 144, [0, 1, 2, 3], 8.0, true],

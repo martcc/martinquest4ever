@@ -73,6 +73,7 @@ func play(host: Node, id: String) -> bool:
 	_load()
 	_build()
 	_reset_stage()
+	hero.invuln = 0.0   # no blinking at the start, only after a CONTINUE
 	await _card("STAGE  -  " + String(stage.get("name", id)), "FIGHT!")
 	while true:
 		running = true
