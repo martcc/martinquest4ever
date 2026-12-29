@@ -22,8 +22,12 @@ IDLE_H = 190
 # sheet -> (row 0 anims, row 1 anims): (anim, [figure numbers in the row])
 SHEETS = {
     "sheet_walk_idle.png": ([("walk", [0, 1, 2, 3])], [("idle", [0, 1, 2, 3])]),
+    # take 2 of the hurt sheet (facing left, flipped below): hit in the face, staggering; falling
+    # back, flat on her back; the mirror cracked with a hand up, out cold with X eyes
+    "sheet_hurt_down.png": ([("hurt", [0, 1]), ("down", [2, 3])], [("beaten", [2, 3])]),
 }
-STANDING = {"sheet_walk_idle.png": (4, 1.0)}
+STANDING = {"sheet_walk_idle.png": (4, 1.0), "sheet_hurt_down.png": (1, 0.93)}   # her head the same size as in the walk
+FLIP = {"sheet_hurt_down.png"}   # drawn facing left; every anim here is stored facing right
 
 
 
@@ -35,8 +39,10 @@ def open_legs(a):
     a = a.copy()
     al = a[..., 3] > 0
     ink = nd.binary_dilation(a[..., :3].mean(2) < 170, iterations=1)
-    ys = np.where(al)[0]
+    ys, xs = np.where(al)
     y0, y1 = ys.min(), ys.max()
+    if (y1 - y0) < (xs.max() - xs.min()):
+        return a   # lying down: no gap between legs to open, it's her body
     holes = al & ~ink
     lab, n = nd.label(holes)
     for i in range(1, n + 1):
@@ -50,7 +56,10 @@ def open_legs(a):
 anims: dict = {}
 sheet_k: dict = {}
 for sheet, rows in SHEETS.items():
-    figs = [open_legs(f) for f in figures(T / "source" / sheet, 2, 4)]
+    # no ground-line removal on the hurt sheet: her lying body is one long stroke and read as a floor line
+    figs = [open_legs(f) for f in figures(T / "source" / sheet, 2, 4, ground=sheet not in FLIP)]
+    if sheet in FLIP:
+        figs = [np.ascontiguousarray(f[:, ::-1]) for f in figs]
     ref = STANDING[sheet]
     if ref is not None:
         ys = np.where(figs[ref[0]][..., 3] > 0)[0]

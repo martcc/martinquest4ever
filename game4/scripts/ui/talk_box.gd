@@ -34,6 +34,16 @@ var _blip: AudioStreamPlayer
 var _speaker := ""
 var _who := ""
 var _next_on := false
+## Faces swapped in for a stretch of the story: {"martin": "martin_mm"} while he's the Masked Minion
+## (the brawler sets it). An animated face is a set of <id>_<expression>_<n>.png: the expression is
+## picked from the line (capitals: shout, "OW"/"AHH": pained, "...": neutral and still, the rest
+## takes turns), n 0/1 bob while the line types, 2 is a glint on the tiara now and then.
+static var face_swap := {}
+var _anim_id := ""
+var _expr := ""
+var _ftime := 0.0
+var _fn := 0
+var _talks := 0
 
 const UI := preload("res://scripts/ui/night_ui.gd")
 const PORTRAIT_DIR := "res://assets/party/portraits/"
@@ -113,10 +123,25 @@ func _paint_panel() -> void:
 
 
 func _paint_face() -> void:
-	if _who == "" or _load(_who) == null:
-		return
 	var T: Dictionary = UI.PAL
 	var pr := Rect2(Vector2.ZERO, PORTRAIT.size)
+	if _anim_id != "":
+		var r := pr.grow(-6)
+		_face.draw_rect(r, Color.BLACK)
+		var bd := _load(_who + "_backdrop")
+		if bd != null:
+			_face.draw_texture_rect(bd, r.grow(-2), false)
+		var ft := _load("%s_%s_%d" % [_anim_id, _expr, _fn])
+		if ft != null:
+			var sz := ft.get_size()
+			var k := sz.x * 0.045
+			_face.draw_texture_rect_region(ft, r.grow(-2), Rect2(k, k, sz.x - 2 * k, sz.y - 2 * k))
+		UI.ring(_face, r, T["inset_line"])
+		_face.draw_rect(pr.grow(-3), T["accent"], false, 6.0)
+		_face.draw_rect(pr, Color("0b0a12"), false, 1.0)
+		return
+	if _who == "" or _load(_who) == null:
+		return
 	UI.portrait(_face, T, _who, pr.grow(-6))
 	_face.draw_rect(pr.grow(-3), T["accent"], false, 6.0)
 	_face.draw_rect(pr, Color("0b0a12"), false, 1.0)
@@ -127,6 +152,11 @@ func _paint_face() -> void:
 func say(speaker: String, color: Color, line: String, pitch := 1.0, who := "") -> void:
 	_speaker = speaker
 	_who = who
+	_anim_id = String(face_swap.get(who, ""))
+	if _anim_id != "":
+		_expr = _pick_expr(line)
+		_fn = 0
+		_ftime = 0.0
 	_next_on = false
 	_text.text = line.replace("[b]", "[color=#%s]" % (UI.PAL["accent"] as Color).to_html(false)).replace("[/b]", "[/color]")
 	_panel.queue_redraw()
@@ -187,9 +217,37 @@ func typing() -> bool:
 	return is_open and _typing()
 
 
+var _tex_cache := {}
+
+## Kept in a cache: a texture only held by a local while it's drawn is freed before the frame
+## renders, and draws as a white square.
 func _load(name: String) -> Texture2D:
+	if _tex_cache.has(name):
+		return _tex_cache[name]
 	var p := PORTRAIT_DIR + name + ".png"
-	return load(p) if name != "" and ResourceLoader.exists(p) else null
+	var t: Texture2D = load(p) if name != "" and ResourceLoader.exists(p) else null
+	_tex_cache[name] = t
+	return t
+
+
+func _pick_expr(line: String) -> String:
+	var plain := line.replace("[b]", "").replace("[/b]", "").strip_edges()
+	var letters := 0
+	var caps := 0
+	for ch in plain:
+		if ch.to_upper() != ch.to_lower():
+			letters += 1
+			if ch == ch.to_upper():
+				caps += 1
+	var up := plain.to_upper()
+	if up.begins_with("OW") or up.begins_with("AHH") or "HURTS" in up or (plain.begins_with("Fuck...") or plain in ["I...", "I'm..."]):
+		return "pained"
+	if letters >= 3 and caps >= letters * 0.8:
+		return "shout" if _talks % 3 != 2 else "cross"
+	if letters == 0:
+		return "neutral"
+	_talks += 1
+	return ["neutral", "point", "smug", "neutral", "point"][_talks % 5] if "?" not in plain else "point"
 
 
 func _typing() -> bool:
@@ -204,6 +262,17 @@ func _process(delta: float) -> void:
 				_box.visible = false
 		return
 	_age += delta
+	if _anim_id != "":
+		# the face: bobbing while the line types, a glint on the tiara now and then once it's done
+		_ftime += delta
+		var want := _fn
+		if _typing() and _expr != "neutral" or (_typing() and _age > 0.0 and _expr == "neutral" and _text.get_total_character_count() > 3):
+			want = int(_ftime / 0.13) % 2
+		else:
+			want = 2 if fmod(_ftime, 2.4) < 0.18 else 0
+		if want != _fn:
+			_fn = want
+			_face.queue_redraw()
 	if _typing():
 		var before := _text.visible_characters
 		var left := _text.get_total_character_count() - _text.visible_characters

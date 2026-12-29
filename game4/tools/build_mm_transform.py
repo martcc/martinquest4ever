@@ -215,7 +215,106 @@ def flash(canvas, amount):
     canvas[:] = np.clip(canvas.astype(float) * (1 - amount) + 255 * amount, 0, 255).astype(np.uint8)
 
 
+def crop_sprite(name, box, height):
+    """A close-up: the part of a source cut in box (fractions of its width/height: x0, y0, x1, y1),
+    pixelated so it's `height` px tall."""
+    rgb, solid = load(name)
+    h, w = solid.shape
+    x0, y0, x1, y1 = int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)
+    rgb, solid = rgb[y0:y1, x0:x1], solid[y0:y1, x0:x1]
+    return Sprite(*pixelate(rgb, solid, height / solid.shape[0]))
+
+
+def rings(canvas, cx, cy, t, col=(255, 220, 240), n=3, speed=9, squash=0.28):
+    """Flat rings of light spreading out across the floor from his feet."""
+    for k in range(n):
+        r = (t * speed + k * 26) % 90 + 4
+        for a in np.linspace(0, 2 * math.pi, int(r * 4)):
+            x, y = int(cx + math.cos(a) * r), int(cy + math.sin(a) * r * squash)
+            if 0 <= x < W and 0 <= y < H:
+                fade = 1 - r / 94
+                canvas[y, x] = (np.array(canvas[y, x], float) * (1 - fade) + np.array(col) * fade).astype(np.uint8)
+
+
+def speedlines(canvas, t, col=(255, 236, 246), n=40, up=True):
+    """Streaks rushing up the screen: he's being lifted through the light."""
+    r = random.Random(1000 + t)
+    for _ in range(n):
+        x = r.randrange(0, W)
+        ln = r.randrange(10, 40)
+        y0 = (r.randrange(0, H + ln) - (t * 23) % (H + ln)) % (H + ln) - ln
+        for y in range(y0, y0 + ln):
+            if 0 <= y < H:
+                canvas[y, x] = col
+
+
+def zoom_lines(canvas, cx, cy, t, col=(255, 240, 250), n=28):
+    """Manga focus lines from the edges toward a point."""
+    r = random.Random(2000 + t)
+    for _ in range(n):
+        a = r.uniform(0, 2 * math.pi)
+        r0 = r.uniform(70, 95)
+        for d in range(int(r0), 190):
+            x, y = int(cx + math.cos(a) * d * 1.6), int(cy + math.sin(a) * d)
+            if 0 <= x < W and 0 <= y < H:
+                canvas[y, x] = col
+
+
+def watch_face(canvas, cx, cy, t, r=13):
+    """The Magic Minion Watch: a gold bezel, a pink face, a star, rays turning round it."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.hypot(xx - cx, yy - cy)
+    ang = np.arctan2(yy - cy, xx - cx)
+    rays = (d > r + 2) & (d < r + 22 + 6 * math.sin(t)) & (np.sin(ang * 8 + t * 0.7) > 0.55)
+    canvas[rays] = (np.array(canvas[rays], float) * 0.3 + np.array([255, 250, 210]) * 0.7).astype(np.uint8)
+    canvas[(d <= r + 2) & (d > r)] = (120, 70, 20)
+    canvas[(d <= r) & (d > r - 2)] = (240, 200, 70)
+    canvas[d <= r - 2] = (255, 120, 180) if t % 2 else (255, 160, 205)
+    sparkle(canvas, cx, cy, 0, (255, 255, 255))
+
+
+def wipe(canvas, s, cx, bottom, frac, axis="up", col_edge=(255, 250, 200)):
+    """The costume coming in on a close-up: silhouette everywhere except the part already revealed,
+    with a line of sparkles on the edge. axis up: from the bottom; right: from the left."""
+    w, h = s.size
+    if axis == "up":
+        edge = int(h * (1 - frac))
+        x0, y0 = paste(canvas, s, cx, bottom, mode="sil", reveal_from=edge)
+        for xx in range(x0, x0 + w, 7):
+            sparkle(canvas, xx, y0 + edge, rng.choice([1, 2]), col_edge)
+    else:
+        x0, y0 = int(round(cx - w / 2)), int(bottom - h)
+        edge = int(w * frac)
+        a = Sprite(s.rgb, s.al.copy())
+        a.al[:, edge:] = False
+        b = Sprite(s.rgb, s.al.copy())
+        b.al[:, :edge] = False
+        paste(canvas, b, cx, bottom, mode="sil")
+        # the coloured part: paste with the same origin
+        for y, x in zip(*np.where(a.al)):
+            if 0 <= y0 + y < H and 0 <= x0 + x < W:
+                canvas[y0 + y, x0 + x] = s.rgb[y, x]
+        for yy in range(y0, y0 + h, 7):
+            sparkle(canvas, x0 + edge, yy, rng.choice([1, 2]), col_edge)
+
+
+def panel(canvas, box, fill_fn):
+    """A comic panel: white border, its own picture inside."""
+    x0, y0, x1, y1 = box
+    sub = fill_fn()
+    canvas[y0:y1, x0:x1] = sub[y0:y1, x0:x1]
+    canvas[y0:y0 + 2, x0:x1] = 255
+    canvas[y1 - 2:y1, x0:x1] = 255
+    canvas[y0:y1, x0:x0 + 2] = 255
+    canvas[y0:y1, x1 - 2:x1] = 255
+
+
+def shake(canvas, dx, dy):
+    canvas[:] = np.roll(np.roll(canvas, dy, axis=0), dx, axis=1)
+
+
 def main():
+    """The transformation, about 15 s at 8 fps (Martín: 3x longer, new beats, not slowed down)."""
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "source").mkdir(exist_ok=True)
     pose, k = sprite("transform_pose_cut.png", BODY_H)
@@ -223,36 +322,74 @@ def main():
     reach, _ = sprite("transform_reach_cut.png", k=k)
     shout, _ = sprite("transform_shout_cut.png", k=k * 1.3)  # the close-up
     martin, _ = sprite("martin_front_cut.png", BODY_H * 0.97)
-    quantize_all([pose, spin, reach, shout, martin])
+    kneel, _ = sprite("transform_kneel_cut.png", BODY_H * 0.74)
+    back, _ = sprite("transform_back_cut.png", BODY_H * 1.0)
+    point, _ = sprite("transform_point_cut.png", BODY_H * 1.0)
+    cross, _ = sprite("transform_cross_cut.png", BODY_H * 1.0)
+    # close-ups for the costume coming in piece by piece
+    m_up = crop_sprite("martin_front_cut.png", (0.0, 0.0, 1.0, 0.52), 150)          # waist up, big
+    gloves = crop_sprite("transform_cross_cut.png", (0.05, 0.02, 0.98, 0.42), 120)  # the crossed gloves
+    boots = crop_sprite("transform_point_cut.png", (0.0, 0.58, 1.0, 1.0), 132)      # the boots
+    bow = crop_sprite("transform_cross_cut.png", (0.2, 0.12, 0.8, 0.52), 140)       # bow and brooch
+    face = crop_sprite("transform_point_cut.png", (0.30, 0.0, 0.85, 0.22), 136)     # the tiara
+    small = [pose, spin, reach, shout, martin, kneel, back, point, cross, m_up, gloves, boots, bow, face]
+    quantize_all(small)
     cx = W // 2
     frames = []
 
     def new(t, **kw):
         return background(t, **kw)
 
-    # 1. Martin as he is; light starts to gather round him
-    for t in range(4):
-        c = new(t, beam=t * 0.25)
-        sparkles(c, 3 + t * 4, t, (cx - 60, 10, cx + 60, FLOOR))
-        paste(c, martin, cx, FLOOR)    # no halo on him: it read as a white line round his legs
+    # 1. Martin as he is; rings of light spread across the floor round his feet, light gathers
+    for t in range(6):
+        c = new(t, beam=t * 0.17)
+        rings(c, cx, FLOOR, t)
+        sparkles(c, 3 + t * 3, t, (cx - 60, 10, cx + 60, FLOOR))
+        paste(c, martin, cx, FLOOR)
         frames.append(c)
-    # 2. close-up: he SHOUTS, the light takes his body, only his face is still him
+    # 2. NEW: close on him, waist up: the Magic Minion Watch on his wrist lights up, rays turning
+    #    round it, the light climbing up him; focus lines
+    mw, mh = m_up.size
+    for i in range(10):
+        t = 6 + i
+        c = new(t, beam=0.6 + i * 0.04)
+        zoom_lines(c, cx, 70, t)
+        x0, y0 = paste(c, m_up, cx, H + 2)
+        watch_face(c, x0 + int(mw * 0.80), y0 + int(mh * 0.86), t, r=9 + min(i, 6))
+        if i >= 6:
+            flash(c, (i - 5) * 0.12)
+        frames.append(c)
+    # 3. close-up: he SHOUTS, the light takes his body, only his face is still him
     face_rows = int(shout.size[1] * 0.30)
-    sb = 10 + shout.size[1]   # his hair 10 px under the top of the screen, cut off at the thighs
-    for t in range(4, 9):
+    sb = 10 + shout.size[1]
+    for t in range(16, 21):
         c = new(t, beam=1.0)
         outline_glow(c, shout, cx, sb, (255, 140, 200), r=2)
         paste(c, shout, cx + (1 if t % 2 else -1), sb, mode="sil", keep_rows=face_rows)
         sparkles(c, 14, t)
         frames.append(c)
-    # 3. white flash
+    # 4. white flash
     for a in (0.55, 1.0):
-        c = new(9, beam=1.0)
+        c = new(21, beam=1.0)
         paste(c, shout, cx, sb, mode="sil", keep_rows=face_rows)
         flash(c, a)
         frames.append(c)
-    # 4. the spin: glowing silhouette, flipping each frame, ribbons wrapping him
-    for t in range(11, 19):
+    # 5. NEW: lifted up through the light: streaks rushing past, his glowing silhouette rising,
+    #    turning (spin pose, flipping), from small and far to close
+    for i in range(10):
+        t = 23 + i
+        c = new(t, beam=0.4)
+        speedlines(c, t)
+        sc = 0.45 + i * 0.06
+        s = Sprite(*pixelate(spin.rgb, spin.al, sc)) if sc < 1 else spin
+        s = s if i % 2 else s.flip()
+        bottom = int(H - 6 - i * 3)
+        outline_glow(c, s, cx, bottom, (255, 140, 200), r=1)
+        paste(c, s, cx, bottom, mode="sil")
+        sparkles(c, 10, t)
+        frames.append(c)
+    # 6. the spin: glowing silhouette, flipping each frame, ribbons wrapping him
+    for t in range(33, 41):
         c = new(t, beam=0.8)
         s = spin if t % 2 else spin.flip()
         bottom = FLOOR - 6 - int(4 * math.sin(t))
@@ -264,9 +401,51 @@ def main():
         ribbon(c, cx, 20, FLOOR, t * 1.1 + 2.5, (255, 230, 120), amp=38, front=True)
         sparkles(c, 16, t)
         frames.append(c)
-    # 5. the costume forms from the boots up (reach pose), a line of sparkles at the edge
+    # 7. NEW: the costume, piece by piece, in close-ups, each wiping in from silhouette to colour
+    #    with a line of sparkles: the gloves (left to right), the boots (bottom up), the bow and its
+    #    brooch (a glint), the tiara (a glint)
+    for i in range(8):
+        t = 41 + i
+        c = new(t, burst=True)
+        zoom_lines(c, cx, 75, t)
+        wipe(c, gloves, cx, 135, min(1.0, (i + 1) / 6), axis="right")
+        sparkles(c, 6, t)
+        frames.append(c)
+    for i in range(8):
+        t = 49 + i
+        c = new(t, burst=True)
+        zoom_lines(c, cx, 75, t)
+        wipe(c, boots, cx, H - 4, min(1.0, (i + 1) / 6), axis="up")
+        sparkles(c, 6, t)
+        frames.append(c)
+    bw, bh = bow.size
+    for i in range(6):
+        t = 57 + i
+        c = new(t, burst=True)
+        zoom_lines(c, cx, 75, t)
+        x0, y0 = paste(c, bow, cx, H - 4, mode="sil" if i < 1 else "color")
+        if i >= 1:
+            gx, gy = x0 + bw // 2, y0 + int(bh * 0.52)
+            sparkle(c, gx, gy, 0, (255, 255, 255))
+            if i in (2, 3):
+                watch_face(c, gx, gy, t, r=5)
+        if i == 1:
+            flash(c, 0.4)
+        frames.append(c)
+    fw, fh = face.size
+    for i in range(6):
+        t = 63 + i
+        c = new(t, burst=True)
+        zoom_lines(c, cx, 75, t)
+        x0, y0 = paste(c, face, cx, H - 4, mode="sil" if i < 1 else "color")
+        if i >= 1:
+            sparkle(c, x0 + int(fw * 0.42) + (i % 3) * 3, y0 + int(fh * 0.30), 0, (255, 255, 255))
+        if i == 1:
+            flash(c, 0.4)
+        frames.append(c)
+    # 8. the whole costume forms from the boots up (reach pose), a line of sparkles at the edge
     rh = reach.size[1]
-    for i, t in enumerate(range(19, 25)):
+    for i, t in enumerate(range(69, 75)):
         c = new(t, beam=0.6)
         edge = int(rh * (1 - (i + 1) / 6))
         outline_glow(c, reach, cx, FLOOR, (255, 140, 200), r=2)
@@ -276,21 +455,76 @@ def main():
             sparkle(c, xx + (i * 3) % 6, y, rng.choice([1, 2]), (255, 250, 200))
         sparkles(c, 8, t)
         frames.append(c)
-    # 6. the pose: starburst, wink sparkle, MASKED MINION!
+    # 9. NEW: he turns his back, arms out, and looks over his shoulder; hair and ribbons flying
+    for i in range(8):
+        t = 75 + i
+        c = new(t, beam=0.5)
+        ribbon(c, cx, 30, FLOOR, t * 0.9, (255, 120, 190), amp=60, width=3, front=False)
+        paste(c, back, cx + (i % 2), FLOOR)
+        ribbon(c, cx, 30, FLOOR, t * 0.9, (255, 120, 190), amp=60, width=3, front=True)
+        if i >= 4:
+            sparkle(c, cx + 6, FLOOR - back.size[1] + 14, 0, (255, 255, 255))
+        sparkles(c, 8, t)
+        frames.append(c)
+    # 10. NEW: three comic panels slam in one by one: pointing, arms crossed, ready
+    boxes = [(4, 4, 88, 146), (88, 4, 172, 146), (172, 4, 252, 146)]
+    poses3 = [point, cross, pose]
+    for i in range(12):
+        t = 83 + i
+        c = new(t, burst=True)
+        c[:] = (c.astype(float) * 0.5).astype(np.uint8)
+        for k3 in range(3):
+            if i >= k3 * 3:
+                bx = boxes[k3]
+
+                def fill(k3=k3, bx=bx, t=t):
+                    p = new(t + k3 * 5, burst=True)
+                    paste(p, poses3[k3], (bx[0] + bx[2]) // 2, bx[3] + 22)
+                    return p
+                panel(c, bx, fill)
+                if i == k3 * 3:
+                    shake(c, 2, 0)
+                    flash(c, 0.35)
+        sparkles(c, 6, t)
+        frames.append(c)
+    # 11. NEW: the heroic landing: he drops from the top of the screen onto one knee, a shockwave
+    #     ring and dust across the floor, the screen shakes
+    kh = kneel.size[1]
+    drops = [-60, 10, 70, FLOOR]
+    for i in range(10):
+        t = 95 + i
+        c = new(t, beam=0.3)
+        bottom = drops[i] if i < len(drops) else FLOOR
+        if i >= 3:
+            rings(c, cx, FLOOR, i - 3, (255, 255, 255), n=2, speed=22)
+            for d in range(-70, 71, 9):
+                for kk in range(2):
+                    x, y = cx + d + (i * 5 % 7), FLOOR - 2 - kk - abs(d) // 20 + (i - 3)
+                    if 0 <= x < W and 0 <= y < H and abs(d) > 10:
+                        c[y, x] = (240, 220, 235)
+        paste(c, kneel, cx, bottom if bottom < FLOOR else FLOOR, mode="color" if i >= 3 else "sil")
+        if i == 3:
+            flash(c, 0.6)
+        if i in (3, 4, 5):
+            shake(c, (-3, 3, -1)[i - 3], (2, -2, 1)[i - 3])
+        frames.append(c)
+    # 12. the pose: starburst, wink sparkle, MASKED MINION! slams in big and settles
     pw, ph = pose.size
-    for i, t in enumerate(range(25, 41)):
+    for i in range(18):
+        t = 105 + i
         c = new(t, burst=True)
         if i == 0:
             flash(c, 0.6)
         sparkles(c, 10, t)
         x0, y0 = paste(c, pose, cx, FLOOR)
-        # wink: a sparkle by his eye, on and off
         if i % 4 in (1, 2):
             sparkle(c, x0 + int(pw * 0.60), y0 + int(ph * 0.10), 0, (255, 255, 255))
         if i >= 3:
-            # MASKED across the top of the screen, MINION! across the bottom, framing him
-            text(c, "MASKED", 6 if i > 3 else 2, 16)
-            text(c, "MINION!", 128 if i > 3 else 132, 16)
+            sz = {3: 28, 4: 22, 5: 18}.get(i, 16)
+            text(c, "MASKED", 6 if i > 5 else 2, sz)
+            text(c, "MINION!", 128 if i > 5 else 150 - sz - 4, sz)
+            if i in (3, 4):
+                shake(c, 2 if i == 3 else -2, 1)
         frames.append(c)
 
     for f in OUT.glob("*.png"):

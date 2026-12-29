@@ -17,7 +17,7 @@ from PIL import Image
 from scipy import ndimage as nd
 
 
-def figures(sheet, rows, cols):
+def figures(sheet, rows, cols, ground=True):
     S = np.asarray(Image.open(sheet).convert("RGB")).astype(np.uint8)
     rh = S.shape[0] // rows
     out = []
@@ -33,7 +33,7 @@ def figures(sheet, rows, cols):
             return best
         runs = [longest(ink[y]) for y in range(rh // 2, rh)]
         gy = rh // 2 + int(np.argmax(runs))
-        if max(runs) > a.shape[1] // cols * 0.6:
+        if ground and max(runs) > a.shape[1] // cols * 0.6:
             above = ink[max(0, gy - 14):max(0, gy - 4)].any(0)
             for y in range(max(0, gy - 4), min(rh, gy + 6)):
                 ink[y, ~above] = False

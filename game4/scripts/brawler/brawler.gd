@@ -20,6 +20,7 @@ const DATA_PATH := "res://data/brawler.json"
 const FONT := preload("res://assets/fonts/PressStart2P-Regular.ttf")
 const FIGHTER := preload("res://scripts/brawler/brawl_fighter.gd")
 const VIEW := Vector2(1024, 600)
+const TALK_BOX := preload("res://scripts/ui/talk_box.gd")
 const LANE := 30.0            # how far apart in depth a hit still lands
 const MAX_SWINGERS := 2       # foes winding up or swinging at once
 const HERO_MARGIN := 50.0
@@ -62,6 +63,7 @@ var _hud := {}
 var _foe_shown: FIGHTER = null
 var _foe_bar_clock := 0.0
 var _go_clock := 0.0
+var _cast := {}               # the running scene's cast (brawler.json stage "cast")
 var _lvl: Node = null          # the level, for its talk box (the comic intro and the outro)
 var _intro_spec := {}
 var _girl: AnimatedSprite2D = null
@@ -79,11 +81,22 @@ var _rng := RandomNumberGenerator.new()
 
 ## Runs the stage over host until it's cleared. Returns true (there's no losing for good: a K.O.
 ## offers CONTINUE). The silver picked up goes in the bag.
+func _exit_tree() -> void:
+	TALK_BOX.face_swap = {}
+
+
 func play(host: Node, id: String) -> bool:
 	stage_id = id
 	layer = 40
 	if get_parent() == null:
 		host.add_child(self)
+	# in the side scroller Martin talks with his Masked Minion face (tools/build_mm_portrait.py)
+	TALK_BOX.face_swap = {"martin": "martin_mm"}
+	# the level, for its talk box (the comic intro, the outro and the story scenes)
+	if host.get("level") != null:
+		_lvl = host.get("level")
+	elif host.has_method("say_lines"):
+		_lvl = host
 	_inputs()
 	_load()
 	_build()
@@ -1095,6 +1108,8 @@ func _pop_burst(at: Vector2, size: float) -> void:
 ##   ["hero_show", true|false]
 ##   ["fight", [[foe, side], ...]]        the scene ends in a fight; clearing it ends the stage
 func _run_scene(steps: Array) -> void:
+	_cast = stage.get("cast", {})   # kept: the scene carries on onto the next stage (the temple)
+	(_hud["root"] as Control).visible = false
 	running = false
 	hero.vel = Vector2.ZERO
 	hero.set_state(&"idle")
@@ -1174,13 +1189,13 @@ func _spawn_watchers() -> void:
 func _actor(id: String) -> Node2D:
 	if _actors.has(id) and is_instance_valid(_actors[id]):
 		return _actors[id]
-	var c: Dictionary = stage.get("cast", {}).get(id, data.get("cast", {}).get(id, {}))
+	var c: Dictionary = _cast.get(id, stage.get("cast", {}).get(id, data.get("cast", {}).get(id, {})))
 	var node: Node2D
 	var h0 := 1.0
 	if c.has("cutout"):
 		var sp := Sprite2D.new()
 		sp.texture = load(String(c["cutout"]))
-		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if c.get("pixel", false) else CanvasItem.TEXTURE_FILTER_LINEAR
 		h0 = sp.texture.get_height()
 		sp.offset = Vector2(0, -h0 / 2.0)
 		node = sp
@@ -1380,6 +1395,7 @@ func _beatdown(id: String) -> void:
 	else:
 		var tw := create_tween().set_parallel()
 		tw.tween_property(a, "rotation", side * PI / 2.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	create_tween().tween_property(a, "position:x", a.position.x + side * 40.0, 0.35).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.38).timeout
 	_sfx("fall", 0.0, 0.85)
 	shake = 0.2
@@ -1394,6 +1410,8 @@ func _beatdown(id: String) -> void:
 		if i % 3 == 2:
 			_sound("res://assets/sfx/gore/squish_%d.ogg" % (i % 2), -2.0)
 		shake = 0.18
+		if i == 4:
+			_set_anim(a, "beaten")   # the mirror cracks; by the end she's out cold
 		_splatter(a.position + Vector2(side * _rng.randf_range(-20, 30), -16.0), 6 + i, Color(0.02, 0.02, 0.03), a.position.y + 6.0, 0.7 + i * 0.05)
 		var jig := create_tween()
 		jig.tween_property(a, "position:x", a.position.x + side * 5.0, 0.05)

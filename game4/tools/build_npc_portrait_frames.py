@@ -29,6 +29,9 @@ NPCS = {
     "evie": ((0.93, 0.86, 0.72), None),          # Evie (portrait: tools/build_goodwill.py)
     "hot_girl": ((0.95, 0.45, 0.7), None),       # Titan's girlfriend (portrait: tools/build_hot_girl.py)
     "titan": ((0.85, 0.2, 0.18), None),          # Titan (portrait: tools/build_titan_portrait.py)
+    "mirror_mary": ((0.72, 0.78, 0.9), None),   # Mirror Mary (portrait: tools/build_tunnel_portraits.py)
+    "jorja": ((0.6, 0.32, 0.8), None),          # Jorja (portrait: tools/build_tunnel_portraits.py)
+    "mickey_lu": ((0.3, 0.72, 0.42), None),     # Mickey Lu (no portrait until Martín's drawing)
     "martin": ((0.74, 0.16, 0.22), None),        # Martín's crimson (his real portrait: tools/build_martin.py)    # Joseph's: his portrait is cut from Martin's token
 }
 SRC = (0.0, 0.325, 0.608)   # Sanjeev's Duke blue
@@ -60,7 +63,7 @@ for id, (colour, box) in NPCS.items():
     if not (D / f"{id}_frame.png").exists():
         tint("frame", colour).save(D / f"{id}_frame.png")
     p = D / f"{id}.png"
-    if not p.exists():
+    if not p.exists() and (E / f"{id}_idle.png").exists():
         strip = E / f"{id}_idle.png"
         box = box or head_box(strip)
         head = Image.open(strip).convert("RGBA").crop(box)

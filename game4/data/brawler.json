@@ -1323,15 +1323,15 @@
 					"fps": {
 						"idle": 4,
 						"walk": 8,
-						"hurt": 6,
-						"down": 6,
-						"beaten": 4
+						"hurt": 5,
+						"down": 4,
+						"beaten": 0.5
 					},
-					"height": 190
+					"height": 194
 				},
 				"jorja": {
 					"cutout": "res://assets/brawler/jorja/cutout.png",
-					"height": 175
+					"height": 120
 				},
 				"mickey_lu": {
 					"dir": "res://assets/brawler/titan",
@@ -1349,13 +1349,26 @@
 				},
 				"bandaged_martin": {
 					"cutout": "res://assets/brawler/temple/bandaged_martin.png",
-					"height": 120,
-					"at": [
-						330,
-						500
-					]
+					"height": 57,
+					"pixel": true
 				}
 			}
+		},
+		"temple": {
+			"name": "THE TEMPLE",
+			"bg": "res://assets/brawler/temple/bg_temple.png",
+			"bg_scale": 4.0,
+			"floor": [
+				430,
+				580
+			],
+			"start_x": 330,
+			"waves": [],
+			"end_card": [
+				"THE TEMPLE",
+				"TO BE CONTINUED..."
+			],
+			"_note": "Mickey Lu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Lu happens on this stage"
 		}
 	}
 }
