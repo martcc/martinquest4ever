@@ -13,9 +13,9 @@ extends "res://scripts/gssm/sac_story.gd"
 ##   goodwill_girl_spotted  after Dr. Lightbulb has gone, heading in: Martin spots the hot girl by the
 ##                       racks, still just Martín's drawing standing there like a cutout. "!" over him,
 ##                       the party wonders what she is, Sanjeev says let's just go. (Martín's script)
-##   goodwill_titan      further in, past the pile: the hot girl browsing the racks (Martín's own drawing,
-##                       the "hot_girl" decal). They walk up and talk; her boyfriend Titan walks in and the
-##                       Titan fight starts (battle "titan": the moves do nothing, then the beat 'em up).
+##   goodwill_titan      once the whole party has walked well past her: the cutout says "Hi!", they back up to
+##                       her and talk (she's from Martin's comic), Titan's cutout slides in between them and
+##                       the Titan fight starts (battle "titan": the first two hits do 0, then the beat 'em up).
 ## Every mention of the Warden in dialogue is in [b]bold[/b].
 
 const EXTERIOR := preload("res://assets/goodwill/exterior.png")   # tools/build_goodwill.py
@@ -41,13 +41,15 @@ const CAGE_SCALE := 2.75    # the cast's pixel size
 const CHAIN_RATTLE := preload("res://assets/sfx/chain_rattle.wav")
 const CHAIR_FRONT := preload("res://assets/goodwill/chair_front.png")
 const LIFTOFF := preload("res://assets/sfx/rumble.wav")
-const GIRL_X := 1200.0              # the middle of the hot girl's decal (level px; data/gssm_level.json)
-const GIRL_MARKS := [1080.0, 1005.0, 930.0, 855.0]   # where the party stops in front of her
-## Titan walking in: his walk frames from Martín's drawing (tools/build_titan_drawn.py), shown 1:1.
-const TITAN_WALK := [preload("res://assets/brawler/titan/walk/0.png"), preload("res://assets/brawler/titan/walk/1.png"),
-	preload("res://assets/brawler/titan/walk/2.png"), preload("res://assets/brawler/titan/walk/3.png")]
+const GIRL_X := 560.0               # the middle of the hot girl's decal (level px; data/gssm_level.json)
+## Backing up to her after her "Hi!": Martin right of her (talking distance), the others walked back
+## past her to her left, still facing right. Martin steps back to MARTIN_BACK when Titan slides in.
+const BACK_MARKS := [GIRL_X + 200.0, GIRL_X - 110.0, GIRL_X - 200.0, GIRL_X - 290.0]
+const MARTIN_BACK := GIRL_X + 345.0
+const TITAN_BODY := 48.0             # Titan's idle frame: his body starts 48 px in from the left edge
+## Titan's cutout: his drawing (tools/build_titan_drawn.py idle/0.png), shown 1:1.
 const TITAN_IDLE := preload("res://assets/brawler/titan/idle/0.png")
-const TITAN_STOP_X := 1365.0
+const TITAN_LEFT := GIRL_X + 45.0 - TITAN_BODY   # where his picture's left edge stops: between them
 
 
 func run(scene: String, thing: Dictionary) -> void:
@@ -396,14 +398,7 @@ func _girl_spotted() -> void:
 	martin.face_towards(GIRL_X)
 	await get_tree().create_timer(0.3).timeout
 	await _pop(martin, "!", 300.0, CLOTH_TURN)
-	# the camera slides over so she's in the shot with them
-	var cam := Node2D.new()
-	cam.position.x = level._camera.position.x
-	level.add_child(cam)
-	level.cam_focus = cam
-	await create_tween().tween_property(cam, "position:x", (martin.position.x + GIRL_X) / 2.0 - 100.0, 1.2) \
-			.set_trans(Tween.TRANS_SINE).finished
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.3).timeout
 	await level.say_lines([
 		["martin", "Guys..."],
 		["martin", "Do you see that?"],
@@ -414,72 +409,125 @@ func _girl_spotted() -> void:
 		["sanjeev", "If it's just a cutout why are we scared?"],
 		["sanjeev", "Let's just go."],
 	])
-	level.cam_focus = null
-	cam.queue_free()
 	_hold(false)
 
 
-## Past the pile, the hot girl is looking through the racks. They walk up and talk, her boyfriend
-## Titan walks in from the right, and it's the Titan fight. Lines are stand-ins until Martín sends his.
+## Once the last of the party is well past her (the trigger, x 1000), the cutout says "Hi!". They all
+## stop, then back up (walking backwards, still facing right) until Martin is next to her; the talk;
+## Titan, a cutout too, slides in from the right and stops between them; and it's the Titan fight
+## (battle "titan": he goes last, the first two hits do 0, then the beat 'em up). Martín's script.
 func _titan() -> void:
 	_hold(true)
 	RPG.set_flag("goodwill/titan_met")
 	var martin: PartyMember = level.player
 	var people: Array = [martin] + level.followers
-	for i in people.size():
-		_walk_to(people[i], GIRL_MARKS[mini(i, GIRL_MARKS.size() - 1)], 150.0)
-	await get_tree().create_timer(1.0).timeout
 	for m: PartyMember in people:
-		_side(m, GIRL_X)
-	await get_tree().create_timer(0.6).timeout
+		m.sprite.play(&"idle")
+	await get_tree().create_timer(0.3).timeout
+	await level.say_lines([["hot_girl", "Hi!"]])
+	await get_tree().create_timer(1.6).timeout   # everyone stops for a while
 	await level.say_lines([
-		["hot_girl", "Oh! Hiii."],
-		["joseph", "..."],
-		["ben", "..."],
-		["sanjeev", "Hi, sorry. Are you... shopping?"],
-		["hot_girl", "Yeah, my boyfriend's picking me out a new outfit."],
-		["hot_girl", "He should be back any second."],
+		["martin", "..."],
+		["sanjeev", "Did that cutout just... talk?"],
 	])
-	# heavy little footsteps: Titan walks in from the right
-	var t := Sprite2D.new()
-	t.texture = TITAN_WALK[0]
-	t.centered = false
-	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var tw := float(TITAN_IDLE.get_width())
-	t.position = Vector2(float(level.area["width"]) + 40.0, level.GROUND_Y - TITAN_IDLE.get_height())
-	level._decals.add_child(t)
+	# everyone walks backwards until Martin's next to her
 	var cam := Node2D.new()
 	cam.position.x = level._camera.position.x
 	level.add_child(cam)
 	level.cam_focus = cam
-	create_tween().tween_property(cam, "position:x", GIRL_X - 120.0, 1.0).set_trans(Tween.TRANS_SINE)
-	var walk := create_tween()
-	walk.tween_property(t, "position:x", TITAN_STOP_X - tw / 2.0, 2.0)
-	var step := 0
-	while walk.is_running():
-		step += 1
-		t.texture = TITAN_WALK[step % TITAN_WALK.size()]   # choppy on purpose: 8 a second
-		if step % 2 == 0:
-			_sfx(HEAVY_IMPACT, -22.0)
-		await get_tree().create_timer(0.125).timeout
-	t.texture = TITAN_IDLE
-	await get_tree().create_timer(0.5).timeout
+	create_tween().tween_property(cam, "position:x", GIRL_X + 120.0, 2.4).set_trans(Tween.TRANS_SINE)
+	var longest := 0.0
+	for i in people.size():
+		var to: float = BACK_MARKS[mini(i, BACK_MARKS.size() - 1)]
+		longest = maxf(longest, absf(people[i].position.x - to) / (walk_speed * 0.7))
+		_backwards(people[i], to, walk_speed * 0.7)
+	await get_tree().create_timer(longest + 0.3).timeout
+	martin.face_towards(GIRL_X)
+	await get_tree().create_timer(0.4).timeout
 	await level.say_lines([
-		["titan", "BABE, WHO ARE THESE NERDS?"],
-		["hot_girl", "They were just saying hi."],
 		["martin", "..."],
-		["martin", "Oh no."],
-		["ben", "Martin. Who is that."],
-		["martin", "That's Titan. He's... also from my comic."],
-		["titan", "YOU HITTING ON MY GIRL?"],
-		["joseph", "Bro, we literally said hi."],
-		["titan", "NOBODY SAYS HI TO MY GIRL!"],
+		["martin", "Do I know you?"],
+		["hot_girl", "I don't think so... I'm just here doing some shopping!"],
+		["sanjeev", "Ok I'm just gonna put two and two together-"],
+		["sanjeev", "This is obviously a character from your comic."],
+		["martin", "OH MY GOD YOU'RE RIGHT!"],
+		["martin", "YEAH I REMEMBER DRAWING HER."],
+		["martin", "Yeah cause I gave her giant breasts."],
+		["martin", "Yeah I remember now."],
+		["joseph", "I wasn't gonna say anything, because I didn't wanna be weird-"],
+		["joseph", "But I saw her and I was like DAMN!"],
+		["joseph", "Like I see what you were going for, and you totally nailed it."],
+		["martin", "Yeah, thanks."],
+		["martin", "It was hard cus like, I wanted her to have big boobs."],
+		["martin", "But I also didn't want to make her FAT."],
+		["martin", "So it was hard to find that right balance."],
+		["joseph", "Well, you found it."],
+		["joseph", "I'm incredibly horny."],
+		["sanjeev", "Ok..."],
+		["sanjeev", "I'm just gonna move right past that comment..."],
+		["sanjeev", "Martin, if this is your comic. Then she has to be here for a reason, right?"],
+		["sanjeev", "So what do we do here to move the story forward?"],
+		["martin", "Uhhh fuck. I don't really remember."],
+		["martin", "I remember the intro of my comic was based on a true story, from when Ethan and I were at Goodwill."],
+		["martin", "We saw this hot girl, and..."],
+		["martin", "Fuck, what was it?"],
+		["martin", "How did I transition that into the Dr. Lightbulb plot?"],
 	])
+	# Titan, a cutout too (his drawing, no walk), slides in from the right and stops between them;
+	# Martin hops back out of his way
+	var t := Sprite2D.new()
+	t.texture = TITAN_IDLE
+	t.centered = false
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.position = Vector2(level._camera.position.x + 700.0, level.GROUND_Y - TITAN_IDLE.get_height())
+	level._decals.add_child(t)
+	_sfx(WHOOSH_SFX, -6.0)
+	var slide := create_tween()
+	slide.tween_property(t, "position:x", TITAN_LEFT, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.35).timeout
+	_backwards(martin, MARTIN_BACK, 520.0)
+	await slide.finished
+	_sfx(HEAVY_IMPACT, -16.0)
+	await get_tree().create_timer(0.3).timeout
+	martin.face_towards(GIRL_X)
+	await get_tree().create_timer(0.4).timeout
+	await level.say_lines([
+		["titan", "HEY MAN."],
+		["titan", "YOU TALKING TO MY GIRL?"],
+		["martin", "OH, THAT'S RIGHT!"],
+		["martin", "HER BOYFRIEND WAS THIS GINGER KID WITH CURLY HAIR!"],
+		["martin", "And he reminded us of the Titan guy from Megamind."],
+		["martin", "So I drew him in as Titan."],
+		["martin", "And then, uhhh. And then..."],
+		["sanjeev", "..."],
+		["sanjeev", "You fought him?"],
+		["martin", "YEAH, THAT'S RIGHT!"],
+		["martin", "..."],
+		["martin", "Oh..."],
+	])
+	await get_tree().create_timer(0.4).timeout
 	level.cam_focus = null
 	cam.queue_free()
-	t.queue_free()
 	_hold(false)
 	await level.start_battle_spec({"id": "titan", "battle": "titan"})
+	t.queue_free()
+
+
+## Someone walks backwards to x: the walk plays, but they keep facing the way they faced.
+func _backwards(m: PartyMember, x: float, speed: float) -> void:
+	var d := absf(x - m.position.x)
+	if d < 4.0:
+		return
+	var was_scripted := m.scripted
+	m.scripted = true
+	var dir := m.facing
+	m.sprite.play(&"walk")
+	m.face(dir)
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_property(m, "position:x", x, d / speed)
+	await tw.finished
+	m.sprite.play(&"idle")
+	m.scripted = was_scripted
 
 
 ## A picture put up in the room (with the decals) at a world position and scale, for a moment of a scene.

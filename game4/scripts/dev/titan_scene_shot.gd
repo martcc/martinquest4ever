@@ -37,19 +37,19 @@ func _go() -> void:
 	var rpg := root.get_node("RPG")
 	game.autopilot = true
 	game.load_save_file("res://data/test_saves/goodwill.cfg")
-	for f in ["goodwill/arrived", "goodwill/lightbulb_met", "goodwill/evie_caged", "goodwill/lightbulb_gone"]:
+	for f in ["goodwill/arrived", "goodwill/lightbulb_met", "goodwill/evie_caged", "goodwill/lightbulb_gone", "goodwill/girl_spotted"]:
 		rpg.set_flag(f)
 	game.change_scene(game.chapter_scene(), 0.0, -1.0)
 	await create_timer(0.8).timeout
 	var lvl: Node = current_scene
 	lvl.go_to("goodwill_inside", "front_door")
 	await create_timer(1.5).timeout
-	lvl.player.position.x = 900.0
+	lvl.player.position.x = 700.0
 	for f in lvl.followers:
 		f.snap()
 	await create_timer(0.3).timeout
 	Input.action_press(&"move_right")
-	for i in 40:
+	for i in 60:
 		await create_timer(0.1).timeout
 		await _snap()
 		if lvl.busy:
@@ -68,8 +68,11 @@ func _go() -> void:
 				_tap()
 		else:
 			talking = 0.0
-	for i in 15:
+	# into the fight: keep tapping through its lines (autopilot plays the turns)
+	for i in 300:
 		await create_timer(0.2).timeout
 		await _snap()
+		if i % 3 == 0:
+			_tap()   # through the lines, and picks the first move and target on each turn
 	print("titan_met ", rpg.has_flag("goodwill/titan_met"))
 	quit()

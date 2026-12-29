@@ -634,6 +634,16 @@ func _build() -> void:
 	_bg.size = Vector2(1024, 600)
 	_bg.stretch_mode = TextureRect.STRETCH_SCALE
 	add_child(_bg)
+	# "props": pictures stood on the back wall behind the fight (the hot girl's cutout at Titan's),
+	# each {"tex", "x" (screen px, its middle), "y" (screen px, its feet), "scale"}
+	for pr: Dictionary in data.get("props", []):
+		var ps := Sprite2D.new()
+		ps.texture = load(String(pr["tex"]))
+		ps.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ps.scale = Vector2.ONE * float(pr.get("scale", 1.0))
+		ps.offset = Vector2(0, -ps.texture.get_height() / 2.0)
+		ps.position = Vector2(float(pr["x"]), float(pr["y"]))
+		add_child(ps)
 	var floor_node := Node2D.new()
 	floor_node.draw.connect(_draw_floor.bind(floor_node))
 	add_child(floor_node)
@@ -1111,6 +1121,10 @@ func _rank() -> void:
 		# the tutorial starts with the party's turn
 		tagged.sort_custom(func(a: Array, b: Array) -> bool:
 			return (a[0]["side"] == "party" and b[0]["side"] != "party") or (a[0]["side"] == b[0]["side"] and a[1] < b[1]))
+	if data.get("enemy_last", false):
+		# a scripted fight: the party all go before the enemies (Titan)
+		tagged.sort_custom(func(a: Array, b: Array) -> bool:
+			return (a[0]["side"] == "party" and b[0]["side"] != "party") or (a[0]["side"] == b[0]["side"] and a[1] < b[1]))
 	if data.get("enemy_first", false):
 		# a scripted fight: the enemies go first, whatever their STAMINA (Dera's one punch)
 		tagged.sort_custom(func(a: Array, b: Array) -> bool:
@@ -1417,14 +1431,34 @@ func _wait(t: float) -> void:
 ## beat 'em up stage named in "stage" (scripts/brawler/brawler.gd, data/brawler.json). Clearing it
 ## wins this battle: the usual victory screen and loot.
 
-func _brawl_fizzle(t: Dictionary) -> void:
-	_float_number(t, "NO EFFECT", Color(0.75, 0.75, 0.8))
+func _brawl_fizzle(t: Dictionary, hitter: Dictionary = {}) -> void:
+	var spec: Dictionary = data["brawler"]
+	# "zero": the hit lands for a big fat 0 instead of NO EFFECT (Titan, Martín's script)
+	_float_number(t, "0" if spec.get("zero", false) else "NO EFFECT", Color(0.75, 0.75, 0.8))
 	(t["node"] as Node2D).modulate = Color(1.6, 1.6, 1.6)
 	create_tween().tween_property(t["node"], "modulate", Color.WHITE, 0.3)
-	_say("%s doesn't even flinch." % t["name"])
+	_say(("%s takes 0 damage." if spec.get("zero", false) else "%s doesn't even flinch.") % t["name"])
 	await _wait(0.9)
+	# "fizzle_lines": what the party says after each of those hits, in order. "{hitter}" is who just
+	# hit him, "{other}" someone else in the fight.
+	var said: Array = spec.get("fizzle_lines", [])
+	if _brawl_fizzles < said.size():
+		var who := String(hitter.get("id", level.player.id))
+		var other := who
+		for c: Dictionary in _alive(party):
+			if String(c["id"]) != who:
+				other = String(c["id"])
+				break
+		var lines: Array = []
+		for l: Array in said[_brawl_fizzles]:
+			var line := l.duplicate()
+			line[0] = who if line[0] == "{hitter}" else other if line[0] == "{other}" else line[0]
+			lines.append(line)
+		_turn_label.text = ""
+		_say("")
+		await level.say_lines(lines)
 	_brawl_fizzles += 1
-	if _brawl_fizzles >= int(data["brawler"].get("fizzles", 2)):
+	if _brawl_fizzles >= int(spec.get("fizzles", 2)):
 		_brawl_pending = true
 
 
@@ -2109,7 +2143,7 @@ func _do_party_action(c: Dictionary, act: Dictionary, target) -> void:
 	await _attack_anim(c, act, focus)
 	for t in targets:
 		if data.has("brawler"):
-			await _brawl_fizzle(t)
+			await _brawl_fizzle(t, c)
 			continue
 		if act.get("stun", false):
 			t["stun"] = true

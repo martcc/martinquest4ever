@@ -390,7 +390,7 @@
 		}
 	},
 	"enemies": {
-		"titan": {"name": "TITAN", "token": "goblin", "hp": 60, "atk": 2, "def": 9, "stamina": 1, "mana": 0, "attacks": [{"name": "FLEX SLAM", "power": 3}, {"name": "BIG PUNCH", "power": 2}], "xp": 0, "_about": "Titan, the girl's boyfriend inside the Goodwill (Martin, 2026-12-28): the first Masked Minion villain, a dopey super-villain, massively jacked up top on tiny legs. The party's moves do nothing to him (battle \"titan\" brawler block). Stand-in art: Dr. Monkey's, tinted (battle.gd ENEMY_ART titan)."},
+		"titan": {"name": "TITAN", "token": "goblin", "hp": 1, "atk": 2, "def": 9, "stamina": 1, "mana": 0, "attacks": [{"name": "FLEX SLAM", "power": 3}, {"name": "BIG PUNCH", "power": 2}], "xp": 0, "_about": "Titan, the girl's boyfriend inside the Goodwill (Martin, 2026-12-28): the first Masked Minion villain, a dopey super-villain, massively jacked up top on tiny legs. The party's moves do nothing to him (battle \"titan\" brawler block). Stand-in art: Dr. Monkey's, tinted (battle.gd ENEMY_ART titan)."},
 		"coach": {
 			"name": "COACH O'CONNOR",
 			"token": "coach",
@@ -763,7 +763,7 @@
 		}
 	},
 	"battles": {
-		"titan": {"enemies": ["titan"], "bg": "res://assets/gssm/bg_goodwill_inside.png", "bg_x": 1400, "_about": "Titan (Martin, 2026-12-28): starts as a normal fight, every attack does NO EFFECT, then Martin turns into the Masked Minion and it becomes the beat 'em up stage \"titan\" (data/brawler.json, scripts/brawler/). Clearing that wins this fight.", "brawler": {"stage": "titan", "fizzles": 2, "lines": [["sanjeev", "Nothing's working! It's like hitting a wall!"], ["joseph", "Bro, he didn't even feel that."], ["martin", "..."], ["martin", "Guess I don't have a choice."], ["martin", "Stand back, guys."]]}, "loot": [["Small Health Potion", 1]]},
+		"titan": {"enemies": ["titan"], "bg": "res://assets/gssm/bg_goodwill_inside.png", "bg_x": 400, "enemy_last": true, "props": [{"tex": "res://assets/goodwill/hot_girl.png", "x": 870, "y": 360, "scale": 0.8}], "intro": [["martin", "Ok all we have to do to move the story forward is beat this guy up."], ["martin", "Ok let's do this."]], "_about": "Titan (Martin, 2026-12-28): Martín's script. 1 HP, goes last; the hot girl's cutout stands at the back (props). The first two hits land for 0 (fizzle_lines after each), then Martin turns into the Masked Minion and it becomes the beat 'em up stage \"titan\" (data/brawler.json, scripts/brawler/). Clearing that wins this fight.", "brawler": {"stage": "titan", "fizzles": 2, "zero": true, "fizzle_lines": [[["{hitter}", "Ummm, why didn't that do anything?"], ["{other}", "I don't know, maybe you're just weak as shit."], ["{other}", "Let's just hit him again."]], [["{hitter}", "OK, WHAT THE FUCK?"], ["titan", "HAHAHA WHAT UP BRO? WHAT UP?"]]], "lines": [["martin", "..."], ["martin", "Guess I don't have a choice."], ["martin", "Stand back, guys."]]}, "loot": [["Small Health Potion", 1]]},
 		"martin_test": {"_about": "Test only (scripts/dev/martin_shot.gd): the whole party with Martin against Mabel and Kevius.", "enemies": ["mabel", "kevius"], "party": ["joseph", "sanjeev", "ben", "martin"], "bg": "res://assets/gssm/bg_gym.png", "bg_x": 1100, "intro": [], "win": []},
 		"kirti_tutorial": {
 			"enemies": [],
