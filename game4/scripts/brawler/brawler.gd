@@ -54,6 +54,10 @@ var combo_clock := 0.0
 var coins_got := 0
 var hits_landed := 0   # for the dev checks (scripts/dev/brawler_shot.gd)
 var running := false
+var _to_exit := false      # every wave's beaten and the stage has an "exit": walk into it
+var _elev: Node2D = null   # the stage's elevator (stage "exit")
+var _elev_doors: Array[Node] = []
+var _drop := 0.0           # the picture sliding up while the elevator goes down
 var _hud := {}
 var _foe_shown: FIGHTER = null
 var _foe_bar_clock := 0.0
@@ -74,17 +78,26 @@ func play(host: Node, id: String) -> bool:
 	_build()
 	_reset_stage()
 	hero.invuln = 0.0   # no blinking at the start, only after a CONTINUE
-	await _card("STAGE  -  " + String(stage.get("name", id)), "FIGHT!")
+	if stage.has("intro"):
+		await _comic_intro(host, stage["intro"])
+	else:
+		await _card("STAGE  -  " + String(stage.get("name", id)), "FIGHT!")
 	while true:
 		running = true
 		var won: bool = await ended
 		running = false
+		if won and _to_exit:
+			# the elevator: down to the next stage, and it keeps going (Martín: the chapter is all
+			# side scroller)
+			await _ride_elevator()
+			continue
 		if won:
 			break
 		await _continue()
 	hero.set_state(&"idle")
 	hero.anim(&"win", true)
-	await _card("STAGE CLEAR!", "SILVER  x %d" % coins_got)
+	var endc: Array = stage.get("end_card", ["STAGE CLEAR!", "SILVER  x %d" % coins_got])
+	await _card(String(endc[0]), String(endc[1]))
 	if coins_got > 0:
 		RPG.add_item("Silver", coins_got)
 	return true
@@ -130,6 +143,7 @@ func _build() -> void:
 	bg.z_index = -1
 	world.add_child(bg)
 	stage_w = maxf(VIEW.x, bg.size.x)
+	_build_elevator()
 	_build_hud()
 	for i in 6:
 		var p := AudioStreamPlayer.new()
@@ -238,8 +252,14 @@ func _set_bar(bar: ColorRect, v: int, m: int) -> void:
 ## Start (or restart after a K.O.): the hero at full HP at the wave he was on, its foes cleared out.
 func _reset_stage() -> void:
 	for f in foes:
+		if f.has_meta("intro_boss"):
+			continue   # the intro's Titan stays where he is, back to full HP
 		f.queue_free()
-	foes.clear()
+	foes = foes.filter(func(f: FIGHTER) -> bool: return f.has_meta("intro_boss"))
+	for f in foes:
+		f.hp = f.max_hp
+		f.set_state(&"idle")
+		f.anim(&"idle", true)
 	if hero == null:
 		hero = FIGHTER.new()
 		hero.setup("hero", data["hero"])
@@ -254,7 +274,7 @@ func _reset_stage() -> void:
 	hero.set_state(&"idle")
 	hero.anim(&"idle", true)
 	hero.invuln = 1.0
-	wave_on = false
+	wave_on = not foes.is_empty()
 	_set_cam_hi()
 	_set_bar(_hud["hp"], hero.hp, hero.max_hp)
 	(_hud["foe"] as Control).visible = false
@@ -326,6 +346,7 @@ func _process(delta: float) -> void:
 	_coins_step(delta)
 	_camera(delta)
 	_waves()
+	_exit_check()
 	_place_all()
 	_hud_step(delta)
 
@@ -350,7 +371,7 @@ func _shake_step(delta: float) -> void:
 	if shake > 0.0:
 		off = Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * 14.0 * minf(1.0, shake * 4.0)
 	if world != null:
-		world.position = Vector2(-cam_x, 0) + off
+		world.position = Vector2(-cam_x, _drop) + off
 
 
 func _go_blink(delta: float) -> void:
@@ -359,6 +380,7 @@ func _go_blink(delta: float) -> void:
 		return
 	var show := running and not wave_on and wave_i < (stage["waves"] as Array).size() and cam_x >= cam_hi - 1.0 and hero.gpos.x > cam_x + VIEW.x * 0.5
 	show = show or (running and not wave_on and wave_i > 0 and wave_i < (stage["waves"] as Array).size() and cam_x < cam_hi - 1.0)
+	show = show or (running and _to_exit and hero.gpos.x < _exit_x() - 200.0)
 	_go_clock += delta
 	go.visible = show and int(_go_clock * 3.0) % 2 == 0
 
@@ -379,6 +401,10 @@ func _waves() -> void:
 		wave_on = false
 		wave_i += 1
 		if wave_i >= waves.size():
+			if stage.has("exit"):
+				_to_exit = true      # GO! on to the elevator; _exit_check ends the stage there
+				cam_hi = stage_w - VIEW.x
+				return
 			ended.emit(true)
 			return
 		_set_cam_hi()
@@ -515,6 +541,20 @@ func _connects(a: FIGHTER, b: FIGHTER, reach: float) -> bool:
 func _hit_foe(f: FIGHTER, mv: Dictionary) -> void:
 	var dmg := int(mv.get("dmg", 4))
 	hits_landed += 1
+	if f.has_meta("cutout"):
+		# the intro: Titan's still a drawing. The hit lands (it WORKS) but nothing else happens.
+		var c: Sprite2D = f.get_meta("cutout")
+		c.self_modulate = Color(4, 4, 4)
+		create_tween().tween_property(c, "self_modulate", Color.WHITE, 0.16)
+		freeze = 0.06
+		shake = maxf(shake, 0.1)
+		_sfx("punch", -6.0, _rng.randf_range(0.9, 1.15))
+		_spark(f, false)
+		_float(f, str(dmg), Color(1, 1, 0.6))
+		f.set_meta("cutout_hits", int(f.get_meta("cutout_hits", 0)) + 1)
+		return
+	if f.state == &"flex":
+		dmg = int(ceil(dmg * 1.5))   # caught showing off: he takes more
 	f.hp = maxi(0, f.hp - dmg)
 	f.flash()
 	f.face(-hero.facing)
@@ -531,7 +571,7 @@ func _hit_foe(f: FIGHTER, mv: Dictionary) -> void:
 	var armor := int(f.spec.get("armor", 0))
 	if f.hp <= 0 or mv.get("knockdown", false):
 		_knock(f, hero.facing, 620.0 if f.hp <= 0 else 520.0)
-	elif armor > 0:
+	elif armor > 0 and f.state != &"flex":
 		# a boss shrugs off most jabs: only every armor-th hit staggers him
 		f.hits_taken += 1
 		if f.hits_taken % armor == 0:
@@ -566,6 +606,11 @@ func _swingers() -> int:
 
 
 func _foe_step(f: FIGHTER, delta: float) -> void:
+	if f.has_meta("cutout"):
+		return   # a drawing doesn't do anything
+	if f.state in [&"charge", &"flex", &"move"]:
+		_boss_move_step(f, delta)
+		return
 	var sp: Dictionary = f.spec
 	var reach := float(sp.get("reach", 80))
 	match f.state:
@@ -581,7 +626,9 @@ func _foe_step(f: FIGHTER, delta: float) -> void:
 				spot = hero.gpos + Vector2(f.side * reach * 2.2, 0)   # back off while he's down
 			var to := spot - f.gpos
 			var lined := absf(dy) < LANE * 0.7 and absf(dx) < reach and absf(dx) > 20.0
-			if hero_ok and lined and f.cooldown <= 0.0 and _swingers() < MAX_SWINGERS:
+			if hero_ok and f.spec.has("moveset") and f.cooldown <= 0.0 and (lined or absf(dx) > 330.0 or _rng.randf() < 0.004):
+				_boss_pick(f)
+			elif hero_ok and lined and f.cooldown <= 0.0 and _swingers() < MAX_SWINGERS:
 				_foe_swing(f)
 			elif to.length() > 10.0:
 				var spd := float(sp.get("speed", 140.0))
@@ -631,6 +678,9 @@ func _foe_step(f: FIGHTER, delta: float) -> void:
 ## A foe winds up (red tell) and swings. Titan slams every few swings: bigger reach, knocks down.
 func _foe_swing(f: FIGHTER) -> void:
 	var sp: Dictionary = f.spec
+	if sp.has("moveset"):
+		_boss_pick(f)
+		return
 	f.attacks += 1
 	var anim := &"punch"
 	var dmg := int(sp.get("dmg", 6))
@@ -706,6 +756,11 @@ func _foe_dies(f: FIGHTER) -> void:
 		b.text = "K.O.!"
 		get_tree().create_timer(1.4).timeout.connect(func() -> void: if b.text == "K.O.!": b.text = "")
 	foes.erase(f)
+	if f.has_meta("drawing"):
+		_confetti_death(f)
+		if _foe_shown == f:
+			_foe_bar_clock = minf(_foe_bar_clock, 0.8)
+		return
 	var tw := create_tween()
 	for i in 6:
 		tw.tween_property(f, "modulate:a", 0.2, 0.06)
@@ -713,6 +768,114 @@ func _foe_dies(f: FIGHTER) -> void:
 	tw.tween_callback(f.queue_free)
 	if _foe_shown == f:
 		_foe_bar_clock = minf(_foe_bar_clock, 0.8)
+
+
+## Titan beaten (Martín, 2026-12-28): he pops back into the flat drawing he started as, holds a
+## beat, then tears into paper confetti that flutters down and fades, with a few coloured bits.
+func _confetti_death(f: FIGHTER) -> void:
+	var tex: Texture2D = load(String(f.get_meta("drawing")))
+	var sc: float = float(f.get_meta("drawing_scale", 1.0))
+	await get_tree().create_timer(0.35).timeout
+	if not is_instance_valid(f):
+		return
+	f.sprite.visible = false
+	var cut := Sprite2D.new()
+	cut.texture = tex
+	cut.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	cut.offset = Vector2(0, -tex.get_height() / 2.0)
+	cut.scale = Vector2.ONE * sc
+	cut.flip_h = f.facing < 0
+	f.add_child(cut)
+	_pop_burst(f.position + Vector2(0, -tex.get_height() * sc * 0.5), 1.0)
+	_sfx("heavy", -4.0, 1.3)
+	cut.self_modulate = Color(3, 3, 3)
+	create_tween().tween_property(cut, "self_modulate", Color.WHITE, 0.2)
+	await get_tree().create_timer(0.9).timeout
+	if not is_instance_valid(f):
+		return
+	# tear it into a grid of scraps, each its own piece of the drawing
+	var cols := 9
+	var rows := 12
+	var pw := tex.get_width() / float(cols)
+	var ph := tex.get_height() / float(rows)
+	var img := tex.get_image()
+	var origin := f.position + Vector2(-tex.get_width() * sc / 2.0, -tex.get_height() * sc)
+	var pieces: Array = []
+	for r in rows:
+		for c in cols:
+			var rect := Rect2(c * pw, r * ph, pw, ph)
+			if img != null and img.get_region(Rect2i(rect)).is_invisible():
+				continue
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			var cx := c if not cut.flip_h else cols - 1 - c
+			at.region = rect
+			var sp := Sprite2D.new()
+			sp.texture = at
+			sp.flip_h = cut.flip_h
+			sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			sp.scale = Vector2.ONE * sc
+			sp.position = origin + Vector2((cx + 0.5) * pw, (r + 0.5) * ph) * sc
+			sp.z_index = f.z_index
+			world.add_child(sp)
+			pieces.append({"n": sp, "v": Vector2(_rng.randf_range(-260, 260), _rng.randf_range(-420, -120)),
+				"spin": _rng.randf_range(-7, 7), "ph": _rng.randf() * TAU, "floor": f.position.y + _rng.randf_range(-20, 40)})
+	var bits := ["#ff4f8b", "#ffd84f", "#4fd8ff", "#7dff6a", "#ffffff", "#c07dff"]
+	for i in 70:
+		var cr := ColorRect.new()
+		cr.size = Vector2(_rng.randf_range(5, 9), _rng.randf_range(8, 14))
+		cr.pivot_offset = cr.size / 2.0
+		cr.color = Color(bits[i % bits.size()])
+		var holder := Node2D.new()
+		holder.position = f.position + Vector2(_rng.randf_range(-60, 60), -tex.get_height() * sc * _rng.randf_range(0.2, 0.9))
+		holder.z_index = f.z_index + 1
+		holder.add_child(cr)
+		world.add_child(holder)
+		pieces.append({"n": holder, "v": Vector2(_rng.randf_range(-320, 320), _rng.randf_range(-520, -160)),
+			"spin": _rng.randf_range(-10, 10), "ph": _rng.randf() * TAU, "floor": f.position.y + _rng.randf_range(-30, 40)})
+	cut.queue_free()
+	_pop_burst(f.position + Vector2(0, -tex.get_height() * sc * 0.5), 1.3)
+	_sfx("whoosh", -4.0, 0.8)
+	f.queue_free()
+	var t := 0.0
+	while t < 3.2:
+		var dt := get_process_delta_time()
+		t += dt
+		for p: Dictionary in pieces:
+			var n: Node2D = p["n"]
+			var v: Vector2 = p["v"]
+			if n.position.y >= float(p["floor"]) and v.y > 0.0:
+				continue   # landed
+			# paper: drags to a slow drift and sways side to side as it falls
+			v.y = minf(v.y + 900.0 * dt, 110.0)
+			v.x = lerpf(v.x, 0.0, 2.2 * dt)
+			n.position += Vector2(v.x + sin(t * 5.0 + float(p["ph"])) * 70.0, v.y) * dt
+			n.rotation += float(p["spin"]) * dt
+			n.scale.x = (n.scale.y if n is Sprite2D else 1.0) * cos(t * 6.0 + float(p["ph"]))
+			p["v"] = v
+		if t > 2.2:
+			for p: Dictionary in pieces:
+				(p["n"] as Node2D).modulate.a = clampf((3.2 - t), 0.0, 1.0)
+		await get_tree().process_frame
+	for p: Dictionary in pieces:
+		(p["n"] as Node).queue_free()
+
+
+func _pop_burst(at: Vector2, size: float) -> void:
+	var pop := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 24:
+		var r := 150.0 * size * (1.0 if i % 2 == 0 else 0.45)
+		pts.append(Vector2(cos(TAU * i / 24.0), sin(TAU * i / 24.0)) * r)
+	pop.polygon = pts
+	pop.color = Color(1, 1, 1)
+	pop.position = at
+	pop.z_index = 3999
+	world.add_child(pop)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(pop, "scale", Vector2.ONE * 1.8, 0.3)
+	tw.tween_property(pop, "modulate:a", 0.0, 0.3)
+	tw.chain().tween_callback(pop.queue_free)
 
 
 func _ko() -> void:
@@ -839,3 +1002,465 @@ func _sfx(key: String, db := -8.0, pitch := 1.0) -> void:
 			p.pitch_scale = pitch
 			p.play()
 			return
+
+
+# ------------------------------------------------------------------ the boss's moves (Titan)
+## A foe with a "moveset" (brawler.json) picks a move each time it's ready, weighted, from the ones
+## that make sense where the hero is ("when": "near" / "far" / "any"). Every move shows its wind-up
+## pose (the anim's first frame, blinking red) for "windup" s so it can be read:
+##   "kind": "melee"  the anim plays, the hit lands at frame "hit_frame" if the hero's in "reach"
+##   "kind": "slam"   both fists into the floor: a shockwave "reach" px both ways along the floor;
+##                    jump over it
+##   "kind": "charge" a shoulder charge straight along his line of the floor at "speed": step up or
+##                    down out of it; he's left winded for "recover" s after (hit him then)
+##   "kind": "flex"   he shows off for "time" s ("line" floats over him): free hits, and they hurt more
+func _boss_pick(f: FIGHTER) -> void:
+	var dx := absf(hero.gpos.x - f.gpos.x)
+	var dy := absf(hero.gpos.y - f.gpos.y)
+	var near := dx < 170.0 and dy < LANE
+	var pool: Array = []
+	var total := 0.0
+	for m: Dictionary in f.spec["moveset"]:
+		var when := String(m.get("when", "any"))
+		if (when == "near" and not near) or (when == "far" and near):
+			continue
+		pool.append(m)
+		total += float(m.get("weight", 1.0))
+	if pool.is_empty():
+		return
+	var roll := _rng.randf() * total
+	var mv: Dictionary = pool[0]
+	for m: Dictionary in pool:
+		roll -= float(m.get("weight", 1.0))
+		if roll <= 0.0:
+			mv = m
+			break
+	f.face(int(signf(hero.gpos.x - f.gpos.x)) if dx > 4.0 else f.facing)
+	f.move = mv.duplicate()
+	f.hit_done = false
+	f.attacks += 1
+	f.set_state(&"move")
+	f.anim(StringName(mv["anim"]), true)
+	f.sprite.pause()   # the wind-up pose, held
+	f.sprite.frame = 0
+
+
+func _boss_move_step(f: FIGHTER, delta: float) -> void:
+	var mv: Dictionary = f.move
+	var kind := String(mv.get("kind", "melee"))
+	var wind := float(mv.get("windup", 0.5))
+	if f.state == &"move" and f.t < wind:
+		f.tell(int(f.t * 12.0) % 2 == 0)
+		if kind == "charge":
+			f.face(int(signf(hero.gpos.x - f.gpos.x)) if absf(hero.gpos.x - f.gpos.x) > 4.0 else f.facing)
+		return
+	match kind:
+		"melee", "slam":
+			if f.sprite.is_playing() == false and not f.hit_done and f.t - delta < wind + 0.001:
+				f.tell(false)
+				f.sprite.play()
+				_sfx("whoosh", -10.0, 0.8)
+			var fps := f.sprite.sprite_frames.get_animation_speed(f.sprite.animation)
+			if not f.hit_done and f.t >= wind + float(mv.get("hit_frame", 1)) / fps:
+				f.hit_done = true
+				_foe_lands(f, {"dmg": int(mv.get("dmg", 10)), "reach": float(mv.get("reach", 130)),
+					"knock": bool(mv.get("knock", kind == "slam")), "slam": kind == "slam"})
+			if f.t >= wind + float(f.sprite.sprite_frames.get_frame_count(f.sprite.animation)) / fps + float(mv.get("recover", 0.3)):
+				_boss_done(f)
+		"charge":
+			if f.state == &"move":
+				f.tell(false)
+				f.set_state(&"charge")
+				f.anim(StringName(mv.get("run_anim", mv["anim"])), true)
+				f.set_meta("charge_from", f.gpos.x)
+				_sfx("whoosh", -6.0, 0.6)
+				return
+			if not f.hit_done:
+				f.gpos.x += f.facing * float(mv.get("speed", 720.0)) * delta
+				shake = maxf(shake, 0.04)
+				if _connects(f, hero, 70.0) and hero.state not in [&"down", &"getup", &"dead"] and hero.invuln <= 0.0:
+					f.hit_done = true
+					_foe_lands(f, {"dmg": int(mv.get("dmg", 14)), "reach": 200.0, "knock": true, "slam": false})
+				var lo := cam_x + 60.0
+				var hi := cam_x + VIEW.x - 60.0
+				var gone := absf(f.gpos.x - float(f.get_meta("charge_from"))) > float(mv.get("distance", 700.0))
+				if gone or f.gpos.x <= lo or f.gpos.x >= hi:
+					f.hit_done = true
+					f.set_meta("winded", 0.0)
+					f.anim(&"idle", true)
+					shake = maxf(shake, 0.2)
+					_sfx("slam", -10.0, 1.2)
+			else:
+				# winded after the charge: free hits
+				f.set_meta("winded", float(f.get_meta("winded", 0.0)) + delta)
+				if float(f.get_meta("winded")) >= float(mv.get("recover", 0.9)):
+					_boss_done(f)
+		"flex":
+			if f.state == &"move":
+				f.tell(false)
+				f.set_state(&"flex")
+				f.anim(StringName(mv["anim"]), true)
+				if mv.has("line"):
+					var l := _text(world, f.position + Vector2(-110, -300), 14, String(mv["line"]), Color(1, 0.85, 0.7))
+					l.z_index = 4001
+					var tw := create_tween()
+					tw.tween_interval(float(mv.get("time", 1.6)))
+					tw.tween_property(l, "modulate:a", 0.0, 0.3)
+					tw.tween_callback(l.queue_free)
+			elif f.t >= float(mv.get("time", 1.6)):
+				_boss_done(f)
+
+
+func _boss_done(f: FIGHTER) -> void:
+	f.tell(false)
+	f.set_state(&"idle")
+	f.anim(&"idle")
+	var cd: Array = f.spec.get("cooldown", [0.8, 1.6])
+	f.cooldown = _rng.randf_range(cd[0], cd[1])
+
+
+# ------------------------------------------------------------------ the comic intro (Titan)
+## Martín's script, after the transformation: the party watches from the back wall, Titan's still a
+## drawing (his cutout, no AI). Lines; then free roam with PUNCH: U blinking until Martin hits him;
+## lines; the drawing shakes and pops into the animated Titan; one more line; health bars in and FIGHT!
+## spec: {"cutout": png, "foe": key, "at": [x, y], "lines_a", "lines_b", "lines_c"}
+func _comic_intro(host: Node, spec: Dictionary) -> void:
+	var lvl: Node = host.get("level") if host.get("level") != null else (host if host.has_method("say_lines") else null)
+	var talk: CanvasLayer = lvl.get("_talk_box") if lvl != null else null
+	var talk_layer := talk.layer if talk != null else 0
+	if talk != null:
+		talk.layer = layer + 5   # the talk box over the brawler
+	var hud: Control = _hud["root"]
+	hud.visible = false
+	# the party, watching from the back wall on the left
+	var watchers: Array = []
+	var ids: Array = RPG.active_party().filter(func(i: Variant) -> bool: return String(i) != "martin")
+	for i in ids.size():
+		var m := PartyMember.new()
+		m.id = String(ids[i])
+		m.position = Vector2(60.0 + i * 85.0, floor_band.x - 6.0 + i * 4.0)
+		m.scale = Vector2.ONE * 0.68
+		m.z_index = int(m.position.y) - 1
+		world.add_child(m)
+		m.set_physics_process(false)
+		m.use_side_idle()
+		m.face(1)
+		watchers.append(m)
+	# and his girlfriend, the hot girl, at the back on the right, doing her idle ("girl" in the spec)
+	if spec.has("girl"):
+		var g: Dictionary = spec["girl"]
+		var sf := SpriteFrames.new()
+		sf.set_animation_speed(&"default", float(g.get("fps", 4)))
+		for fp: String in g["frames"]:
+			sf.add_frame(&"default", load(fp))
+		var gs := AnimatedSprite2D.new()
+		gs.sprite_frames = sf
+		gs.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		gs.centered = true
+		var gh := float(sf.get_frame_texture(&"default", 0).get_height())
+		gs.offset = Vector2(0, -gh / 2.0)
+		gs.scale = Vector2.ONE * float(g.get("scale", 0.68))
+		gs.flip_h = bool(g.get("flip", false))
+		gs.position = Vector2(float(g.get("x", 940)), floor_band.x - 2.0)
+		gs.z_index = int(gs.position.y) - 1
+		world.add_child(gs)
+		gs.play()
+	hero.gpos.x = maxf(hero.gpos.x, 330.0)
+	# Titan, still a drawing
+	var key := String(spec.get("foe", "titan"))
+	var f: FIGHTER = FIGHTER.new()
+	f.setup(key, data["foes"][key])
+	var at: Array = spec.get("at", [720, 500])
+	f.gpos = Vector2(float(at[0]), float(at[1]))
+	f.face(-1)
+	f.side = 1
+	world.add_child(f)
+	var cut := Sprite2D.new()
+	cut.texture = load(String(spec["cutout"]))
+	cut.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	cut.centered = true
+	cut.offset = Vector2(0, -cut.texture.get_height() / 2.0)
+	cut.scale = Vector2.ONE * float(data["foes"][key].get("drawn_height", 230.0)) / cut.texture.get_height()
+	cut.flip_h = true   # he faces Martin
+	f.add_child(cut)
+	f.sprite.visible = false
+	f.set_meta("cutout", cut)
+	f.set_meta("intro_boss", true)
+	f.set_meta("drawing", String(spec["cutout"]))   # what he turns back into when he's beaten
+	f.set_meta("drawing_scale", cut.scale.x)
+	foes.append(f)
+	_place_all()
+	await get_tree().create_timer(0.8).timeout
+	if lvl != null:
+		await lvl.say_lines(spec.get("lines_a", []))
+	# free roam: PUNCH: U, blinking, until he's been hit
+	var hint := _text(hud.get_parent(), Vector2(0, 470), 22, "PUNCH:  " + Game.punch_button_name(), Color(1, 1, 0.5))
+	hint.size = Vector2(VIEW.x, 30)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_constant_override("outline_size", 8)
+	var blink := create_tween().set_loops()
+	blink.tween_property(hint, "modulate:a", 0.25, 0.4)
+	blink.tween_property(hint, "modulate:a", 1.0, 0.4)
+	wave_on = true   # the camera stays put
+	running = true
+	while int(f.get_meta("cutout_hits", 0)) == 0:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.5).timeout
+	running = false
+	blink.kill()
+	hint.queue_free()
+	hero.set_state(&"idle")
+	hero.anim(&"idle", true)
+	if lvl != null:
+		await lvl.say_lines(spec.get("lines_b", []))
+	# the drawing shakes a little ... and pops into the animated Titan
+	var base := cut.position
+	for i in 14:
+		cut.position = base + Vector2(_rng.randf_range(-5, 5), _rng.randf_range(-3, 3))
+		await get_tree().create_timer(0.05).timeout
+	cut.position = base
+	_sfx("heavy", -2.0, 0.7)
+	shake = 0.3
+	var pop := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 24:
+		var r := 150.0 * (1.0 if i % 2 == 0 else 0.45)
+		pts.append(Vector2(cos(TAU * i / 24.0), sin(TAU * i / 24.0)) * r)
+	pop.polygon = pts
+	pop.color = Color(1, 1, 1)
+	pop.position = f.position + Vector2(0, -120)
+	pop.z_index = 4000
+	world.add_child(pop)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(pop, "scale", Vector2.ONE * 1.8, 0.3)
+	tw.tween_property(pop, "modulate:a", 0.0, 0.3)
+	tw.chain().tween_callback(pop.queue_free)
+	cut.queue_free()
+	f.remove_meta("cutout")
+	f.sprite.visible = true
+	f.anim(&"idle", true)
+	f.hp = f.max_hp
+	f.cooldown = 1.2
+	await get_tree().create_timer(0.9).timeout
+	if lvl != null:
+		await lvl.say_lines(spec.get("lines_c", []))
+	# the health bars come in: Martin's on the left, Titan's on the right, and FIGHT!
+	hud.visible = true
+	hud.modulate.a = 0.0
+	create_tween().tween_property(hud, "modulate:a", 1.0, 0.4)
+	_set_bar(_hud["hp"], 0, hero.max_hp)
+	_show_foe(f)
+	_set_bar(_hud["foe_hp"], 0, f.max_hp)
+	await get_tree().create_timer(0.3).timeout
+	(_hud["hp"].get_meta("fill") as ColorRect).size.x = 0.0
+	create_tween().tween_property(_hud["hp"].get_meta("fill"), "size:x", (_hud["hp"] as ColorRect).size.x, 0.8)
+	create_tween().tween_property(_hud["hp"].get_meta("lag"), "size:x", (_hud["hp"] as ColorRect).size.x, 0.8)
+	create_tween().tween_property(_hud["foe_hp"].get_meta("fill"), "size:x", (_hud["foe_hp"] as ColorRect).size.x, 0.8)
+	create_tween().tween_property(_hud["foe_hp"].get_meta("lag"), "size:x", (_hud["foe_hp"] as ColorRect).size.x, 0.8)
+	await get_tree().create_timer(0.9).timeout
+	await _card("BOSS  -  " + f.display_name, "FIGHT!")
+	if talk != null:
+		talk.layer = talk_layer
+
+
+# ------------------------------------------------------------------ the elevator (stage "exit")
+## A stage with "exit": {"x", "next", "tex", "doors": [x0, y0, x1, y1], "scale"} ends in an elevator at
+## level x (its middle; it stands at the back of the floor). Once the last wave's down, GO! points
+## to it; walking up to it locks the screen, Martin steps in, the doors shut, the car rumbles down
+## and the next stage starts with him stepping out of the same elevator (its "arrive" block).
+
+func _exit_x() -> float:
+	return float((stage.get("exit", {}) as Dictionary).get("x", stage_w - 300.0))
+
+
+func _build_elevator() -> void:
+	_elev = null
+	_elev_doors.clear()
+	var ex: Dictionary = stage.get("exit", stage.get("arrive", {}))
+	if ex.is_empty():
+		return
+	var tex: Texture2D = load(String(ex["tex"])) if ex.has("tex") and ResourceLoader.exists(String(ex["tex"])) else null
+	var sc := float(ex.get("scale", 1.0))
+	_elev = Node2D.new()
+	var x := float(ex.get("x", stage_w - 300.0))
+	_elev.position = Vector2(x, floor_band.x + 6.0)
+	_elev.z_index = int(floor_band.x) - 40      # behind everyone on the floor
+	world.add_child(_elev)
+	var size := Vector2(260, 330)
+	if tex != null:
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = false
+		spr.scale = Vector2.ONE * sc
+		size = tex.get_size() * sc
+		spr.position = Vector2(-size.x / 2.0, -size.y)
+		_elev.add_child(spr)
+	# the doors: two steel halves in a clipped box over the car's opening, slid open into the frame
+	var d: Array = ex.get("doors", [0.2, 0.18, 0.8, 0.97])   # opening, as fractions of the picture
+	var box := Control.new()
+	box.clip_contents = true
+	box.position = Vector2(-size.x / 2.0 + d[0] * size.x, -size.y + d[1] * size.y)
+	box.size = Vector2((d[2] - d[0]) * size.x, (d[3] - d[1]) * size.y)
+	var holder := Node2D.new()
+	holder.z_index = 2000          # in front of Martin while he rides
+	holder.z_as_relative = false
+	holder.position = _elev.position
+	holder.visible = false
+	world.add_child(holder)
+	holder.add_child(box)
+	# each half is the picture's own slid-open door slab ("slabs": left and right, fractions across the
+	# picture), stretched to half the opening; plain steel if there's no picture
+	var slabs: Array = ex.get("slabs", [[0.139, 0.294], [0.70, 0.882]])
+	for side in [-1, 1]:
+		var half: Control
+		if tex != null:
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			var sl: Array = slabs[0 if side < 0 else 1]
+			var tw := tex.get_width()
+			var th := tex.get_height()
+			at.region = Rect2(float(sl[0]) * tw, float(d[1]) * th, (float(sl[1]) - float(sl[0])) * tw, (float(d[3]) - float(d[1])) * th)
+			var tr := TextureRect.new()
+			tr.texture = at
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_SCALE
+			half = tr
+		else:
+			var cr := ColorRect.new()
+			cr.color = Color(0.36, 0.37, 0.36)
+			half = cr
+		half.size = Vector2(box.size.x / 2.0, box.size.y)
+		half.position = Vector2(0.0 if side < 0 else box.size.x / 2.0, 0)
+		box.add_child(half)
+		var seam := ColorRect.new()
+		seam.color = Color(0.12, 0.12, 0.12)
+		seam.size = Vector2(4, box.size.y)
+		seam.position = Vector2(half.size.x - 4.0 if side < 0 else 0.0, 0)
+		half.add_child(seam)
+		half.set_meta("open_x", -half.size.x if side < 0 else box.size.x)
+		half.set_meta("shut_x", half.position.x)
+		half.position.x = half.get_meta("open_x")
+		_elev_doors.append(half)
+	_elev.set_meta("holder", holder)
+
+
+func _doors(shut: bool, t: float) -> void:
+	if _elev == null:
+		return
+	(_elev.get_meta("holder") as Node2D).visible = true
+	var tw := create_tween().set_parallel()
+	for half: Node in _elev_doors:
+		tw.tween_property(half, "position:x", float(half.get_meta("shut_x" if shut else "open_x")), t) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_sfx("slam" if shut else "whoosh", -10.0, 0.7)
+	await tw.finished
+
+
+func _exit_check() -> void:
+	if not _to_exit or wave_on or _elev == null:
+		return
+	if absf(hero.gpos.x - _exit_x()) < 70.0 and hero.on_floor() and hero.state in [&"idle", &"walk"]:
+		ended.emit(true)
+
+
+## Martin walks into the car, the doors shut, the screen shakes and goes dark as it drops, and the
+## next stage ("exit" "next") builds round him stepping out of its elevator.
+func _ride_elevator() -> void:
+	_to_exit = false
+	var ex: Dictionary = stage["exit"]
+	(_hud["go"] as Label).visible = false
+	# into the car: to the middle of it, at the back of the floor, then turn to face out
+	hero.set_state(&"walk")
+	hero.anim(&"walk", true)
+	hero.face(1 if _exit_x() > hero.gpos.x else -1)
+	var into := create_tween()
+	into.tween_property(hero, "gpos", Vector2(_exit_x(), floor_band.x), 0.7)
+	await into.finished
+	hero.set_state(&"idle")
+	hero.anim(&"idle", true)
+	await get_tree().create_timer(0.3).timeout
+	await _doors(true, 0.8)
+	_sfx("slam", -6.0, 0.6)
+	shake = 0.4
+	await get_tree().create_timer(0.5).timeout
+	# going down: a long rumble, the whole picture sliding up, then dark
+	var dark := ColorRect.new()
+	dark.color = Color.BLACK
+	dark.size = VIEW
+	dark.z_index = 4000             # over the elevator and its doors too
+	dark.z_as_relative = false
+	dark.modulate.a = 0.0
+	add_child(dark)
+	var down := create_tween().set_parallel()
+	down.tween_property(self, "_drop", -VIEW.y * 0.35, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	down.tween_property(dark, "modulate:a", 1.0, 2.0).set_delay(0.4)
+	for i in 6:
+		_sfx("fall", -14.0, 0.5)
+		shake = 0.15
+		await get_tree().create_timer(0.38).timeout
+	await down.finished
+	await get_tree().create_timer(0.6).timeout
+	# the next stage, built round him
+	_next_stage(String(ex["next"]))
+	await get_tree().create_timer(0.3).timeout
+	_sfx("slam", -8.0, 0.5)
+	shake = 0.3
+	await create_tween().tween_property(dark, "modulate:a", 0.0, 0.6).finished
+	dark.queue_free()
+	await _doors(false, 0.8)
+	hero.set_state(&"walk")
+	hero.anim(&"walk", true)
+	hero.face(1)
+	var out := create_tween()
+	out.tween_property(hero, "gpos", Vector2(hero.gpos.x + 110.0, (floor_band.x + floor_band.y) / 2.0), 0.8)
+	await out.finished
+	hero.set_state(&"idle")
+	hero.anim(&"idle", true)
+	if _elev != null:
+		(_elev.get_meta("holder") as Node2D).visible = false
+	await _card("STAGE  -  " + String(stage.get("name", stage_id)), "GO!")
+
+
+func _next_stage(id: String) -> void:
+	stage_id = id
+	stage = data["stages"][id]
+	var fl: Array = stage.get("floor", [420, 580])
+	floor_band = Vector2(fl[0], fl[1])
+	for f in foes:
+		f.queue_free()
+	foes.clear()
+	for c in coins:
+		if c.has("node"):
+			(c["node"] as Node).queue_free()
+	coins.clear()
+	for ch in world.get_children():
+		if ch != hero:
+			ch.queue_free()
+	_drop = 0.0
+	var tex: Texture2D = load(String(stage["bg"]))
+	var bg := TextureRect.new()
+	bg.texture = tex
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.size = Vector2(tex.get_width(), tex.get_height()) * float(stage.get("bg_scale", 1.0))
+	bg.z_index = -1
+	world.add_child(bg)
+	world.move_child(bg, 0)
+	stage_w = maxf(VIEW.x, bg.size.x)
+	wave_i = 0
+	wave_on = false
+	cam_x = 0.0
+	cam_lo = 0.0
+	_build_elevator()
+	var ar: Dictionary = stage.get("arrive", {})
+	hero.gpos = Vector2(float(ar.get("x", 200.0)), floor_band.x)
+	cam_x = clampf(hero.gpos.x - VIEW.x * 0.4, 0.0, stage_w - VIEW.x)
+	cam_lo = cam_x
+	_set_cam_hi()
+	if _elev != null:
+		(_elev.get_meta("holder") as Node2D).visible = true
+		for half: Node in _elev_doors:
+			half.position.x = float(half.get_meta("shut_x"))
+	_place_all()

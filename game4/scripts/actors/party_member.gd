@@ -130,6 +130,8 @@ const ART := {
 			# Melee: SABER SLASH. 0 hand on the hilt, 1 draws, 2 steps in with it overhead, 3 winds back,
 			# 4 the slash, 5 follow-through (held).
 			"attack": ["res://assets/party/martin_attack.png", 176, [0, 1, 2, 3, 4, 5, 5, 5], 1000.0 / 110.0],
+			# Bare-fist PUNCH (the Titan fight): guard, wind-up, the punch (held), back to his guard.
+			"punch": ["res://assets/party/martin_punch.png", 128, [0, 1, 2, 2, 2, 3], 1000.0 / 110.0],
 			# FIREBALL: 0 ready, 1 palms cupped at the hip, 2 thrust (the ball leaves), 3 holding the push
 			"fireball": ["res://assets/party/martin_cast.png", 176, [0, 1, 2, 3], 1000.0 / 120.0],
 			"cast": ["res://assets/party/martin_cast.png", 176, [0, 1, 2, 3, 3], 1000.0 / 140.0],

@@ -5,7 +5,8 @@ pixelated like the school's (bg_courtyard: BOX-shrunk to 1/4 size, 150 tall, sho
   outside_map_take1.png  the storefront head-on from the car park (Edit Image of exterior_take2.png, the
                          GOODWILL title picture, so it's the same building); take2 is the other take
                          -> assets/gssm/bg_goodwill_outside.png, 384 x 150 (level width 1536)
-  inside_map_take*.png   the shop floor head-on: racks, shelves, the ceiling coming down, the front doors on
+  inside_map_take*.png   (+ inside_back_wall_take1.png, the store made twice as long: compose_long)
+                         the shop floor head-on: racks, shelves, the ceiling coming down, the front doors on
                          the left, the heap of clothes Dr. Lightbulb's chair sits on
                          -> assets/gssm/bg_goodwill_inside.png, 512 x 150 (level width 2048)
 
@@ -60,13 +61,51 @@ def outside():
 
 
 # ---------------------------------------------------------------- inside
-IN_SRC = SRC / "inside_map_take1.png"
+# The store is twice as long (Martín, 2026-12-28): inside_map_take1.png cut at its back right corner
+# (source x LONG_CUT), the flat back wall inside_back_wall_take1.png (Diffus, Edit Image of take 1:
+# "the stretch further along the store") put in, then its mirror, colour-matched and cross-faded, then
+# take 1's right-hand wall at the far end. Written as inside_map_long.png (source px, 2580 x 726).
+LONG_CUT = 1130
+LONG_ADD = 1290          # source px added: the level doubles
+LONG_K = 0.62            # the back-wall render shrunk so its stripe and floor sit where take 1's do
+
+
+def compose_long():
+    import numpy as np
+    o = np.asarray(Image.open(SRC / "inside_map_take1.png").convert("RGB")).astype(float)
+    p = Image.open(SRC / "inside_back_wall_take1.png").convert("RGB").crop((0, 0, 1520, 882))
+    p = np.asarray(p.resize((round(1520 * LONG_K), round(882 * LONG_K)), Image.LANCZOS)).astype(float)
+    off = 292 - round(291 * LONG_K)          # the blue stripe's middle row: 292 in take 1, 291 in the render
+    H = o.shape[0]
+    P = np.zeros((H, p.shape[1], 3))
+    top = max(0, off)
+    P[top:min(H, off + p.shape[0])] = p[top - off:min(H, off + p.shape[0]) - off]
+    if off > 0:
+        P[:off] = p[0]
+    if off + p.shape[0] < H:
+        P[off + p.shape[0]:] = p[-1]
+    ref, src = o[150:658, 450:1100], P[150:658]
+    for c in range(3):
+        P[..., c] = (P[..., c] - src[..., c].mean()) / src[..., c].std() * ref[..., c].std() + ref[..., c].mean()
+    P = np.clip(P, 0, 255)[:, :740]          # up to just before the heap of clothes on its floor
+    S = np.concatenate([P, P[:, ::-1]], 1)[:, :LONG_ADD]
+    out = np.concatenate([o[:, :LONG_CUT], S, o[:, LONG_CUT:]], 1)
+    F = 80
+    w = np.linspace(0, 1, F)[None, :, None]
+    out[:, LONG_CUT - F // 2:LONG_CUT + F // 2] = o[:, LONG_CUT - F // 2:LONG_CUT + F // 2] * (1 - w) + S[:, :F] * w
+    x = LONG_CUT + LONG_ADD
+    out[:, x - F // 2:x + F // 2] = S[:, LONG_ADD - F:LONG_ADD] * (1 - w) + o[:, LONG_CUT - F // 2:LONG_CUT + F // 2] * w
+    Image.fromarray(out.astype(np.uint8)).save(SRC / "inside_map_long.png")
+
+
+IN_SRC = SRC / "inside_map_long.png"
 IN_ROWS = (150, 658)         # 508 rows: the heap's top stays low enough for the chair to fit on it
 IN_DOORS_SRC_X = 85          # the middle of the front doors (the far left)
 IN_PILE_SRC = (825, 352)     # the heap's peak
 
 
 def inside():
+    compose_long()
     top, bottom = IN_ROWS
     rows = bottom - top
     im = Image.open(IN_SRC)

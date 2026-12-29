@@ -41,15 +41,17 @@ const CAGE_SCALE := 2.75    # the cast's pixel size
 const CHAIN_RATTLE := preload("res://assets/sfx/chain_rattle.wav")
 const CHAIR_FRONT := preload("res://assets/goodwill/chair_front.png")
 const LIFTOFF := preload("res://assets/sfx/rumble.wav")
-const GIRL_X := 1080.0              # the middle of the hot girl's decal (level px; data/gssm_level.json)
-## Backing up to her after her "Hi!": Martin right of her (talking distance), the others walked back
-## past her to her left, still facing right. Martin steps back to MARTIN_BACK when Titan slides in.
-const BACK_MARKS := [GIRL_X + 200.0, GIRL_X - 110.0, GIRL_X - 200.0, GIRL_X - 290.0]
-const MARTIN_BACK := GIRL_X + 345.0
+const GIRL_X := 2300.0              # the middle of the hot girl's decal (level px; data/gssm_level.json)
+## Backing up to her after her "Hi!": everyone walks back past her to her left, still facing right,
+## Martin closest (he talks to her from her left). They all step further back when Titan comes in.
+const BACK_MARKS := [GIRL_X - 110.0, GIRL_X - 200.0, GIRL_X - 290.0, GIRL_X - 380.0]
+const BACK_MORE := 230.0             # how much further back everyone steps for Titan
 const TITAN_BODY := 48.0             # Titan's idle frame: his body starts 48 px in from the left edge
-## Titan's cutout: his drawing (tools/build_titan_drawn.py idle/0.png), shown 1:1.
-const TITAN_IDLE := preload("res://assets/brawler/titan/idle/0.png")
-const TITAN_LEFT := GIRL_X + 45.0 - TITAN_BODY   # where his picture's left edge stops: between them
+## Titan's cutout: his drawing (assets/brawler/titan/cutout.png, from tools/build_titan_drawn.py), shown 1:1.
+const TITAN_IDLE := preload("res://assets/brawler/titan/cutout.png")
+const TITAN_LEFT := GIRL_X - 165.0 - TITAN_IDLE_W / 2.0   # his picture's left edge: his middle just left of her
+const TITAN_IDLE_W := 340.0
+const TITAN_WALK := 120.0            # how fast his cutout slides in: walking pace
 
 
 func run(scene: String, thing: Dictionary) -> void:
@@ -403,7 +405,7 @@ func _girl_spotted() -> void:
 	cam.position.x = level._camera.position.x
 	level.add_child(cam)
 	level.cam_focus = cam
-	await create_tween().tween_property(cam, "position:x", (martin.position.x + GIRL_X) / 2.0 - 100.0, 1.2) \
+	await create_tween().tween_property(cam, "position:x", (martin.position.x + GIRL_X) / 2.0, 1.2) \
 			.set_trans(Tween.TRANS_SINE).finished
 	await get_tree().create_timer(0.3).timeout
 	await level.say_lines([
@@ -421,8 +423,8 @@ func _girl_spotted() -> void:
 	_hold(false)
 
 
-## Once the last of the party is past her (the trigger, x 1430: the leader at the far wall), the cutout says "Hi!". They all
-## stop, then back up (walking backwards, still facing right) until Martin is next to her; the talk;
+## Once the last of the party is past her (the trigger, GIRL_X + 350), the cutout says "Hi!". They all
+## stop, then back up (walking backwards, still facing right) until they're all on her left, Martin closest; the talk;
 ## Titan, a cutout too, slides in from the right and stops between them; and it's the Titan fight
 ## (battle "titan": he goes last, the first two hits do 0, then the beat 'em up). Martín's script.
 func _titan() -> void:
@@ -444,12 +446,12 @@ func _titan() -> void:
 	cam.position.x = level._camera.position.x
 	level.add_child(cam)
 	level.cam_focus = cam
-	create_tween().tween_property(cam, "position:x", GIRL_X + 120.0, 2.4).set_trans(Tween.TRANS_SINE)
 	var longest := 0.0
 	for i in people.size():
 		var to: float = BACK_MARKS[mini(i, BACK_MARKS.size() - 1)]
 		longest = maxf(longest, absf(people[i].position.x - to) / (walk_speed * 0.7))
 		_backwards(people[i], to, walk_speed * 0.7)
+	create_tween().tween_property(cam, "position:x", GIRL_X - 160.0, longest).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(longest + 0.3).timeout
 	martin.face_towards(GIRL_X)
 	await get_tree().create_timer(0.4).timeout
@@ -482,21 +484,30 @@ func _titan() -> void:
 		["martin", "Fuck, what was it?"],
 		["martin", "How did I transition that into the Dr. Lightbulb plot?"],
 	])
-	# Titan, a cutout too (his drawing, no walk), slides in from the right and stops between them;
-	# Martin hops back out of his way
+	# Titan, a cutout too (his drawing, no walk), slides in slowly from the right like he's walking,
+	# with a little bob, past her, and stops between her and them; everyone backs up out of his way
 	var t := Sprite2D.new()
 	t.texture = TITAN_IDLE
 	t.centered = false
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	t.position = Vector2(level._camera.position.x + 700.0, level.GROUND_Y - TITAN_IDLE.get_height())
+	var top: float = level.GROUND_Y - TITAN_IDLE.get_height()
+	t.position = Vector2(level._camera.position.x + 560.0, top)
 	level._decals.add_child(t)
-	_sfx(WHOOSH_SFX, -6.0)
+	var dist := t.position.x - TITAN_LEFT
+	var dur := dist / TITAN_WALK
 	var slide := create_tween()
-	slide.tween_property(t, "position:x", TITAN_LEFT, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await get_tree().create_timer(0.35).timeout
-	_backwards(martin, MARTIN_BACK, 520.0)
+	slide.tween_property(t, "position:x", TITAN_LEFT, dur)
+	var bob := create_tween().set_loops(int(ceil(dur / 0.5)))
+	bob.tween_property(t, "position:y", top - 6.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	bob.tween_property(t, "position:y", top, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	create_tween().tween_property(cam, "position:x", GIRL_X - 260.0, dur).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(maxf(0.0, dur - 2.2)).timeout
+	for i in people.size():
+		var to: float = BACK_MARKS[mini(i, BACK_MARKS.size() - 1)] - BACK_MORE
+		_backwards(people[i], to, walk_speed * 0.8)
 	await slide.finished
-	_sfx(HEAVY_IMPACT, -16.0)
+	bob.kill()
+	t.position.y = top
 	await get_tree().create_timer(0.3).timeout
 	martin.face_towards(GIRL_X)
 	await get_tree().create_timer(0.4).timeout

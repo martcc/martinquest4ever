@@ -13,7 +13,7 @@ at 6'0"), then each figure goes into its frame with its feet 2 px above the bott
   - "centre" sheets (walk, idle, crouch-walk) put each figure's hips in the middle of the frame.
 
 Writes assets/party/martin_anims.png (0-7 walk, 8-11 front idle, 12-15 crouch down, 16-23 crouch-walk),
-martin_attack.png, martin_cast.png, martin_hurt.png, martin_guard.png, martin_down.png, martin_wake.png,
+martin_attack.png, martin_punch.png, martin_cast.png, martin_hurt.png, martin_guard.png, martin_down.png, martin_wake.png,
 and portraits/martin.png (+ backdrop and frame in his colour).
 
     python3 tools/build_martin.py            (from game4/)
@@ -41,6 +41,8 @@ SHEETS = {
     "attack": ("attack_sheet.png", 2, 3, range(6), 176, "tile", 0),         # frame 0 stands tall, hand on the hilt
     "cast": ("cast_sheet.png", 1, 4, range(4), 176, "panel", 0),
     "hurt": ("hurt_sheet.png", 1, 4, range(4), 128, "panel", 0),
+    "punch": ("punch_sheet.png", 1, 4, range(4), 128, "panel", (0, 63)),     # bare-fist PUNCH (Titan fight): guard, wind-up, punch, back; frame 0 is a guard crouch
+
     "guard": ("guard_sheet.png", 1, 4, range(4), 128, "panel", 3),           # frame 3 stands tall
     "down": ("down_sheet.png", 2, 4, range(4), 176, "panel", None),
     "wake": ("down_sheet.png", 2, 4, range(4, 8), 176, "panel", 3),          # frame 3 stands again

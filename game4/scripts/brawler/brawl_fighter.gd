@@ -9,11 +9,11 @@ const FALLBACK := {
 	&"punch2": [&"punch"], &"punch3": [&"punch2", &"punch"], &"kick": [&"punch3", &"punch"],
 	&"jump": [&"walk", &"idle"], &"jump_kick": [&"kick", &"punch"], &"slam": [&"punch"],
 	&"getup": [&"idle"], &"down": [&"hurt", &"idle"], &"hurt": [&"idle"], &"win": [&"idle"],
-	&"walk": [&"idle"], &"punch": [&"idle"],
+	&"walk": [&"idle"], &"punch": [&"idle"], &"charge": [&"walk", &"idle"], &"flex": [&"idle"],
 }
 const GRAVITY := 2600.0
 const ANIM_NAMES := ["idle", "walk", "punch", "punch2", "punch3", "kick", "jump", "jump_kick", "slam",
-	"hurt", "down", "getup", "win"]
+	"hurt", "down", "getup", "win", "charge", "flex"]
 
 var spec: Dictionary
 var kind := ""          # "hero" or the foe's key in brawler.json

@@ -44,7 +44,7 @@ func _go() -> void:
 	var lvl: Node = current_scene
 	lvl.go_to("goodwill_inside", "front_door")
 	await create_timer(1.5).timeout
-	lvl.player.position.x = 450.0
+	lvl.player.position.x = 1300.0
 	for f in lvl.followers:
 		f.snap()
 	await create_timer(0.3).timeout

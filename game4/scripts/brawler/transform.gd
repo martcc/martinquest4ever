@@ -54,8 +54,16 @@ func play(host: Node, martin: Node2D) -> void:
 	queue_free()
 
 
-func _drawn_frames() -> Array[Texture2D]:
-	var out: Array[Texture2D] = []
+## Starts loading the drawn frames in the background (battle.gd calls it while the party talks), so
+## nothing stalls between the zoom on Martin and the first frame.
+static func warm() -> void:
+	for p in _frame_paths():
+		if not ResourceLoader.has_cached(p):
+			ResourceLoader.load_threaded_request(p)
+
+
+static func _frame_paths() -> Array[String]:
+	var out: Array[String] = []
 	var d := DirAccess.open(FRAMES_DIR)
 	if d == null:
 		return out
@@ -66,7 +74,17 @@ func _drawn_frames() -> Array[Texture2D]:
 			nums.append(n.get_basename().to_int())
 	nums.sort()
 	for n in nums:
-		out.append(load("%s/%d.png" % [FRAMES_DIR, n]))
+		out.append("%s/%d.png" % [FRAMES_DIR, n])
+	return out
+
+
+func _drawn_frames() -> Array[Texture2D]:
+	var out: Array[Texture2D] = []
+	for p in _frame_paths():
+		if ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			out.append(ResourceLoader.load_threaded_get(p))
+		else:
+			out.append(load(p))
 	return out
 
 

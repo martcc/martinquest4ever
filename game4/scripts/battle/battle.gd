@@ -220,20 +220,15 @@ const ENEMY_ART := {
 	# The tunnel goblins (tools/build_goblin_tunnel.py): a dagger-ready crouch, a lunging STAB (hit on
 	# frame 2), the nurse goblin's run to walk up and back. "dance" and "run_bag" are the thief in the
 	# dirt tunnel, bopping with the stolen sack and getting away with it over his back.
-	# Titan (the Goodwill, Martin 2026-12-28): Martin's drawing, one folder of numbered frames per
-	# move (assets/brawler/titan/<move>/0.png ..., 340x230, feet on the bottom edge), the same frames
-	# as his beat 'em up self. A path ending in "/" is such a folder (_enemy_sprite).
+	# Titan (the Goodwill, Martin 2026-12-28): in the turn-based half he's still Martin's drawing, a
+	# cutout that doesn't move (assets/brawler/titan/cutout.png, 340x230, feet on the bottom edge). He
+	# only comes alive in the beat 'em up (brawler.gd _comic_intro).
 	"titan": {
 		"scale": 1.15, "height": 230.0, "offset": -115.0,
 		"anims": {
-			"idle": ["res://assets/brawler/titan/idle/", 0, [], 4.0, true],
-			"walk": ["res://assets/brawler/titan/walk/", 0, [], 8.0, true],
-			"punch": ["res://assets/brawler/titan/punch/", 0, [], 7.0, false],
-			"pound": ["res://assets/brawler/titan/slam/", 0, [], 6.0, false],
-			"hurt": ["res://assets/brawler/titan/hurt/", 0, [], 8.0, false],
-			"down": ["res://assets/brawler/titan/down/", 0, [], 6.0, false],
+			"idle": ["res://assets/brawler/titan/cutout.png", 340, [0], 1.0, true],
 		},
-		"moves": {"FLEX SLAM": ["pound", 1], "BIG PUNCH": ["punch", 1]},
+		"moves": {"FLEX SLAM": ["idle", 0], "BIG PUNCH": ["idle", 0]},
 	},
 	"goblin": {
 		"scale": 2.75, "height": 44.0,
@@ -637,20 +632,36 @@ func _build() -> void:
 	_bg.size = Vector2(1024, 600)
 	_bg.stretch_mode = TextureRect.STRETCH_SCALE
 	add_child(_bg)
-	# "props": pictures stood on the back wall behind the fight (the hot girl's cutout at Titan's),
-	# each {"tex", "x" (screen px, its middle), "y" (screen px, its feet), "scale"}
-	for pr: Dictionary in data.get("props", []):
-		var ps := Sprite2D.new()
-		ps.texture = load(String(pr["tex"]))
-		ps.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ps.scale = Vector2.ONE * float(pr.get("scale", 1.0))
-		ps.offset = Vector2(0, -ps.texture.get_height() / 2.0)
-		ps.position = Vector2(float(pr["x"]), float(pr["y"]))
-		add_child(ps)
 	var floor_node := Node2D.new()
 	floor_node.draw.connect(_draw_floor.bind(floor_node))
 	add_child(floor_node)
 	_floor = floor_node
+	# "props": pictures stood at the back of the floor behind the fight (the hot girl's cutout at
+	# Titan's), drawn over the floor so their feet show: {"tex", "x" (screen px, its middle),
+	# "y" (screen px, its feet), "scale"}
+	# ("frames": looped at "fps", like the hot girl's idle)
+	for pr: Dictionary in data.get("props", []):
+		var ptex: Texture2D = load(String(pr["tex"]))
+		var ps: Node2D
+		if pr.has("frames"):
+			var sf := SpriteFrames.new()
+			sf.set_animation_speed(&"default", float(pr.get("fps", 4)))
+			for fp: String in pr["frames"]:
+				sf.add_frame(&"default", load(fp))
+			var an := AnimatedSprite2D.new()
+			an.sprite_frames = sf
+			an.offset = Vector2(0, -ptex.get_height() / 2.0)
+			an.play()
+			ps = an
+		else:
+			var still := Sprite2D.new()
+			still.texture = ptex
+			still.offset = Vector2(0, -ptex.get_height() / 2.0)
+			ps = still
+		ps.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ps.scale = Vector2.ONE * float(pr.get("scale", 1.0))
+		ps.position = Vector2(float(pr["x"]), float(pr["y"]))
+		add_child(ps)
 	_stage = Node2D.new()
 	add_child(_stage)
 
@@ -1474,6 +1485,7 @@ func _brawl_fizzle(t: Dictionary, hitter: Dictionary = {}) -> void:
 ## Martin and he transforms (_brawl).
 func _brawl_comic(e: Dictionary) -> void:
 	var cm: Dictionary = data["brawler"]["comic"]
+	preload("res://scripts/brawler/transform.gd").warm()
 	_say("")
 	_turn_label.text = ""
 	if _brawl_round_hit != round_no:
@@ -1481,12 +1493,9 @@ func _brawl_comic(e: Dictionary) -> void:
 	await level.say_lines(_story_lines(cm.get("lines_a", [])))
 	var m: Variant = _member("martin")
 	if m != null:
-		var act := {"name": "PUNCH", "kind": "physical", "melee": true}
-		for mv: Dictionary in RPG.moves_of("martin"):
-			if mv.get("kind", "physical") == "physical":
-				act = mv
-				break
-		_say(String(act["name"]).split("   ")[0] + "!")
+		# a plain punch, no saber (Martín: "make him. punch.")
+		var act := {"name": "PUNCH", "kind": "physical", "melee": true, "anim": "punch"}
+		_say("PUNCH!")
 		await _step_in(m, e)
 		await _attack_anim(m, act, e)
 		_float_number(e, "0", Color(0.75, 0.75, 0.8))
@@ -1496,7 +1505,23 @@ func _brawl_comic(e: Dictionary) -> void:
 		await _wait(0.9)
 		await _step_back(m)
 		_say("")
-	await level.say_lines(_story_lines(cm.get("lines_b", [])))
+	# the music cuts dead on "Minion Prism Power, Make Up!" (the last line), and the magical-girl
+	# theme starts as the camera zooms in on him
+	var lb: Array = cm.get("lines_b", [])
+	await level.say_lines(_story_lines(lb.slice(0, lb.size() - 1)))
+	if is_instance_valid(music):
+		if _music_tw:
+			_music_tw.kill()
+		music.stop()
+	# Martín's clip of the call, cut where its music starts (assets/audio/_source/make_up_full.mp3)
+	var vo := AudioStreamPlayer.new()
+	vo.stream = MAKE_UP_CALL
+	vo.volume_db = -4.0
+	add_child(vo)
+	vo.play()
+	vo.finished.connect(vo.queue_free)
+	await level.say_lines(_story_lines(lb.slice(lb.size() - 1)))
+	_brawl_track(MAGIC_GIRL_MUSIC, -20.5, false)
 	# zoom in on Martin, ready for the transformation
 	if m != null:
 		var at: Vector2 = (m["node"] as Node2D).position + Vector2(0, -90.0)
@@ -1504,9 +1529,31 @@ func _brawl_comic(e: Dictionary) -> void:
 		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_property(self, "scale", Vector2.ONE * z, 0.9)
 		tw.tween_property(self, "offset", Vector2(512.0, 300.0) - at * z, 0.9)
-		await tw.finished
-		await _wait(0.3)
+		await _wait(0.55)   # the pink comes up while the zoom is still landing: no stop in between
 	await _brawl()
+
+
+const MAGIC_GIRL_MUSIC := "res://assets/audio/magical_girl.ogg"
+const MAKE_UP_CALL := preload("res://assets/audio/make_up_call.ogg")
+const BRAWLER_MUSIC := "res://assets/audio/stage1.mp3"   # the prologue's fight track
+var _brawl_player: AudioStreamPlayer = null
+
+
+## The Titan fight's own music: the magical-girl theme for the transformation, then the beat 'em up's
+## loop (README: credits). Replaces whatever of these was playing.
+func _brawl_track(path: String, db: float, loop: bool) -> void:
+	if _brawl_player != null:
+		_brawl_player.queue_free()
+	var st: AudioStream = load(path)
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = loop
+	elif st is AudioStreamMP3:
+		(st as AudioStreamMP3).loop = loop
+	_brawl_player = AudioStreamPlayer.new()
+	_brawl_player.stream = st
+	_brawl_player.volume_db = db
+	add_child(_brawl_player)
+	_brawl_player.play()
 
 
 func _brawl() -> void:
@@ -1518,8 +1565,15 @@ func _brawl() -> void:
 	var m: Variant = _member("martin")
 	await preload("res://scripts/brawler/transform.gd").new().play(self, m["node"] if m != null else null)
 	var b: CanvasLayer = preload("res://scripts/brawler/brawler.gd").new()
+	if data["brawler"].has("comic"):
+		_brawl_track(BRAWLER_MUSIC, 0.0, true)
 	await b.play(self, String(spec["stage"]))
+	if _brawl_player != null:
+		create_tween().tween_property(_brawl_player, "volume_db", -60.0, 0.4)
 	await Game.fade_to(1.0, 0.4)
+	if _brawl_player != null:
+		_brawl_player.queue_free()
+		_brawl_player = null
 	b.queue_free()
 	scale = Vector2.ONE
 	offset = Vector2.ZERO

@@ -69,7 +69,7 @@ const NPC_INFO := {
 	"evie": {"name": "EVIE", "color": Color(0.93, 0.86, 0.72), "pitch": 1.2},
 	# the hot girl browsing the Goodwill racks, Titan's girlfriend (Martín's drawing: tools/build_hot_girl.py)
 	"hot_girl": {"name": "HOT GIRL", "color": Color(0.95, 0.45, 0.7), "pitch": 1.25},
-	# Titan, the first Masked Minion villain: no talk portrait until Martín draws him
+	# Titan, the first Masked Minion villain (talk portrait from his drawing: tools/build_titan_portrait.py)
 	"titan": {"name": "TITAN", "color": Color(0.85, 0.2, 0.2), "pitch": 0.55},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.

@@ -166,3 +166,5 @@ It is only loaded when that argument is given.
 `assets/audio/infinite_darkness.ogg` (the battle theme) is "8-bit - Infinite Darkness" by HydroGene, CC0 (no credit required), from https://opengameart.org/content/8-bit-infinite-darkness, trimmed to loop cleanly. Its volume is `BATTLE_MUSIC_DB` in `scripts/gssm/level.gd`.
 
 `assets/audio/what_is_left.ogg` (the music when the party finds Vishnu) is "Sad Scene Music (What is Left)" by Seka, CC0 (no credit required), from https://opengameart.org/content/sad-scene-music-what-is-left, converted to ogg. Its volume is `SAD_MUSIC_DB` in `scripts/gssm/sac_story.gd`.
+
+`assets/audio/magical_girl.ogg` (the transformation music in the Titan fight) is "Play Now (anime-esque intro/outro theme)" by CleytonKauffman, CC0, from https://opengameart.org/content/anime-esque-intro-outro-theme. `assets/audio/make_up_call.ogg` is the "Make Up!" voice line Martín supplied, cut from `assets/audio/_source/make_up_full.mp3` where its music starts.
