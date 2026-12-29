@@ -5,7 +5,7 @@ assets/brawler/lair/source/:
 
   lair_bg_take1.png    the bunker under the store (the picture's lower 726 rows)
                        -> assets/brawler/lair/bg_lair.png: shrunk to 150 rows like the store (shown 4x),
-                          and its mirror put after it so the stage is two screens long (he arrives
+                          then its mirror, then it again, so the stage is ~3.7 screens long (he arrives
                           by the bins on the left)
   elevator_take1.png   the elevator, doors open, on white
                        -> rembg cut (isnet-general-use; elevator_take1_cut.png next to it), shrunk to
@@ -28,9 +28,11 @@ COLORS = 64
 bg = Image.open(SRC / "lair_bg_take1.png").convert("RGB")
 w = round(bg.width * H / bg.height)
 small = bg.resize((w, H), Image.BOX).quantize(COLORS, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")
-long = Image.new("RGB", (w * 2, H))
+# picture, mirror, picture: the tunnel is ~3.7 screens (the lightbulb robots, then the talk at the end)
+long = Image.new("RGB", (w * 3, H))
 long.paste(small, (0, 0))
 long.paste(small.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (w, 0))
+long.paste(small, (w * 2, 0))
 long.save(D / "bg_lair.png")
 print("bg_lair.png", long.size, "(stage width %d)" % (long.width * 4))
 

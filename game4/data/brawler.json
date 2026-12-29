@@ -340,6 +340,34 @@
 				}
 			],
 			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. JAB up close; FLEX SLAM hits both ways along the floor (jump it); SHOULDER CHARGE runs along his line of the floor (step up or down out of it, he's winded after); FLEX: free hits that hurt 1.5x. brawler.gd _boss_pick."
+		},
+		"bulb_bot": {
+			"name": "BULB BOT",
+			"_about": "Dr. Lightbulb's lightbulb robots in the Goodwill tunnel (Martín, 2026-12-29): Diffus pencil sketches, frames in assets/brawler/bulb_bot/ (tools/build_bulb_bot.py)",
+			"drawn_height": 150,
+			"hp": 22,
+			"dmg": 6,
+			"speed": 150.0,
+			"reach": 95,
+			"windup": 0.4,
+			"cooldown": [
+				0.9,
+				1.8
+			],
+			"coins": [
+				1,
+				2
+			],
+			"faces": 1,
+			"fps": {
+				"idle": 5,
+				"walk": 8,
+				"punch": 10,
+				"hurt": 6,
+				"down": 4
+			},
+			"art": {},
+			"hit_frame": 2
 		}
 	},
 	"stages": {
@@ -435,7 +463,8 @@
 						"res://assets/goodwill/hot_girl_walk/5.png",
 						"res://assets/goodwill/hot_girl_walk/6.png",
 						"res://assets/goodwill/hot_girl_walk/7.png"
-					]
+					],
+					"drawing": "res://assets/goodwill/hot_girl.png"
 				},
 				"outro": {
 					"_note": "after Titan's confetti (Martín, 2026-12-28): she struts up to where he was, pops into her drawing and goes to confetti too; then GO! to the elevator (brawler.gd _outro)",
@@ -590,29 +619,50 @@
 					"at": 300,
 					"foes": [
 						[
-							"goon",
+							"bulb_bot",
 							1
 						],
 						[
-							"goon",
+							"bulb_bot",
 							1
 						]
 					]
 				},
 				{
-					"at": 1100,
+					"at": 1200,
 					"foes": [
 						[
-							"goon",
+							"bulb_bot",
 							1
 						],
 						[
-							"goon",
+							"bulb_bot",
 							-1
 						],
 						[
-							"goon",
+							"bulb_bot",
 							1
+						]
+					]
+				},
+				{
+					"at": 2100,
+					"foes": [
+						[
+							"bulb_bot",
+							1
+						],
+						[
+							"bulb_bot",
+							-1
+						],
+						[
+							"bulb_bot",
+							1
+						],
+						[
+							"bulb_bot",
+							-1
 						]
 					]
 				}
@@ -620,7 +670,8 @@
 			"end_card": [
 				"GOODWILL LAIR",
 				"TO BE CONTINUED..."
-			]
+			],
+			"_waves_note": "the lightbulb robots, three screens of them (Martín, 2026-12-29); then the scene at the end of the tunnel"
 		}
 	}
 }

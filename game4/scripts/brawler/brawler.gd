@@ -1278,8 +1278,15 @@ func _comic_intro(host: Node, spec: Dictionary) -> void:
 		gs.position = Vector2(float(g.get("x", 940)), floor_band.x - 2.0)
 		gs.z_index = int(gs.position.y) - 1
 		world.add_child(gs)
-		gs.play()
 		_girl = gs
+		# still her flat drawing until Titan pops to life; she comes alive with him (Martín)
+		if g.has("drawing"):
+			var dt: Texture2D = load(String(g["drawing"]))
+			sf.add_animation(&"drawing")
+			sf.add_frame(&"drawing", dt)
+			gs.play(&"drawing")
+		else:
+			gs.play()
 	hero.gpos.x = maxf(hero.gpos.x, 330.0)
 	# Titan, still a drawing
 	var key := String(spec.get("foe", "titan"))
@@ -1352,6 +1359,9 @@ func _comic_intro(host: Node, spec: Dictionary) -> void:
 	tw.chain().tween_callback(pop.queue_free)
 	cut.queue_free()
 	f.remove_meta("cutout")
+	if _girl != null:
+		_girl.play(&"default")
+		_pop_burst(_girl.position + Vector2(0, -70), 0.6)
 	f.sprite.visible = true
 	f.anim(&"idle", true)
 	f.hp = f.max_hp
