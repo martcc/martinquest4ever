@@ -153,8 +153,10 @@ const ENEMY_ART := {
 	},
 	# THE WARDEN: the silver-armoured knight in the purple cape (Martin's reference; tools/build_warden.py).
 	# 176 x 130 frames (room for the raised sword and the lunge), feet 2 px above the bottom, faces right.
+	# Scale 2.27: 85 px helmet to soles x 2.27 = 193 px -> about 5'6" (Martin, 2026-12-29: he's Martin in
+	# armour, so a little taller than Martin's 5'4"; party_member.gd's ~2.92 px per inch).
 	"warden": {
-		"scale": 2.75, "height": 84.0,
+		"scale": 2.27, "height": 84.0,
 		"anims": {
 			"idle": ["res://assets/enemies/warden_idle.png", 176, [0, 1, 2, 1], 1000.0 / 320.0, true],
 			# one full stride of a normal walk from the video, legs alternating

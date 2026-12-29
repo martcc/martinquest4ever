@@ -4650,8 +4650,11 @@ const FROZEN_Z := 90
 const WARDEN_Z := 95
 ## Where the party lines up, left of the volleyball bin (leader first).
 const WARDEN_MARKS := [330.0, 245.0, 160.0, 75.0]
-## How far right of a victim the Warden stands to land the lunge (his blade reaches ~150 px).
-const WARDEN_REACH := 132.0
+## How far right of a victim the Warden stands to land the lunge (his blade reaches ~124 px at his
+## 5'6" scale, 2.27).
+const WARDEN_REACH := 109.0
+## His walking speed (px/s): matched to his stride at that scale, so his feet don't slide.
+const WARDEN_WALK := 78.0
 ## Where the bodies end up (mabel_dead / kevius_dead in the level file): each staggers 60 px aside from
 ## where they stood (530 and 625) as they bleed out, so they lie apart, Mabel head left, Kevius head right.
 const DEAD_X := {"mabel": 470.0, "kevius": 685.0}
@@ -4871,7 +4874,7 @@ func _warden() -> void:
 	w.frame_changed.connect(func() -> void:
 		if w.animation == &"walk" and w.frame in [3, 9]:
 			_sfx(ARMOR_STEP, -7.0))
-	await _actor_walk(w, kev.position.x + WARDEN_REACH, 95.0)
+	await _actor_walk(w, kev.position.x + WARDEN_REACH, WARDEN_WALK)
 	w.play(&"idle")
 	await get_tree().create_timer(0.8).timeout
 	w.flip_h = true   # (facing them, to the left)
@@ -4894,7 +4897,7 @@ func _warden() -> void:
 	var bits: Array = []   # blood left on the floor
 	await _warden_cut(w, kev, func() -> void: _bleed_out(kev, "kevius", 60.0, bits))
 	await get_tree().create_timer(0.5).timeout
-	await _actor_walk(w, mabel.position.x + WARDEN_REACH, 95.0)
+	await _actor_walk(w, mabel.position.x + WARDEN_REACH, WARDEN_WALK)
 	w.flip_h = true
 	await get_tree().create_timer(0.4).timeout
 	await _warden_cut(w, mabel, func() -> void: _bleed_out(mabel, "mabel", -60.0, bits))
@@ -4913,7 +4916,7 @@ func _warden() -> void:
 	await level.say_lines([["???", "..."]])
 	await get_tree().create_timer(0.5).timeout
 	# he walks off the way he came
-	await _actor_walk(w, cam.position.x + 720.0, 95.0)
+	await _actor_walk(w, cam.position.x + 720.0, WARDEN_WALK)
 	w.queue_free()
 	await get_tree().create_timer(1.0).timeout
 
