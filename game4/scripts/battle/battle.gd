@@ -1440,6 +1440,18 @@ func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
 
+## Waits for a tween to end, and doesn't wait at all if it already has. On a slow frame (a hitch,
+## a slow machine) a short tween started in the same frame can finish before anything waits on it;
+## a plain "await tw.finished" then waits forever and the fight freezes mid-move.
+func _finished(x: Variant) -> void:
+	if x is Tween:
+		var t: Tween = x
+		if t.is_valid() and t.is_running():
+			await t.finished
+	elif x != null:
+		await x.finished
+
+
 # ------------------------------------------------------------------ the beat 'em up switch
 ## A battle with a "brawler" block (Titan, Martin 2026-12-28): the party's attacks land and do
 ## nothing. After "fizzles" of them (default 2), the "lines" play, Martin transforms into the
@@ -1813,12 +1825,12 @@ func _lecture(c: Dictionary, sp: Dictionary, t: Dictionary) -> void:
 	var top_y := screen.position.y - 10.0
 	var drop := create_tween()
 	drop.tween_property(case, "position:y", top_y, 0.3).set_ease(Tween.EASE_OUT)
-	await drop.finished
+	await _finished(drop)
 	click.play()
 	var roll := create_tween().set_parallel()
 	roll.tween_property(cloth, "size:y", h, 0.3).set_ease(Tween.EASE_IN)
 	roll.tween_property(rail, "position:y", 10.0 + h, 0.3).set_ease(Tween.EASE_IN)
-	await roll.finished
+	await _finished(roll)
 	_heavy_sfx.play()
 	var dei := Label.new()
 	dei.text = "DEI"
@@ -1849,10 +1861,10 @@ func _lecture(c: Dictionary, sp: Dictionary, t: Dictionary) -> void:
 	var up := create_tween().set_parallel()
 	up.tween_property(cloth, "size:y", 0.0, 0.25)
 	up.tween_property(rail, "position:y", 10.0, 0.25)
-	await up.finished
+	await _finished(up)
 	var gone := create_tween()
 	gone.tween_property(case, "position:y", -40.0, 0.25)
-	await gone.finished
+	await _finished(gone)
 	case.queue_free()
 	click.queue_free()
 
@@ -1875,12 +1887,12 @@ func _goblin_shield(c: Dictionary, sp: Dictionary) -> void:
 	gob.speed_scale = 1.8
 	var run := create_tween()
 	run.tween_property(gob, "position:x", spot.x, (spot.x + 80.0) / 750.0)
-	await run.finished
+	await _finished(run)
 	gob.speed_scale = 1.0
 	var hop := create_tween()
 	hop.tween_property(gob, "position:y", floor_y - 26.0, 0.1).set_ease(Tween.EASE_OUT)
 	hop.tween_property(gob, "position:y", floor_y, 0.1).set_ease(Tween.EASE_IN)
-	await hop.finished
+	await _finished(hop)
 	gob.play(&"idle")
 	c["gob"] = {"hp": int(sp.get("hp", 3)), "max": int(sp.get("hp", 3)), "node": gob}
 	_gob_float(c, "GOBLIN SHIELD  %d HP" % int(sp.get("hp", 3)), Color(0.6, 0.95, 0.4))
@@ -2317,7 +2329,7 @@ func _walk(node: Node2D, to: Vector2, z: int, speed := 520.0) -> void:
 	var tw := create_tween().set_parallel()
 	tw.tween_property(node, "position", to, time)
 	tw.tween_property(node, "scale", node.scale * (to.y - DEPTH_Y0) / (node.position.y - DEPTH_Y0), time)
-	await tw.finished
+	await _finished(tw)
 	if node is PartyMember:
 		(node as PartyMember).sprite.play(&"idle")
 	elif node is AnimatedSprite2D:
@@ -2402,7 +2414,7 @@ func _attack_anim(c: Dictionary, act: Dictionary, focus: Dictionary) -> void:
 		else:
 			tw.tween_property(node, "position:x", x + 26.0, 0.08)
 			tw.tween_property(node, "position:x", x, 0.14)
-		await tw.finished
+		await _finished(tw)
 	if act.get("ranged", false) and not magic and not played:
 		await _arrow_shot(node, focus)
 	if node is PartyMember and played:
@@ -2455,7 +2467,7 @@ func _firebolt(pm: PartyMember, focus: Dictionary) -> void:
 	tw.tween_property(ball, "position", end, clampf(start.distance_to(end) / 1300.0, 0.2, 0.45))
 	await _wait(0.12)
 	pm.sprite.frame = 6
-	await tw.finished
+	await _finished(tw)
 	ball.queue_free()
 	var boom := _fx_sprite("res://assets/fx/fx_explosion.png", 40, 11.0, false, 3.3)
 	boom.position = end
@@ -2474,7 +2486,7 @@ func _fireball(pm: PartyMember, focus: Dictionary) -> void:
 	tw.tween_property(ball, "position", end, clampf(start.distance_to(end) / 1200.0, 0.2, 0.5))
 	await _wait(0.12)
 	pm.sprite.frame = 3
-	await tw.finished
+	await _finished(tw)
 	ball.queue_free()
 	var boom := _fx_sprite("res://assets/fx/fx_explosion.png", 40, 11.0, false, 3.6)
 	boom.position = end
@@ -2638,13 +2650,13 @@ func _rise_from_bones(c: Dictionary, t: Dictionary) -> void:
 	var lift := create_tween()
 	lift.tween_property(node, "modulate", Color(0.7, 1.8, 0.8), 0.3)
 	lift.parallel().tween_property(node, "position:y", base.y - 40.0, 0.6).set_trans(Tween.TRANS_SINE)
-	await lift.finished
+	await _finished(lift)
 	await _heal(t, int(t["max"]))
 	_say("%s RISES FROM THE BONES! Full health!" % t["name"])
 	var down := create_tween()
 	down.tween_property(node, "position:y", base.y, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	down.tween_property(node, "modulate", Color.WHITE, 0.5)
-	await down.finished
+	await _finished(down)
 	_motes(Vector2(t["x"], t["y"]), [Color(0.45, 1, 0.55), Color(0.94, 0.92, 0.85)], 14, 60.0, 60.0, 0.7, 4.0)
 	_spirit_gone(c, sp)
 	_refresh()
@@ -2703,7 +2715,7 @@ func _blood_pact(c: Dictionary, t: Dictionary) -> void:
 	await _wait(0.5)
 	_stage_flash(Color(0.8, 0.0, 0.05), 0.35, 0.12, 0.7)
 	_shake_small()
-	await tw.finished
+	await _finished(tw)
 	# both bleed half
 	for who: Dictionary in [t, c]:
 		for i in 3:
@@ -3096,7 +3108,7 @@ func _pistol_shot(c: Dictionary, target: Dictionary, power: int) -> void:
 	up.tween_property(gun, "modulate:a", 1.0, 0.08)
 	up.tween_property(gun, "position", aim_at, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	up.tween_property(gun, "rotation", aim, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await up.finished
+	await _finished(up)
 	# the rounds in it, standing in a row over the gun: the last one goes when it fires
 	var pips: Array[Sprite2D] = []
 	for i in RPG.pistol_rounds + 1:
@@ -3158,7 +3170,7 @@ func _pistol_shot(c: Dictionary, target: Dictionary, power: int) -> void:
 	down.tween_property(gun, "modulate:a", 0.0, 0.2).set_delay(0.08)
 	for r in pips:
 		down.tween_property(r, "modulate:a", 0.0, 0.2)
-	await down.finished
+	await _finished(down)
 	gun.queue_free()
 	for r in pips:
 		r.queue_free()
@@ -3352,7 +3364,7 @@ func _enemy_turn(e: Dictionary) -> void:
 			var lunge := create_tween()
 			lunge.tween_property(node, "position:x", node.position.x - 30.0, 0.08)
 			lunge.tween_property(node, "position:x", node.position.x, 0.14)
-			await lunge.finished
+			await _finished(lunge)
 			await _wait(0.15)
 			await _hurt(t, dmg, e)
 			await _rider(atk, t)
@@ -3682,7 +3694,7 @@ func _explode_into_treasure() -> void:
 		tw.tween_property(node, "scale", Vector2(base.x * k * 1.06, base.y * k), 0.09)
 		tw.parallel().tween_property(node, "position:x", x0 + (6.0 if i % 2 == 0 else -6.0), 0.09)
 		tw.parallel().tween_property(node, "modulate", Color(1.6, 1.6, 1.2) if i % 2 == 0 else Color.WHITE, 0.09)
-	await tw.finished
+	await _finished(tw)
 	# the blast
 	_hit_sfx.pitch_scale = 0.55
 	_hit_sfx.play()
@@ -3840,7 +3852,7 @@ func _explode_into_treasure() -> void:
 	for q in 8:
 		quake.tween_property(_stage, "position", base_pos + Vector2(randf_range(-10, 10), randf_range(-8, 8)), 0.05)
 	quake.tween_property(_stage, "position", base_pos, 0.05)
-	await fly.finished
+	await _finished(fly)
 	await _wait(0.5)
 	await level.say_lines([["ben", "..."], ["joseph", "WE’RE RICH!"]])
 	_say("")
@@ -3886,7 +3898,7 @@ func _birth(e: Dictionary, atk: Dictionary, t: Dictionary, move: Array) -> void:
 	_stage.add_child(baby)
 	_face(baby, -1)
 	baby.play(&"idle")
-	await (arc.call(baby, mouth, chest, 0.45, 0.04) as Tween).finished
+	await _finished(arc.call(baby, mouth, chest, 0.45, 0.04))
 	if spr != null:
 		spr.play(&"idle")
 	_say("A baby goblin clings to %s!" % t["name"])
@@ -3902,7 +3914,7 @@ func _birth(e: Dictionary, atk: Dictionary, t: Dictionary, move: Array) -> void:
 	var hop := create_tween()
 	hop.tween_property(baby, "position", Vector2(baby.position.x + 40.0, floor_y - 60.0), 0.14).set_ease(Tween.EASE_OUT)
 	hop.tween_property(baby, "position", Vector2(baby.position.x + 70.0, floor_y), 0.16).set_ease(Tween.EASE_IN)
-	await hop.finished
+	await _finished(hop)
 	baby.play(&"walk")
 	baby.speed_scale = 1.6
 	var run := create_tween()
@@ -4195,7 +4207,7 @@ func _shake(node: Node2D) -> void:
 		tw.tween_property(node, "position:x", x + (10.0 if i % 2 == 0 else -10.0) * (1.0 - i / 7.0), 0.04)
 	tw.tween_property(node, "position:x", x, 0.04)
 	tw.tween_property(node, "modulate", was, 0.25)
-	await tw.finished
+	await _finished(tw)
 
 
 # ------------------------------------------------------------------ story events
@@ -4336,7 +4348,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	place.call(from_x)
 	var pan := create_tween()
 	pan.tween_method(place, from_x, to_x, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await pan.finished
+	await _finished(pan)
 	await _wait(0.2)
 	await level.say_lines(boss.get("door_lines", []))
 	# Coach heads for his corner now (off screen while we look at the door)
@@ -4389,7 +4401,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 		fly.tween_property(lock, "modulate:a", 0.0, 0.6).set_delay(0.15)
 	await _rumble()
 	if fly.is_running():
-		await fly.finished
+		await _finished(fly)
 	chain.queue_free()
 	parts["chain"] = null
 	if lock:
@@ -4416,7 +4428,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	step.tween_property(t, "modulate:a", 1.0, 1.4)
 	step.tween_property(t, "position:y", down_y, 2.0)
 	step.tween_method(func(y: float) -> void: t.scale = Vector2.ONE * scale_at.call(y), door_y, down_y, 2.0)
-	await step.finished
+	await _finished(step)
 	t.z_index = int(down_y) - 300
 	# then over to Coach's old spot, the view following her back to the fight
 	var dist := float(spot[0]) - t.position.x
@@ -4426,7 +4438,7 @@ func _door_entrance(boss: Dictionary, id: String, spot: Array) -> AnimatedSprite
 	walk.tween_method(place, to_x, from_x, time * 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# Mabel and Kevius get up and run when she's close
 	get_tree().create_timer(time * 0.72).timeout.connect(func() -> void: _lackeys_run_off(true))
-	await walk.finished
+	await _finished(walk)
 	place.call(from_x)
 	# at her post she turns around to face the party (she walked over facing Coach's corner)
 	t.flip_h = true
@@ -4493,7 +4505,7 @@ func _lackeys_run_off(scared := false) -> void:
 		run.tween_property(n, "position:x", 1180.0, dist / 560.0)
 		if e.has("shadow"):   # the floor shadow runs off with them
 			run.tween_property(e["shadow"], "position:x", 1180.0, dist / 560.0)
-	await run.finished
+	await _finished(run)
 	for e in runners:
 		var n := e["node"] as AnimatedSprite2D
 		n.visible = false
@@ -4558,7 +4570,7 @@ func _star_player_arrives() -> void:
 		t.play(&"walk_in")
 		var walk := create_tween()
 		walk.tween_property(t, "position", Vector2(spot[0], spot[1]), 3.2)
-		await walk.finished
+		await _finished(walk)
 		t.play(&"stand")
 		await _wait(0.9)
 		await level.say_lines(boss.get("arrive", []))
@@ -4578,7 +4590,7 @@ func _star_player_arrives() -> void:
 			var run := create_tween().set_parallel()
 			run.tween_property(cn, "position", Vector2(COACH_CORNER[0], COACH_CORNER[1]), 0.9)
 			run.tween_property(cn, "scale", Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * COACH_CORNER[2] / ENEMY_TO_PARTY, 0.9)
-			await run.finished
+			await _finished(run)
 			cn.speed_scale = 1.0
 			cn.flip_h = true
 			cn.play(&"idle")
@@ -4732,7 +4744,7 @@ func _coach_eats() -> void:
 	var walk := create_tween().set_parallel()
 	walk.tween_property(cn, "position", to, 1.4)
 	walk.tween_property(cn, "scale", Vector2.ONE * float(ENEMY_ART["coach"]["scale"]) * float(star["s"]) / ENEMY_TO_PARTY, 1.4)
-	await walk.finished
+	await _finished(walk)
 	cn.flip_h = false
 	cn.play(&"idle")
 	await level.say_lines(boss.get("worried", []))
@@ -4785,7 +4797,7 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	var go := create_tween().set_parallel()
 	go.tween_property(sn, "position", to, 1.1)
 	go.tween_property(sn, "scale", sn.scale * (to.y - DEPTH_Y0) / (home.y - DEPTH_Y0), 1.1)
-	await go.finished
+	await _finished(go)
 	sn.play(&"punch" if sn.sprite_frames.has_animation(&"punch") else &"spike")
 	await _wait(0.35)
 	_heavy_sfx.play()
@@ -4802,7 +4814,7 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	var back := create_tween().set_parallel()
 	back.tween_property(sn, "position", home, 1.0)
 	back.tween_property(sn, "scale", sn.scale * (home.y - DEPTH_Y0) / (to.y - DEPTH_Y0), 1.0)
-	await back.finished
+	await _finished(back)
 	sn.flip_h = true
 	sn.z_index = int(home.y) - 300
 	sn.play(&"idle")
@@ -4871,7 +4883,7 @@ func _rumble() -> void:
 	for i in 8:
 		tw.tween_property(_stage, "position", base + Vector2((8.0 if i % 2 == 0 else -8.0) * (1.0 - i / 9.0), 0.0), 0.04)
 	tw.tween_property(_stage, "position", base, 0.04)
-	await tw.finished
+	await _finished(tw)
 
 
 # ------------------------------------------------------------------ Joseph: PRAY, GLIZZY BASH, RIZZ
@@ -5020,7 +5032,7 @@ func _rizz_check() -> void:
 				tw.tween_property(holder, "scale", Vector2.ONE * 1.8, 0.15)
 				tw.tween_property(holder, "modulate:a", 0.0, 0.15)
 				_float_number(e, "RIZZ POPS", Color(1, 0.5, 0.65))
-				await tw.finished
+				await _finished(tw)
 				_remove_effect(e, eff)
 
 
@@ -5082,7 +5094,7 @@ func _bless(c: Dictionary) -> void:
 	var down := create_tween().set_parallel()
 	down.tween_property(star, "position", mid, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	down.tween_property(star, "scale", Vector2.ONE * 0.8, 0.35)
-	await down.finished
+	await _finished(down)
 	star.queue_free()
 	var flash := create_tween()
 	flash.tween_property(node, "modulate", Color(3.0, 3.0, 2.4), 0.05)
@@ -5145,7 +5157,7 @@ func _rizz_heart(t: Dictionary, turns: int) -> void:
 	tw.tween_property(holder, "scale", Vector2.ONE, 0.3)
 	tw.tween_property(holder, "position", final_pos, 0.3)
 	_say("RIZZ! %s is smitten: won't attack Joseph for %d turns." % [t["name"], turns])
-	await tw.finished
+	await _finished(tw)
 	_layout_badge(t, false)
 
 
