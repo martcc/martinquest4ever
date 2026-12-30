@@ -928,13 +928,14 @@ func _confetti_death(f: FIGHTER) -> void:
 	var z := f.z_index
 	var flip := cut.flip_h
 	f.queue_free()
-	await _shatter(at, tex, sc, flip, z)
+	await _shatter(at, tex, sc, flip, z, true)   # his confetti stays on the floor (Martín): she walks over it
 	_shattering -= 1
 
 
 ## A flat drawing (feet's middle at `at`) torn into a grid of paper scraps plus coloured bits that
 ## burst up, flutter down swaying, land and fade (Titan's and the hot girl's ends).
-func _shatter(at: Vector2, tex: Texture2D, sc: float, flip: bool, z: int) -> void:
+## keep: the scraps stay where they land instead of fading (Titan's, for the girl's walk over them).
+func _shatter(at: Vector2, tex: Texture2D, sc: float, flip: bool, z: int, keep := false) -> void:
 	var cols := 9
 	var rows := 12
 	var pw := tex.get_width() / float(cols)
@@ -977,7 +978,8 @@ func _shatter(at: Vector2, tex: Texture2D, sc: float, flip: bool, z: int) -> voi
 	_pop_burst(at + Vector2(0, -tex.get_height() * sc * 0.5), 1.3)
 	_sfx("whoosh", -4.0, 0.8)
 	var t := 0.0
-	while t < 3.2:
+	var end := 3.2
+	while t < end:
 		var dt := get_process_delta_time()
 		t += dt
 		for p: Dictionary in pieces:
@@ -992,10 +994,16 @@ func _shatter(at: Vector2, tex: Texture2D, sc: float, flip: bool, z: int) -> voi
 			n.rotation += float(p["spin"]) * dt
 			n.scale.x = (n.scale.y if n is Sprite2D else 1.0) * cos(t * 6.0 + float(p["ph"]))
 			p["v"] = v
-		if t > 2.2:
+		if t > 2.2 and not keep:
 			for p: Dictionary in pieces:
 				(p["n"] as Node2D).modulate.a = clampf((3.2 - t), 0.0, 1.0)
 		await get_tree().process_frame
+	if keep:
+		for p: Dictionary in pieces:   # lie flat-ish where they landed, behind the fighters
+			var n: Node2D = p["n"]
+			n.scale.x = n.scale.y if n is Sprite2D else 1.0
+			n.z_index = 1
+		return
 	for p: Dictionary in pieces:
 		(p["n"] as Node).queue_free()
 
