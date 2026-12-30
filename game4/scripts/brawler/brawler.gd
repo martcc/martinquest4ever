@@ -1518,6 +1518,8 @@ func _beatdown(id: String) -> void:
 	var pool := _pool(a.position + Vector2(side * 10.0, 4.0), Color(0.03, 0.03, 0.04), 18.0, 9.0)
 	await get_tree().create_timer(0.7).timeout
 	# he steps in over her, so the kicks land on her, not the air
+	# a step nearer the camera than her, so he's drawn in front of her body, not sunk behind it
+	create_tween().tween_property(hero, "gpos:y", a.position.y + 10.0, 0.3)
 	await _hero_walk(a.position.x - side * 58.0)
 	hero.face(side)
 	# the kicking (Martín: his own animation, kicking and stomping her on the floor, not the high kick):
