@@ -1807,35 +1807,56 @@ func _stab(id: String) -> void:
 		hero.sprite.position.x = (1.0 if i % 2 == 0 else -1.0)
 		await get_tree().create_timer(0.09).timeout
 	hero.sprite.position.x = 0.0
-	# she yanks it out (all the way back past her hands in a blink), a second gush out of both sides
-	var pull := create_tween()
-	pull.tween_property(kat, "position:x", hilt_x + back * 120.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_sound("res://assets/sfx/gore/squish_1.ogg", -2.0)
-	_splatter(front, 14, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 0.8)
-	_splatter(Vector2(hero.gpos.x + back * 14.0, gut_y), 10, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 0.6)
-	await pull.finished
-	# then it hangs from her hand at her side, point down, the blood running off it
-	kat.position = Vector2(hero.gpos.x + back * 36.0, hero.gpos.y - 114.0)   # her hip
-	kat.rotation = deg_to_rad(-20.0 * back)
-	var low := create_tween()
-	low.tween_property(kat, "rotation", deg_to_rad(-48.0 * back), 0.35).set_trans(Tween.TRANS_SINE)
-	# he goes down: doubled over, staggering, one knee, both knees, slumped, tipping, on his face
+	# she lets go: the katana stays in him, through his stomach, all the way down to the floor
+	# (Martín 2026-12-30). Each collapse frame puts the blade back through his gut (GUT: the gut's
+	# pixel in that mm_stabbed frame, DIR: the blade's way through him, in frame terms, facing right).
+	# Kept under him in z, so his body hides the length inside him; once he's folded over it points
+	# down, the hilt standing out of his back and the point driven into the concrete under him.
+	const GUT := [Vector2(74, 59), Vector2(72, 66), Vector2(79, 67), Vector2(85, 77), Vector2(84, 72), Vector2(84, 77), Vector2(84, 78), Vector2(102, 91)]
+	const DIR := [Vector2(1, 0.04), Vector2(1, 0.1), Vector2(1, 0.14), Vector2(1, 0.12), Vector2(1, 0.08), Vector2(1, 0.12), Vector2(0.35, 1), Vector2(0.18, 1)]
+	var fl := 1.0 if not hero.sprite.flip_h else -1.0
+	var floor_y := hero.gpos.y + 3.0
+	var seat := func(f: int) -> void:
+		var g: Vector2 = GUT[f]
+		var tex_c := Vector2(72, 50)
+		var loc: Vector2 = hero.sprite.offset + Vector2((g.x - tex_c.x) * fl, g.y - tex_c.y)
+		var gp := world.to_local(hero.sprite.to_global(loc))
+		var d: Vector2 = DIR[f]
+		d = Vector2(d.x * fl, d.y).normalized()
+		var along := 60.0    # how far down the blade his gut sits (the thrust left it ~60 px from the guard)
+		if d.y > 0.5:        # pointing down: the tip just into the floor under him
+			along = clampf(140.0 - (floor_y + 4.0 - gp.y) / d.y, 40.0, 124.0)
+			# only the steel under his back is bloody, not the length standing up out of it
+			wet.polygon = PackedVector2Array([Vector2(along - 4.0, -2.5), Vector2(128, -1.5), Vector2(142, 1), Vector2(128, 3), Vector2(along - 4.0, 2.5)])
+		kat.scale = Vector2.ONE
+		kat.rotation = d.angle()
+		kat.position = gp - d * along
+	seat.call(0)
+	# she steps back off the hilt, leaving it in him
+	var off := create_tween()
+	off.tween_property(j, "position:x", j.position.x + back * 26.0, 0.35).set_trans(Tween.TRANS_SINE)
+	_sound("res://assets/sfx/gore/squish_1.ogg", -8.0)
+	_splatter(front, 8, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 0.5)
+	# he goes down on it: doubled over, staggering, one knee, both knees, slumped, tipping, on his face
 	var hold := [0.32, 0.26, 0.3, 0.42, 0.5, 0.16, 0.0]
 	for f in range(1, 8):
 		hero.sprite.frame = f
+		seat.call(f)
 		if f == 3 or f == 4:
 			_sfx("fall", -14.0, 1.4)   # a knee hits the floor
+		if f == 6:
+			_sound("res://assets/sfx/gore/squish_0.ogg", -6.0)   # the point grinds into the floor
 		if f == 7:
 			_sfx("fall", -4.0, 0.9)   # his body on the concrete
 			shake = 0.2
 		if hold[f - 1] > 0.0:
 			await get_tree().create_timer(hold[f - 1]).timeout
-	# lying face down: the blood comes out from under him
-	var under := Vector2(hero.gpos.x - back * 46.0, hero.gpos.y + 2.0)
+	# lying face down, pinned: the blood comes out from under him and runs down the blade
+	var under := Vector2(hero.gpos.x + fl * 34.0, hero.gpos.y + 2.0)
 	_pool(under, Color(0.5, 0.01, 0.03), 30.0, 12.0)
-	_bleed(Vector2(hero.gpos.x - back * 40.0, hero.gpos.y - 6.0), hero.gpos.y + 4.0)
-	for d in 8:   # it drips off the tip of her lowered katana
-		_splatter(kat.to_global(Vector2(140, 0)), 1, Color(0.6, 0.02, 0.04), hero.gpos.y + 6.0, 0.15)
+	_bleed(Vector2(hero.gpos.x + fl * 34.0, hero.gpos.y - 6.0), hero.gpos.y + 4.0)
+	for d in 8:   # it seeps out round the wound in his back
+		_splatter(kat.position + Vector2.from_angle(kat.rotation) * 86.0, 1, Color(0.6, 0.02, 0.04), hero.gpos.y + 6.0, 0.15)
 		await get_tree().create_timer(0.3).timeout
 
 
