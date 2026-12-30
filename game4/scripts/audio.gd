@@ -161,7 +161,7 @@ func _on_node_added(node: Node) -> void:
 		_route.call_deferred(node)
 
 
-func _route(p: Node) -> void:
+func _route(p) -> void:   # untyped: a player freed before this deferred call lands must not error
 	if not is_instance_valid(p) or p.get_parent() == self:
 		return
 	if p.has_meta("audio_bus"):

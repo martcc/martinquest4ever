@@ -54,7 +54,9 @@ func _go() -> void:
 	var shop := _open_shop(lvl)
 	await _shot(out, "gw_shop")
 	var s0: int = rpg.silver
-	shop._buy()   # the shop closes itself after a spell (Ghost COC talks next in the real game)
+	shop._buy()   # opens the YES/NO pop-up; YES pays (the shop closes itself after a spell: Ghost COC talks next in the real game)
+	if not shop._confirm.is_empty():
+		shop._buy_now(shop._confirm[1], shop._confirm[2])
 	print("1st buy: silver ", s0, " -> ", rpg.silver, "  learned ", rpg.spells_learned)
 	print("moves right after buying (no rest yet): ", _names(rpg.moves_of("sanjeev")))
 	await create_timer(0.8).timeout

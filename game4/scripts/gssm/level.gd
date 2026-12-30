@@ -414,6 +414,7 @@ func _enter_area(id: String, x: float) -> void:
 	player.force_crouch = area.get("crouch", false)
 	if _keys_hint:
 		_keys_hint.text = "TAB  MENU" if player.force_crouch else "S  CROUCH     TAB  MENU"
+		_prompt_fit_text = ""
 	if player.force_crouch and player.sprite and player.sprite.sprite_frames.has_animation(&"crouch_idle"):
 		player.sprite.play(&"crouch_idle")
 	for f in followers:
@@ -1174,7 +1175,7 @@ func _build_ui() -> void:
 	_bag.position = Vector2(18, HINT_BAR_Y + 4)
 	_bag.size = Vector2(200, 36)
 	_bag.add_theme_color_override("font_color", Color(0.95, 0.85, 0.5))
-	_bag.visible = false   # MartÃ­n: no running item count in the bar (the menu has the bag)
+	_bag.visible = false   # Martín: no running item count in the bar (the menu has the bag)
 	_ui.add_child(_bag)
 	_toast = _small_label("", 14)
 	_toast.position = Vector2(112, HINT_BAR_Y + 4)
@@ -1393,6 +1394,27 @@ func _process(delta: float) -> void:
 	elif _near_friend:
 		_prompt_name.text = "[E]  TALK TO " + Game.PARTY_INFO[_near_friend.id]["name"]
 		_prompt.position = Vector2(_near_friend.position.x - 20, GROUND_Y - PartyMember.screen_height(_near_friend.id) - 36 + bob)
+	if _prompt_name.visible and _prompt_name.text != _prompt_fit_text:
+		_fit_prompt_name()
+
+
+var _prompt_fit_text := ""
+
+
+## Keeps what E does clear of the key hints on the right: centred on the screen when it fits,
+## slid left when it's long, and a size smaller only when even that isn't enough.
+func _fit_prompt_name() -> void:
+	_prompt_fit_text = _prompt_name.text
+	var font: Font = _prompt_name.get_theme_font(&"font")
+	var keys_left := 980.0 - font.get_string_size(_keys_hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x - 40.0
+	var fs := 14
+	var w := font.get_string_size(_prompt_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	while fs > 9 and w > keys_left - 24.0:
+		fs -= 1
+		w = font.get_string_size(_prompt_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_prompt_name.add_theme_font_size_override("font_size", fs)
+	_prompt_name.size = Vector2(w + 8.0, 36)
+	_prompt_name.position.x = clampf(512.0 - (w + 8.0) / 2.0, 18.0, maxf(18.0, keys_left - w - 8.0))
 
 
 ## What E will do, for the hint bar.
