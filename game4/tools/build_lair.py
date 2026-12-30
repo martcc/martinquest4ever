@@ -4,9 +4,10 @@ Edit Image with the Goodwill's inside map as the style reference) kept full size
 assets/brawler/lair/source/:
 
   lair_bg_take1.png    the bunker under the store (the picture's lower 726 rows)
+  lair_extend_take1..3 the same bunker carried on to the right (outpaint passes, see tools/stitch_lair.py)
+  lair_long.png        all of it stitched
                        -> assets/brawler/lair/bg_lair.png: shrunk to 150 rows like the store (shown 4x),
-                          then its mirror, then it again, so the stage is ~3.7 screens long (he arrives
-                          by the bins on the left)
+                          one continuous room ~3.1 screens long, ending at the red-lit workbench
   elevator_take1.png   the elevator, doors open, on white
                        -> rembg cut (isnet-general-use; elevator_take1_cut.png next to it), shrunk to
                           ELEV_H rows -> assets/brawler/lair/elevator.png (shown 4x)
@@ -25,14 +26,11 @@ H = 150
 ELEV_H = 84
 COLORS = 64
 
-bg = Image.open(SRC / "lair_bg_take1.png").convert("RGB")
+# one continuous bunker (Martín 2026-12-30: no mirroring): lair_bg_take1 extended to the right in three
+# Diffus outpaint passes and stitched by tools/stitch_lair.py into source/lair_long.png
+bg = Image.open(SRC / "lair_long.png").convert("RGB")
 w = round(bg.width * H / bg.height)
-small = bg.resize((w, H), Image.BOX).quantize(COLORS, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")
-# picture, mirror, picture: the tunnel is ~3.7 screens (the lightbulb robots, then the talk at the end)
-long = Image.new("RGB", (w * 3, H))
-long.paste(small, (0, 0))
-long.paste(small.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (w, 0))
-long.paste(small, (w * 2, 0))
+long = bg.resize((w, H), Image.BOX).quantize(COLORS, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")
 long.save(D / "bg_lair.png")
 print("bg_lair.png", long.size, "(stage width %d)" % (long.width * 4))
 

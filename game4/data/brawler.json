@@ -734,7 +734,7 @@
 					]
 				},
 				{
-					"at": 1200,
+					"at": 1500,
 					"foes": [
 						[
 							"bulb_bot",
@@ -751,7 +751,7 @@
 					]
 				},
 				{
-					"at": 2100,
+					"at": 2700,
 					"foes": [
 						[
 							"bulb_bot",
@@ -772,7 +772,7 @@
 					]
 				}
 			],
-			"_waves_note": "the lightbulb robots, three screens of them (Martín, 2026-12-29); then the scene at the end of the tunnel",
+			"_waves_note": "the lightbulb robots, three screens of them (Martín, 2026-12-29); then the scene at the end of the tunnel (since 2026-12-30 the bunker is one continuous room and the scene plays at its red-lit far end)",
 			"scene": [
 				[
 					"watchers"
