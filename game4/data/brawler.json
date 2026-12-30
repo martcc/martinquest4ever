@@ -277,7 +277,7 @@
 		},
 		"titan": {
 			"name": "TITAN",
-			"drawn_height": 250,
+			"drawn_height": 262,
 			"hp": 160,
 			"dmg": 12,
 			"speed": 120.0,
