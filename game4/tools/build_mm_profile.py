@@ -12,8 +12,13 @@ from scipy import ndimage
 from rembg import remove, new_session
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets/masked_minion/source/mm_profile_faceswap.png"
-CUT = SRC.with_name("mm_profile_faceswap_cut.png")
+# v2 (Martín, 2026-12-30: "it doesn't match my face"): his own photo, cut out, with the outfit's collar,
+# top and bow laid over his shoulders. That composite is built from a personal photo, so it is NOT in
+# this public repo: it lives in the project files (masked_minion/private_sources/). Pass its path:
+#   python3 tools/build_mm_profile.py /mnt/project-files/masked_minion/private_sources/mm_profile_photo_composite.png
+# With no argument the older face-swap render below is used.
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets/masked_minion/source/mm_profile_faceswap.png"
+CUT = SRC if len(sys.argv) > 1 else SRC.with_name("mm_profile_faceswap_cut.png")
 P = ROOT / "assets/party/portraits"
 
 
@@ -36,15 +41,16 @@ if not CUT.exists():
     remove(Image.open(SRC).convert("RGB"), session=new_session("isnet-general-use")).save(CUT)
 pa = np.array(Image.open(CUT).convert("RGBA"))
 src = np.array(Image.open(SRC).convert("RGB"))
+TIGHT = 0.74 if len(sys.argv) == 1 else float(sys.argv[2]) if len(sys.argv) > 2 else 0.62
 a = pa[..., 3] > 128
 lab, n = ndimage.label(a)
 a = lab == (int(np.argmax(ndimage.sum(a, lab, range(1, n + 1)))) + 1)
 ys, xs = np.nonzero(a)
 top = ys.min()
 # the same framing as his normal portrait: hair top near the top edge, chest at the bottom
-side = int((pa.shape[0] - top) * 0.74)   # tighter than his normal one: the render shows more chest
+side = int((pa.shape[0] - top) * TIGHT)   # tighter than his normal one: the render shows more chest
 cx = int(np.median(xs[ys < top + side // 3]))
-y0 = max(0, top + int(side * 0.04))
+y0 = max(0, top + int(side * (0.04 if len(sys.argv) == 1 else -0.03)))   # the photo one keeps all his hair
 side = min(side, pa.shape[0] - y0)
 x0 = max(0, min(pa.shape[1] - side, cx - side // 2))
 crop = np.zeros((side, side, 4), np.uint8)
