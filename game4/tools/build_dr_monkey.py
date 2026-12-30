@@ -33,6 +33,7 @@ OUT = ROOT / "assets" / "enemies"
 FW, FH, FOOT = 160, 170, 167   # she's the big boss: 1.7x the cast's size, same pixel size as the party
 BIG = 1.7
 K = BIG * 64.0 / 560.0          # standing upright (chest sheet, last pose, head to feet) is ~560 px -> 64 px
+DOWN_FIX = 1.38
 K_DESIGN = K * 130.0 / 150.0   # the design render is zoomed in: her head is ~150 px wide there, ~130 in the sheets
 
 
@@ -128,7 +129,9 @@ anims = {
     "eat": sheet("eat", True),       # scoop up an armful, stuff it in, cheeks full, belly pat (eat_take1.jpg; her banana feast)   # wind-up, lunge, punch, follow-through (punch_take1.jpg; GORILLA RUSH)
     "hurt": [frame(hurt_figs[0], K, True)],
     **({"present": sheet("present", True, k=K * 560.0 / 490.0)} if (SRC / "present_boxes.json").exists() else {}),   # DIVERSITY DAY: leap, pull, point, lecture (that sheet is zoomed out: standing is ~490 px)
-    "down": breathe(frame(hurt_figs[2], K, True), 0.6, 0.35),
+    # the hurt sheet drew her sitting pose about 30% smaller than standing (her head and chest): scaled
+    # up to match her idle (Martín, 2026-12-30: one size in every animation)
+    "down": breathe(frame(hurt_figs[2], K * DOWN_FIX, True), 0.6, 0.35),
 }
 # one palette for all of her, so the strips match
 names = list(anims)

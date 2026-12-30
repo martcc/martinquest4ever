@@ -71,6 +71,9 @@ def box(a):
 
 base = sheet_k["sheet_idle_walk.png"]
 ks = {n: sheet_k.get(sh, base) for n, (fr, sh) in anims.items()}
+# One size in every animation (Martín, 2026-12-30): knocked down, his bulb came out smaller than
+# standing, so the down frames get bigger to match.
+ks["down"] *= 1.1
 anims = {n: fr for n, (fr, sh) in anims.items()}
 info = {n: [box(a) for a in fr] for n, fr in anims.items()}
 half = max(max(fx - x0, x1 - fx) * ks[n] for n, v in info.items() for _, _, x0, x1, fx in v)

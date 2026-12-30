@@ -59,15 +59,26 @@ info = {key: box(a) for key, a in cuts.items()}
 floor = {s: max(info[(s, i)][1] for i in range(8)) for s in SCALE_REF}
 floor["kick_hurt"] = max(info[("kick_hurt", i)][1] for i in (0, 3, 4, 5))
 k = {s: IDLE_H * f / (floor[s] - info[(s, i)][0] + 1) for s, (i, f) in SCALE_REF.items()}
+# One size in every animation (Martín, 2026-12-30): his rice hat is rigid, so its width is the ruler.
+# Measured against the idle's hat, the kick/hurt sheet drew him about a fifth smaller (the flying kick,
+# getting hit, knocked down, getting up). (sheet, frame) -> factor.
+FIX = {**{("kick_hurt", i): 1.21 for i in range(8)}}
+
+
+def kof(key):
+    return k[key[0]] * FIX.get(key, 1.0)
+
 used = [key for frames in ANIMS.values() for key in frames]
-half = max(max(info[key][4] - info[key][2], info[key][3] - info[key][4]) * k[key[0]] for key in used)
+half = max(max(info[key][4] - info[key][2], info[key][3] - info[key][4]) * kof(key) for key in used)
 CW = int(2 * half) + 6
-CH = int(max((floor[key[0]] - info[key][0]) * k[key[0]] for key in used)) + 6
+CH = int(max((floor[key[0]] - info[key][0]) * kof(key) for key in used)) + 6
+# brawler.json "drawn_height" is the canvas height on screen: keep it 228 * CH / 261 so his idle stays the
+# same size on screen (the canvas grew from 261 when the small frames were scaled up)
 
 
 def place(key):
     a = cuts[key]
-    kk = k[key[0]]
+    kk = kof(key)
     im = Image.fromarray(a, "RGBA")
     w, h = round(a.shape[1] * kk), round(a.shape[0] * kk)
     rgb = im.convert("RGB").resize((w, h), Image.LANCZOS)
@@ -102,4 +113,4 @@ for name, frames in ANIMS.items():
                 bg.alpha_composite(Image.fromarray(q, "RGBA"))
                 s.paste(bg.convert("RGB"), (j * (CW + 6), r * (CH + 6)))
         s.save(prev / f"mickey_{name}_check.png")
-print(f"canvas {CW} x {CH}, stance {IDLE_H} px, scales {k}")
+print(f"canvas {CW} x {CH}: drawn_height {228 * CH / 261:.0f}, stance {IDLE_H} px, scales {k}")
