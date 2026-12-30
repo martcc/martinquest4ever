@@ -386,7 +386,7 @@
 		},
 		"mickey_lu": {
 			"name": "MICKEY LU",
-			"drawn_height": 215,
+			"drawn_height": 228,
 			"hp": 140,
 			"dmg": 12,
 			"speed": 120.0,
@@ -412,14 +412,13 @@
 				"punch": 9.0,
 				"slam": 7.0,
 				"charge": 9.0,
-				"flex": 4.0,
 				"hurt": 7.0,
 				"down": 6.0,
 				"getup": 5.0
 			},
 			"moveset": [
 				{
-					"name": "JAB",
+					"name": "PALM STRIKE",
 					"kind": "melee",
 					"anim": "punch",
 					"when": "near",
@@ -431,7 +430,7 @@
 					"recover": 0.25
 				},
 				{
-					"name": "FLEX SLAM",
+					"name": "DRAGON STOMP",
 					"kind": "slam",
 					"anim": "slam",
 					"when": "any",
@@ -443,7 +442,7 @@
 					"recover": 0.6
 				},
 				{
-					"name": "SHOULDER CHARGE",
+					"name": "FLYING KICK",
 					"kind": "charge",
 					"anim": "charge",
 					"when": "far",
@@ -455,14 +454,9 @@
 					"recover": 1.0
 				}
 			],
-			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. JAB up close; FLEX SLAM hits both ways along the floor (jump it); SHOULDER CHARGE runs along his line of the floor (step up or down out of it, he's winded after); FLEX: free hits that hurt 1.5x. brawler.gd _boss_pick.",
-			"tint": [
-				0.35,
-				0.3,
-				0.28
-			],
-			"_note": "STAND-IN: Titan's frames darkened, until Martín's Mickey Lu drawing arrives",
-			"frames_dir": "res://assets/brawler/titan"
+			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. PALM STRIKE up close; DRAGON STOMP stamps the floor and hits both ways along it (jump it); FLYING KICK flies along his line of the floor (step up or down out of it, he's winded after). brawler.gd _boss_pick.",
+			"_note": "Martín 2026-12-30: Mickey Lu from his photo, in a Chinese rice hat and a kung fu outfit, photoreal with the anime eyes. Frames: tools/build_mickey_lu.py (sources in assets/brawler/mickey_lu/source/photoreal/). drawn_height 228 = the canvas; his stance is about 210 on screen, like the party.",
+			"frames_dir": "res://assets/brawler/mickey_lu"
 		}
 	},
 	"stages": {
@@ -1353,18 +1347,13 @@
 					}
 				},
 				"mickey_lu": {
-					"dir": "res://assets/brawler/titan",
+					"dir": "res://assets/brawler/mickey_lu",
 					"fps": {
-						"idle": 4,
-						"walk": 8
+						"idle": 5,
+						"walk": 7
 					},
-					"height": 215,
-					"tint": [
-						0.35,
-						0.3,
-						0.28
-					],
-					"_note": "stand-in until Martín's drawing"
+					"height": 228,
+					"_note": "Martín 2026-12-30: his photo, rice hat, kung fu outfit (same frames as the boss fight)"
 				},
 				"bandaged_martin": {
 					"cutout": "res://assets/brawler/temple/bandaged_martin.png",
