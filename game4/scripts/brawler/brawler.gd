@@ -212,6 +212,10 @@ func _build_hud() -> void:
 	var hud := Control.new()
 	hud.size = VIEW
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Martín 2026-12-30: the titles (STAGE - ..., GO!, K.O.!) went behind the elevator: the world's
+	# things are drawn by their y (z 400-600) and the car's front at 2000, the HUD sat at 0. Over all of it.
+	hud.z_index = 4050
+	hud.z_as_relative = false
 	add_child(hud)
 	_hud["root"] = hud
 	# the hero: name, HP bar, silver
@@ -1208,7 +1212,7 @@ func _run_scene(steps: Array) -> void:
 		var hud: Control = _hud["root"]
 		hud.visible = true
 		_start_wave({"foes": fight, "boss": true})
-		# whoever's standing there in the scene (Mickey Lu) is the one who fights: the foe takes the
+		# whoever's standing there in the scene (Mickey Liu) is the one who fights: the foe takes the
 		# actor's place, facing Martin, and the actor goes
 		for f in foes:
 			var aid := String(f.kind)
@@ -1645,8 +1649,11 @@ func _walk_behind(id: String, gap: float) -> void:
 	a.set_meta("placed", true)
 
 
-## Jorja: walks over and runs a katana through him, from behind. The blade comes out his front,
-## lots of blood.
+## Jorja: walks over and runs a katana through him, from behind. Martín 2026-12-30: the blade has to
+## really go through him (it's drawn behind him, so his body hides the part inside him: it goes in
+## his back and comes out his front), and he goes down like real motion capture, not hanging there:
+## the jolt, she pulls the blade out, he doubles over, his knees go, he slumps and falls on his face
+## (mm_stabbed.png, tools/build_mm_stabbed.py). The lines after this play with him on the floor.
 func _stab(id: String) -> void:
 	var j := _actor(id)
 	var back := -hero.facing
@@ -1656,49 +1663,86 @@ func _stab(id: String) -> void:
 		tw.tween_property(j, "position:x", to, absf(to - j.position.x) / 260.0)
 		await tw.finished
 	await get_tree().create_timer(0.4).timeout
-	j.z_index = int(hero.gpos.y) + (-1 if j.has_meta("placed") else 2)
-	_sound("res://assets/sfx/sword_slash.wav", -2.0, 0.8)
-	_sound("res://assets/sfx/gore/stab.ogg", 2.0)
-	shake = 0.4
-	hero.anim(&"hurt", true)
-	# the katana, through his stomach: the grip in her hands behind him, the blade out his front
+	var hz := int(hero.gpos.y)
+	hero.z_index = hz
+	j.z_index = hz - 2
+	# the katana: behind him (z under his), so his body covers the middle of it
+	var gut_y := hero.gpos.y - 98.0
 	var kat := Node2D.new()
-	kat.position = Vector2(hero.gpos.x, hero.gpos.y - 92.0)
-	kat.z_index = int(hero.gpos.y) + 3
-	kat.scale = Vector2(-back, 1)
+	kat.z_index = hz - 1
+	kat.scale = Vector2(-back, 1)    # the blade points from her, through him, out his front
 	world.add_child(kat)
 	var blade := Polygon2D.new()
-	blade.polygon = PackedVector2Array([Vector2(-6, -3), Vector2(96, -2), Vector2(112, 2), Vector2(96, 4), Vector2(-6, 3)])
-	blade.color = Color(0.85, 0.88, 0.92)
+	blade.polygon = PackedVector2Array([Vector2(0, -2.5), Vector2(128, -1.5), Vector2(142, 1), Vector2(128, 3), Vector2(0, 2.5)])
+	blade.color = Color(0.8, 0.83, 0.88)
 	kat.add_child(blade)
 	var edge := Line2D.new()
-	edge.points = PackedVector2Array([Vector2(-6, -3), Vector2(108, 0)])
+	edge.points = PackedVector2Array([Vector2(0, -2), Vector2(138, 0)])
 	edge.width = 1.0
-	edge.default_color = Color(1, 1, 1)
+	edge.default_color = Color(0.97, 0.98, 1.0)
 	kat.add_child(edge)
-	var blood_on := Polygon2D.new()
-	blood_on.polygon = PackedVector2Array([Vector2(0, -3), Vector2(70, -2), Vector2(90, 3), Vector2(0, 3)])
-	blood_on.color = Color(0.62, 0.02, 0.04, 0.9)
-	kat.add_child(blood_on)
-	var grip := Node2D.new()   # behind him, at her end
-	grip.position = Vector2(hero.gpos.x + back * 44.0, hero.gpos.y - 92.0)
-	grip.z_index = int(hero.gpos.y) + 1
-	world.add_child(grip)
-	var g := Polygon2D.new()
-	g.polygon = PackedVector2Array([Vector2(-26, -4), Vector2(0, -4), Vector2(0, 4), Vector2(-26, 4)])
-	g.color = Color(0.1, 0.08, 0.08)
-	g.scale = Vector2(-back, 1)
-	grip.add_child(g)
-	var guard := Polygon2D.new()
-	guard.polygon = PackedVector2Array([Vector2(0, -8), Vector2(4, -8), Vector2(4, 8), Vector2(0, 8)])
-	guard.color = Color(0.75, 0.6, 0.2)
-	guard.scale = Vector2(-back, 1)
-	grip.add_child(guard)
-	# blood: a burst, then it keeps pumping out of the wound and pools under him
-	var wound := hero.position + Vector2(-back * 12.0, -92.0)
-	_splatter(wound, 26, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 1.1)
-	_pool(Vector2(hero.gpos.x, hero.gpos.y + 4.0), Color(0.5, 0.01, 0.03), 22.0, 14.0)
-	_bleed(wound, hero.gpos.y + 4.0)
+	var tsuba := Polygon2D.new()
+	tsuba.polygon = PackedVector2Array([Vector2(-3, -6), Vector2(0, -6), Vector2(0, 6), Vector2(-3, 6)])
+	tsuba.color = Color(0.55, 0.45, 0.2)
+	kat.add_child(tsuba)
+	var tsuka := Polygon2D.new()
+	tsuka.polygon = PackedVector2Array([Vector2(-30, -3), Vector2(-3, -3), Vector2(-3, 3), Vector2(-30, 3)])
+	tsuka.color = Color(0.08, 0.06, 0.06)
+	kat.add_child(tsuka)
+	var wet := Polygon2D.new()   # blood on the steel from where it came out of him
+	wet.polygon = PackedVector2Array([Vector2(52, -2.5), Vector2(128, -1.5), Vector2(142, 1), Vector2(128, 3), Vector2(52, 2.5)])
+	wet.color = Color(0.55, 0.02, 0.04, 0.0)
+	kat.add_child(wet)
+	# her hands: the grip starts just in front of her, the thrust drives it forward
+	var hilt_x := hero.gpos.x + back * 56.0
+	kat.position = Vector2(hilt_x + back * 40.0, gut_y)
+	var thrust := create_tween()
+	thrust.tween_property(kat, "position:x", hilt_x, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await thrust.finished
+	_sound("res://assets/sfx/gore/stab.ogg", 1.0)
+	shake = 0.35
+	hero.anim(&"stabbed", true)
+	hero.sprite.pause()
+	hero.sprite.frame = 0
+	create_tween().tween_property(wet, "color:a", 0.9, 0.3)
+	var front := Vector2(hero.gpos.x - back * 30.0, gut_y)
+	_splatter(front, 22, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 1.0)
+	_pool(Vector2(hero.gpos.x, hero.gpos.y + 4.0), Color(0.5, 0.01, 0.03), 14.0, 9.0)
+	# held on the blade a moment, shaking
+	for i in 6:
+		hero.sprite.position.x = (1.0 if i % 2 == 0 else -1.0)
+		await get_tree().create_timer(0.09).timeout
+	hero.sprite.position.x = 0.0
+	# she yanks it out (all the way back past her hands in a blink), a second gush out of both sides
+	var pull := create_tween()
+	pull.tween_property(kat, "position:x", hilt_x + back * 120.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_sound("res://assets/sfx/gore/squish_1.ogg", -2.0)
+	_splatter(front, 14, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 0.8)
+	_splatter(Vector2(hero.gpos.x + back * 14.0, gut_y), 10, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 0.6)
+	await pull.finished
+	# then it hangs from her hand at her side, point down, the blood running off it
+	kat.position = Vector2(hero.gpos.x + back * 36.0, hero.gpos.y - 114.0)   # her hip
+	kat.rotation = deg_to_rad(-20.0 * back)
+	var low := create_tween()
+	low.tween_property(kat, "rotation", deg_to_rad(-48.0 * back), 0.35).set_trans(Tween.TRANS_SINE)
+	# he goes down: doubled over, staggering, one knee, both knees, slumped, tipping, on his face
+	var hold := [0.32, 0.26, 0.3, 0.42, 0.5, 0.16, 0.0]
+	for f in range(1, 8):
+		hero.sprite.frame = f
+		if f == 3 or f == 4:
+			_sfx("fall", -14.0, 1.4)   # a knee hits the floor
+		if f == 7:
+			_sfx("fall", -4.0, 0.9)   # his body on the concrete
+			shake = 0.2
+		if hold[f - 1] > 0.0:
+			await get_tree().create_timer(hold[f - 1]).timeout
+	# lying face down: the blood comes out from under him
+	var under := Vector2(hero.gpos.x - back * 46.0, hero.gpos.y + 2.0)
+	_pool(under, Color(0.5, 0.01, 0.03), 30.0, 12.0)
+	_bleed(Vector2(hero.gpos.x - back * 40.0, hero.gpos.y - 6.0), hero.gpos.y + 4.0)
+	for d in 8:   # it drips off the tip of her lowered katana
+		_splatter(kat.to_global(Vector2(140, 0)), 1, Color(0.6, 0.02, 0.04), hero.gpos.y + 6.0, 0.15)
+		await get_tree().create_timer(0.3).timeout
 
 
 func _bleed(at: Vector2, floor_y: float) -> void:
