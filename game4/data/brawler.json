@@ -1342,7 +1342,7 @@
 				"jorja": {
 					"cutout": "res://assets/brawler/jorja/cutout.png",
 					"height": 228,
-					"_note": "Martin: the exact rectangle he sent (assets/brawler/jorja/source/jorja_drawing_v1.png), untrimmed, not flipped; she doesn't walk, she's just there behind him."
+					"_note": "Photoreal Jorja (Martín 2026-12-29): black dress, anime eyes, hand on hip, drawn facing right (flipped to face left when she comes in from the right); she doesn't walk, she's just there behind him. Source: assets/brawler/jorja/source/photoreal/ (his drawing stays in source/)."
 				},
 				"mickey_lu": {
 					"dir": "res://assets/brawler/titan",
