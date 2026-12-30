@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwwy6ugjl3tjo"
-path="res://.godot/imported/1.png-8f413e81b92078d3025ea4838feeca45.ctex"
+uid="uid://bk6c6xqhxs8ow"
+path="res://.godot/imported/beat_blood_6.png-4d663802598e1da2f550a3afd8986ea3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/brawler/mirror_mary/beaten/1.png"
-dest_files=["res://.godot/imported/1.png-8f413e81b92078d3025ea4838feeca45.ctex"]
+source_file="res://assets/brawler/mirror_mary/source/photoreal/beat_blood_6.png"
+dest_files=["res://.godot/imported/beat_blood_6.png-4d663802598e1da2f550a3afd8986ea3.ctex"]
 
 [params]
 

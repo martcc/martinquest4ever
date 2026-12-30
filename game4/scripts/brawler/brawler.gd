@@ -1119,6 +1119,7 @@ func _pop_burst(at: Vector2, size: float) -> void:
 ##   ["beatdown", id]                     Martin walks up and beats her: punch, she drops, the kicking,
 ##                                        black ink everywhere, no music, just the hits
 ##   ["hero_back", px]                    Martin backs off
+##   ["walk_behind", id, gap]             an actor walks in behind Martin and stops gap px from his back
 ##   ["stab", id]                         the cutout runs a katana through him from behind
 ##   ["fade", alpha, seconds]             the screen going dark (not waiting); ["wait", s]
 ##   ["hero_anim", anim]                  Martin's animation, held
@@ -1172,6 +1173,8 @@ func _run_scene(steps: Array) -> void:
 				await _beatdown(String(st[1]))
 			"hero_back":
 				await _hero_walk(hero.gpos.x - float(st[1]) * hero.facing, true)
+			"walk_behind":
+				await _walk_behind(String(st[1]), float(st[2]))
 			"stab":
 				await _stab(String(st[1]))
 			"fade":
@@ -1483,70 +1486,163 @@ func _pool(at: Vector2, col: Color, grow_to: float, t: float) -> Polygon2D:
 
 
 ## Martín: walk over, punch her very realistically, she flops down, and he keeps kicking the shit out
-## of her, black ink everywhere. The music cuts; only the beating.
+## of her, black ink everywhere (her blood is black). Martín 2026-12-30: developed and brutal. Jab and
+## cross to the face, a punch to the gut that folds her, a kick that drops her to her knees, one last
+## punch that knocks her flat on her back (the mirror cracks), then he stands over her and stomps:
+## she curls up with her arms over her head, rolls onto her face, and ends out cold on her back with
+## the mirror shattered, in a spreading pool of black. The music keeps playing; plain hit sounds.
+const INK := Color(0.02, 0.02, 0.03)
+
+
+## Holds one frame of an actor's animation (the beating poses are stills).
+func _pose(a: Node2D, anim_name: String, frame := 0) -> void:
+	if a is AnimatedSprite2D and (a as AnimatedSprite2D).sprite_frames.has_animation(anim_name):
+		var s := a as AnimatedSprite2D
+		s.play(anim_name)
+		s.pause()
+		s.frame = mini(frame, s.sprite_frames.get_frame_count(anim_name) - 1)
+
+
+## Where her face is on screen for the pose she's in (her sprite faces Martin, so "toward" = -side).
+func _mary_face(a: Node2D, side: int, pose: String) -> Vector2:
+	var k := a.scale.y
+	match pose:
+		"gut":
+			return a.position + Vector2(-side * 30.0, -150.0) * k
+		"knees":
+			return a.position + Vector2(-side * 26.0, -112.0) * k
+		"down", "curl", "facedown", "beaten":
+			return a.position + Vector2(side * 78.0, -12.0) * k   # knocked onto her back: head away
+	return a.position + Vector2(-side * 14.0, -172.0) * k
+
+
+## One blow on her: his move, the hit lands after `wind`, her pose, black blood from her face, a shove.
+func _blow(a: Node2D, side: int, move: StringName, wind: float, snd: String, pose: String, frame: int,
+		drops: int, shove: float, shk: float) -> void:
+	hero.anim(move, true)
+	await get_tree().create_timer(wind).timeout
+	_sfx(snd, -4.0 if snd == "heavy" else -6.0, _rng.randf_range(0.8, 0.92))
+	shake = shk
+	_pose(a, pose, frame)
+	_splatter(_mary_face(a, side, pose), drops, INK, a.position.y + 4.0, 0.75)
+	if shove != 0.0:
+		var tw := create_tween()
+		tw.tween_property(a, "position:x", a.position.x + side * shove, 0.16).set_ease(Tween.EASE_OUT)
+
+
 func _beatdown(id: String) -> void:
 	var a := _actor(id)
-	# Martín: the music keeps playing, and only the fight's own plain hit sounds (the gore pack
-	# was cheesy)
 	var side := 1 if a.position.x > hero.gpos.x else -1
 	create_tween().tween_property(hero, "gpos:y", a.position.y, absf(a.position.x - side * 92.0 - hero.gpos.x) / 190.0)
 	await _hero_walk(a.position.x - side * 92.0)
 	hero.face(side)
-	await get_tree().create_timer(0.35).timeout
-	# the punch: a beat of wind-up, then it lands hard
-	hero.anim(&"punch3", true)
-	await get_tree().create_timer(0.14).timeout
-	_sfx("heavy", -4.0, 0.85)
-	shake = 0.35
-	freeze = 0.0
-	var chest := a.position + Vector2(-side * 10.0, -120.0)
-	_splatter(chest, 10, Color(0.02, 0.02, 0.03), a.position.y, 0.8)
-	_set_anim(a, "hurt")
-	var t0 := create_tween()
-	t0.tween_property(a, "position:x", a.position.x + side * 26.0, 0.18).set_ease(Tween.EASE_OUT)
-	await get_tree().create_timer(0.55).timeout
-	# she flops down, dead weight
-	if a is AnimatedSprite2D and (a as AnimatedSprite2D).sprite_frames.has_animation("down"):
-		_set_anim(a, "down")
-	else:
-		var tw := create_tween().set_parallel()
-		tw.tween_property(a, "rotation", side * PI / 2.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	create_tween().tween_property(a, "position:x", a.position.x + side * 40.0, 0.35).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.4).timeout
+	# jab to the face: her head snaps back, black sprays out of her mouth
+	await _blow(a, side, &"punch", 0.12, "punch", "hurt", 0, 12, 10.0, 0.2)
 	await get_tree().create_timer(0.38).timeout
-	_sfx("fall", 0.0, 0.85)
-	shake = 0.2
-	var pool := _pool(a.position + Vector2(side * 10.0, 4.0), Color(0.03, 0.03, 0.04), 18.0, 9.0)
-	await get_tree().create_timer(0.7).timeout
-	# he steps in over her, so the kicks land on her, not the air
-	# a step nearer the camera than her, so he's drawn in front of her body, not sunk behind it
-	create_tween().tween_property(hero, "gpos:y", a.position.y + 10.0, 0.3)
-	await _hero_walk(a.position.x - side * 58.0)
+	# the cross: she reels
+	await _blow(a, side, &"punch2", 0.12, "heavy", "hurt", 1, 14, 18.0, 0.3)
+	await get_tree().create_timer(0.45).timeout
+	# he closes in again and buries one in her gut: she folds over, spitting black
+	await _hero_walk(a.position.x - side * 86.0)
 	hero.face(side)
-	# the kicking (Martín: his own animation, kicking and stomping her on the floor, not the high kick):
-	# each frame of the stomp strip is one blow, frames 1 3 5 6 land, twice through
+	await _blow(a, side, &"punch3", 0.16, "heavy", "gut", 0, 16, 6.0, 0.35)
+	_pool(a.position + Vector2(-side * 20.0, 4.0), INK, 5.0, 2.0)
+	await get_tree().create_timer(0.7).timeout
+	# a kick and she drops to her knees, black running off her chin
+	await _blow(a, side, &"kick", 0.18, "heavy", "knees", 0, 10, 4.0, 0.3)
+	_sfx("fall", -6.0, 1.1)
+	for i in 4:
+		_splatter(_mary_face(a, side, "knees"), 2, INK, a.position.y + 4.0, 0.25)
+		await get_tree().create_timer(0.22).timeout
+	# one last punch, all his weight, and she goes over backwards
+	await _hero_walk(a.position.x - side * 70.0)
+	hero.face(side)
+	await get_tree().create_timer(0.3).timeout
+	hero.anim(&"punch3", true)
+	await get_tree().create_timer(0.2).timeout
+	_sfx("heavy", -2.0, 0.75)
+	shake = 0.5
+	freeze = 0.08
+	_splatter(_mary_face(a, side, "knees"), 26, INK, a.position.y + 6.0, 1.1)
+	_pose(a, "down", 0)
+	var fly := create_tween()
+	fly.tween_property(a, "position:x", a.position.x + side * 55.0, 0.32).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.34).timeout
+	_pose(a, "down", 1)   # flat on her back, the mirror cracked
+	_sfx("fall", 0.0, 0.8)
+	shake = 0.3
+	_splatter(_mary_face(a, side, "down"), 14, INK, a.position.y + 6.0, 0.6)
+	var pool := _pool(_mary_face(a, side, "down") + Vector2(0, 12.0), INK, 16.0, 10.0)
+	await get_tree().create_timer(0.9).timeout
+	# he steps in over her (a step nearer the camera, so he's drawn in front of her) and stomps
+	create_tween().tween_property(hero, "gpos:y", a.position.y + 10.0, 0.3)
+	await _hero_walk(a.position.x - side * 40.0)
+	hero.face(side)
+	# each frame of his stomp strip is one blow: frames 1 3 5 6 land. Three times through: she curls
+	# up with her arms over her head, then rolls onto her face, then she's out cold, the mirror shattered
 	var lands := [1, 3, 5, 6]
 	var blow := 0
-	for rep in 2:
+	for rep in 3:
 		for f in 8:
 			hero.anim(&"stomp", f == 0)
 			hero.sprite.pause()
 			hero.sprite.frame = f
 			if f in lands:
-				_sfx("punch" if blow % 3 != 2 else "heavy", -6.0, _rng.randf_range(0.8, 0.95))
-				shake = 0.18
-				if blow == 4:
-					_set_anim(a, "beaten")   # the mirror cracks; by the end she's out cold
-				_splatter(a.position + Vector2(side * _rng.randf_range(-20, 30), -16.0), 6 + blow, Color(0.02, 0.02, 0.03), a.position.y + 6.0, 0.7 + blow * 0.05)
+				_sfx("punch" if blow % 3 != 2 else "heavy", -5.0, _rng.randf_range(0.78, 0.95))
+				shake = 0.18 + blow * 0.012
+				match blow:
+					2:
+						_pose(a, "curl")
+					6:
+						_pose(a, "facedown")
+					10:
+						_pose(a, "beaten")
+						_sfx("slam", -8.0, 1.3)   # the glass goes
+				var at := a.position + Vector2(side * _rng.randf_range(-30, 60), -14.0)
+				if blow % 2 == 1:
+					at = _mary_face(a, side, "down")
+				_splatter(at, 6 + blow, INK, a.position.y + 6.0, 0.7 + blow * 0.04)
 				var jig := create_tween()
 				jig.tween_property(a, "position:x", a.position.x + side * 5.0, 0.05)
 				jig.tween_property(a, "position:x", a.position.x, 0.08)
 				blow += 1
-				await get_tree().create_timer(0.3).timeout
+				await get_tree().create_timer(0.28 if rep < 2 else 0.34).timeout
 			else:
-				await get_tree().create_timer(0.17).timeout
+				await get_tree().create_timer(0.15 if rep < 2 else 0.19).timeout
+	# a last kick to her head
+	await get_tree().create_timer(0.35).timeout
+	hero.anim(&"kick", true)
+	await get_tree().create_timer(0.18).timeout
+	_sfx("heavy", -2.0, 0.7)
+	shake = 0.45
+	_splatter(_mary_face(a, side, "beaten"), 24, INK, a.position.y + 6.0, 1.0)
+	await get_tree().create_timer(0.5).timeout
 	hero.anim(&"idle", true)
-	await get_tree().create_timer(0.8).timeout
+	# she doesn't move; the black keeps coming out of her and the pool spreads
 	pool.z_index = int(a.position.y) - 6
+	create_tween().tween_property(pool, "scale", pool.scale * 1.5, 4.0)
+	for i in 6:
+		_splatter(_mary_face(a, side, "beaten"), 2, INK, a.position.y + 6.0, 0.2)
+		await get_tree().create_timer(0.25).timeout
+
+
+## Martín 2026-12-30: once they're real they're normal enemies and walk. Jorja walks in behind Martin
+## (from off screen on his back side) and stops `gap` px from his back, facing him.
+func _walk_behind(id: String, gap: float) -> void:
+	var a := _actor(id)
+	var back := -hero.facing
+	var from := cam_x + (VIEW.x + 80.0 if back > 0 else -80.0)
+	var to := hero.gpos.x + back * (gap + 34.0)
+	a.position = Vector2(from, hero.gpos.y - 2.0)
+	a.z_index = int(a.position.y) - 1
+	_face_node(a, -back)
+	_set_anim(a, "walk")
+	var tw := create_tween()
+	tw.tween_property(a, "position:x", to, absf(to - from) / 120.0)
+	await tw.finished
+	_set_anim(a, "idle")
+	a.set_meta("placed", true)
 
 
 ## Jorja: walks over and runs a katana through him, from behind. The blade comes out his front,

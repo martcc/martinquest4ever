@@ -1051,9 +1051,8 @@
 					-1
 				],
 				[
-					"appear",
+					"walk_behind",
 					"jorja",
-					"behind",
 					12
 				],
 				[
@@ -1332,17 +1331,26 @@
 					"dir": "res://assets/brawler/mirror_mary",
 					"fps": {
 						"idle": 4,
-						"walk": 8,
+						"walk": 9,
 						"hurt": 5,
+						"gut": 4,
+						"knees": 4,
 						"down": 4,
-						"beaten": 0.5
+						"curl": 4,
+						"facedown": 4,
+						"beaten": 4
 					},
-					"height": 194
+					"height": 194,
+					"_note": "Martín 2026-12-30: real now, so she walks in like a normal enemy and stops. Beating poses (hurt, gut, knees, down, curl, facedown, beaten) are held frame by frame by the beatdown, with her black blood painted on. Built by tools/build_mirror_mary_photoreal.py."
 				},
 				"jorja": {
-					"cutout": "res://assets/brawler/jorja/cutout.png",
-					"height": 228,
-					"_note": "Photoreal Jorja (Martín 2026-12-29): black dress, anime eyes, hand on hip, drawn facing right (flipped to face left when she comes in from the right); she doesn't walk, she's just there behind him. Source: assets/brawler/jorja/source/photoreal/ (his drawing stays in source/)."
+					"height": 232,
+					"_note": "Photoreal Jorja (Martín 2026-12-29): black dress, anime eyes, hand on hip, drawn facing right. Martín 2026-12-30: real, so she walks: she walks in behind Martin and stabs him. idle = her cutout, walk = 7 frames (tools/build_mirror_mary_photoreal.py). Source: assets/brawler/jorja/source/photoreal/.",
+					"dir": "res://assets/brawler/jorja",
+					"fps": {
+						"idle": 4,
+						"walk": 8
+					}
 				},
 				"mickey_lu": {
 					"dir": "res://assets/brawler/titan",
