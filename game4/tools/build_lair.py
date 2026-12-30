@@ -4,8 +4,12 @@ Edit Image with the Goodwill's inside map as the style reference) kept full size
 assets/brawler/lair/source/:
 
   lair_bg_take1.png    the bunker under the store (the picture's lower 726 rows)
-  lair_extend_take1..3 the same bunker carried on to the right (outpaint passes, see tools/stitch_lair.py)
-  lair_long.png        all of it stitched
+  lair_extend_take1..3 old: the bunker carried on in outpaint passes (tools/stitch_lair.py), retired
+  lair_long_stitched_2026-12-29.png  old: those stitched together (repeated doors and mannequins)
+  lair_pano_take1_raw.png  ONE continuous Nano Banana Pro edit of lair_bg_take1 at 8:1 (5856x704,
+                       captured in screen tiles), Martín 2026-12-30: no mirroring, no stitching
+  lair_long.png        that panorama with its two darker generation bands evened out, squeezed to the
+                       old 6.7:1 so the stage keeps its length
                        -> assets/brawler/lair/bg_lair.png: shrunk to 150 rows like the store (shown 4x),
                           one continuous room ~3.1 screens long, ending at the red-lit workbench
   elevator_take1.png   the elevator, doors open, on white
@@ -26,8 +30,7 @@ H = 150
 ELEV_H = 84
 COLORS = 64
 
-# one continuous bunker (Martín 2026-12-30: no mirroring): lair_bg_take1 extended to the right in three
-# Diffus outpaint passes and stitched by tools/stitch_lair.py into source/lair_long.png
+# one continuous bunker (Martín 2026-12-30: no mirroring, no stitching): a single 8:1 panorama render
 bg = Image.open(SRC / "lair_long.png").convert("RGB")
 w = round(bg.width * H / bg.height)
 long = bg.resize((w, H), Image.BOX).quantize(COLORS, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")

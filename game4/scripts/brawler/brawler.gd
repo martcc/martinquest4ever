@@ -77,6 +77,18 @@ var _dark: ColorRect = null    # the scene's fade to black
 var _ink: Node2D = null        # pools and splats on the floor
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _rng := RandomNumberGenerator.new()
+var _recent: Array[StringName] = []   # the hero's last moves that landed, newest last (stale moves)
+var _jump_id := 0                     # counts jumps, so each foe rolls its anti-air once per jump
+const RULES_DEFAULT := {
+	"wakeup_guard": 1.0, "wakeup_swing_windup": 0.2, "land_lag": 0.3, "air_hit_height": 200.0,
+	"anti_air": 0.55, "anti_air_windup": 0.12, "stale_window": 5, "stale_step": 0.2, "stale_min": 0.4,
+	"stale_knock": 2, "boss_poise": 6, "heavy_poise": 3,
+}
+
+
+## The fight rules (brawler.json "rules", falling back to RULES_DEFAULT).
+func _rule(k: String) -> Variant:
+	return (data.get("rules", {}) as Dictionary).get(k, RULES_DEFAULT[k])
 
 
 ## Runs the stage over host until it's cleared. Returns true (there's no losing for good: a K.O.
@@ -212,6 +224,10 @@ func _build_hud() -> void:
 	var hud := Control.new()
 	hud.size = VIEW
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Martín 2026-12-30: the titles (STAGE - ..., GO!, K.O.!) went behind the elevator: the world's
+	# things are drawn by their y (z 400-600) and the car's front at 2000, the HUD sat at 0. Over all of it.
+	hud.z_index = 4050
+	hud.z_as_relative = false
 	add_child(hud)
 	_hud["root"] = hud
 	# the hero: name, HP bar, silver
@@ -584,6 +600,7 @@ func _hero_step(delta: float) -> void:
 				_hero_move(&"kick")
 			elif Input.is_action_just_pressed(&"brawl_jump"):
 				hero.set_state(&"air")
+				_jump_id += 1
 				hero.vh = 880.0
 				hero.vel.x = dir.x * spd
 				hero.move = {}
@@ -606,6 +623,7 @@ func _hero_step(delta: float) -> void:
 			hero.gpos.x += dir.x * spd * 0.2 * delta
 			if hero.move.is_empty() and (Input.is_action_just_pressed(&"brawl_punch") or Input.is_action_just_pressed(&"brawl_kick")):
 				hero.move = hs["moves"]["jump_kick"]
+				hero.move_name = &"jump_kick"
 				hero.hit_done = false
 				hero.anim(&"jump_kick", true)
 				_sfx("whoosh", -10.0)
@@ -614,6 +632,21 @@ func _hero_step(delta: float) -> void:
 					hero.hit_done = true
 			if hero.on_floor() and hero.t > 0.1:
 				hero.vel = Vector2.ZERO
+				if hero.move.is_empty():
+					hero.set_state(&"idle")
+					hero.anim(&"idle")
+				else:
+					# a jump kick lands heavy: a beat on the floor before he can move or swing again,
+					# open to a hit (no more free jump kicks one after another)
+					hero.move = {}
+					hero.set_state(&"land")
+					hero.anim(&"jump", true)   # the jump's crouch frame, held
+					hero.sprite.pause()
+					hero.sprite.frame = 0
+					_dust(hero)
+		&"land":
+			if hero.t >= float(_rule("land_lag")):
+				hero.sprite.play()
 				hero.set_state(&"idle")
 				hero.anim(&"idle")
 		&"hurt":
@@ -649,22 +682,45 @@ func _hero_move(n: StringName) -> void:
 ## The hero's swing lands on every foe in reach. Returns whether anything was hit.
 func _hero_hits(mv: Dictionary) -> bool:
 	var any := false
+	var stale := _stale_count(hero.move_name)
 	for f in foes:
 		if _connects(hero, f, float(mv.get("reach", 100))):
-			_hit_foe(f, mv)
+			_hit_foe(f, mv, stale)
 			any = true
+	if any:
+		_recent.append(hero.move_name)
+		while _recent.size() > int(_rule("stale_window")):
+			_recent.pop_front()
 	return any
 
 
-func _connects(a: FIGHTER, b: FIGHTER, reach: float) -> bool:
+## How many of the hero's last few landed moves were this one. A punch combo counts as one move
+## (punch, punch2 and punch3 are different names), so mixing it up is what stays strong.
+func _stale_count(n: StringName) -> int:
+	var c := 0
+	for m in _recent:
+		if m == n:
+			c += 1
+	return c
+
+
+## max_h: how far apart in height still connects. Foes reach higher (_rule "air_hit_height") so a
+## jumping hero can be swatted out of the air.
+func _connects(a: FIGHTER, b: FIGHTER, reach: float, max_h := 120.0) -> bool:
 	if not b.alive() or b.invuln > 0.0 or b.state in [&"down", &"getup"]:
 		return false
 	var dx := (b.gpos.x - a.gpos.x) * a.facing
-	return dx > -25.0 and dx < reach and absf(b.gpos.y - a.gpos.y) < LANE and absf(b.h - a.h) < 120.0
+	return dx > -25.0 and dx < reach and absf(b.gpos.y - a.gpos.y) < LANE and absf(b.h - a.h) < max_h
 
 
-func _hit_foe(f: FIGHTER, mv: Dictionary) -> void:
+func _hit_foe(f: FIGHTER, mv: Dictionary, stale := 0) -> void:
 	var dmg := int(mv.get("dmg", 4))
+	# the same move over and over wears out: less damage each repeat, and a knockdown move used
+	# again and again stops knocking down (Martín: spamming jump kicks kept them on the floor)
+	var mult := maxf(float(_rule("stale_min")), 1.0 - float(_rule("stale_step")) * stale)
+	dmg = maxi(1, int(round(dmg * mult)))
+	var knocks := bool(mv.get("knockdown", false)) and stale < int(_rule("stale_knock"))
+	var guarded := float(f.get_meta("guard", 0.0)) > 0.0
 	hits_landed += 1
 	if f.has_meta("cutout"):
 		# the intro: Titan's still a drawing. The hit lands (it WORKS) but nothing else happens.
@@ -691,16 +747,30 @@ func _hit_foe(f: FIGHTER, mv: Dictionary) -> void:
 	shake = maxf(shake, 0.15 if heavy else 0.06)
 	_sfx("heavy" if heavy else "punch", -6.0, _rng.randf_range(0.9, 1.15))
 	_spark(f, heavy)
-	_float(f, str(dmg), Color(1, 1, 0.6))
+	_float(f, str(dmg), Color(1, 1, 0.6) if stale == 0 else Color(0.7, 0.7, 0.7))
 	_show_foe(f)
 	var armor := int(f.spec.get("armor", 0))
-	if f.hp <= 0 or mv.get("knockdown", false):
-		_knock(f, hero.facing, 620.0 if f.hp <= 0 else 520.0)
+	if f.hp <= 0:
+		_knock(f, hero.facing, 620.0)
+	elif guarded:
+		# just got up: braced, the hit hurts but doesn't move him, and he swings back
+		f.flash(Color(1.6, 1.6, 3.0))
+		if f.state in [&"idle", &"walk"] and f.cooldown <= 0.0 and not f.spec.has("moveset"):
+			_foe_swing(f, float(_rule("wakeup_swing_windup")))
 	elif armor > 0 and f.state != &"flex":
-		# a boss shrugs off most jabs: only every armor-th hit staggers him
+		# a boss shrugs off most hits: every armor-th staggers him, and only a build-up of heavy
+		# hits (poise) puts him on the floor; a jump kick alone doesn't
 		f.hits_taken += 1
-		if f.hits_taken % armor == 0:
-			_stagger(f, mv)
+		var poise := int(f.get_meta("poise", 0)) + (int(_rule("heavy_poise")) if knocks else 1)
+		if poise >= int(_rule("boss_poise")):
+			f.set_meta("poise", 0)
+			_knock(f, hero.facing, 520.0)
+		else:
+			f.set_meta("poise", poise)
+			if f.hits_taken % armor == 0:
+				_stagger(f, mv)
+	elif knocks:
+		_knock(f, hero.facing, 520.0)
 	else:
 		_stagger(f, mv)
 
@@ -738,9 +808,22 @@ func _foe_step(f: FIGHTER, delta: float) -> void:
 		return
 	var sp: Dictionary = f.spec
 	var reach := float(sp.get("reach", 80))
+	if f.has_meta("guard"):
+		f.set_meta("guard", maxf(0.0, float(f.get_meta("guard")) - delta))
 	match f.state:
 		&"idle", &"walk":
 			var hero_ok := hero.alive() and hero.state != &"down"
+			# anti-air: a hero jumping in at him gets swatted out of the air (one roll per jump)
+			if hero.state == &"air" and hero_ok and not sp.has("moveset") and f.cooldown <= 0.0 \
+					and int(f.get_meta("aa_jump", -1)) != _jump_id and _swingers() < MAX_SWINGERS:
+				var adx := absf(hero.gpos.x - f.gpos.x)
+				if adx < reach + 90.0 and absf(hero.gpos.y - f.gpos.y) < LANE * 1.5 \
+						and signf(f.gpos.x - hero.gpos.x) == float(hero.facing):
+					f.set_meta("aa_jump", _jump_id)
+					if _rng.randf() < float(_rule("anti_air")):
+						f.face(int(signf(hero.gpos.x - f.gpos.x)))
+						_foe_swing(f, float(_rule("anti_air_windup")))
+						return
 			var dx := hero.gpos.x - f.gpos.x
 			var dy := hero.gpos.y - f.gpos.y
 			f.face(int(signf(dx)) if absf(dx) > 4.0 else f.facing)
@@ -796,12 +879,19 @@ func _foe_step(f: FIGHTER, delta: float) -> void:
 			if f.t > 0.45:
 				f.set_state(&"idle")
 				f.anim(&"idle")
-				f.invuln = 0.4
-				f.cooldown = maxf(f.cooldown, 0.5)
+				# back on his feet braced (_rule "wakeup_guard" s): hits hurt but don't stagger or
+				# floor him, and if Martin's right there he swings straight back
+				f.invuln = 0.12
+				f.set_meta("guard", float(_rule("wakeup_guard")))
+				f.cooldown = 0.0
+				var close := absf(hero.gpos.x - f.gpos.x) < reach + 40.0 and absf(hero.gpos.y - f.gpos.y) < LANE * 1.5
+				if close and hero.alive() and hero.state != &"down" and _swingers() < MAX_SWINGERS:
+					f.face(int(signf(hero.gpos.x - f.gpos.x)))
+					_foe_swing(f, float(_rule("wakeup_swing_windup")))
 
 
 ## A foe winds up (red tell) and swings. Titan slams every few swings: bigger reach, knocks down.
-func _foe_swing(f: FIGHTER) -> void:
+func _foe_swing(f: FIGHTER, windup := -1.0) -> void:
 	var sp: Dictionary = f.spec
 	if sp.has("moveset"):
 		_boss_pick(f)
@@ -825,7 +915,7 @@ func _foe_swing(f: FIGHTER) -> void:
 	if frames.has_animation(shown):
 		fps = frames.get_animation_speed(shown)
 	f.move = {"anim": anim, "dmg": dmg, "reach": reach, "knock": knock, "slam": anim == &"slam",
-		"windup": float(sp.get("windup", 0.45)) * (1.4 if knock else 1.0), "hit_at": hit_frame / fps}
+		"windup": windup if windup >= 0.0 else float(sp.get("windup", 0.45)) * (1.4 if knock else 1.0), "hit_at": hit_frame / fps}
 	f.hit_done = false
 	f.set_state(&"attack")
 	f.anim(&"idle")
@@ -836,7 +926,7 @@ func _foe_lands(f: FIGHTER, mv: Dictionary) -> void:
 		shake = 0.35
 		_sfx("slam", -4.0)
 		_dust(f)
-	if not _connects(f, hero, float(mv["reach"])) and not (mv.get("slam", false) and _slam_reaches(f, float(mv["reach"]))):
+	if not _connects(f, hero, float(mv["reach"]), float(_rule("air_hit_height"))) and not (mv.get("slam", false) and _slam_reaches(f, float(mv["reach"]))):
 		return
 	if hero.state in [&"down", &"getup", &"dead"] or hero.invuln > 0.0:
 		return
@@ -851,7 +941,7 @@ func _foe_lands(f: FIGHTER, mv: Dictionary) -> void:
 	hero.hits_taken += 1
 	hero.hits_clock = 1.0
 	hero.move = {}
-	if hero.hp <= 0 or mv["knock"] or hero.hits_taken >= 3:
+	if hero.hp <= 0 or mv["knock"] or hero.hits_taken >= 3 or not hero.on_floor():   # swatted out of the air: down
 		hero.hits_taken = 0
 		hero.set_state(&"down")
 		hero.anim(&"down", true)
@@ -1216,7 +1306,7 @@ func _run_scene(steps: Array) -> void:
 		var hud: Control = _hud["root"]
 		hud.visible = true
 		_start_wave({"foes": fight, "boss": true})
-		# whoever's standing there in the scene (Mickey Lu) is the one who fights: the foe takes the
+		# whoever's standing there in the scene (Mickey Liu) is the one who fights: the foe takes the
 		# actor's place, facing Martin, and the actor goes
 		for f in foes:
 			var aid := String(f.kind)
@@ -1653,8 +1743,11 @@ func _walk_behind(id: String, gap: float) -> void:
 	a.set_meta("placed", true)
 
 
-## Jorja: walks over and runs a katana through him, from behind. The blade comes out his front,
-## lots of blood.
+## Jorja: walks over and runs a katana through him, from behind. Martín 2026-12-30: the blade has to
+## really go through him (it's drawn behind him, so his body hides the part inside him: it goes in
+## his back and comes out his front), and he goes down like real motion capture, not hanging there:
+## the jolt, she pulls the blade out, he doubles over, his knees go, he slumps and falls on his face
+## (mm_stabbed.png, tools/build_mm_stabbed.py). The lines after this play with him on the floor.
 func _stab(id: String) -> void:
 	var j := _actor(id)
 	var back := -hero.facing
@@ -1664,49 +1757,86 @@ func _stab(id: String) -> void:
 		tw.tween_property(j, "position:x", to, absf(to - j.position.x) / 260.0)
 		await tw.finished
 	await get_tree().create_timer(0.4).timeout
-	j.z_index = int(hero.gpos.y) + (-1 if j.has_meta("placed") else 2)
-	_sound("res://assets/sfx/sword_slash.wav", -2.0, 0.8)
-	_sound("res://assets/sfx/gore/stab.ogg", 2.0)
-	shake = 0.4
-	hero.anim(&"hurt", true)
-	# the katana, through his stomach: the grip in her hands behind him, the blade out his front
+	var hz := int(hero.gpos.y)
+	hero.z_index = hz
+	j.z_index = hz - 2
+	# the katana: behind him (z under his), so his body covers the middle of it
+	var gut_y := hero.gpos.y - 98.0
 	var kat := Node2D.new()
-	kat.position = Vector2(hero.gpos.x, hero.gpos.y - 92.0)
-	kat.z_index = int(hero.gpos.y) + 3
-	kat.scale = Vector2(-back, 1)
+	kat.z_index = hz - 1
+	kat.scale = Vector2(-back, 1)    # the blade points from her, through him, out his front
 	world.add_child(kat)
 	var blade := Polygon2D.new()
-	blade.polygon = PackedVector2Array([Vector2(-6, -3), Vector2(96, -2), Vector2(112, 2), Vector2(96, 4), Vector2(-6, 3)])
-	blade.color = Color(0.85, 0.88, 0.92)
+	blade.polygon = PackedVector2Array([Vector2(0, -2.5), Vector2(128, -1.5), Vector2(142, 1), Vector2(128, 3), Vector2(0, 2.5)])
+	blade.color = Color(0.8, 0.83, 0.88)
 	kat.add_child(blade)
 	var edge := Line2D.new()
-	edge.points = PackedVector2Array([Vector2(-6, -3), Vector2(108, 0)])
+	edge.points = PackedVector2Array([Vector2(0, -2), Vector2(138, 0)])
 	edge.width = 1.0
-	edge.default_color = Color(1, 1, 1)
+	edge.default_color = Color(0.97, 0.98, 1.0)
 	kat.add_child(edge)
-	var blood_on := Polygon2D.new()
-	blood_on.polygon = PackedVector2Array([Vector2(0, -3), Vector2(70, -2), Vector2(90, 3), Vector2(0, 3)])
-	blood_on.color = Color(0.62, 0.02, 0.04, 0.9)
-	kat.add_child(blood_on)
-	var grip := Node2D.new()   # behind him, at her end
-	grip.position = Vector2(hero.gpos.x + back * 44.0, hero.gpos.y - 92.0)
-	grip.z_index = int(hero.gpos.y) + 1
-	world.add_child(grip)
-	var g := Polygon2D.new()
-	g.polygon = PackedVector2Array([Vector2(-26, -4), Vector2(0, -4), Vector2(0, 4), Vector2(-26, 4)])
-	g.color = Color(0.1, 0.08, 0.08)
-	g.scale = Vector2(-back, 1)
-	grip.add_child(g)
-	var guard := Polygon2D.new()
-	guard.polygon = PackedVector2Array([Vector2(0, -8), Vector2(4, -8), Vector2(4, 8), Vector2(0, 8)])
-	guard.color = Color(0.75, 0.6, 0.2)
-	guard.scale = Vector2(-back, 1)
-	grip.add_child(guard)
-	# blood: a burst, then it keeps pumping out of the wound and pools under him
-	var wound := hero.position + Vector2(-back * 12.0, -92.0)
-	_splatter(wound, 26, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 1.1)
-	_pool(Vector2(hero.gpos.x, hero.gpos.y + 4.0), Color(0.5, 0.01, 0.03), 22.0, 14.0)
-	_bleed(wound, hero.gpos.y + 4.0)
+	var tsuba := Polygon2D.new()
+	tsuba.polygon = PackedVector2Array([Vector2(-3, -6), Vector2(0, -6), Vector2(0, 6), Vector2(-3, 6)])
+	tsuba.color = Color(0.55, 0.45, 0.2)
+	kat.add_child(tsuba)
+	var tsuka := Polygon2D.new()
+	tsuka.polygon = PackedVector2Array([Vector2(-30, -3), Vector2(-3, -3), Vector2(-3, 3), Vector2(-30, 3)])
+	tsuka.color = Color(0.08, 0.06, 0.06)
+	kat.add_child(tsuka)
+	var wet := Polygon2D.new()   # blood on the steel from where it came out of him
+	wet.polygon = PackedVector2Array([Vector2(52, -2.5), Vector2(128, -1.5), Vector2(142, 1), Vector2(128, 3), Vector2(52, 2.5)])
+	wet.color = Color(0.55, 0.02, 0.04, 0.0)
+	kat.add_child(wet)
+	# her hands: the grip starts just in front of her, the thrust drives it forward
+	var hilt_x := hero.gpos.x + back * 56.0
+	kat.position = Vector2(hilt_x + back * 40.0, gut_y)
+	var thrust := create_tween()
+	thrust.tween_property(kat, "position:x", hilt_x, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await thrust.finished
+	_sound("res://assets/sfx/gore/stab.ogg", 1.0)
+	shake = 0.35
+	hero.anim(&"stabbed", true)
+	hero.sprite.pause()
+	hero.sprite.frame = 0
+	create_tween().tween_property(wet, "color:a", 0.9, 0.3)
+	var front := Vector2(hero.gpos.x - back * 30.0, gut_y)
+	_splatter(front, 22, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 1.0)
+	_pool(Vector2(hero.gpos.x, hero.gpos.y + 4.0), Color(0.5, 0.01, 0.03), 14.0, 9.0)
+	# held on the blade a moment, shaking
+	for i in 6:
+		hero.sprite.position.x = (1.0 if i % 2 == 0 else -1.0)
+		await get_tree().create_timer(0.09).timeout
+	hero.sprite.position.x = 0.0
+	# she yanks it out (all the way back past her hands in a blink), a second gush out of both sides
+	var pull := create_tween()
+	pull.tween_property(kat, "position:x", hilt_x + back * 120.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_sound("res://assets/sfx/gore/squish_1.ogg", -2.0)
+	_splatter(front, 14, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 0.8)
+	_splatter(Vector2(hero.gpos.x + back * 14.0, gut_y), 10, Color(0.66, 0.02, 0.04), hero.gpos.y + 4.0, 0.6)
+	await pull.finished
+	# then it hangs from her hand at her side, point down, the blood running off it
+	kat.position = Vector2(hero.gpos.x + back * 36.0, hero.gpos.y - 114.0)   # her hip
+	kat.rotation = deg_to_rad(-20.0 * back)
+	var low := create_tween()
+	low.tween_property(kat, "rotation", deg_to_rad(-48.0 * back), 0.35).set_trans(Tween.TRANS_SINE)
+	# he goes down: doubled over, staggering, one knee, both knees, slumped, tipping, on his face
+	var hold := [0.32, 0.26, 0.3, 0.42, 0.5, 0.16, 0.0]
+	for f in range(1, 8):
+		hero.sprite.frame = f
+		if f == 3 or f == 4:
+			_sfx("fall", -14.0, 1.4)   # a knee hits the floor
+		if f == 7:
+			_sfx("fall", -4.0, 0.9)   # his body on the concrete
+			shake = 0.2
+		if hold[f - 1] > 0.0:
+			await get_tree().create_timer(hold[f - 1]).timeout
+	# lying face down: the blood comes out from under him
+	var under := Vector2(hero.gpos.x - back * 46.0, hero.gpos.y + 2.0)
+	_pool(under, Color(0.5, 0.01, 0.03), 30.0, 12.0)
+	_bleed(Vector2(hero.gpos.x - back * 40.0, hero.gpos.y - 6.0), hero.gpos.y + 4.0)
+	for d in 8:   # it drips off the tip of her lowered katana
+		_splatter(kat.to_global(Vector2(140, 0)), 1, Color(0.6, 0.02, 0.04), hero.gpos.y + 6.0, 0.15)
+		await get_tree().create_timer(0.3).timeout
 
 
 func _bleed(at: Vector2, floor_y: float) -> void:

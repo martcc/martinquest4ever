@@ -1,5 +1,20 @@
 {
 	"_about": "The beat 'em up (scripts/brawler/brawler.gd): Martin as the Masked Minion, side-scrolling arcade fights in the style of a belt-scroller (Martin, 2026-12-28). A battle in rpg_stats.json with a \"brawler\" block starts as a normal turn-based fight; the party's moves do nothing, Martin transforms and the fight turns into the stage named there. Art: an \"art\" block is like battle.gd ENEMY_ART: anims name -> [png strip, frame width, frames, fps, loop]; \"faces\" is which way the raw strips face (1 right, -1 left); \"scale\" the pixel size; \"feet\" how far above the strip's bottom edge the feet are (art px). Missing anims fall back (punch2 -> punch -> idle, getup -> idle, jump -> walk ...). The Masked Minion is from tools/build_mm_sprites.py (Diffus renders, pixelated); stand-ins: Dr. Monkey's for Titan and the goblins for the goons.",
+	"rules": {
+		"_about": "The fight's balance (brawler.gd _rule; Martín 2026-12-30: spamming jump kicks kept everyone on the floor). wakeup_guard: s a foe stays braced after getting up (hits hurt, but don't stagger or knock him down) and if Martin's right there he swings straight back after wakeup_swing_windup s. land_lag: s Martin's stuck in a crouch after landing a jump kick (open to hits). air_hit_height: how high off the floor foes' swings still reach (he's no longer safe in the air; a hit in the air knocks him down). anti_air: chance a ready foe swats a jump coming at him (one roll per jump), with anti_air_windup s of tell. Stale moves: of the last stale_window moves that landed, each repeat of the same one takes stale_step off its damage (down to stale_min), and a knockdown move that's already in there stale_knock times stops knocking down. Bosses: only a build-up of boss_poise knocks them down (a knockdown move adds heavy_poise, anything else 1).",
+		"wakeup_guard": 1.0,
+		"wakeup_swing_windup": 0.2,
+		"land_lag": 0.3,
+		"air_hit_height": 200.0,
+		"anti_air": 0.55,
+		"anti_air_windup": 0.12,
+		"stale_window": 5,
+		"stale_step": 0.2,
+		"stale_min": 0.4,
+		"stale_knock": 2,
+		"boss_poise": 6,
+		"heavy_poise": 3
+	},
 	"hero": {
 		"name": "MASKED MINION",
 		"frames_dir": "res://assets/brawler/masked_minion",
@@ -140,6 +155,13 @@
 					0
 				],
 				1.0,
+				false
+			],
+			"stabbed": [
+				"res://assets/brawler/masked_minion/mm_stabbed.png",
+				144,
+				[0, 1, 2, 3, 4, 5, 6, 7],
+				6.0,
 				false
 			],
 			"stomp": [
@@ -385,7 +407,7 @@
 			"hit_frame": 2
 		},
 		"mickey_lu": {
-			"name": "MICKEY LU",
+			"name": "MICKEY LIU",
 			"drawn_height": 263,
 			"body": 55,
 			"hp": 140,
@@ -456,7 +478,7 @@
 				}
 			],
 			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. PALM STRIKE up close; DRAGON STOMP stamps the floor and hits both ways along it (jump it); FLYING KICK flies along his line of the floor (step up or down out of it, he's winded after). brawler.gd _boss_pick.",
-			"_note": "Martín 2026-12-30: Mickey Lu from his photo, in a Chinese rice hat and a kung fu outfit, photoreal with the anime eyes. Frames: tools/build_mickey_lu.py (sources in assets/brawler/mickey_lu/source/photoreal/). drawn_height 263 = the 301 px canvas (was 228 for 261 before the kick/hurt frames were scaled up to his idle size, 2026-12-30); his stance is about 210 on screen, like the party. body 55 keeps his old width for bumping.",
+			"_note": "Martín 2026-12-30: Mickey Liu from his photo, in a Chinese rice hat and a kung fu outfit, photoreal with the anime eyes. Frames: tools/build_mickey_lu.py (sources in assets/brawler/mickey_lu/source/photoreal/). drawn_height 263 = the 301 px canvas (was 228 for 261 before the kick/hurt frames were scaled up to his idle size, 2026-12-30); his stance is about 210 on screen, like the party. body 55 keeps his old width for bumping.",
 			"frames_dir": "res://assets/brawler/mickey_lu"
 		}
 	},
@@ -564,7 +586,8 @@
 					"lines_a": [
 						[
 							"hot_girl",
-							"WHAT DID YOU DO!"
+							"WHAT DID YOU DO!",
+							"hot_girl_real"
 						],
 						[
 							"martin",
@@ -1207,7 +1230,7 @@
 					[
 						[
 							"joseph",
-							"Hey, it's Mickey Lu!"
+							"Hey, it's Mickey Liu!"
 						]
 					]
 				],
@@ -1247,7 +1270,7 @@
 						],
 						[
 							"martin",
-							"Oh that's right, I added Mickey Lu to my comic."
+							"Oh that's right, I added Mickey Liu to my comic."
 						],
 						[
 							"ben",
@@ -1335,11 +1358,11 @@
 						"facedown": 4,
 						"beaten": 4
 					},
-					"height": 194,
-					"_note": "Martín 2026-12-30: real now, so she walks in like a normal enemy and stops. Beating poses (hurt, gut, knees, down, curl, facedown, beaten) are held frame by frame by the beatdown, with her black blood painted on. Built by tools/build_mirror_mary_photoreal.py."
+					"height": 201,
+					"_note": "Martín 2026-12-30 (sizes): Martin is 5'4\", Mary and Jorja about 5'8\"-5'9\", so both stand about 196 px to his 183. Real now, so she walks in like a normal enemy and stops. Beating poses (hurt, gut, knees, down, curl, facedown, beaten) are held frame by frame by the beatdown, with her black blood painted on. Built by tools/build_mirror_mary_photoreal.py."
 				},
 				"jorja": {
-					"height": 232,
+					"height": 199,
 					"_note": "Photoreal Jorja (Martín 2026-12-29): black dress, anime eyes, hand on hip, drawn facing right. Martín 2026-12-30: real, so she walks: she walks in behind Martin and stabs him. idle = her cutout, walk = 7 frames (tools/build_mirror_mary_photoreal.py). Source: assets/brawler/jorja/source/photoreal/.",
 					"dir": "res://assets/brawler/jorja",
 					"fps": {
@@ -1379,7 +1402,7 @@
 				"THE TEMPLE",
 				"TO BE CONTINUED..."
 			],
-			"_note": "Mickey Lu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Lu happens on this stage",
+			"_note": "Mickey Liu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Liu happens on this stage",
 			"chapter_end": true
 		}
 	}

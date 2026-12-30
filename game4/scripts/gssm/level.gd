@@ -71,11 +71,15 @@ const NPC_INFO := {
 	"hot_girl": {"name": "HOT GIRL", "color": Color(0.95, 0.45, 0.7), "pitch": 1.25},
 	# Titan, the first Masked Minion villain (talk portrait from his drawing: tools/build_titan_portrait.py)
 	"titan": {"name": "TITAN", "color": Color(0.85, 0.2, 0.2), "pitch": 0.55},
-	# the tunnel under the Goodwill (Martín's script, 2026-12-29): portraits from his drawings
-	# (tools/build_tunnel_portraits.py); Mickey Lu has none until his drawing comes
-	"mirror_mary": {"name": "MIRROR MARY", "color": Color(0.72, 0.78, 0.9), "pitch": 1.2},
-	"jorja": {"name": "JORJA", "color": Color(0.6, 0.32, 0.8), "pitch": 1.3},
-	"mickey_lu": {"name": "MICKEY LU", "color": Color(0.3, 0.72, 0.42), "pitch": 0.8},
+	# the tunnel under the Goodwill (Martín's script, 2026-12-29). They only talk once they're real,
+	# so they use the photoreal portraits (tools/build_real_portraits.py; Martín 2026-12-30: "you need a
+	# real portrait whenever they aren't drawings"). The drawn ones stay as mirror_mary.png / jorja.png
+	# (tools/build_tunnel_portraits.py). Mickey Liu is always real: mickey_lu.png is his photoreal one.
+	# A line spoken while someone is real but normally drawn names the real face: ["hot_girl", "...", "hot_girl_real"]
+	# (also titan_real.png for whenever Titan talks while he's real).
+	"mirror_mary": {"name": "MIRROR MARY", "color": Color(0.72, 0.78, 0.9), "pitch": 1.2, "face": "mirror_mary_real"},
+	"jorja": {"name": "JORJA", "color": Color(0.6, 0.32, 0.8), "pitch": 1.3, "face": "jorja_real"},
+	"mickey_lu": {"name": "MICKEY LIU", "color": Color(0.3, 0.72, 0.42), "pitch": 0.8},
 }
 ## Speaker names written out in older lines that mean one of NPC_INFO's people.
 const NPC_ALIASES := {"COACH O'CONNOR": "coach", "COACH": "coach", "MABEL": "mabel", "KEVIUS": "kevius",

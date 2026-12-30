@@ -44,5 +44,7 @@ Not touched in this pass: Martín's recorded voices, the whistles, sniff.wav, fl
 
 ## gore/ (the Mirror Mary beating and Jorja's katana, Martín's script 2026-12-29)
 
-- `gore/kick_0..3.ogg`, `gore/punch_heavy.ogg` (with a splat layered in), `gore/stab.ogg`: from "37 hits/punches" by Independent.nu, CC0, https://opengameart.org/content/37-hitspunches (bass-boosted, normalized, converted to ogg).
+- `gore/kick_0..3.ogg`, `gore/punch_heavy.ogg` (with a splat layered in): from "37 hits/punches" by Independent.nu, CC0, https://opengameart.org/content/37-hitspunches (bass-boosted, normalized, converted to ogg).
 - `gore/squish_0..1.ogg` and the splats layered into `punch_heavy.ogg` and `stab.ogg`: from "8 wet squish, slurp impacts" by Independent.nu, CC0, https://opengameart.org/content/8-wet-squish-slurp-impacts.
+
+- `gore/stab.ogg` (Martín 2026-12-30: the old one was goofy): "piercing-1a" from "Fleshy Fight Sounds" by Snabisch, OGA-BY 3.0, https://opengameart.org/content/fleshy-fight-sounds (low-passed, a little bass, a quiet wet squish from `gore/squish_0.ogg` layered 70 ms after, normalized; original kept in `gore/source/`).

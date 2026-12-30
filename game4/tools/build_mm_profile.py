@@ -45,6 +45,12 @@ if not CUT.exists():
     remove(Image.open(SRC).convert("RGB"), session=new_session("isnet-general-use")).save(CUT)
 pa = np.array(Image.open(CUT).convert("RGBA"))
 src = np.array(Image.open(SRC).convert("RGB"))
+# Martín 2026-12-30 ("you never fixed this"): the soft edge of the hair cut kept the white backdrop mixed
+# in, which pixelated into a grey fringe round his curls. Un-mix the white from every part-see-through
+# pixel (colour = (seen - (1 - alpha) * white) / alpha) and only keep pixels that are mostly him.
+_f = pa[..., 3:4].astype(np.float32) / 255.0
+src = np.where(_f > 0.02, np.clip((src.astype(np.float32) - (1 - _f) * 255.0) / np.maximum(_f, 0.02), 0, 255), src).astype(np.uint8)
+pa[..., 3] = np.where(pa[..., 3] >= 200, 255, 0)
 TIGHT = 0.74 if len(sys.argv) == 1 else float(sys.argv[2]) if len(sys.argv) > 2 else 0.62
 a = pa[..., 3] > 128
 lab, n = ndimage.label(a)
@@ -60,8 +66,24 @@ x0 = max(0, min(pa.shape[1] - side, cx - side // 2))
 crop = np.zeros((side, side, 4), np.uint8)
 piece = np.dstack([src, (a * 255).astype(np.uint8)])[y0:y0 + side, x0:x0 + side]
 crop[:piece.shape[0], :piece.shape[1]] = piece
-crop[..., :3] = (crop[..., :3].astype(np.float32) * 0.84).astype(np.uint8)
+c = crop[..., :3].astype(np.float32)
+# a touch more contrast so the face doesn't read flat once it's 80 px
+c = (c - 128.0) * 1.12 + 128.0
+crop[..., :3] = np.clip(c * 0.84, 0, 255).astype(np.uint8)
 small = shrink(crop, 80, 80)
+# no stray grey specks: drop loose bits of curl smaller than 6 px, and light, colourless pixels on the outline
+_m = small[..., 3] > 0
+_lab, _n = ndimage.label(_m)
+_sz = ndimage.sum(_m, _lab, range(1, _n + 1))
+for _i, _z in enumerate(_sz):
+    if _z < 6:
+        _m[_lab == _i + 1] = False
+for _ in range(2):
+    _edge = _m & ~ndimage.binary_erosion(_m)
+    _rgb = small[..., :3].astype(np.int32)
+    _grey = (_rgb.max(-1) - _rgb.min(-1) < 22) & (_rgb.mean(-1) > 95)
+    _m &= ~(_edge & _grey)
+small[~_m] = 0
 q = Image.fromarray(small[..., :3]).quantize(colors=64, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
 small[..., :3] = np.asarray(q.convert("RGB"))
 small[small[..., 3] == 0, :3] = 0

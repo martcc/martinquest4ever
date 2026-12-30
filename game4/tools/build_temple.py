@@ -1,10 +1,10 @@
 """The kung fu temple, where Martin wakes up bandaged after Jorja's katana (Martín's script,
-2026-12-29): Mickey Lu's temple in the mountains with his weed fields on the terraces round it.
+2026-12-29): Mickey Liu's temple in the mountains with his weed fields on the terraces round it.
 From a Diffus render (Seedream 5.0 Pro, text to image) kept full size:
 
   assets/brawler/temple/source/temple_bg_take1.png
     -> assets/brawler/temple/bg_temple.png: shrunk to 150 rows like the other stages (shown 4x),
-       one screen wide (the scene and the Mickey Lu fight happen right there)
+       one screen wide (the scene and the Mickey Liu fight happen right there)
 
 Run from game4/:  python3 tools/build_temple.py
 """
