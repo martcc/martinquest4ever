@@ -2513,7 +2513,8 @@ func _ride_elevator() -> void:
 		_sfx("fall", -14.0, 0.5)
 		shake = 0.15
 		await get_tree().create_timer(0.38).timeout
-	await down.finished
+	if down.is_valid() and down.is_running():   # a slow frame can finish it during the rumble loop: awaiting then hangs
+		await down.finished
 	await get_tree().create_timer(0.6).timeout
 	# the next stage, built round him
 	_next_stage(String(ex["next"]))
