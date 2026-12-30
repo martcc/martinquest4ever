@@ -81,7 +81,9 @@ var _recent: Array[StringName] = []   # the hero's last moves that landed, newes
 var _jump_id := 0                     # counts jumps, so each foe rolls its anti-air once per jump
 const RULES_DEFAULT := {
 	"wakeup_guard": 1.0, "wakeup_swing_windup": 0.2, "land_lag": 0.3, "air_hit_height": 200.0,
-	"anti_air": 0.55, "anti_air_windup": 0.12, "stale_window": 5, "stale_step": 0.2, "stale_min": 0.4,
+	"anti_air": 0.55, "anti_air_windup": 0.12,
+	"commit": 0.2,
+	"health_packs": {"below": 0.75, "chance_min": 0.3, "chance_max": 0.75, "heal": 0.15}, "stale_window": 5, "stale_step": 0.2, "stale_min": 0.4,
 	"stale_knock": 2, "boss_poise": 6, "heavy_poise": 3,
 }
 
@@ -710,7 +712,14 @@ func _connects(a: FIGHTER, b: FIGHTER, reach: float, max_h := 120.0) -> bool:
 	if not b.alive() or b.invuln > 0.0 or b.state in [&"down", &"getup"]:
 		return false
 	var dx := (b.gpos.x - a.gpos.x) * a.facing
-	return dx > -25.0 and dx < reach and absf(b.gpos.y - a.gpos.y) < LANE and absf(b.h - a.h) < max_h
+	# reach is tuned on goon-sized bodies (half-width 40): a bigger body (Titan, Mickey Lu) is hit
+	# wherever it's drawn, so add the extra width, and a little extra depth for the broad ones
+	var extra := maxf(0.0, b.half_w - 40.0) if b != hero else 0.0
+	# foes swinging at Martin: a bit more depth, so a punch that's drawn over him lands (Martín: the
+	# bulb bots' punches went through him)
+	var lane := LANE + extra * 0.3 + (8.0 if b == hero else 0.0)
+	return dx > -25.0 - extra and dx < reach + extra and absf(b.gpos.y - a.gpos.y) < lane \
+			and absf(b.h - a.h) < max_h
 
 
 func _hit_foe(f: FIGHTER, mv: Dictionary, stale := 0) -> void:
@@ -771,6 +780,10 @@ func _hit_foe(f: FIGHTER, mv: Dictionary, stale := 0) -> void:
 				_stagger(f, mv)
 	elif knocks:
 		_knock(f, hero.facing, 520.0)
+	elif f.state == &"attack" and not f.move.is_empty() and f.t >= float(f.move.get("windup", 0.4)) * float(_rule("commit")):
+		# once he's into his wind-up (rules "commit") he's committed: a jab hurts but doesn't stop the swing
+		# (Martín: the bulb bots never hit him, every punch of his cancelled theirs)
+		f.flash(Color(3, 2.2, 2.2))
 	else:
 		_stagger(f, mv)
 
@@ -964,7 +977,7 @@ func _foe_dies(f: FIGHTER) -> void:
 	var c: Array = f.spec.get("coins", [1, 1])
 	var n := _rng.randi_range(int(c[0]), int(c[1]))
 	for i in n:
-		_drop_coin(f.gpos)
+		_drop_coin(f.gpos, _rng.randf() < _pack_chance())
 	if f.spec.get("boss", false):
 		if not f.has_meta("drawing"):
 			_sfx("ko", -4.0)   # a drawing just pops, no sting (Martín)
@@ -1881,15 +1894,36 @@ func _ko() -> void:
 
 # ------------------------------------------------------------------ coins, effects, HUD
 
-func _drop_coin(at: Vector2) -> void:
+## Martín 2026-12-30: once Martin's under "below" of his HP, some of a foe's silver drops as health
+## packs instead, more the lower he is (brawler.json rules "health_packs").
+func _pack_chance() -> float:
+	var hp_rule: Dictionary = _rule("health_packs")
+	var frac := float(hero.hp) / float(maxi(1, hero.max_hp))
+	var below := float(hp_rule.get("below", 0.75))
+	if frac >= below:
+		return 0.0
+	# from "chance_min" just under the line up to "chance_max" near empty
+	return lerpf(float(hp_rule.get("chance_min", 0.3)), float(hp_rule.get("chance_max", 0.75)), 1.0 - frac / below)
+
+
+func _drop_coin(at: Vector2, pack := false) -> void:
 	var n := Node2D.new()
-	n.draw.connect(func() -> void:
-		n.draw_circle(Vector2.ZERO, 9.0, Color(0.25, 0.25, 0.3))
-		n.draw_circle(Vector2.ZERO, 7.0, COIN_COL)
-		n.draw_rect(Rect2(-2, -4, 3, 8), Color(1, 1, 1)))
+	if pack:
+		# a little first-aid box: dark edge, white case, red cross
+		n.draw.connect(func() -> void:
+			n.draw_rect(Rect2(-11, -9, 22, 18), Color(0.2, 0.08, 0.1))
+			n.draw_rect(Rect2(-9, -7, 18, 14), Color(0.97, 0.95, 0.92))
+			n.draw_rect(Rect2(-2, -5, 4, 10), Color(0.9, 0.1, 0.18))
+			n.draw_rect(Rect2(-5, -2, 10, 4), Color(0.9, 0.1, 0.18))
+			n.draw_rect(Rect2(-4, -10, 8, 3), Color(0.2, 0.08, 0.1)))
+	else:
+		n.draw.connect(func() -> void:
+			n.draw_circle(Vector2.ZERO, 9.0, Color(0.25, 0.25, 0.3))
+			n.draw_circle(Vector2.ZERO, 7.0, COIN_COL)
+			n.draw_rect(Rect2(-2, -4, 3, 8), Color(1, 1, 1)))
 	world.add_child(n)
 	coins.append({"node": n, "g": at + Vector2(0, _rng.randf_range(-12, 12)), "h": 60.0,
-		"vh": _rng.randf_range(350, 560), "vx": _rng.randf_range(-150, 150), "age": 0.0})
+		"vh": _rng.randf_range(350, 560), "vx": _rng.randf_range(-150, 150), "age": 0.0, "pack": pack})
 
 
 func _coins_step(delta: float) -> void:
@@ -1905,11 +1939,23 @@ func _coins_step(delta: float) -> void:
 			c["vx"] *= 0.6
 		n.position = Vector2(c["g"].x, c["g"].y - c["h"] - 8.0)
 		n.z_index = int(c["g"].y)
-		n.scale.x = absf(cos(c["age"] * 6.0))   # spinning
+		if not c.get("pack", false):
+			n.scale.x = absf(cos(c["age"] * 6.0))   # spinning (silver; packs just bounce)
 		var near := absf(hero.gpos.x - c["g"].x) < 50.0 and absf(hero.gpos.y - c["g"].y) < 34.0
+		if c.get("pack", false) and hero.hp >= hero.max_hp:
+			near = false   # full: a pack stays on the floor for later
 		if c["age"] > 0.5 and near:
 			coins.erase(c)
 			n.queue_free()
+			if c.get("pack", false):
+				var heal := int(ceil(hero.max_hp * float((_rule("health_packs") as Dictionary).get("heal", 0.15))))
+				var got := mini(heal, hero.max_hp - hero.hp)
+				hero.hp += got
+				_set_bar(_hud["hp"], hero.hp, hero.max_hp)
+				hero.flash(Color(0.8, 2.2, 1.0))
+				_float(hero, "+%d" % got, Color(0.5, 1, 0.55))
+				_sfx("coin", -8.0, 1.0)
+				continue
 			coins_got += 1
 			_sfx("coin", -10.0, 1.6)
 			(_hud["silver"] as Label).text = "SILVER x %d" % coins_got

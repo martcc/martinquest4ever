@@ -13,7 +13,16 @@
 		"stale_min": 0.4,
 		"stale_knock": 2,
 		"boss_poise": 6,
-		"heavy_poise": 3
+		"heavy_poise": 3,
+		"commit": 0.2,
+		"_commit": "a foe past this fraction of his wind-up (0.2: almost from the start) is committed: light hits hurt him but don't cancel the swing (Martín: the bulb bots never connected, every jab cancelled their punch). Knockdowns still stop it.",
+		"health_packs": {
+			"_about": "Martín 2026-12-30: when Martin's under below (of his max HP), each silver coin a foe drops can be a health pack instead: chance_min just under the line, rising to chance_max near empty. A pack heals heal x his max HP.",
+			"below": 0.75,
+			"chance_min": 0.3,
+			"chance_max": 0.75,
+			"heal": 0.15
+		}
 	},
 	"hero": {
 		"name": "MASKED MINION",
@@ -344,13 +353,13 @@
 					"recover": 0.25
 				},
 				{
-					"name": "FLEX SLAM",
+					"name": "GROUND SLAM",
 					"kind": "slam",
 					"anim": "slam",
 					"when": "any",
 					"weight": 2,
 					"windup": 0.9,
-					"hit_frame": 2,
+					"hit_frame": 1,
 					"dmg": 16,
 					"reach": 240,
 					"recover": 0.6
@@ -366,17 +375,9 @@
 					"distance": 760.0,
 					"dmg": 14,
 					"recover": 1.0
-				},
-				{
-					"name": "FLEX",
-					"kind": "flex",
-					"anim": "flex",
-					"when": "any",
-					"weight": 1,
-					"time": 1.8
 				}
 			],
-			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. JAB up close; FLEX SLAM hits both ways along the floor (jump it); SHOULDER CHARGE runs along his line of the floor (step up or down out of it, he's winded after); FLEX: free hits that hurt 1.5x. brawler.gd _boss_pick."
+			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. JAB up close; GROUND SLAM hits both ways along the floor (jump it); SHOULDER CHARGE runs along his line of the floor (step up or down out of it, he's winded after); no FLEX any more (Martín 2026-12-30: get rid of the flexing pose). brawler.gd _boss_pick."
 		},
 		"bulb_bot": {
 			"name": "BULB BOT",
@@ -385,8 +386,8 @@
 			"hp": 22,
 			"dmg": 6,
 			"speed": 150.0,
-			"reach": 95,
-			"windup": 0.4,
+			"reach": 130,
+			"windup": 0.35,
 			"cooldown": [
 				0.9,
 				1.8

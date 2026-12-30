@@ -39,6 +39,7 @@ var hits_clock := 0.0
 var attacks := 0           # foe: swings thrown (Titan slams every few)
 var side := 1              # foe: which side of the hero it wants to stand on
 var sprite: AnimatedSprite2D
+var half_w := 40.0         # half the drawn body's width on screen (idle), for hit boxes: _measure()
 var shadow: Polygon2D
 var _raw_faces := 1
 var _tint := Color.WHITE
@@ -91,6 +92,19 @@ func setup(key: String, s: Dictionary) -> void:
 	sprite.self_modulate = _tint
 	add_child(sprite)
 	anim(&"idle")
+	_measure()
+
+
+## How wide the body really is on screen, from the idle picture's drawn pixels (Martín: kicks that
+## visibly hit Titan did nothing, the hit box was the size of a goon).
+func _measure() -> void:
+	var fr := sprite.sprite_frames
+	var a: StringName = &"idle" if fr.has_animation(&"idle") else fr.get_animation_names()[0]
+	var tex := fr.get_frame_texture(a, 0)
+	var img := tex.get_image() if tex != null else null
+	if img == null:
+		return
+	half_w = img.get_used_rect().size.x * absf(sprite.scale.x) / 2.0
 
 
 func _build_sprite(art: Dictionary, px: float, feet: float) -> AnimatedSprite2D:
