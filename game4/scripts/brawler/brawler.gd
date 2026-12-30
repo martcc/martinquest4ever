@@ -2083,9 +2083,12 @@ func _boss_pick(f: FIGHTER) -> void:
 		var when := String(m.get("when", "any"))
 		if (when == "near" and not near) or (when == "far" and near):
 			continue
+		if m.has("range") and (dx < float(m["range"][0]) or dx > float(m["range"][1]) or dy > LANE * 1.5):
+			continue   # a move that only makes sense at some distance (the Fuse's dive, the Zap Bot's bolt)
 		pool.append(m)
 		total += float(m.get("weight", 1.0))
 	if pool.is_empty():
+		f.cooldown = 0.25   # nothing fits from here: walk on a moment before looking again
 		return
 	var roll := _rng.randf() * total
 	var mv: Dictionary = pool[0]
@@ -2174,6 +2177,48 @@ func _boss_move_step(f: FIGHTER, delta: float) -> void:
 				_foe_lands(f, {"dmg": int(mv.get("dmg", 6)), "reach": 4000.0, "knock": first, "slam": false})
 			if f.t >= float(mv.get("time", 1.8)):
 				_boss_done(f)
+		"zap":
+			# ZAP BOLT (the Zap Bot, Martín 2026-12-30): the coil gun fires a bolt that crackles along
+			# his line of the floor. Step up or down out of its line, or jump it.
+			if f.sprite.is_playing() == false and not f.hit_done and f.t - delta < wind + 0.001:
+				f.tell(false)
+				f.sprite.play()
+			var zfps := f.sprite.sprite_frames.get_animation_speed(f.sprite.animation)
+			if not f.hit_done and f.t >= wind + float(mv.get("hit_frame", 1)) / zfps:
+				f.hit_done = true
+				_zap_bolt(f, mv)
+			if f.t >= wind + float(f.sprite.sprite_frames.get_frame_count(f.sprite.animation)) / zfps + float(mv.get("recover", 0.3)):
+				_boss_done(f)
+		"dive":
+			# DIVE BOMB (the Fuse): after the glow it flings itself head first along its line of the
+			# floor; if it hits him it goes off (and that's the end of the Fuse), if it misses it skids
+			# and lies there dazed for "recover" s.
+			if not mv.has("_going"):
+				f.tell(false)
+				mv["_going"] = true
+				mv["_dazed"] = 0.0
+				f.set_meta("charge_from", f.gpos.x)
+				f.anim(StringName(mv.get("run_anim", "charge")), true)
+				_sound("res://assets/sfx/bot_short.wav", -8.0, 1.4)
+				return
+			if not f.hit_done:
+				f.gpos.x += f.facing * float(mv.get("speed", 620.0)) * delta
+				if _connects(f, hero, 60.0) and hero.state not in [&"down", &"getup", &"dead"] and hero.invuln <= 0.0:
+					f.hit_done = true
+					_foe_lands(f, {"dmg": int(mv.get("dmg", 12)), "reach": 200.0, "knock": true, "slam": false})
+					_fuse_blows(f)
+					return
+				var gone := absf(f.gpos.x - float(f.get_meta("charge_from"))) > float(mv.get("distance", 520.0))
+				var edge := (f.facing < 0 and f.gpos.x <= cam_x + 40.0) or (f.facing > 0 and f.gpos.x >= cam_x + VIEW.x - 40.0)
+				if gone or edge:
+					f.hit_done = true
+					f.anim(&"hurt", true)
+					_dust(f)
+					_sfx("fall", -10.0, 1.5)
+			else:
+				mv["_dazed"] = float(mv["_dazed"]) + delta
+				if float(mv["_dazed"]) >= float(mv.get("recover", 1.0)):
+					_boss_done(f)
 		"flex":
 			if f.state == &"move":
 				f.tell(false)
@@ -2194,17 +2239,20 @@ func _boss_move_step(f: FIGHTER, delta: float) -> void:
 ## screen, and the floor in front of him lit red (that's where it hurts).
 func _laser_fx(f: FIGHTER, t: float) -> void:
 	var dh := float(f.spec.get("drawn_height", 230.0))
-	var eye := Vector2(f.facing * dh * 0.07, -dh * 0.86)
+	var eye_at: Array = f.move.get("eye", [0.07, 0.86])
+	var eye := Vector2(f.facing * dh * float(eye_at[0]), -dh * float(eye_at[1]))
+	var bc: Array = f.move.get("beam", [1.0, 0.15, 0.2])   # the Floodlight's SPOTLIGHT is white-yellow
+	var beam_col := Color(bc[0], bc[1], bc[2])
 	var holder := Node2D.new()
 	holder.z_index = 3500
 	holder.z_as_relative = false
 	world.add_child(holder)
 	var floor_glow := Polygon2D.new()
-	floor_glow.color = Color(1, 0.1, 0.1, 0.0)
+	floor_glow.color = Color(beam_col.r, beam_col.g * 0.7, beam_col.b * 0.6, 0.0)
 	holder.add_child(floor_glow)
 	var beam := Line2D.new()
 	beam.width = 18.0
-	beam.default_color = Color(1, 0.15, 0.2, 0.85)
+	beam.default_color = Color(beam_col, 0.85)
 	beam.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	holder.add_child(beam)
 	var core := Line2D.new()
@@ -2649,3 +2697,83 @@ func _next_stage(id: String) -> void:
 		for half: Node in _elev_doors:
 			half.position.x = float(half.get_meta("shut_x"))
 	_place_all()
+
+
+# ------------------------------------------------------------------ Dr. Lightbulb's robots
+## The Zap Bot's bolt (move kind "zap"): a crackling blue-white bolt from the coil gun that flies along
+## his line of the floor at "speed" px/s ("bolt_range" px at most). It hits Martin if he's on that line
+## (about a hit's depth, LANE) and not over it: a jump clears it.
+func _zap_bolt(f: FIGHTER, mv: Dictionary) -> void:
+	var dh := float(f.spec.get("drawn_height", 150.0))
+	var dir := f.facing
+	var lane_y := f.gpos.y
+	var x := f.gpos.x + dir * dh * 0.62
+	var height := dh * float(mv.get("bolt_height", 0.42))
+	var spd := float(mv.get("speed", 520.0))
+	var left := float(mv.get("bolt_range", 900.0))
+	var dmg := int(mv.get("dmg", 7))
+	_sound("res://assets/sfx/bot_short.wav", -6.0, 1.3)
+	var holder := Node2D.new()
+	world.add_child(holder)
+	var glow := Line2D.new()
+	glow.width = 16.0
+	glow.default_color = Color(0.35, 0.7, 1.0, 0.45)
+	holder.add_child(glow)
+	var core := Line2D.new()
+	core.width = 4.0
+	core.default_color = Color(0.92, 0.97, 1.0)
+	holder.add_child(core)
+	var ball := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 10:
+		pts.append(Vector2(cos(TAU * i / 10.0), sin(TAU * i / 10.0)) * (14.0 if i % 2 == 0 else 6.0))
+	ball.polygon = pts
+	ball.color = Color(0.85, 0.95, 1.0)
+	holder.add_child(ball)
+	while left > 0.0 and running and is_instance_valid(holder):
+		var dt := get_process_delta_time()
+		if freeze <= 0.0:
+			x += dir * spd * dt
+			left -= spd * dt
+		holder.z_index = int(lane_y) + 1
+		var tip := Vector2(x, lane_y - height)
+		var zz := PackedVector2Array()
+		for i in 7:
+			zz.append(tip + Vector2(-dir * i * 11.0, _rng.randf_range(-9.0, 9.0) if i > 0 else 0.0))
+		glow.points = zz
+		core.points = zz
+		ball.position = tip
+		ball.rotation += dt * 20.0
+		if x < cam_x - 60.0 or x > cam_x + VIEW.x + 60.0:
+			break
+		if hero.alive() and hero.state not in [&"down", &"getup", &"dead"] and hero.invuln <= 0.0 \
+				and absf(hero.gpos.x - x) < 34.0 and absf(hero.gpos.y - lane_y) < LANE + 8.0 and hero.h < height * 0.8:
+			# it lands as the Zap Bot's hit, from where the bolt is
+			if is_instance_valid(f):
+				var was := f.gpos
+				var was_face := f.facing
+				f.gpos = Vector2(x - dir * 10.0, lane_y)
+				f.facing = dir
+				_foe_lands(f, {"dmg": dmg, "reach": 60.0, "knock": false, "slam": false})
+				f.gpos = was
+				f.facing = was_face
+			hero.flash(Color(1.5, 2.2, 4.0))
+			_pop_burst(tip, 0.25)
+			break
+		await get_tree().process_frame
+	if is_instance_valid(holder):
+		var tw := create_tween()
+		tw.tween_property(holder, "modulate:a", 0.0, 0.08)
+		tw.tween_callback(holder.queue_free)
+
+
+## The Fuse goes off (it hit him with its DIVE BOMB): a flash, a bang, and it's gone.
+func _fuse_blows(f: FIGHTER) -> void:
+	var dh := float(f.spec.get("drawn_height", 100.0))
+	_pop_burst(f.position + Vector2(0, -dh * 0.5), 0.9)
+	_sound("res://assets/sfx/bot_explode.wav", -4.0, 1.2)
+	shake = maxf(shake, 0.3)
+	f.hp = 0
+	f.set_state(&"dead")
+	_foe_dies(f)
+	f.visible = false   # blown to bits, not fading out

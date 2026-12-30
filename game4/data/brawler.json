@@ -481,6 +481,185 @@
 			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. PALM STRIKE up close; DRAGON STOMP stamps the floor and hits both ways along it (jump it); FLYING KICK flies along his line of the floor (step up or down out of it, he's winded after). brawler.gd _boss_pick.",
 			"_note": "Martín 2026-12-30: Mickey Liu from his photo, in a Chinese rice hat and a kung fu outfit, photoreal with the anime eyes. Frames: tools/build_mickey_lu.py (sources in assets/brawler/mickey_lu/source/photoreal/). drawn_height 263 = the 301 px canvas (was 228 for 261 before the kick/hurt frames were scaled up to his idle size, 2026-12-30); his stance is about 210 on screen, like the party. body 55 keeps his old width for bumping.",
 			"frames_dir": "res://assets/brawler/mickey_lu"
+		},
+		"zap_bot": {
+			"name": "ZAP BOT",
+			"_about": "Dr. Lightbulb's robots, more of them (Martín 2026-12-30: \"add some variety of enemies ... with the dr. lightbulb theme\"): a bulb with lightning-rod prongs and a Tesla coil gun. It hangs back and fires ZAP BOLTs along its line of the floor (step up or down out of the line, or jump it); up close it jabs the coil at him. Frames: tools/build_lightbulb_army.py from the Diffus sheet in assets/brawler/zap_bot/source/.",
+			"drawn_height": 145,
+			"hp": 18,
+			"dmg": 6,
+			"speed": 130.0,
+			"reach": 300,
+			"windup": 0.5,
+			"cooldown": [
+				1.4,
+				2.4
+			],
+			"coins": [
+				1,
+				2
+			],
+			"faces": 1,
+			"fps": {
+				"idle": 4,
+				"walk": 8,
+				"punch": 8,
+				"hurt": 6,
+				"down": 4
+			},
+			"art": {},
+			"hit_frame": 1,
+			"moveset": [
+				{
+					"name": "ZAP BOLT",
+					"kind": "zap",
+					"anim": "punch",
+					"range": [90, 760],
+					"when": "any",
+					"weight": 3,
+					"windup": 0.55,
+					"hit_frame": 1,
+					"dmg": 7,
+					"speed": 540.0,
+					"bolt_range": 900.0,
+					"recover": 0.35
+				},
+				{
+					"name": "COIL JAB",
+					"kind": "melee",
+					"anim": "punch",
+					"when": "near",
+					"weight": 2,
+					"windup": 0.35,
+					"hit_frame": 1,
+					"dmg": 5,
+					"reach": 130,
+					"recover": 0.3
+				}
+			]
+		},
+		"floodlight": {
+			"name": "FLOODLIGHT",
+			"_about": "Dr. Lightbulb's heavy (Martín 2026-12-30): a hulking robot with a stadium floodlight for a head. Slow, armored (only every 2nd hit staggers it, a build-up of hits floors it, like the bosses). HAYMAKER up close, GROUND POUND hits both ways along the floor (jump it), SPOTLIGHT is a beam across the whole floor in front of it (get round the back). Frames: tools/build_lightbulb_army.py, assets/brawler/floodlight/source/.",
+			"drawn_height": 212,
+			"body": 62,
+			"hp": 55,
+			"dmg": 10,
+			"speed": 85.0,
+			"reach": 135,
+			"windup": 0.6,
+			"cooldown": [
+				1.0,
+				1.8
+			],
+			"coins": [
+				4,
+				6
+			],
+			"armor": 2,
+			"faces": 1,
+			"fps": {
+				"idle": 2,
+				"walk": 5,
+				"punch": 6,
+				"slam": 4,
+				"hurt": 5,
+				"down": 4
+			},
+			"art": {},
+			"hit_frame": 1,
+			"moveset": [
+				{
+					"name": "HAYMAKER",
+					"kind": "melee",
+					"anim": "punch",
+					"when": "near",
+					"weight": 4,
+					"windup": 0.55,
+					"hit_frame": 1,
+					"dmg": 11,
+					"reach": 165,
+					"recover": 0.35
+				},
+				{
+					"name": "GROUND POUND",
+					"kind": "slam",
+					"anim": "slam",
+					"when": "any",
+					"weight": 2,
+					"windup": 0.85,
+					"hit_frame": 1,
+					"dmg": 13,
+					"reach": 240,
+					"recover": 0.6
+				},
+				{
+					"name": "SPOTLIGHT",
+					"kind": "laser",
+					"anim": "idle",
+					"when": "far",
+					"weight": 2,
+					"windup": 0.7,
+					"time": 1.4,
+					"dmg": 5,
+					"beam": [
+						1.0,
+						0.95,
+						0.6
+					],
+					"eye": [
+						0.12,
+						0.8
+					]
+				}
+			]
+		},
+		"fuse": {
+			"name": "FUSE",
+			"_about": "Dr. Lightbulb's kamikaze (Martín 2026-12-30): a little bomb-bulb with a lit fuse. Fast and fragile; its bulb glows (the tell) and it DIVE BOMBs head first along its line of the floor. If it hits it goes off and is gone; if it misses it skids and lies there dazed. Frames: tools/build_lightbulb_army.py, assets/brawler/fuse/source/.",
+			"drawn_height": 102,
+			"body": 30,
+			"hp": 10,
+			"dmg": 5,
+			"speed": 230.0,
+			"reach": 220,
+			"windup": 0.6,
+			"cooldown": [
+				1.0,
+				2.0
+			],
+			"coins": [
+				1,
+				1
+			],
+			"faces": 1,
+			"fps": {
+				"idle": 4,
+				"walk": 12,
+				"punch": 10,
+				"charge": 10,
+				"flex": 4,
+				"hurt": 6,
+				"down": 4
+			},
+			"art": {},
+			"hit_frame": 1,
+			"moveset": [
+				{
+					"name": "DIVE BOMB",
+					"kind": "dive",
+					"anim": "flex",
+					"run_anim": "charge",
+					"range": [60, 420],
+					"when": "any",
+					"weight": 1,
+					"windup": 0.7,
+					"speed": 640.0,
+					"distance": 520.0,
+					"dmg": 12,
+					"recover": 1.0
+				}
+			]
 		}
 	},
 	"stages": {
@@ -749,6 +928,10 @@
 						[
 							"bulb_bot",
 							1
+						],
+						[
+							"fuse",
+							-1
 						]
 					]
 				},
@@ -760,12 +943,16 @@
 							1
 						],
 						[
-							"bulb_bot",
+							"zap_bot",
+							1
+						],
+						[
+							"fuse",
 							-1
 						],
 						[
 							"bulb_bot",
-							1
+							-1
 						]
 					]
 				},
@@ -773,11 +960,11 @@
 					"at": 2700,
 					"foes": [
 						[
-							"bulb_bot",
+							"floodlight",
 							1
 						],
 						[
-							"bulb_bot",
+							"zap_bot",
 							-1
 						],
 						[
@@ -785,13 +972,13 @@
 							1
 						],
 						[
-							"bulb_bot",
+							"fuse",
 							-1
 						]
 					]
 				}
 			],
-			"_waves_note": "the lightbulb robots, three screens of them (Martín, 2026-12-29); then the scene at the end of the tunnel (since 2026-12-30 the bunker is one continuous room and the scene plays at its red-lit far end)",
+			"_waves_note": "the lightbulb robots, three screens of them (Martín, 2026-12-29); then the scene at the end of the tunnel (since 2026-12-30 the bunker is one continuous room and the scene plays at its red-lit far end). Martín 2026-12-30: more kinds of Dr. Lightbulb robot mixed in: a FUSE in the first screen, a ZAP BOT in the second, and the FLOODLIGHT heads the third.",
 			"scene": [
 				[
 					"watchers"
