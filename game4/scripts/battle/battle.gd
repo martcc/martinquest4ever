@@ -5952,7 +5952,8 @@ func _choose_target(pool: Array, start := 0) -> Variant:
 func _hand_spot(t: Dictionary) -> Vector2:
 	var top := float(t["top"])
 	var feet := float(t["y"])
-	return Vector2(roundf(float(t["x"]) - 26.0 - 30.0 * float(t["s"]) / (2.5 if t["side"] == "enemy" else 0.8)), roundf(lerpf(top, feet, 0.38)))
+	# kept on screen: with four in the party the back one stands close to the left edge
+	return Vector2(maxf(52.0, roundf(float(t["x"]) - 26.0 - 30.0 * float(t["s"]) / (2.5 if t["side"] == "enemy" else 0.8))), roundf(lerpf(top, feet, 0.38)))
 
 
 func _place_arrow() -> void:
