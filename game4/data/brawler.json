@@ -1,5 +1,20 @@
 {
 	"_about": "The beat 'em up (scripts/brawler/brawler.gd): Martin as the Masked Minion, side-scrolling arcade fights in the style of a belt-scroller (Martin, 2026-12-28). A battle in rpg_stats.json with a \"brawler\" block starts as a normal turn-based fight; the party's moves do nothing, Martin transforms and the fight turns into the stage named there. Art: an \"art\" block is like battle.gd ENEMY_ART: anims name -> [png strip, frame width, frames, fps, loop]; \"faces\" is which way the raw strips face (1 right, -1 left); \"scale\" the pixel size; \"feet\" how far above the strip's bottom edge the feet are (art px). Missing anims fall back (punch2 -> punch -> idle, getup -> idle, jump -> walk ...). The Masked Minion is from tools/build_mm_sprites.py (Diffus renders, pixelated); stand-ins: Dr. Monkey's for Titan and the goblins for the goons.",
+	"rules": {
+		"_about": "The fight's balance (brawler.gd _rule; Martín 2026-12-30: spamming jump kicks kept everyone on the floor). wakeup_guard: s a foe stays braced after getting up (hits hurt, but don't stagger or knock him down) and if Martin's right there he swings straight back after wakeup_swing_windup s. land_lag: s Martin's stuck in a crouch after landing a jump kick (open to hits). air_hit_height: how high off the floor foes' swings still reach (he's no longer safe in the air; a hit in the air knocks him down). anti_air: chance a ready foe swats a jump coming at him (one roll per jump), with anti_air_windup s of tell. Stale moves: of the last stale_window moves that landed, each repeat of the same one takes stale_step off its damage (down to stale_min), and a knockdown move that's already in there stale_knock times stops knocking down. Bosses: only a build-up of boss_poise knocks them down (a knockdown move adds heavy_poise, anything else 1).",
+		"wakeup_guard": 1.0,
+		"wakeup_swing_windup": 0.2,
+		"land_lag": 0.3,
+		"air_hit_height": 200.0,
+		"anti_air": 0.55,
+		"anti_air_windup": 0.12,
+		"stale_window": 5,
+		"stale_step": 0.2,
+		"stale_min": 0.4,
+		"stale_knock": 2,
+		"boss_poise": 6,
+		"heavy_poise": 3
+	},
 	"hero": {
 		"name": "MASKED MINION",
 		"frames_dir": "res://assets/brawler/masked_minion",

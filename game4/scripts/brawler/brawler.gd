@@ -77,6 +77,18 @@ var _dark: ColorRect = null    # the scene's fade to black
 var _ink: Node2D = null        # pools and splats on the floor
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _rng := RandomNumberGenerator.new()
+var _recent: Array[StringName] = []   # the hero's last moves that landed, newest last (stale moves)
+var _jump_id := 0                     # counts jumps, so each foe rolls its anti-air once per jump
+const RULES_DEFAULT := {
+	"wakeup_guard": 1.0, "wakeup_swing_windup": 0.2, "land_lag": 0.3, "air_hit_height": 200.0,
+	"anti_air": 0.55, "anti_air_windup": 0.12, "stale_window": 5, "stale_step": 0.2, "stale_min": 0.4,
+	"stale_knock": 2, "boss_poise": 6, "heavy_poise": 3,
+}
+
+
+## The fight rules (brawler.json "rules", falling back to RULES_DEFAULT).
+func _rule(k: String) -> Variant:
+	return (data.get("rules", {}) as Dictionary).get(k, RULES_DEFAULT[k])
 
 
 ## Runs the stage over host until it's cleared. Returns true (there's no losing for good: a K.O.
@@ -212,6 +224,10 @@ func _build_hud() -> void:
 	var hud := Control.new()
 	hud.size = VIEW
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# over everything in the world (fighters, the elevator and its doors at 2000): the stage titles
+	# went behind the elevator on the way down (Martín, 2026-12-30)
+	hud.z_index = 4085   # under the scenes' fade to black (4090)
+	hud.z_as_relative = false
 	add_child(hud)
 	_hud["root"] = hud
 	# the hero: name, HP bar, silver
@@ -584,6 +600,7 @@ func _hero_step(delta: float) -> void:
 				_hero_move(&"kick")
 			elif Input.is_action_just_pressed(&"brawl_jump"):
 				hero.set_state(&"air")
+				_jump_id += 1
 				hero.vh = 880.0
 				hero.vel.x = dir.x * spd
 				hero.move = {}
@@ -606,6 +623,7 @@ func _hero_step(delta: float) -> void:
 			hero.gpos.x += dir.x * spd * 0.2 * delta
 			if hero.move.is_empty() and (Input.is_action_just_pressed(&"brawl_punch") or Input.is_action_just_pressed(&"brawl_kick")):
 				hero.move = hs["moves"]["jump_kick"]
+				hero.move_name = &"jump_kick"
 				hero.hit_done = false
 				hero.anim(&"jump_kick", true)
 				_sfx("whoosh", -10.0)
@@ -614,6 +632,21 @@ func _hero_step(delta: float) -> void:
 					hero.hit_done = true
 			if hero.on_floor() and hero.t > 0.1:
 				hero.vel = Vector2.ZERO
+				if hero.move.is_empty():
+					hero.set_state(&"idle")
+					hero.anim(&"idle")
+				else:
+					# a jump kick lands heavy: a beat on the floor before he can move or swing again,
+					# open to a hit (no more free jump kicks one after another)
+					hero.move = {}
+					hero.set_state(&"land")
+					hero.anim(&"jump", true)   # the jump's crouch frame, held
+					hero.sprite.pause()
+					hero.sprite.frame = 0
+					_dust(hero)
+		&"land":
+			if hero.t >= float(_rule("land_lag")):
+				hero.sprite.play()
 				hero.set_state(&"idle")
 				hero.anim(&"idle")
 		&"hurt":
@@ -649,22 +682,45 @@ func _hero_move(n: StringName) -> void:
 ## The hero's swing lands on every foe in reach. Returns whether anything was hit.
 func _hero_hits(mv: Dictionary) -> bool:
 	var any := false
+	var stale := _stale_count(hero.move_name)
 	for f in foes:
 		if _connects(hero, f, float(mv.get("reach", 100))):
-			_hit_foe(f, mv)
+			_hit_foe(f, mv, stale)
 			any = true
+	if any:
+		_recent.append(hero.move_name)
+		while _recent.size() > int(_rule("stale_window")):
+			_recent.pop_front()
 	return any
 
 
-func _connects(a: FIGHTER, b: FIGHTER, reach: float) -> bool:
+## How many of the hero's last few landed moves were this one. A punch combo counts as one move
+## (punch, punch2 and punch3 are different names), so mixing it up is what stays strong.
+func _stale_count(n: StringName) -> int:
+	var c := 0
+	for m in _recent:
+		if m == n:
+			c += 1
+	return c
+
+
+## max_h: how far apart in height still connects. Foes reach higher (_rule "air_hit_height") so a
+## jumping hero can be swatted out of the air.
+func _connects(a: FIGHTER, b: FIGHTER, reach: float, max_h := 120.0) -> bool:
 	if not b.alive() or b.invuln > 0.0 or b.state in [&"down", &"getup"]:
 		return false
 	var dx := (b.gpos.x - a.gpos.x) * a.facing
-	return dx > -25.0 and dx < reach and absf(b.gpos.y - a.gpos.y) < LANE and absf(b.h - a.h) < 120.0
+	return dx > -25.0 and dx < reach and absf(b.gpos.y - a.gpos.y) < LANE and absf(b.h - a.h) < max_h
 
 
-func _hit_foe(f: FIGHTER, mv: Dictionary) -> void:
+func _hit_foe(f: FIGHTER, mv: Dictionary, stale := 0) -> void:
 	var dmg := int(mv.get("dmg", 4))
+	# the same move over and over wears out: less damage each repeat, and a knockdown move used
+	# again and again stops knocking down (Martín: spamming jump kicks kept them on the floor)
+	var mult := maxf(float(_rule("stale_min")), 1.0 - float(_rule("stale_step")) * stale)
+	dmg = maxi(1, int(round(dmg * mult)))
+	var knocks := bool(mv.get("knockdown", false)) and stale < int(_rule("stale_knock"))
+	var guarded := float(f.get_meta("guard", 0.0)) > 0.0
 	hits_landed += 1
 	if f.has_meta("cutout"):
 		# the intro: Titan's still a drawing. The hit lands (it WORKS) but nothing else happens.
@@ -691,16 +747,30 @@ func _hit_foe(f: FIGHTER, mv: Dictionary) -> void:
 	shake = maxf(shake, 0.15 if heavy else 0.06)
 	_sfx("heavy" if heavy else "punch", -6.0, _rng.randf_range(0.9, 1.15))
 	_spark(f, heavy)
-	_float(f, str(dmg), Color(1, 1, 0.6))
+	_float(f, str(dmg), Color(1, 1, 0.6) if stale == 0 else Color(0.7, 0.7, 0.7))
 	_show_foe(f)
 	var armor := int(f.spec.get("armor", 0))
-	if f.hp <= 0 or mv.get("knockdown", false):
-		_knock(f, hero.facing, 620.0 if f.hp <= 0 else 520.0)
+	if f.hp <= 0:
+		_knock(f, hero.facing, 620.0)
+	elif guarded:
+		# just got up: braced, the hit hurts but doesn't move him, and he swings back
+		f.flash(Color(1.6, 1.6, 3.0))
+		if f.state in [&"idle", &"walk"] and f.cooldown <= 0.0 and not f.spec.has("moveset"):
+			_foe_swing(f, float(_rule("wakeup_swing_windup")))
 	elif armor > 0 and f.state != &"flex":
-		# a boss shrugs off most jabs: only every armor-th hit staggers him
+		# a boss shrugs off most hits: every armor-th staggers him, and only a build-up of heavy
+		# hits (poise) puts him on the floor; a jump kick alone doesn't
 		f.hits_taken += 1
-		if f.hits_taken % armor == 0:
-			_stagger(f, mv)
+		var poise := int(f.get_meta("poise", 0)) + (int(_rule("heavy_poise")) if knocks else 1)
+		if poise >= int(_rule("boss_poise")):
+			f.set_meta("poise", 0)
+			_knock(f, hero.facing, 520.0)
+		else:
+			f.set_meta("poise", poise)
+			if f.hits_taken % armor == 0:
+				_stagger(f, mv)
+	elif knocks:
+		_knock(f, hero.facing, 520.0)
 	else:
 		_stagger(f, mv)
 
@@ -738,9 +808,22 @@ func _foe_step(f: FIGHTER, delta: float) -> void:
 		return
 	var sp: Dictionary = f.spec
 	var reach := float(sp.get("reach", 80))
+	if f.has_meta("guard"):
+		f.set_meta("guard", maxf(0.0, float(f.get_meta("guard")) - delta))
 	match f.state:
 		&"idle", &"walk":
 			var hero_ok := hero.alive() and hero.state != &"down"
+			# anti-air: a hero jumping in at him gets swatted out of the air (one roll per jump)
+			if hero.state == &"air" and hero_ok and not sp.has("moveset") and f.cooldown <= 0.0 \
+					and int(f.get_meta("aa_jump", -1)) != _jump_id and _swingers() < MAX_SWINGERS:
+				var adx := absf(hero.gpos.x - f.gpos.x)
+				if adx < reach + 90.0 and absf(hero.gpos.y - f.gpos.y) < LANE * 1.5 \
+						and signf(f.gpos.x - hero.gpos.x) == float(hero.facing):
+					f.set_meta("aa_jump", _jump_id)
+					if _rng.randf() < float(_rule("anti_air")):
+						f.face(int(signf(hero.gpos.x - f.gpos.x)))
+						_foe_swing(f, float(_rule("anti_air_windup")))
+						return
 			var dx := hero.gpos.x - f.gpos.x
 			var dy := hero.gpos.y - f.gpos.y
 			f.face(int(signf(dx)) if absf(dx) > 4.0 else f.facing)
@@ -796,12 +879,19 @@ func _foe_step(f: FIGHTER, delta: float) -> void:
 			if f.t > 0.45:
 				f.set_state(&"idle")
 				f.anim(&"idle")
-				f.invuln = 0.4
-				f.cooldown = maxf(f.cooldown, 0.5)
+				# back on his feet braced (_rule "wakeup_guard" s): hits hurt but don't stagger or
+				# floor him, and if Martin's right there he swings straight back
+				f.invuln = 0.12
+				f.set_meta("guard", float(_rule("wakeup_guard")))
+				f.cooldown = 0.0
+				var close := absf(hero.gpos.x - f.gpos.x) < reach + 40.0 and absf(hero.gpos.y - f.gpos.y) < LANE * 1.5
+				if close and hero.alive() and hero.state != &"down" and _swingers() < MAX_SWINGERS:
+					f.face(int(signf(hero.gpos.x - f.gpos.x)))
+					_foe_swing(f, float(_rule("wakeup_swing_windup")))
 
 
 ## A foe winds up (red tell) and swings. Titan slams every few swings: bigger reach, knocks down.
-func _foe_swing(f: FIGHTER) -> void:
+func _foe_swing(f: FIGHTER, windup := -1.0) -> void:
 	var sp: Dictionary = f.spec
 	if sp.has("moveset"):
 		_boss_pick(f)
@@ -825,7 +915,7 @@ func _foe_swing(f: FIGHTER) -> void:
 	if frames.has_animation(shown):
 		fps = frames.get_animation_speed(shown)
 	f.move = {"anim": anim, "dmg": dmg, "reach": reach, "knock": knock, "slam": anim == &"slam",
-		"windup": float(sp.get("windup", 0.45)) * (1.4 if knock else 1.0), "hit_at": hit_frame / fps}
+		"windup": windup if windup >= 0.0 else float(sp.get("windup", 0.45)) * (1.4 if knock else 1.0), "hit_at": hit_frame / fps}
 	f.hit_done = false
 	f.set_state(&"attack")
 	f.anim(&"idle")
@@ -836,7 +926,7 @@ func _foe_lands(f: FIGHTER, mv: Dictionary) -> void:
 		shake = 0.35
 		_sfx("slam", -4.0)
 		_dust(f)
-	if not _connects(f, hero, float(mv["reach"])) and not (mv.get("slam", false) and _slam_reaches(f, float(mv["reach"]))):
+	if not _connects(f, hero, float(mv["reach"]), float(_rule("air_hit_height"))) and not (mv.get("slam", false) and _slam_reaches(f, float(mv["reach"]))):
 		return
 	if hero.state in [&"down", &"getup", &"dead"] or hero.invuln > 0.0:
 		return
@@ -851,7 +941,7 @@ func _foe_lands(f: FIGHTER, mv: Dictionary) -> void:
 	hero.hits_taken += 1
 	hero.hits_clock = 1.0
 	hero.move = {}
-	if hero.hp <= 0 or mv["knock"] or hero.hits_taken >= 3:
+	if hero.hp <= 0 or mv["knock"] or hero.hits_taken >= 3 or not hero.on_floor():   # swatted out of the air: down
 		hero.hits_taken = 0
 		hero.set_state(&"down")
 		hero.anim(&"down", true)
