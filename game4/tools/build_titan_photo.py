@@ -69,6 +69,22 @@ for sheet, rows in SHEETS.items():
 
 # one scale for all: every sheet is the same render size, so the idle's height sets it
 K = IDLE_H / np.mean([f.shape[0] for f in anims["idle"]])
+# ...but the renders didn't keep him one size: in some poses he came out slimmer and shorter, so he
+# shrank whenever he got hit or knocked down (Martín, 2026-12-30). Those frames get bigger to match his
+# idle bulk (chest, arms, body length lying down), measured side by side. anim -> factor, or
+# anim -> {frame: factor} (frames left out stay 1.0).
+FIX = {
+    "hurt": 1.08,
+    "getup": 1.08,
+    "down": 1.15,
+    "charge": {1: 1.15, 2: 1.15, 3: 1.15},   # frame 0 is the wind-up, already his idle size
+    "punch": {1: 1.05, 2: 1.05},
+}
+
+
+def fix(n, i):
+    f = FIX.get(n, 1.0)
+    return float(f.get(i, 1.0) if isinstance(f, dict) else f)
 
 
 def box(a):
@@ -79,9 +95,9 @@ def box(a):
 
 
 info = {n: [box(a) for a in fr] for n, fr in anims.items()}
-half = max(max(fx - x0, x1 - fx) * K for v in info.values() for _, _, x0, x1, fx in v)
+half = max(max(fx - x0, x1 - fx) * K * fix(n, i) for n, v in info.items() for i, (_, _, x0, x1, fx) in enumerate(v))
 CW = int(2 * half) + 4
-CH = int(max((y1 - y0) * K for v in info.values() for y0, y1, _, _, _ in v)) + 4
+CH = int(max((y1 - y0) * K * fix(n, i) for n, v in info.items() for i, (y0, y1, _, _, _) in enumerate(v))) + 4
 prev = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 for n, fr in anims.items():
     d = T / n
@@ -92,12 +108,13 @@ for n, fr in anims.items():
     out = []
     for i, (a, (y0, y1, x0, x1, fx)) in enumerate(zip(fr, info[n])):
         im = Image.fromarray(a, "RGBA")
-        w, h = round(a.shape[1] * K), round(a.shape[0] * K)
+        k = K * fix(n, i)
+        w, h = round(a.shape[1] * k), round(a.shape[0] * k)
         rgb = im.convert("RGB").resize((w, h), Image.LANCZOS)
         al = np.asarray(im.split()[3].resize((w, h), Image.BOX)) >= 128
         sm = Image.fromarray(np.dstack([np.asarray(rgb), np.where(al, 255, 0).astype(np.uint8)]), "RGBA")
         c = Image.new("RGBA", (CW, CH))
-        c.paste(sm, (round(CW / 2 - fx * K), round(CH - (y1 + 1) * K)), sm)
+        c.paste(sm, (round(CW / 2 - fx * k), round(CH - (y1 + 1) * k)), sm)
         q = np.asarray(c).copy()
         q[..., 3] = np.where(q[..., 3] >= 128, 255, 0)
         q[q[..., 3] == 0] = 0

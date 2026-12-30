@@ -72,12 +72,16 @@ k = {s: IDLE_H / height(n) for s, n in SCALE_REF.items()}
 # full length is unreliable, so take the first frame (head thrown back, standing) as ~97% of her height
 k["b"] = IDLE_H * 0.97 / height("beat_cut_0")
 
+# One size in every animation (Martín, 2026-12-30): laid out flat she came out a little short (her
+# body end to end and her head smaller than standing), so the knocked-back and lying frames get bigger.
+FIX = {"beat_blood_3": 1.08, "beat_blood_4": 1.08, "beat_blood_6": 1.08, "beat_blood_7": 1.08}
+
 srcs = {n: load(n) for frames in ANIMS.values() for n, _ in frames}
 info = {n: box(a) for n, a in srcs.items()}
 sets = {n: s for frames in ANIMS.values() for n, s in frames}
-half = max(max(fx - x0, x1 - fx) * k[sets[n]] for n, (_, _, x0, x1, fx) in info.items())
+half = max(max(fx - x0, x1 - fx) * k[sets[n]] * FIX.get(n, 1.0) for n, (_, _, x0, x1, fx) in info.items())
 CW = int(2 * half) + 4
-CH = int(max((b[1] - b[0]) * k[sets[n]] for n, b in info.items())) + 4
+CH = int(max((b[1] - b[0]) * k[sets[n]] * FIX.get(n, 1.0) for n, b in info.items())) + 4
 
 
 def place(a, kk, by1, fx, cw, ch):
@@ -118,7 +122,7 @@ for name, frames in ANIMS.items():
     out = []
     for j, (n, s) in enumerate(frames):
         _, by1, _, _, fx = info[n]
-        q = place(srcs[n], k[s], by1, fx, CW, CH)
+        q = place(srcs[n], k[s] * FIX.get(n, 1.0), by1, fx, CW, CH)
         Image.fromarray(q, "RGBA").save(d / f"{j}.png")
         out.append(q)
     preview("mary_" + name, out, CW, CH)

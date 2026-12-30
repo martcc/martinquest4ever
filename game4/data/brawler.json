@@ -393,7 +393,8 @@
 		},
 		"mickey_lu": {
 			"name": "MICKEY LIU",
-			"drawn_height": 228,
+			"drawn_height": 263,
+			"body": 55,
 			"hp": 140,
 			"dmg": 12,
 			"speed": 120.0,
@@ -462,7 +463,7 @@
 				}
 			],
 			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. PALM STRIKE up close; DRAGON STOMP stamps the floor and hits both ways along it (jump it); FLYING KICK flies along his line of the floor (step up or down out of it, he's winded after). brawler.gd _boss_pick.",
-			"_note": "Martín 2026-12-30: Mickey Liu from his photo, in a Chinese rice hat and a kung fu outfit, photoreal with the anime eyes. Frames: tools/build_mickey_lu.py (sources in assets/brawler/mickey_lu/source/photoreal/). drawn_height 228 = the canvas; his stance is about 210 on screen, like the party.",
+			"_note": "Martín 2026-12-30: Mickey Liu from his photo, in a Chinese rice hat and a kung fu outfit, photoreal with the anime eyes. Frames: tools/build_mickey_lu.py (sources in assets/brawler/mickey_lu/source/photoreal/). drawn_height 263 = the 301 px canvas (was 228 for 261 before the kick/hurt frames were scaled up to his idle size, 2026-12-30); his stance is about 210 on screen, like the party. body 55 keeps his old width for bumping.",
 			"frames_dir": "res://assets/brawler/mickey_lu"
 		}
 	},
@@ -1359,7 +1360,7 @@
 						"idle": 5,
 						"walk": 7
 					},
-					"height": 228,
+					"height": 263,
 					"_note": "Martín 2026-12-30: his photo, rice hat, kung fu outfit (same frames as the boss fight)"
 				},
 				"bandaged_martin": {
