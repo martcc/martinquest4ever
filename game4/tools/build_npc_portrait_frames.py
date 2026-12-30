@@ -31,7 +31,7 @@ NPCS = {
     "titan": ((0.85, 0.2, 0.18), None),          # Titan (portrait: tools/build_titan_portrait.py)
     "mirror_mary": ((0.72, 0.78, 0.9), None),   # Mirror Mary (portrait: tools/build_tunnel_portraits.py)
     "jorja": ((0.6, 0.32, 0.8), None),          # Jorja (portrait: tools/build_tunnel_portraits.py)
-    "mickey_lu": ((0.3, 0.72, 0.42), None),     # Mickey Lu (no portrait until Martín's drawing)
+    "mickey_lu": ((0.3, 0.72, 0.42), None),     # Mickey Liu (no portrait until Martín's drawing)
     "martin": ((0.74, 0.16, 0.22), None),        # Martín's crimson (his real portrait: tools/build_martin.py)    # Joseph's: his portrait is cut from Martin's token
 }
 SRC = (0.0, 0.325, 0.608)   # Sanjeev's Duke blue

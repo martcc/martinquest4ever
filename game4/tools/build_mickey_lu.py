@@ -1,4 +1,4 @@
-"""Mickey Lu, the temple boss (Martín 2026-12-30: from his photo, with a Chinese rice hat and a kung fu
+"""Mickey Liu, the temple boss (Martín 2026-12-30: from his photo, with a Chinese rice hat and a kung fu
 outfit). Photoreal like Titan, Mirror Mary and Jorja, with the anime eyes.
 
 Sources in assets/brawler/mickey_lu/source/photoreal/ (Diffus, Nano Banana Pro Edit Image, 16:9 1K;
