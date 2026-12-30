@@ -321,6 +321,8 @@ func _reset_stage() -> void:
 		hero = FIGHTER.new()
 		hero.setup("hero", data["hero"])
 		world.add_child(hero)
+		if RPG.has_flag(BANDAGED_FLAG):
+			_bandage()
 		# "cam_start": the stage opens that far in (the Titan fight is deep in the store, where it
 		# happened, not back at the front windows); "start_x" is then from the screen's left edge
 		var c0 := float(stage.get("cam_start", 0.0))
@@ -1180,6 +1182,8 @@ func _run_scene(steps: Array) -> void:
 				hero.anim(StringName(String(st[1])), true)
 			"hero_show":
 				hero.visible = bool(st[1])
+			"bandaged":
+				_bandage()
 			"music":
 				_music(String(st[1]) == "on")
 			"stage":
@@ -1340,7 +1344,11 @@ func _appear(id: String, how: String, v: float) -> void:
 	var a := _actor(id)
 	var y := float(stage.get("scene_y", floor_band.x + 30.0))
 	if how == "behind":
-		a.position = Vector2(hero.gpos.x - hero.facing * v, hero.gpos.y + 2.0)
+		# v = the gap between his back and her near edge (a wide cutout must not cover him)
+		var half := 0.0
+		if a is Sprite2D:
+			half = (a as Sprite2D).texture.get_width() * a.scale.x / 2.0
+		a.position = Vector2(hero.gpos.x - hero.facing * (v + half), hero.gpos.y - 2.0)
 		a.set_meta("placed", true)
 	else:
 		a.position = Vector2(cam_x + v, y)
@@ -1378,6 +1386,18 @@ func _hero_walk(x: float, backwards := false) -> void:
 	tw.tween_property(hero, "gpos:x", x, absf(x - hero.gpos.x) / (110.0 if backwards else 190.0))
 	await tw.finished
 	hero.anim(&"idle", true)
+
+
+const BANDAGED_FLAG := "masked_minion/bandaged"
+
+
+## From the temple on he's bandaged for good (Martín): his art swaps to the bandaged strips, and
+## the flag keeps it that way in later fights.
+func _bandage() -> void:
+	RPG.set_flag(BANDAGED_FLAG)
+	if hero != null and not hero.has_meta("bandaged"):
+		hero.set_meta("bandaged", true)
+		hero.reskin("/masked_minion/", "/masked_minion_bandaged/")
 
 
 func _music(on: bool) -> void:
@@ -1497,22 +1517,32 @@ func _beatdown(id: String) -> void:
 	shake = 0.2
 	var pool := _pool(a.position + Vector2(side * 10.0, 4.0), Color(0.03, 0.03, 0.04), 18.0, 9.0)
 	await get_tree().create_timer(0.7).timeout
-	# the kicking: slow, heavy, again and again
-	var kicks := 9
-	for i in kicks:
-		hero.anim(&"kick", true)
-		await get_tree().create_timer(0.16).timeout
-		_sfx("punch" if i % 3 != 2 else "heavy", -6.0, _rng.randf_range(0.8, 0.95))
-		shake = 0.18
-		if i == 4:
-			_set_anim(a, "beaten")   # the mirror cracks; by the end she's out cold
-		_splatter(a.position + Vector2(side * _rng.randf_range(-20, 30), -16.0), 6 + i, Color(0.02, 0.02, 0.03), a.position.y + 6.0, 0.7 + i * 0.05)
-		var jig := create_tween()
-		jig.tween_property(a, "position:x", a.position.x + side * 5.0, 0.05)
-		jig.tween_property(a, "position:x", a.position.x, 0.08)
-		await get_tree().create_timer(0.22 + (0.12 if i % 3 == 2 else 0.0)).timeout
-		hero.anim(&"idle", true)
-		await get_tree().create_timer(0.12).timeout
+	# he steps in over her, so the kicks land on her, not the air
+	await _hero_walk(a.position.x - side * 58.0)
+	hero.face(side)
+	# the kicking (Martín: his own animation, kicking and stomping her on the floor, not the high kick):
+	# each frame of the stomp strip is one blow, frames 1 3 5 6 land, twice through
+	var lands := [1, 3, 5, 6]
+	var blow := 0
+	for rep in 2:
+		for f in 8:
+			hero.anim(&"stomp", f == 0)
+			hero.sprite.pause()
+			hero.sprite.frame = f
+			if f in lands:
+				_sfx("punch" if blow % 3 != 2 else "heavy", -6.0, _rng.randf_range(0.8, 0.95))
+				shake = 0.18
+				if blow == 4:
+					_set_anim(a, "beaten")   # the mirror cracks; by the end she's out cold
+				_splatter(a.position + Vector2(side * _rng.randf_range(-20, 30), -16.0), 6 + blow, Color(0.02, 0.02, 0.03), a.position.y + 6.0, 0.7 + blow * 0.05)
+				var jig := create_tween()
+				jig.tween_property(a, "position:x", a.position.x + side * 5.0, 0.05)
+				jig.tween_property(a, "position:x", a.position.x, 0.08)
+				blow += 1
+				await get_tree().create_timer(0.3).timeout
+			else:
+				await get_tree().create_timer(0.17).timeout
+	hero.anim(&"idle", true)
 	await get_tree().create_timer(0.8).timeout
 	pool.z_index = int(a.position.y) - 6
 
@@ -1528,7 +1558,7 @@ func _stab(id: String) -> void:
 		tw.tween_property(j, "position:x", to, absf(to - j.position.x) / 260.0)
 		await tw.finished
 	await get_tree().create_timer(0.4).timeout
-	j.z_index = int(hero.gpos.y) + 2
+	j.z_index = int(hero.gpos.y) + (-1 if j.has_meta("placed") else 2)
 	_sound("res://assets/sfx/sword_slash.wav", -2.0, 0.8)
 	_sound("res://assets/sfx/gore/stab.ogg", 2.0)
 	shake = 0.4

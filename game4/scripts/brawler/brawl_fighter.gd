@@ -13,7 +13,7 @@ const FALLBACK := {
 }
 const GRAVITY := 2600.0
 const ANIM_NAMES := ["idle", "walk", "punch", "punch2", "punch3", "kick", "jump", "jump_kick", "slam",
-	"hurt", "down", "getup", "win", "charge", "flex"]
+	"hurt", "down", "getup", "win", "charge", "flex", "stomp"]
 
 var spec: Dictionary
 var kind := ""          # "hero" or the foe's key in brawler.json
@@ -42,6 +42,29 @@ var sprite: AnimatedSprite2D
 var shadow: Polygon2D
 var _raw_faces := 1
 var _tint := Color.WHITE
+
+
+## Martín: the bandages after the temple are a permanent outfit change. Swaps every art path's
+## folder (masked_minion -> masked_minion_bandaged), keeping the animation that's playing.
+func reskin(from_dir: String, to_dir: String) -> void:
+	var art: Dictionary = (spec.get("art", {}) as Dictionary).duplicate(true)
+	for n in art:
+		var a: Array = art[n]
+		var p := String(a[0]).replace(from_dir, to_dir)
+		if ResourceLoader.exists(p):
+			a[0] = p
+	var s2 := spec.duplicate()
+	s2["art"] = art
+	s2["frames_dir"] = String(spec.get("frames_dir", "")).replace(from_dir, to_dir)
+	var cur := sprite.animation
+	var old := sprite
+	spec = s2
+	sprite = _build_sprite(art, float(spec.get("scale", 2.75)), float(spec.get("feet", 0)))
+	sprite.self_modulate = _tint
+	sprite.flip_h = old.flip_h
+	add_child(sprite)
+	old.queue_free()
+	anim(cur, true)
 
 
 func setup(key: String, s: Dictionary) -> void:

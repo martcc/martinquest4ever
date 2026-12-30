@@ -4,6 +4,7 @@ Sources in assets/masked_minion/source:
   sheet_idle_walk_take1.png     row 1 boxer's stance x4, row 2 walk x4
   sheet_punch_kick_take1.png    row 1 stance, jab, cross, uppercut; row 2 knee up, side kick, high kick, stance
   sheet_jump_hurt_take1.png     row 1 crouch, leap, tuck, jump kick; row 2 hit, falling, lying down, getting up
+  sheet_stomp_take1.png         row 1 knee up, stomp, wind-up, low kick; row 2 glare, low kick, stomp, stand over
   transform_poses_take1.png     (cut/transform: the win pose comes from its last figure)
   cut/<sheet>/fig_NN.png        each figure cut out (rembg birefnet-general), full res, kept for the final polish
 
@@ -29,7 +30,7 @@ WALK_SRC_H = 371      # a walk frame in the source sheet, head to soles
 K = STAND_H / WALK_SRC_H
 COLOURS = 48
 
-IW, PK, JH, TF = "idle_walk", "punch_kick", "jump_hurt", "transform"
+IW, PK, JH, TF, ST = "idle_walk", "punch_kick", "jump_hurt", "transform", "stomp"
 # move: [(sheet, figure), ...]
 MOVES = {
     "idle": [(IW, 0), (IW, 1), (IW, 2), (IW, 3)],
@@ -43,7 +44,11 @@ MOVES = {
     "hurt": [(JH, 4)],
     "down": [(JH, 4), (JH, 5), (JH, 6)],
     "getup": [(JH, 6), (JH, 7), (PK, 7)],
-    "win": [(TF, 3)],     # the transformation's last pose: hand on hip, V sign, wink
+    "win": [(TF, 3)],
+    # Martín: kicking Mirror Mary while she's down (sheet_stomp_take1.png, Nano Banana Pro edit of the
+    # punch/kick sheet; cut with tools/cut_sheet_figures.py): knee up, stomp, wind-up, low kick,
+    # glare, low kick, stomp, standing over her
+    "stomp": [(ST, i) for i in range(8)],     # the transformation's last pose: hand on hip, V sign, wink
 }
 # frames from another sheet drawn at a different size: their height (game px) instead of K
 HEIGHT = {(TF, 3): 64}
@@ -53,8 +58,43 @@ FLIP = {(JH, 6)}
 AIR = {(JH, 1): 6, (JH, 2): 10, (JH, 3): 8, (JH, 5): 4}
 
 
+# python3 tools/build_mm_sprites.py bandaged: the same moves from the bandaged sheets (Martín: after
+# the temple the bandages stay on for good), Nano Banana Pro edits of each sheet ("add bandages,
+# keep everything else"), cut with tools/cut_sheet_figures.py into cut/<sheet>_bandaged/. Writes
+# assets/brawler/masked_minion_bandaged/. Each edited sheet comes back at its own size, so every
+# sheet is rescaled to match the original's figures (median height) before the shared scale K.
+BANDAGED = len(sys.argv) > 1 and sys.argv[1] == "bandaged"
+if BANDAGED:
+    OUT = ROOT / "assets" / "brawler" / "masked_minion_bandaged"
+
+
+def _heights(sheet):
+    hs = []
+    for f in sorted((CUT / sheet).glob("fig_*.png")):
+        a = np.array(Image.open(f))[..., 3] > 140
+        ys = np.where(a)[0]
+        hs.append(ys.max() - ys.min() + 1)
+    return float(np.median(hs))
+
+
+_SK = {}
+
+
+def sheet_k(sheet):
+    if not BANDAGED:
+        return 1.0
+    if sheet not in _SK:
+        _SK[sheet] = _heights(sheet) / _heights(sheet + "_bandaged")
+    return _SK[sheet]
+
+
 def load(sheet, n):
-    a = np.array(Image.open(CUT / sheet / f"fig_{n:02d}.png").convert("RGBA"))
+    src = CUT / (sheet + "_bandaged" if BANDAGED else sheet) / f"fig_{n:02d}.png"
+    im = Image.open(src).convert("RGBA")
+    k = sheet_k(sheet)
+    if k != 1.0:
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    a = np.array(im)
     solid = a[..., 3] > 140
     lab, m = ndimage.label(solid, np.ones((3, 3)))
     if m > 1:
@@ -94,6 +134,8 @@ def anchor_x(al):
 
 def main():
     pieces = {}
+    if BANDAGED:
+        MOVES.pop("stomp", None)   # that's before the katana
     for frames in MOVES.values():
         for key in frames:
             if key not in pieces:
