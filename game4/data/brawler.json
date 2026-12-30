@@ -157,6 +157,13 @@
 				1.0,
 				false
 			],
+			"stabbed": [
+				"res://assets/brawler/masked_minion/mm_stabbed.png",
+				144,
+				[0, 1, 2, 3, 4, 5, 6, 7],
+				6.0,
+				false
+			],
 			"stomp": [
 				"res://assets/brawler/masked_minion/mm_stomp.png",
 				144,
@@ -400,7 +407,7 @@
 			"hit_frame": 2
 		},
 		"mickey_lu": {
-			"name": "MICKEY LU",
+			"name": "MICKEY LIU",
 			"drawn_height": 263,
 			"body": 55,
 			"hp": 140,
@@ -471,7 +478,7 @@
 				}
 			],
 			"_moves": "moveset: every move shows its wind-up pose (first frame, blinking red) for windup s. PALM STRIKE up close; DRAGON STOMP stamps the floor and hits both ways along it (jump it); FLYING KICK flies along his line of the floor (step up or down out of it, he's winded after). brawler.gd _boss_pick.",
-			"_note": "Martín 2026-12-30: Mickey Lu from his photo, in a Chinese rice hat and a kung fu outfit, photoreal with the anime eyes. Frames: tools/build_mickey_lu.py (sources in assets/brawler/mickey_lu/source/photoreal/). drawn_height 263 = the 301 px canvas (was 228 for 261 before the kick/hurt frames were scaled up to his idle size, 2026-12-30); his stance is about 210 on screen, like the party. body 55 keeps his old width for bumping.",
+			"_note": "Martín 2026-12-30: Mickey Liu from his photo, in a Chinese rice hat and a kung fu outfit, photoreal with the anime eyes. Frames: tools/build_mickey_lu.py (sources in assets/brawler/mickey_lu/source/photoreal/). drawn_height 263 = the 301 px canvas (was 228 for 261 before the kick/hurt frames were scaled up to his idle size, 2026-12-30); his stance is about 210 on screen, like the party. body 55 keeps his old width for bumping.",
 			"frames_dir": "res://assets/brawler/mickey_lu"
 		}
 	},
@@ -1222,7 +1229,7 @@
 					[
 						[
 							"joseph",
-							"Hey, it's Mickey Lu!"
+							"Hey, it's Mickey Liu!"
 						]
 					]
 				],
@@ -1262,7 +1269,7 @@
 						],
 						[
 							"martin",
-							"Oh that's right, I added Mickey Lu to my comic."
+							"Oh that's right, I added Mickey Liu to my comic."
 						],
 						[
 							"ben",
@@ -1350,11 +1357,11 @@
 						"facedown": 4,
 						"beaten": 4
 					},
-					"height": 194,
-					"_note": "Martín 2026-12-30: real now, so she walks in like a normal enemy and stops. Beating poses (hurt, gut, knees, down, curl, facedown, beaten) are held frame by frame by the beatdown, with her black blood painted on. Built by tools/build_mirror_mary_photoreal.py."
+					"height": 201,
+					"_note": "Martín 2026-12-30 (sizes): Martin is 5'4\", Mary and Jorja about 5'8\"-5'9\", so both stand about 196 px to his 183. Real now, so she walks in like a normal enemy and stops. Beating poses (hurt, gut, knees, down, curl, facedown, beaten) are held frame by frame by the beatdown, with her black blood painted on. Built by tools/build_mirror_mary_photoreal.py."
 				},
 				"jorja": {
-					"height": 232,
+					"height": 199,
 					"_note": "Photoreal Jorja (Martín 2026-12-29): black dress, anime eyes, hand on hip, drawn facing right. Martín 2026-12-30: real, so she walks: she walks in behind Martin and stabs him. idle = her cutout, walk = 7 frames (tools/build_mirror_mary_photoreal.py). Source: assets/brawler/jorja/source/photoreal/.",
 					"dir": "res://assets/brawler/jorja",
 					"fps": {
@@ -1394,7 +1401,7 @@
 				"THE TEMPLE",
 				"TO BE CONTINUED..."
 			],
-			"_note": "Mickey Lu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Lu happens on this stage",
+			"_note": "Mickey Liu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Liu happens on this stage",
 			"chapter_end": true
 		}
 	}
