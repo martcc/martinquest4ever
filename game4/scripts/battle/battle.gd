@@ -4808,7 +4808,8 @@ func _star_punch(star: Dictionary, punch: Dictionary) -> void:
 	var pm := t["node"] as PartyMember
 	pm.knock_down()
 	_refresh()
-	await sn.animation_finished
+	if sn.is_playing():
+		await sn.animation_finished
 	sn.play(&"walk")
 	sn.flip_h = false
 	var back := create_tween().set_parallel()

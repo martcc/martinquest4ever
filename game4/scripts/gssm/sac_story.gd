@@ -3068,7 +3068,8 @@ func _nurse_fireball() -> void:
 	fly.tween_property(glow, "position", target, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await get_tree().create_timer(0.12).timeout
 	san.sprite.frame = 6
-	await fly.finished
+	if fly.is_valid() and fly.is_running():   # it may already be over after a slow frame
+		await fly.finished
 	level.extra_lights.erase(lit)
 	glow.queue_free()
 	# BOOM: the blast lights the whole room for a moment.
@@ -5965,7 +5966,8 @@ func _mind_lock_cast(people: Array) -> void:
 	await get_tree().create_timer(0.45).timeout
 	for m: PartyMember in people:
 		_pop(m, "!", 300.0)
-	await sweep.finished
+	if sweep.is_valid() and sweep.is_running():   # it may already be over after a slow frame
+		await sweep.finished
 	near.queue_free()
 	if amb != null:
 		create_tween().tween_property(amb, "volume_db", level._amb_db, 2.5)

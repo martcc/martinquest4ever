@@ -320,7 +320,8 @@ func _split_floor() -> void:
 	_sfx(S_HISS, 0.0, 0.85)
 	_steam(Vector2(x0 * K, FLOOR_Y * K + 10), 8)
 	_steam(Vector2(x1 * K, FLOOR_Y * K + 10), 8)
-	await open.finished
+	if open.is_valid() and open.is_running():   # it may already be over after a slow frame
+		await open.finished
 
 
 func _flip_walls() -> void:
