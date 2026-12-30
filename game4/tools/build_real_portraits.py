@@ -4,8 +4,11 @@ Source: assets/party/portraits/source/real/sheet.png, one Diffus Nano Banana edi
 photoreal sprite sources (3 x 2 grid on white: Mary, Jorja, Mickey Liu / hot girl, Titan).
 Cut with rembg isnet (soft edge, white un-mixed from it), each head-and-shoulders scaled to fit
 320 x 320 on transparent with the shoulders on the bottom edge, like the drawn ones.
-Writes mirror_mary_real.png, jorja_real.png, mickey_lu.png, hot_girl_real.png, titan_real.png
+Writes jorja_real.png, mickey_lu.png, hot_girl_real.png, titan_real.png
 and keeps the unscaled cutouts in source/real/cut_<name>.png.
+Mirror Mary's (mirror_mary_real.png) is NOT from the sheet (Martín: it didn't look like her and had no
+mirror): it's her own photoreal idle sprite source (brawler/mirror_mary/source/photoreal/cut_0.png),
+head and the top of her mirror, framed like her drawn one.
     python3 tools/build_real_portraits.py     (from game4/)"""
 from pathlib import Path
 import numpy as np
@@ -18,7 +21,6 @@ OUT = R / "assets" / "party" / "portraits"
 SRC = OUT / "source" / "real"
 # cell boxes on the 1248 x 832 sheet
 CELLS = {
-    "mirror_mary_real": (0, 0, 416, 416),
     "jorja_real": (416, 0, 832, 416),
     "mickey_lu": (832, 0, 1248, 416),
     "hot_girl_real": (0, 416, 416, 832),
@@ -57,3 +59,10 @@ for name, box in CELLS.items():
     c.alpha_composite(f, ((320 - f.width) // 2, 320 - f.height))
     c.save(OUT / f"{name}.png")
     print(name, fig.size, "->", f.size)
+
+mm = Image.open(R / "assets/brawler/mirror_mary/source/photoreal/cut_0.png").convert("RGBA")
+x0, y0, x1, y1 = mm.getbbox()
+side, cx = x1 - x0, (x0 + x1) // 2
+mm = mm.crop((cx - side // 2, y0 - 4, cx + side // 2, y0 - 4 + side)).resize((320, 320), Image.LANCZOS)
+mm.save(OUT / "mirror_mary_real.png")
+print("mirror_mary_real from her sprite")
