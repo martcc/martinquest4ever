@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # this public repo: it lives in the project files (masked_minion/private_sources/). Pass its path:
 #   python3 tools/build_mm_profile.py /mnt/project-files/masked_minion/private_sources/mm_profile_photo_composite.png
 # v3 (Martín, 2026-12-30, "regenerate it"), then dropped the same night ("that does NOT look like me, just
-# use the original photo"): the portrait is v2 again. The v3 render from his
+# use the original photo"). v4: Nano Banana Pro edit of his own photo (full quality) as image 1 plus the
+# costume, TIGHT 0.72: private_sources/mm_profile_regen_photo_ref(_cut).png. The v3 render from his
 # photos plus the costume, cut with rembg, built with TIGHT 0.95. Hi-res kept privately as
 # private_sources/mm_profile_regen_b_top.png (and the cut). With no argument the older face-swap render is used.
 SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets/masked_minion/source/mm_profile_faceswap.png"
