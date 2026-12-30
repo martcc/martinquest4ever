@@ -169,7 +169,16 @@
 			"stabbed": [
 				"res://assets/brawler/masked_minion/mm_stabbed.png",
 				144,
-				[0, 1, 2, 3, 4, 5, 6, 7],
+				[
+					0,
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					7
+				],
 				6.0,
 				false
 			],
@@ -514,7 +523,10 @@
 					"name": "ZAP BOLT",
 					"kind": "zap",
 					"anim": "punch",
-					"range": [90, 760],
+					"range": [
+						90,
+						760
+					],
 					"when": "any",
 					"weight": 3,
 					"windup": 0.55,
@@ -650,7 +662,10 @@
 					"kind": "dive",
 					"anim": "flex",
 					"run_anim": "charge",
-					"range": [60, 420],
+					"range": [
+						60,
+						420
+					],
 					"when": "any",
 					"weight": 1,
 					"windup": 0.7,
@@ -1586,12 +1601,530 @@
 			],
 			"start_x": 330,
 			"waves": [],
+			"_note": "Mickey Liu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Liu happens on this stage",
+			"party_y": 470,
+			"_scene_note": "Martín 2026-12-30: after Mickey Liu: the victory, the music cuts, Martin detransforms (his party sprite), Butterscotch (Shiba Inu fursona) phases out of him like a JoJo stand, Sanjeev's monkey, Ben and Joseph fade out of the unfinished story, the two of them walk off and they're on the back of the bus (stage bus). Step kinds: scripts/brawler/brawler.gd _run_scene.",
+			"scene": [
+				[
+					"victory",
+					3.0
+				],
+				[
+					"music_cut"
+				],
+				[
+					"wait",
+					0.8
+				],
+				[
+					"hero_to",
+					600,
+					520
+				],
+				[
+					"hero_face",
+					-1
+				],
+				[
+					"wait",
+					0.4
+				],
+				[
+					"detransform"
+				],
+				[
+					"wait",
+					0.6
+				],
+				[
+					"say",
+					[
+						[
+							"sanjeev",
+							"Ok... so what now?"
+						],
+						[
+							"martin",
+							"I actually have no idea. This is as far as I got in the comic."
+						],
+						[
+							"ben",
+							"You spent all of spring break... writing THIS?"
+						],
+						[
+							"martin",
+							"Drawing is HARD WORK, Benjamin."
+						],
+						[
+							"sanjeev",
+							"If this is as far as you got writing the comic, why is this still going?"
+						],
+						[
+							"joseph",
+							"And where is Evie?"
+						],
+						[
+							"sanjeev",
+							"I think we're trapped here, in this unfinished story..."
+						],
+						[
+							"sanjeev",
+							"Martin, are you sure there isn't anything else here?"
+						],
+						[
+							"martin",
+							"No, I mean... I knew what the story was going to be, I just never got around to writing it all out."
+						],
+						[
+							"sanjeev",
+							"Well, we need something powerful enough to overwrite this reality we're stuck in."
+						]
+					]
+				],
+				[
+					"emote",
+					"martin",
+					"!"
+				],
+				[
+					"say",
+					[
+						[
+							"martin",
+							"WAIT, I GOT IT!"
+						],
+						[
+							"martin",
+							"Ok so near the end of the comic after defeating Mickey Liu I decided to switch up the power system."
+						],
+						[
+							"martin",
+							"So I made it so that Jorja stabbing me through the stomach awakened latent abilities in me and company."
+						],
+						[
+							"martin",
+							"I was supposed to awaken mine later on fighting Mary's brother, but hold on..."
+						]
+					]
+				],
+				[
+					"strain",
+					"martin",
+					2.6
+				],
+				[
+					"summon",
+					"martin",
+					"butterscotch"
+				],
+				[
+					"say",
+					[
+						[
+							"martin",
+							"BUTTERSCOTCH!"
+						],
+						[
+							"ben",
+							"..."
+						],
+						[
+							"ben",
+							"Your power is... summoning a dog?"
+						],
+						[
+							"martin",
+							"This isn't a dog, this is my [b]FURSONA[/b]!"
+						],
+						[
+							"martin",
+							"We can, like, fight together!"
+						],
+						[
+							"martin",
+							"You guys might have one too?"
+						],
+						[
+							"martin",
+							"I never actually came up with concepts for Joseph or Benjamin, but I did know what Sanjeev's was going to be."
+						]
+					]
+				],
+				[
+					"walk",
+					"sanjeev",
+					470,
+					520
+				],
+				[
+					"face",
+					"sanjeev",
+					"martin"
+				],
+				[
+					"wait",
+					0.3
+				],
+				[
+					"strain",
+					"sanjeev",
+					2.2
+				],
+				[
+					"summon",
+					"sanjeev",
+					"monkey"
+				],
+				[
+					"say",
+					[
+						[
+							"sanjeev",
+							"You made my Fursona... a Monkey?"
+						],
+						[
+							"ben",
+							"No, that makes sense."
+						],
+						[
+							"joseph",
+							"Yeah that one is obvious."
+						],
+						[
+							"sanjeev",
+							"Ok, but how is this going to help us?"
+						],
+						[
+							"martin",
+							"Well, Monkey Boy, if OUR Fursonas can manifest..."
+						],
+						[
+							"martin",
+							"Then ALL the Fursonas I wrote can manifest."
+						],
+						[
+							"martin",
+							"And I gave [b]Mary's Dad[/b] the [b]White Dove[/b] with the exact [b]World Overwrite[/b] ability we need to get out of here."
+						],
+						[
+							"sanjeev",
+							"Ok, where do we find him?"
+						],
+						[
+							"martin",
+							"Ummm... I don't know."
+						],
+						[
+							"sanjeev",
+							"YOU DON'T KNOW???"
+						],
+						[
+							"martin",
+							"HEY MAN, CHILL! OK?"
+						],
+						[
+							"martin",
+							"WE HAVE A GOOD LEAD. WE KNOW WHAT WE HAVE TO FIND."
+						],
+						[
+							"martin",
+							"Let's go find Mary! She'll know where her dad is."
+						],
+						[
+							"sanjeev",
+							"Alright, fine."
+						]
+					]
+				],
+				[
+					"unsummon",
+					"sanjeev"
+				],
+				[
+					"unsummon",
+					"martin"
+				],
+				[
+					"say",
+					[
+						[
+							"martin",
+							"Awesome."
+						],
+						[
+							"martin",
+							"I think there's a bus stop right outside this temple that can take us to York, SC."
+						],
+						[
+							"sanjeev",
+							"Alright, let's go guys."
+						]
+					]
+				],
+				[
+					"fade_members",
+					[
+						"ben",
+						"joseph"
+					],
+					0.55,
+					2.5
+				],
+				[
+					"say",
+					[
+						[
+							"ben",
+							"Umm... Sanjeev?"
+						],
+						[
+							"ben",
+							"WHAT'S HAPPENING TO US!"
+						],
+						[
+							"joseph",
+							"Dude this weed must be laced or something."
+						],
+						[
+							"sanjeev",
+							"BENJAMIN!!!"
+						]
+					]
+				],
+				[
+					"walk_to",
+					"sanjeev",
+					"ben",
+					80
+				],
+				[
+					"fade_members",
+					[
+						"ben",
+						"joseph"
+					],
+					0.35,
+					1.5
+				],
+				[
+					"say",
+					[
+						[
+							"ben",
+							"Sanjeev..."
+						],
+						[
+							"ben",
+							"You have to find Mary's dad, ok?"
+						],
+						[
+							"ben",
+							"That's how we fix all of this."
+						],
+						[
+							"sanjeev",
+							"NO, BENJAMIN, STAY WITH ME!"
+						],
+						[
+							"ben",
+							"It's alright Sanjeev, it's up to you guys."
+						],
+						[
+							"sanjeev",
+							"NOOOOOOOOOOOOOOOO!!!"
+						]
+					]
+				],
+				[
+					"fade_members",
+					[
+						"ben",
+						"joseph"
+					],
+					0.0,
+					2.0
+				],
+				[
+					"wait",
+					1.2
+				],
+				[
+					"walk_to",
+					"sanjeev",
+					"martin",
+					130
+				],
+				[
+					"face",
+					"martin",
+					"sanjeev"
+				],
+				[
+					"say",
+					[
+						[
+							"sanjeev",
+							"MARTIN, WHAT HAPPENED TO THEM!"
+						],
+						[
+							"martin",
+							"DUDE I DON'T KNOW! I DIDN'T DO ANYTHING!"
+						],
+						[
+							"sanjeev",
+							"WHY DID THEY DISAPPEAR?"
+						],
+						[
+							"sanjeev",
+							"DID DR. LIGHTBULB TAKE THEM?"
+						],
+						[
+							"martin",
+							"I DON'T KNOW, MAN!"
+						],
+						[
+							"martin",
+							"I DON'T THINK SO!"
+						],
+						[
+							"martin",
+							"Look, I mean... They faded out and you didn't."
+						],
+						[
+							"martin",
+							"So, maybe it was because I never wrote them into the comic?"
+						],
+						[
+							"martin",
+							"Maybe you're still here because I planned for you to have that Monkey Fursona."
+						],
+						[
+							"sanjeev",
+							"THEN JUST WRITE THEM INTO THE STORY NOW!"
+						],
+						[
+							"martin",
+							"Sanjeev, if I could still write this story I would just give myself the [b]World Overwrite[/b] ability and end this."
+						],
+						[
+							"martin",
+							"OBVIOUSLY I CAN'T DO THAT. I HAVE NO POWER HERE!"
+						],
+						[
+							"sanjeev",
+							"Fuck."
+						],
+						[
+							"sanjeev",
+							"Fine, alright man."
+						],
+						[
+							"sanjeev",
+							"I guess we'll just have to find Mary's dad and set everything straight."
+						],
+						[
+							"martin",
+							"There you go, now we're thinking CONSTRUCTIVELY!"
+						],
+						[
+							"martin",
+							"Come on, let's get on that bus. We'll be at Mary's house in no time."
+						]
+					]
+				],
+				[
+					"exit",
+					[
+						"martin",
+						"sanjeev"
+					],
+					"right"
+				],
+				[
+					"fade",
+					1.0,
+					1.0
+				],
+				[
+					"wait",
+					1.4
+				],
+				[
+					"ride",
+					"bus"
+				],
+				[
+					"fade",
+					0.0,
+					1.2
+				],
+				[
+					"wait",
+					4.0
+				]
+			],
+			"cast": {
+				"butterscotch": {
+					"dir": "res://assets/brawler/fursona/butterscotch",
+					"fps": {
+						"idle": 3
+					},
+					"height": 185,
+					"_note": "Martin's fursona, a Shiba Inu (STAND-IN pixel drawing: tools/build_fursona_standins.py)"
+				},
+				"monkey": {
+					"dir": "res://assets/brawler/fursona/monkey",
+					"fps": {
+						"idle": 3
+					},
+					"height": 185,
+					"_note": "Sanjeev's fursona (STAND-IN: tools/build_fursona_standins.py)"
+				}
+			},
+			"front_y": 520
+		},
+		"bus": {
+			"name": "THE BUS",
+			"bg": "res://assets/brawler/bus/bg_bus.png",
+			"bg_scale": 4.0,
+			"floor": [
+				430,
+				580
+			],
+			"start_x": 300,
+			"waves": [],
+			"scroll": [
+				{
+					"tex": "res://assets/brawler/bus/bus_outside.png",
+					"y": 34,
+					"speed": 420.0
+				}
+			],
+			"front": [
+				{
+					"tex": "res://assets/brawler/bus/bus_seats_front.png"
+				}
+			],
+			"seats": {
+				"sanjeev": [
+					800,
+					470,
+					0,
+					0.9
+				],
+				"martin": [
+					905,
+					470,
+					0,
+					0.9
+				]
+			},
 			"end_card": [
-				"THE TEMPLE",
+				"THE BUS TO YORK, SC",
 				"TO BE CONTINUED..."
 			],
-			"_note": "Mickey Liu's temple (tools/build_temple.py). Reached only from goodwill_lair's scene (the stab, the black, then here); the scene's fight with Mickey Liu happens on this stage",
-			"chapter_end": true
+			"chapter_end": true,
+			"_note": "Martín 2026-12-30: the two of them on the back seat of the bus to York, SC, after the temple. STAND-IN art (tools/build_fursona_standins.py); the real bus goes in assets/brawler/bus/ with the same names. Same 2.5D scroller stage, ready to walk around in once the next part is written."
 		}
 	}
 }

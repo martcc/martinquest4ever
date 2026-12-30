@@ -18,7 +18,7 @@ const POINTS := [
 	"courtyard", "courtyard_sanjeev", "courtyard_ben", "gssm_battle", "gssm_free_roam",
 	"gssm_key", "gssm_tunnel", "gssm_tunnel_ben", "gssm_tunnel_sanjeev", "gssm_west_hall",
 	"gssm_rotunda", "gssm_east_hall", "gssm_south_hall", "martin_leads", "goodwill", "goodwill_inside",
-	"titan_fight", "brawler_test",
+	"titan_fight", "brawler_test", "temple_fight",
 ]
 
 const PRESET_DIR := "res://data/test_saves/"
@@ -394,6 +394,16 @@ func jump(point: String) -> void:
 			var b: CanvasLayer = load("res://scripts/brawler/brawler.gd").new()
 			await b.play(get_tree().current_scene, "test_goons")
 			b.queue_free()
+		"temple_fight":
+			# Mickey Liu at the temple, then the fursona scene and the bus (Martín 2026-12-30)
+			Game.change_scene(Game.chapter_scene(), 0.2, -1.0)
+			await get_tree().create_timer(1.5).timeout
+			var b: CanvasLayer = load("res://scripts/brawler/brawler.gd").new()
+			b.play(get_tree().current_scene, "temple")
+			await get_tree().create_timer(2.6).timeout
+			b._bandage()
+			b._spawn_watchers()
+			b._start_wave({"foes": [["mickey_lu", 1]], "boss": true})
 		_:
 			if point.begins_with("courtyard") or point.begins_with("gssm") or point == "martin_leads" or point.begins_with("goodwill"):
 				Game.change_scene(Game.chapter_scene(), 0.2, -1.0)

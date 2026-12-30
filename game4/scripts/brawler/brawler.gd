@@ -135,6 +135,8 @@ func play(host: Node, id: String) -> bool:
 		await _continue()
 	hero.set_state(&"idle")
 	hero.anim(&"win", true)
+	if not hero.visible:
+		_cards_only(true)   # a scene ended out of costume (the bus): just the card
 	var endc: Array = stage.get("end_card", ["STAGE CLEAR!", "SILVER  x %d" % coins_got])
 	await _card(String(endc[0]), String(endc[1]))
 	if coins_got > 0:
@@ -412,6 +414,8 @@ func _continue() -> void:
 func _process(delta: float) -> void:
 	_shake_step(delta)
 	_party_step(delta)
+	_furs_step(delta)
+	_scroll_step(delta)
 	_go_blink(delta)
 	if not running:
 		_place_all()
@@ -1310,6 +1314,43 @@ func _run_scene(steps: Array) -> void:
 					_actors.erase(String(st[1]))
 			"fight":
 				fight = st[1]
+			# the fursona scene after Mickey Liu (Martín 2026-12-30) and on
+			"victory":
+				await _victory(float(st[1]) if st.size() > 1 else 2.0)
+			"music_cut":
+				_music_cut()
+			"detransform":
+				await _detransform()
+			"walk":
+				await _m_walk(String(st[1]), float(st[2]), float(st[3]) if st.size() > 3 else NAN)
+			"walk_all":
+				await _m_walk_all(st[1])
+			"walk_to":
+				await _m_walk_to(String(st[1]), String(st[2]), float(st[3]))
+			"hero_to":
+				if st.size() > 2:   # and onto that line of the floor
+					var ty := float(st[2])
+					var tw1 := create_tween()
+					tw1.tween_property(hero, "gpos:y", ty, maxf(0.3, absf(ty - hero.gpos.y) / 190.0))
+				await _hero_walk(cam_x + float(st[1]))
+				hero.set_state(&"idle")
+				hero.anim(&"idle", true)
+			"face":
+				_m_face(String(st[1]), st[2])
+			"emote":
+				await _emote(String(st[1]), String(st[2]) if st.size() > 2 else "!")
+			"strain":
+				await _strain(String(st[1]), float(st[2]))
+			"summon":
+				await _summon(String(st[1]), String(st[2]))
+			"unsummon":
+				await _unsummon(String(st[1]))
+			"fade_members":
+				await _fade_members(st[1], float(st[2]), float(st[3]))
+			"exit":
+				await _m_exit(st[1], String(st[2]) if st.size() > 2 else "right")
+			"ride":
+				await _ride(String(st[1]))
 	if talk != null:
 		talk.layer = talk_layer
 	_in_outro = false
@@ -1335,6 +1376,479 @@ func _run_scene(steps: Array) -> void:
 	else:
 		wave_on = false
 		ended.emit(true)
+
+
+# ------------------------------------------------------------------ the fursonas (after Mickey Liu)
+## Martín's script, 2026-12-30: Mickey Liu goes down, the victory pose, the music cuts, Martin turns
+## back into himself (shirt, pants: his party sprite), Butterscotch phases out of him like a JoJo stand,
+## Sanjeev's monkey, Ben and Joseph fade out of the story, the two of them walk off, and then they're on
+## the back seat of the bus to York, SC. After the detransform the scene's people are PartyMembers:
+## "martin" (_plain) and the watchers by id, scaled by how far forward they stand (_depth_scale).
+const DETRANSFORM_SIL := """shader_type canvas_item;
+uniform float white : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 tint : source_color = vec4(1.0, 0.75, 0.9, 1.0);
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	COLOR = vec4(mix(c.rgb, tint.rgb, white), c.a * COLOR.a);
+}"""
+var _plain: PartyMember = null     # Martin out of the costume
+var _furs := {}                    # owner id -> the fursona beside them (Node2D)
+var _fur_t := 0.0
+var _scroll: Array = []            # the bus's scenery strips: [TextureRect, speed px/s, tile width]
+
+
+func _victory(secs: float) -> void:
+	# the boss's blink-out and the K.O.! first, then the pose and the stage clear card
+	await get_tree().create_timer(1.2).timeout
+	hero.set_state(&"idle")
+	hero.anim(&"win", true)
+	_cards_only(true)
+	await _card("THE TEMPLE", "STAGE CLEAR!")
+	await get_tree().create_timer(maxf(0.0, secs - 2.0)).timeout
+	_cards_only(false)
+	(_hud["root"] as Control).visible = false
+
+
+## The HUD showing only the big card labels (no health bars), for cards in the middle of a scene.
+func _cards_only(on: bool) -> void:
+	var b: Label = _hud["big"]
+	var s: Label = _hud["small"]
+	(_hud["root"] as Control).visible = true
+	for n in (_hud["root"] as Control).get_children():
+		if n != b and n != s:
+			(n as CanvasItem).visible = not on
+
+
+## Martín: the music just cuts. Stops the fight track dead (and anything the Audio manager plays) and
+## leaves the Music bus unmuted for whatever comes next.
+func _music_cut() -> void:
+	var p: Node = _host.get("_brawl_player") if _host != null else null
+	if p is AudioStreamPlayer:
+		(p as AudioStreamPlayer).stop()
+	var au := get_node_or_null("/root/Audio")
+	if au != null:
+		au.call("stop_music", 0.0)
+	_music(true)
+
+
+func _depth_scale(y: float) -> float:
+	var back := float(stage.get("party_y", floor_band.x + 40.0))
+	var front := float(stage.get("front_y", stage.get("scene_y", floor_band.y - 40.0)))
+	if front <= back:
+		return 1.0
+	return lerpf(0.68, 1.0, clampf((y - back) / (front - back), 0.0, 1.0))
+
+
+func _member(id: String) -> PartyMember:
+	if id == "martin":
+		return _plain
+	for m: Variant in _party:
+		if is_instance_valid(m) and (m as PartyMember).id == id:
+			return m
+	return null
+
+
+## Out of the Masked Minion: a pink glow and the body going white, a burst of sparkles, and he's
+## standing there in his shirt and pants (his party sprite, the same size).
+func _detransform() -> void:
+	var sh := Shader.new()
+	sh.code = DETRANSFORM_SIL
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	hero.sprite.material = mat
+	_sound("res://assets/sfx/spirit_chosen.wav", -4.0, 0.9)
+	var glow := _glow(Color(1.0, 0.5, 0.8, 0.0), hero.position + Vector2(0, -95), 130.0)
+	glow.z_index = hero.z_index - 1
+	var tw := create_tween().set_parallel()
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("white", v), 0.0, 1.0, 0.9)
+	tw.tween_property(glow, "modulate:a", 0.8, 0.9)
+	await tw.finished
+	# a little shiver while it's all light
+	var x0 := hero.gpos.x
+	for i in 8:
+		hero.gpos.x = x0 + (3.0 if i % 2 == 0 else -3.0)
+		await get_tree().create_timer(0.05).timeout
+	hero.gpos.x = x0
+	_pop_burst(hero.position + Vector2(0, -95), 0.6)
+	_sparkles(hero.position + Vector2(0, -95), 26, Color(1.0, 0.75, 0.9))
+	_sfx("heavy", -10.0, 1.6)
+	TALK_BOX.face_swap = {}   # he talks with his own face again
+	_plain = PartyMember.new()
+	_plain.id = "martin"
+	_plain.position = Vector2(hero.gpos.x, hero.gpos.y)
+	_plain.scale = Vector2.ONE * _depth_scale(hero.gpos.y)
+	_plain.z_index = int(hero.gpos.y)
+	world.add_child(_plain)
+	_plain.set_physics_process(false)
+	_plain.scripted = true
+	_plain.use_side_idle()
+	_plain.face(hero.facing)
+	var mat2 := ShaderMaterial.new()
+	mat2.shader = sh
+	mat2.set_shader_parameter("white", 1.0)
+	_plain.sprite.material = mat2
+	hero.visible = false
+	var tw2 := create_tween().set_parallel()
+	tw2.tween_method(func(v: float) -> void: mat2.set_shader_parameter("white", v), 1.0, 0.0, 0.7)
+	tw2.tween_property(glow, "modulate:a", 0.0, 0.9)
+	await tw2.finished
+	_plain.sprite.material = null
+	glow.queue_free()
+	hero.sprite.material = null
+
+
+func _glow(col: Color, at: Vector2, r: float) -> Sprite2D:
+	# a soft radial glow (added light), taller than wide like a body's aura
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.set_color(1, Color(1, 1, 1, 0))
+	gr.add_point(0.45, Color(1, 1, 1, 0.55))
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 128
+	gt.height = 128
+	var g := Sprite2D.new()
+	g.texture = gt
+	g.scale = Vector2(r * 1.5 / 128.0, r * 2.2 / 128.0)
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	g.material = mat
+	g.modulate = col
+	g.position = at
+	world.add_child(g)
+	return g
+
+
+func _sparkles(at: Vector2, n: int, col: Color) -> void:
+	for i in n:
+		var sp := Polygon2D.new()
+		sp.polygon = PackedVector2Array([Vector2(0, -7), Vector2(2, -2), Vector2(7, 0), Vector2(2, 2),
+			Vector2(0, 7), Vector2(-2, 2), Vector2(-7, 0), Vector2(-2, -2)])
+		sp.color = col.lerp(Color.WHITE, _rng.randf() * 0.6)
+		sp.position = at
+		sp.z_index = 3990
+		world.add_child(sp)
+		var to := at + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(60.0, 170.0)
+		var t := _rng.randf_range(0.5, 1.0)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(sp, "position", to, t).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(sp, "rotation", _rng.randf_range(-3.0, 3.0), t)
+		tw.tween_property(sp, "modulate:a", 0.0, t).set_delay(t * 0.4)
+		tw.chain().tween_callback(sp.queue_free)
+
+
+## A party member walks to screen x (and depth y, growing or shrinking with it); NAN keeps their y.
+func _m_walk(id: String, x: float, y := NAN) -> void:
+	var m := _member(id)
+	if m == null:
+		return
+	m.scripted = true
+	var to := Vector2(cam_x + x, m.position.y if is_nan(y) else y)
+	var dist := m.position.distance_to(to)
+	if dist < 2.0:
+		return
+	m.face(1 if to.x > m.position.x else -1)
+	if m.sprite.sprite_frames.has_animation(&"walk"):
+		m.sprite.play(&"walk")
+	var tw := create_tween()
+	tw.tween_property(m, "position", to, dist / 170.0)
+	while tw.is_running():
+		m.scale = Vector2.ONE * _depth_scale(m.position.y)
+		m.z_index = int(m.position.y)
+		await get_tree().process_frame
+	m.scale = Vector2.ONE * _depth_scale(m.position.y)
+	m.sprite.play(&"idle")
+
+
+## Walks up to another member, stopping gap px short of them on the side they come from, on their line.
+func _m_walk_to(id: String, other: String, gap: float) -> void:
+	var m := _member(id)
+	var o := _member(other)
+	if m == null or o == null:
+		return
+	var side := 1.0 if m.position.x >= o.position.x else -1.0
+	await _m_walk(id, o.position.x + side * gap - cam_x, o.position.y + 2.0)
+	_m_face(id, other)
+
+
+## Several at once: [[id, x, y?], ...]; waits for the last.
+func _m_walk_all(moves: Array) -> void:
+	var left := [moves.size()]
+	for mv: Array in moves:
+		var go := func() -> void:
+			await _m_walk(String(mv[0]), float(mv[1]), float(mv[2]) if mv.size() > 2 else NAN)
+			left[0] -= 1
+		go.call()
+	while left[0] > 0:
+		await get_tree().process_frame
+
+
+## dir: 1 / -1, or another member's id to face them.
+func _m_face(id: String, dir: Variant) -> void:
+	var m := _member(id)
+	if m == null:
+		return
+	if dir is String:
+		var o := _member(String(dir))
+		if o != null:
+			m.face(1 if o.position.x > m.position.x else -1)
+	else:
+		m.face(int(dir))
+
+
+func _head(m: PartyMember) -> Vector2:
+	return m.position + Vector2(0, -PartyMember.screen_height(m.id) * m.scale.y * 0.78)
+
+
+## A "!" pops over their head.
+func _emote(id: String, mark: String) -> void:
+	var m := _member(id)
+	if m == null:
+		return
+	var l := Label.new()
+	l.text = mark
+	l.add_theme_font_override("font", FONT)
+	l.add_theme_font_size_override("font_size", 44)
+	l.add_theme_color_override("font_color", Color(1.0, 0.9, 0.2))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 12)
+	l.z_index = 4000
+	world.add_child(l)
+	l.position = _head(m) + Vector2(-18, -70)
+	l.pivot_offset = Vector2(18, 40)
+	l.scale = Vector2.ZERO
+	_sound("res://assets/sfx/reveal_sting.wav", -6.0, 1.3)
+	await create_tween().tween_property(l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).finished
+	await get_tree().create_timer(0.9).timeout
+	await create_tween().tween_property(l, "modulate:a", 0.0, 0.25).finished
+	l.queue_free()
+
+
+## Shaking and straining: the body trembles harder and harder with a glow building round him.
+func _strain(id: String, secs: float) -> void:
+	var m := _member(id)
+	if m == null:
+		return
+	var col: Color = Color(1.0, 0.8, 0.35) if id == "martin" else Color(0.55, 1.0, 0.5)
+	var glow := _glow(Color(col, 0.0), m.position + Vector2(0, -PartyMember.screen_height(m.id) * m.scale.y * 0.45),
+		PartyMember.screen_height(m.id) * m.scale.y * 0.6)
+	glow.z_index = m.z_index - 1
+	_sound("res://assets/sfx/rumble.wav", -6.0)
+	_sound("res://assets/sfx/lab_powerup.wav", -10.0, 0.8)
+	var x0 := m.position.x
+	var t := 0.0
+	var step := 0.0
+	while t < secs:
+		var k := t / secs
+		step += get_process_delta_time()
+		if step > 0.04:
+			step = 0.0
+			m.position.x = x0 + _rng.randf_range(-1.0, 1.0) * lerpf(1.5, 6.0, k)
+			glow.modulate.a = lerpf(0.1, 0.85, k) * _rng.randf_range(0.7, 1.0)
+			shake = maxf(shake, 0.05 * k)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	m.position.x = x0
+	var tw := create_tween()
+	tw.tween_property(glow, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(glow.queue_free)
+
+
+## The stand comes out: the fursona slides out of their body, see-through and glowing, and floats
+## at their shoulder from then on (it follows them).
+func _summon(id: String, fur: String) -> void:
+	var m := _member(id)
+	if m == null:
+		return
+	var f := _actor(fur)
+	f.position = m.position
+	f.modulate = Color(1.6, 1.5, 1.3, 0.0)
+	f.z_index = m.z_index + 1
+	_face_node(f, m.facing)
+	var full := f.scale
+	f.scale = full * 0.85
+	_sound("res://assets/sfx/reveal.wav", -4.0, 1.1)
+	_sound("res://assets/sfx/whoosh.wav", -6.0, 0.7)
+	var spot := _fur_spot(m, f)
+	# afterimages trailing out of him
+	for i in 5:
+		get_tree().create_timer(0.08 * i).timeout.connect(func() -> void: _afterimage(f))
+	var tw := create_tween().set_parallel()
+	tw.tween_property(f, "position", spot, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(f, "modulate", Color(1.25, 1.2, 1.1, 0.85), 0.9)
+	tw.tween_property(f, "scale", full, 0.9)
+	await tw.finished
+	_sparkles(f.position + Vector2(0, -90), 14, Color(1.0, 0.95, 0.6) if id == "martin" else Color(0.7, 1.0, 0.6))
+	f.set_meta("owner", id)
+	_furs[id] = f
+	await get_tree().create_timer(0.3).timeout
+
+
+## Back inside them.
+func _unsummon(id: String) -> void:
+	if not _furs.has(id):
+		return
+	var f: Node2D = _furs[id]
+	_furs.erase(id)
+	var m := _member(id)
+	if not is_instance_valid(f):
+		return
+	_sound("res://assets/sfx/whoosh.wav", -8.0, 1.3)
+	var tw := create_tween().set_parallel()
+	if m != null:
+		tw.tween_property(f, "position", m.position, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(f, "modulate:a", 0.0, 0.5)
+	await tw.finished
+	f.queue_free()
+
+
+func _fur_spot(m: PartyMember, f: Node2D) -> Vector2:
+	# behind their shoulder, a little up off the floor, like a stand
+	return m.position + Vector2(-m.facing * 62.0 * m.scale.x, -26.0 * m.scale.y)
+
+
+func _afterimage(f: Node2D) -> void:
+	if not is_instance_valid(f) or not f is AnimatedSprite2D:
+		return
+	var a := f as AnimatedSprite2D
+	var g := Sprite2D.new()
+	g.texture = a.sprite_frames.get_frame_texture(a.animation, a.frame)
+	g.texture_filter = a.texture_filter
+	g.offset = a.offset
+	g.flip_h = a.flip_h
+	g.scale = a.scale
+	g.position = a.position
+	g.z_index = a.z_index - 1
+	g.modulate = Color(1.4, 1.3, 1.0, 0.45)
+	world.add_child(g)
+	var tw := create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, 0.45)
+	tw.tween_callback(g.queue_free)
+
+
+## Every frame: the fursonas float at their owner's shoulder, and the fading members flicker.
+func _furs_step(delta: float) -> void:
+	_fur_t += delta
+	for id: String in _furs.keys():
+		var f: Node2D = _furs[id]
+		var m := _member(id)
+		if not is_instance_valid(f) or m == null:
+			continue
+		var spot := _fur_spot(m, f) + Vector2(0, sin(_fur_t * 2.4) * 5.0)
+		f.position = f.position.lerp(spot, minf(1.0, delta * 6.0))
+		_face_node(f, m.facing)
+		f.z_index = m.z_index - 1
+	for m: Variant in _party + ([_plain] if _plain != null else []):
+		if is_instance_valid(m) and (m as Node).has_meta("fade_a"):
+			var a := float((m as Node).get_meta("fade_a"))
+			if _rng.randf() < 0.3:
+				a *= _rng.randf_range(0.55, 1.0)   # the flicker
+			(m as CanvasItem).modulate.a = a
+
+
+## Fading out of the story: they flicker like a bad signal while they go see-through, down to alpha
+## (0 = gone; they're freed).
+func _fade_members(ids: Array, alpha: float, secs: float) -> void:
+	_sound("res://assets/sfx/time_freeze.wav", -10.0, 0.7)
+	var tw := create_tween().set_parallel()
+	for id: Variant in ids:
+		var m := _member(String(id))
+		if m == null:
+			continue
+		if not m.has_meta("fade_a"):
+			m.set_meta("fade_a", 1.0)
+		tw.tween_method(func(v: float) -> void: if is_instance_valid(m): m.set_meta("fade_a", v),
+			float(m.get_meta("fade_a")), alpha, secs)
+	await tw.finished
+	if alpha <= 0.0:
+		for id: Variant in ids:
+			var m := _member(String(id))
+			if m != null:
+				_party.erase(m)
+				m.queue_free()
+
+
+## They walk off the edge of the screen together, fursonas along; then they're gone.
+func _m_exit(ids: Array, side: String) -> void:
+	var x := VIEW.x + 140.0 if side == "right" else -140.0
+	var moves: Array = []
+	for i in ids.size():
+		moves.append([ids[i], x + (i * 70.0 if side == "right" else -i * 70.0)])
+	await _m_walk_all(moves)
+	for id: Variant in ids:
+		var m := _member(String(id))
+		if m != null:
+			m.visible = false
+
+
+## Under the black: the next stage (the bus), the two of them already sitting on the back seat
+## (stage "seats": {id: [screen x, feet y, facing (0 = facing us), scale]}), the scenery strip scrolling past the windows and the
+## seat backs in front of them drawn over them.
+func _ride(id: String) -> void:
+	for f: Variant in _furs.values():
+		if is_instance_valid(f):
+			(f as Node).queue_free()
+	_furs.clear()
+	_to_stage(id)
+	_party.clear()
+	_plain = null
+	hero.visible = false
+	var sc := float(stage.get("bg_scale", 4.0))
+	for o: Dictionary in stage.get("scroll", []):
+		var tex: Texture2D = load(String(o["tex"]))
+		var tr := TextureRect.new()
+		tr.texture = tex
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tr.stretch_mode = TextureRect.STRETCH_TILE
+		tr.size = Vector2(stage_w / sc + tex.get_width() * 2, tex.get_height())
+		tr.scale = Vector2.ONE * sc
+		tr.position = Vector2(0, float(o.get("y", 0)) * sc)
+		tr.z_index = -2
+		world.add_child(tr)
+		_scroll.append([tr, float(o.get("speed", 300.0)), tex.get_width() * sc])
+	for o: Dictionary in stage.get("front", []):
+		var tex: Texture2D = load(String(o["tex"]))
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.centered = false
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.scale = Vector2.ONE * sc
+		spr.z_index = 3000
+		world.add_child(spr)
+	var seats: Dictionary = stage.get("seats", {})
+	for who: String in seats:
+		var st: Array = seats[who]
+		var m := PartyMember.new()
+		m.id = who
+		m.position = Vector2(cam_x + float(st[0]), float(st[1]))
+		m.scale = Vector2.ONE * float(st[3] if st.size() > 3 else 0.9)
+		m.z_index = 2000
+		world.add_child(m)
+		m.set_physics_process(false)
+		m.scripted = true
+		if int(st[2]) != 0:   # 0: facing us (the back bench)
+			m.use_side_idle()
+			m.face(int(st[2]))
+		if who == "martin":
+			_plain = m
+		else:
+			_party.append(m)
+	if stage.has("ambience"):
+		_sound(String(stage["ambience"]), float(stage.get("ambience_db", -12.0)))
+	_place_all()
+
+
+func _scroll_step(delta: float) -> void:
+	for s: Array in _scroll:
+		var tr: TextureRect = s[0]
+		if not is_instance_valid(tr):
+			continue
+		tr.position.x -= float(s[1]) * delta
+		if tr.position.x <= -float(s[2]):
+			tr.position.x += float(s[2])
 
 
 ## The party (everyone but Martin) at the back, walking along with the camera so they're always on
