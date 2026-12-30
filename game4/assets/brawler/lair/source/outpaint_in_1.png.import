@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://orkjheibjvem"
-path="res://.godot/imported/2.png-9cbecf7f38ba4b278f79c4190a443f4c.ctex"
+uid="uid://rmb1gb6ecbk7"
+path="res://.godot/imported/outpaint_in_1.png-004eda9830dbc1a04d8ead4cebc26b74.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/brawler/mirror_mary/idle/2.png"
-dest_files=["res://.godot/imported/2.png-9cbecf7f38ba4b278f79c4190a443f4c.ctex"]
+source_file="res://assets/brawler/lair/source/outpaint_in_1.png"
+dest_files=["res://.godot/imported/outpaint_in_1.png-004eda9830dbc1a04d8ead4cebc26b74.ctex"]
 
 [params]
 

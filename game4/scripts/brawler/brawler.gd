@@ -1137,6 +1137,14 @@ func _run_scene(steps: Array) -> void:
 	if talk != null:
 		talk.layer = layer + 5
 	var fight: Array = []
+	# Martín: the scene's actors stand on one line ("scene_y"); Martin steps onto it as the scene starts
+	if stage.has("scene_y") and absf(hero.gpos.y - float(stage.scene_y)) > 2.0:
+		var ty := clampf(float(stage.scene_y), floor_band.x, floor_band.y)
+		hero.anim(&"walk", true)
+		var tw0 := create_tween()
+		tw0.tween_property(hero, "gpos:y", ty, absf(ty - hero.gpos.y) / 150.0)
+		await tw0.finished
+		hero.anim(&"idle", true)
 	for st: Array in steps:
 		match String(st[0]):
 			"watchers":
@@ -1153,6 +1161,11 @@ func _run_scene(steps: Array) -> void:
 				await _actor_enter(String(st[1]), String(st[2]), float(st[3]))
 			"cutout_in":
 				await _cutout_in(String(st[1]), String(st[2]), float(st[3]))
+			"appear":
+				_appear(String(st[1]), String(st[2]), float(st[3]))
+				await get_tree().create_timer(0.35).timeout
+			"hero_face":
+				hero.face(int(st[1]))
 			"beatdown":
 				await _beatdown(String(st[1]))
 			"hero_back":
@@ -1311,7 +1324,7 @@ func _actor_enter(id: String, side: String, x: float) -> void:
 	var a := _actor(id)
 	var from := cam_x + (VIEW.x + 80.0 if side == "right" else -80.0)
 	var to := cam_x + x
-	a.position = Vector2(from, floor_band.x + 30.0)
+	a.position = Vector2(from, float(stage.get("scene_y", floor_band.x + 30.0)))
 	a.z_index = int(a.position.y)
 	_face_node(a, 1 if to > from else -1)
 	_set_anim(a, "walk")
@@ -1319,6 +1332,21 @@ func _actor_enter(id: String, side: String, x: float) -> void:
 	tw.tween_property(a, "position:x", to, absf(to - from) / 110.0)
 	await tw.finished
 	_set_anim(a, "idle")
+
+
+## Martín: nobody walks in a cutscene, they're just there. ["appear", id, "x", screen x] stands an
+## actor on the scene line; ["appear", id, "behind", px] puts them px behind Martin's back. Not flipped.
+func _appear(id: String, how: String, v: float) -> void:
+	var a := _actor(id)
+	var y := float(stage.get("scene_y", floor_band.x + 30.0))
+	if how == "behind":
+		a.position = Vector2(hero.gpos.x - hero.facing * v, hero.gpos.y + 2.0)
+		a.set_meta("placed", true)
+	else:
+		a.position = Vector2(cam_x + v, y)
+	a.z_index = int(a.position.y) + 1
+	if a is AnimatedSprite2D:
+		_set_anim(a, "idle")
 
 
 func _cutout_in(id: String, side: String, x: float) -> void:
@@ -1438,7 +1466,8 @@ func _pool(at: Vector2, col: Color, grow_to: float, t: float) -> Polygon2D:
 ## of her, black ink everywhere. The music cuts; only the beating.
 func _beatdown(id: String) -> void:
 	var a := _actor(id)
-	_music(false)
+	# Martín: the music keeps playing, and only the fight's own plain hit sounds (the gore pack
+	# was cheesy)
 	var side := 1 if a.position.x > hero.gpos.x else -1
 	create_tween().tween_property(hero, "gpos:y", a.position.y, absf(a.position.x - side * 92.0 - hero.gpos.x) / 190.0)
 	await _hero_walk(a.position.x - side * 92.0)
@@ -1447,8 +1476,7 @@ func _beatdown(id: String) -> void:
 	# the punch: a beat of wind-up, then it lands hard
 	hero.anim(&"punch3", true)
 	await get_tree().create_timer(0.14).timeout
-	_sound("res://assets/sfx/gore/punch_heavy.ogg", 2.0)
-	_sfx("heavy", -2.0, 0.8)
+	_sfx("heavy", -4.0, 0.85)
 	shake = 0.35
 	freeze = 0.0
 	var chest := a.position + Vector2(-side * 10.0, -120.0)
@@ -1474,9 +1502,7 @@ func _beatdown(id: String) -> void:
 	for i in kicks:
 		hero.anim(&"kick", true)
 		await get_tree().create_timer(0.16).timeout
-		_sound("res://assets/sfx/gore/kick_%d.ogg" % (i % 4), 0.0, _rng.randf_range(0.85, 1.05))
-		if i % 3 == 2:
-			_sound("res://assets/sfx/gore/squish_%d.ogg" % (i % 2), -2.0)
+		_sfx("punch" if i % 3 != 2 else "heavy", -6.0, _rng.randf_range(0.8, 0.95))
 		shake = 0.18
 		if i == 4:
 			_set_anim(a, "beaten")   # the mirror cracks; by the end she's out cold
@@ -1496,16 +1522,12 @@ func _beatdown(id: String) -> void:
 func _stab(id: String) -> void:
 	var j := _actor(id)
 	var back := -hero.facing
-	var to := hero.gpos.x + back * 105.0
-	var tw := create_tween()
-	tw.tween_property(j, "position:x", to, absf(to - j.position.x) / 260.0)
-	var y0 := j.position.y
-	var t := 0.0
-	while tw.is_running():
-		t += get_process_delta_time()
-		j.position.y = y0 - absf(sin(t * 12.0)) * 6.0
-		await get_tree().process_frame
-	j.position.y = y0
+	if not j.has_meta("placed"):
+		var to := hero.gpos.x + back * 105.0
+		var tw := create_tween()
+		tw.tween_property(j, "position:x", to, absf(to - j.position.x) / 260.0)
+		await tw.finished
+	await get_tree().create_timer(0.4).timeout
 	j.z_index = int(hero.gpos.y) + 2
 	_sound("res://assets/sfx/sword_slash.wav", -2.0, 0.8)
 	_sound("res://assets/sfx/gore/stab.ogg", 2.0)

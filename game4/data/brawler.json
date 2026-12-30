@@ -508,7 +508,7 @@
 					],
 					[
 						"joseph",
-						"He's a still frame, what's he gonna do? flop on you?"
+						"He's a still frame, what's he gonna do? Flop on you?"
 					]
 				],
 				"lines_c": [
@@ -905,7 +905,7 @@
 						],
 						[
 							"ben",
-							"Yeah, I mean it's obvious noticed Mirror and Mary sounded similar and you worked backwards from there."
+							"Yeah, I mean it's obvious you noticed Mirror and Mary sounded similar and you worked backwards from there."
 						],
 						[
 							"mirror_mary",
@@ -937,7 +937,7 @@
 						],
 						[
 							"joseph",
-							"Then why did you write her into the story."
+							"Then why did you write her into the story?"
 						],
 						[
 							"mirror_mary",
@@ -1010,7 +1010,7 @@
 						],
 						[
 							"martin",
-							"Alright, hold on let me just-"
+							"Alright, hold on, let me just-"
 						],
 						[
 							"martin",
@@ -1031,10 +1031,14 @@
 					]
 				],
 				[
-					"cutout_in",
+					"hero_face",
+					-1
+				],
+				[
+					"appear",
 					"jorja",
-					"left",
-					0
+					"behind",
+					200
 				],
 				[
 					"stab",
@@ -1057,7 +1061,7 @@
 						],
 						[
 							"martin",
-							"SON OF A BITCH THIS HURTS LIKE A MOTHER FUCKER AHHHHHHHHHHHHHHHHHHH"
+							"SON OF A BITCH, THIS HURTS LIKE A MOTHER FUCKER AHHHHHHHHHHHHHHHHHHH"
 						],
 						[
 							"sanjeev",
@@ -1065,7 +1069,7 @@
 						],
 						[
 							"martin",
-							"NO SANJEEV I'M NOT OK THERE'S A KATANA THROUGH MY FUCKING STOMACH!"
+							"NO SANJEEV, I'M NOT OK THERE'S A KATANA THROUGH MY FUCKING STOMACH!"
 						],
 						[
 							"jorja",
@@ -1183,9 +1187,9 @@
 					]
 				],
 				[
-					"enter",
+					"appear",
 					"mickey_lu",
-					"right",
+					"x",
 					760
 				],
 				[
@@ -1193,7 +1197,7 @@
 					[
 						[
 							"joseph",
-							"Hey it's Mickey Lu!"
+							"Hey, it's Mickey Lu!"
 						]
 					]
 				],
@@ -1246,7 +1250,7 @@
 						],
 						[
 							"martin",
-							"Fuck man- I just got stabbed through the chest, can we just rest for a little bit?"
+							"Fuck, man- I just got stabbed through the chest, can we just rest for a little bit?"
 						],
 						[
 							"joseph",
@@ -1318,7 +1322,8 @@
 				},
 				"jorja": {
 					"cutout": "res://assets/brawler/jorja/cutout.png",
-					"height": 120
+					"height": 228,
+					"_note": "Martin: the exact rectangle he sent (assets/brawler/jorja/source/jorja_drawing_v1.png), untrimmed, not flipped; she doesn't walk, she's just there behind him."
 				},
 				"mickey_lu": {
 					"dir": "res://assets/brawler/titan",
@@ -1339,7 +1344,9 @@
 					"height": 57,
 					"pixel": true
 				}
-			}
+			},
+			"scene_y": 525,
+			"_scene_y_note": "Martin: Mirror Mary was too high; halfway between her old line (450) and the screen bottom (600). Martin walks onto the same line when the scene starts."
 		},
 		"temple": {
 			"name": "THE TEMPLE",

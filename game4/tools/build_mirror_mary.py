@@ -21,7 +21,8 @@ T = ROOT / "assets" / "brawler" / "mirror_mary"
 IDLE_H = 190
 # sheet -> (row 0 anims, row 1 anims): (anim, [figure numbers in the row])
 SHEETS = {
-    "sheet_walk_idle.png": ([("walk", [0, 1, 2, 3])], [("idle", [0, 1, 2, 3])]),
+    # Martín: no idle animation; she walks on, then stands as his own drawing (built below)
+    "sheet_walk_idle.png": ([("walk", [0, 1, 2, 3])], []),
     # take 2 of the hurt sheet (facing left, flipped below): hit in the face, staggering; falling
     # back, flat on her back; the mirror cracked with a hand up, out cold with X eyes
     "sheet_hurt_down.png": ([("hurt", [0, 1]), ("down", [2, 3])], [("beaten", [2, 3])]),
@@ -57,7 +58,11 @@ anims: dict = {}
 sheet_k: dict = {}
 for sheet, rows in SHEETS.items():
     # no ground-line removal on the hurt sheet: her lying body is one long stroke and read as a floor line
-    figs = [open_legs(f) for f in figures(T / "source" / sheet, 2, 4, ground=sheet not in FLIP)]
+    figs = figures(T / "source" / sheet, 2, 4, ground=sheet not in FLIP)
+    # open_legs emptied her shoes and legs in the walk (Martín: "her feet aren't colored in"), so only
+    # the hurt sheet gets it
+    if sheet in FLIP:
+        figs = [open_legs(f) for f in figs]
     if sheet in FLIP:
         figs = [np.ascontiguousarray(f[:, ::-1]) for f in figs]
     ref = STANDING[sheet]
@@ -75,6 +80,14 @@ def box(a):
     feet = xs[ys > y1 - 30]
     return ys.min(), y1, xs.min(), xs.max(), (feet.min() + feet.max()) / 2
 
+
+# "idle" = Martín's drawing itself, standing still, her height matched to the walk
+cut = np.asarray(Image.open(T / "source" / "mirror_mary_cut.png").convert("RGBA")).copy()
+cut[..., 3] = np.where(cut[..., 3] >= 128, 255, 0)
+_ys = np.where(cut[..., 3] > 0)[0]
+_wy = np.where(anims["walk"][0][0][..., 3] > 0)[0]
+anims["idle"] = ([cut], "drawing")
+sheet_k["drawing"] = sheet_k["sheet_walk_idle.png"] * (_wy.max() - _wy.min() + 1) / (_ys.max() - _ys.min() + 1)
 
 base = sheet_k["sheet_walk_idle.png"]
 ks = {n: sheet_k.get(sh, base) for n, (fr, sh) in anims.items()}
