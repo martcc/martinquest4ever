@@ -1,4 +1,7 @@
-"""Titan's beat 'em up animations from the four Diffus sheets in assets/brawler/titan/source/
+"""SUPERSEDED (2026-12-30): Titan is photoreal now, built by tools/build_titan_photo.py; running this
+would put the old pencil frames back.
+
+Titan's beat 'em up animations from the four Diffus sheets in assets/brawler/titan/source/
 (Seedream 5.0 Pro, Edit Image of Martín's drawing titan_drawing_v1.jpg, 2 rows x 4, rough pencil on
 white, facing right; diffus_sheet_*.png are the renders as kept, full size).
 
